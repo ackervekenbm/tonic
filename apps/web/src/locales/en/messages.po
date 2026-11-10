@@ -56,6 +56,10 @@ msgstr "Lesson"
 msgid "Letters"
 msgstr "Letters"
 
+#: src/components/SoundGate.tsx:25
+msgid "Loading sounds…"
+msgstr "Loading sounds…"
+
 #: src/components/TabBar.tsx:15
 msgid "Main"
 msgstr "Main"
@@ -118,9 +122,17 @@ msgstr "Something went wrong on this screen."
 msgid "Song lab"
 msgstr "Song lab"
 
+#: src/components/SoundGate.tsx:23
+msgid "Sound paused — tap to resume"
+msgstr "Sound paused — tap to resume"
+
 #: src/routes/today.tsx:18
 msgid "Start practice"
 msgstr "Start practice"
+
+#: src/components/SoundGate.tsx:27
+msgid "Tap to enable sound"
+msgstr "Tap to enable sound"
 
 #: src/routes/login.tsx:24
 msgid "That email or password is incorrect."

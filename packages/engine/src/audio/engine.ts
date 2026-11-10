@@ -1,0 +1,155 @@
+import type { NoteEvent } from '../events';
+import type { Timbre } from '../exercises/degreeId';
+import { nearestSample, PIANO_MANIFEST } from './samples';
+
+export type EngineState = 'locked' | 'loading' | 'ready' | 'interrupted';
+export interface AudioEngine {
+  getState(): EngineState;
+  subscribe(fn: () => void): () => void;
+  unlock(): Promise<void>;
+  play(events: NoteEvent[], timbre: Timbre): { endsAt: number; stop(): void };
+  playNow(midi: number, timbre: Timbre): void;
+  stopAll(): void;
+  /** False until piano samples are decoded, or if loading failed; piano requests then use the synth. */
+  pianoAvailable(): boolean;
+}
+
+const LEAD = 0.05; // scheduling headroom for play()
+const RELEASE = 0.25;
+const FADE = 0.03; // stop()/stopAll()
+const PIANO_ATTACK = 0.005;
+const SYNTH = { attack: 0.01, decay: 0.15, sustain: 0.6 };
+const NOW_DURATION = 0.6; // playNow() has no note-off
+
+type Voice = { stop(): void };
+
+export function createAudioEngine(opts: {
+  contextFactory: () => BaseAudioContext;
+  fetchBuffer: (url: string) => Promise<ArrayBuffer>;
+}): AudioEngine {
+  let ctx: BaseAudioContext | null = null;
+  let state: EngineState = 'locked';
+  let loading: Promise<void> | null = null;
+  const piano = new Map<string, AudioBuffer>();
+  const listeners = new Set<() => void>();
+  const voices = new Set<Voice>();
+
+  const setState = (s: EngineState) => {
+    if (s === state) return;
+    state = s;
+    listeners.forEach((fn) => fn());
+  };
+
+  function getCtx(): BaseAudioContext {
+    if (ctx) return ctx;
+    const c = opts.contextFactory();
+    c.addEventListener('statechange', () => {
+      const cs = c.state as string; // Safari adds 'interrupted'
+      if (state === 'ready' && (cs === 'suspended' || cs === 'interrupted')) setState('interrupted');
+      else if (state === 'interrupted' && cs === 'running') setState('ready');
+    });
+    return (ctx = c);
+  }
+
+  function loadPiano(c: BaseAudioContext): Promise<void> {
+    setState('loading');
+    return Promise.all(
+      PIANO_MANIFEST.samples.map(async ({ file }) => {
+        piano.set(file, await c.decodeAudioData(await opts.fetchBuffer(PIANO_MANIFEST.baseUrl + file)));
+      }),
+    ).then(
+      () => setState('ready'),
+      (err) => {
+        piano.clear(); // all-or-nothing: partial sets would pitch-shift far
+        console.error('piano samples failed to load; using synth', err);
+        setState('ready');
+      },
+    );
+  }
+
+  // Gain starts at 0 and moves only continuously, so no source starts or stops at a non-zero level. Every
+  // segment has an explicit anchor: setTargetAtTime after a held value misrenders in node-web-audio-api 2.2.0.
+  function voice(c: BaseAudioContext, midi: number, timbre: Timbre, at: number, duration: number, velocity: number): Voice {
+    const g = c.createGain();
+    g.gain.value = 0;
+    g.connect(c.destination);
+    const sample = timbre === 'piano' && piano.size ? nearestSample(PIANO_MANIFEST, midi) : null;
+    let src: AudioScheduledSourceNode;
+    const rel = at + Math.max(duration, SYNTH.attack);
+    g.gain.setValueAtTime(0, at);
+    if (sample) {
+      const s = c.createBufferSource();
+      s.buffer = piano.get(sample.file)!;
+      s.playbackRate.value = sample.playbackRate;
+      const peak = 0.6 * velocity;
+      g.gain.linearRampToValueAtTime(peak, at + PIANO_ATTACK);
+      g.gain.setValueAtTime(peak, rel);
+      src = s;
+    } else {
+      const o = c.createOscillator();
+      o.type = 'triangle';
+      o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      const peak = 0.3 * velocity;
+      g.gain.linearRampToValueAtTime(peak, at + SYNTH.attack);
+      const tau = SYNTH.decay / 3;
+      const sus = SYNTH.sustain * peak;
+      g.gain.setTargetAtTime(sus, at + SYNTH.attack, tau);
+      // Anchor at the level the decay has reached by note-off, so the release starts without a jump.
+      g.gain.setValueAtTime(sus + (peak - sus) * Math.exp(-(rel - at - SYNTH.attack) / tau), rel);
+      src = o;
+    }
+    // Linear release from the anchor reaches exactly 0 when the source stops.
+    g.gain.linearRampToValueAtTime(0, rel + RELEASE);
+    src.connect(g);
+    src.start(at);
+    src.stop(rel + RELEASE);
+    const v: Voice = {
+      stop() {
+        const now = c.currentTime;
+        g.gain.cancelAndHoldAtTime(now);
+        g.gain.linearRampToValueAtTime(0, now + FADE);
+        src.stop(now + FADE);
+        voices.delete(v);
+      },
+    };
+    src.onended = () => {
+      voices.delete(v);
+      g.disconnect();
+    };
+    voices.add(v);
+    return v;
+  }
+
+  return {
+    getState: () => state,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
+    },
+    unlock() {
+      // Everything up to resume() runs synchronously inside the user gesture (iOS requirement).
+      const session = (globalThis.navigator as { audioSession?: { type: string } } | undefined)?.audioSession;
+      if (session) session.type = 'playback';
+      const c = getCtx();
+      const resumed = (c as AudioContext).resume?.() ?? Promise.resolve();
+      return resumed.then(() => {
+        if (state === 'interrupted') setState('ready');
+        else loading ??= loadPiano(c);
+        return loading ?? undefined;
+      });
+    },
+    play(events, timbre) {
+      const c = getCtx();
+      const t0 = c.currentTime + LEAD;
+      const vs = events.map((e) => voice(c, e.midi, timbre, t0 + e.time, e.duration, e.velocity));
+      const endsAt = Math.max(t0, ...events.map((e) => t0 + e.time + e.duration)) + RELEASE;
+      return { endsAt, stop: () => vs.forEach((v) => voices.has(v) && v.stop()) };
+    },
+    playNow(midi, timbre) {
+      const c = getCtx();
+      voice(c, midi, timbre, c.currentTime, NOW_DURATION, 0.8);
+    },
+    stopAll: () => [...voices].forEach((v) => v.stop()),
+    pianoAvailable: () => piano.size > 0,
+  };
+}

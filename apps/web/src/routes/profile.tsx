@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { authClient, useSession } from '../lib/auth';
 import { getNotation, setNotation, type Notation } from '../lib/notation';
 
-type Credit = { name: string; author: string; license: string; licenseUrl?: string; source?: string };
+type Credit = { name: string; author: string; license: string; licenseUrl?: string; source?: string; url?: string };
 
 const Section = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
   <section className="mt-10">
@@ -72,7 +72,15 @@ function Credits() {
         .flat()
         .map((c) => (
           <li key={c.name}>
-            <p className="font-medium">{c.name}</p>
+            <p className="font-medium">
+              {c.url ?? c.source ? (
+                <a href={c.url ?? c.source} className="underline-offset-2 hover:underline">
+                  {c.name}
+                </a>
+              ) : (
+                c.name
+              )}
+            </p>
             <p className="text-sm text-muted">
               {c.author} ·{' '}
               {c.licenseUrl ? (
