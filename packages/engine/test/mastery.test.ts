@@ -38,4 +38,10 @@ describe('masteryOf', () => {
     expect(
       masteryOf(run(20, () => ({ correct: null, selfGrade: 'close' })), 's').accuracy,
     ).toBe(0.5));
+  it('orders mixed-precision timestamps by time', () => {
+    // 20 correct then 1 wrong at 00:00:00Z, which is earlier than the .5Z ones
+    const early = mk(100, { correct: false, clientTs: '2026-01-01T00:00:00Z' });
+    const rest = run(20, (i) => ({ clientTs: `2026-01-01T00:00:00.${i % 9 + 1}Z` }));
+    expect(masteryOf([early, ...rest], 's')).toMatchObject({ trials: 20, accuracy: 1 });
+  });
 });

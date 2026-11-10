@@ -13,7 +13,7 @@ const SELF_SCORE = { nailed: 1, close: 0.5, missed: 0 } as const;
 export function masteryOf(attempts: readonly AttemptRecord[], skillId: string): Mastery {
   const last = attempts
     .filter((a) => a.skillIds.includes(skillId))
-    .sort((a, b) => (a.clientTs < b.clientTs ? -1 : a.clientTs > b.clientTs ? 1 : a.id < b.id ? -1 : 1))
+    .sort((a, b) => Date.parse(a.clientTs) - Date.parse(b.clientTs) || (a.id < b.id ? -1 : 1))
     .slice(-20);
   let num = 0;
   let den = 0;

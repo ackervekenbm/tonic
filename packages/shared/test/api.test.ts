@@ -26,4 +26,9 @@ describe('AttemptRecord', () => {
     expect(AttemptRecord.safeParse({ ...valid, seed: -1 }).success).toBe(false));
   it('rejects batch of 501', () =>
     expect(AttemptBatchRequest.safeParse({ attempts: Array(501).fill(valid) }).success).toBe(false));
+  it('rejects oversized params', () =>
+    expect(AttemptRecord.safeParse({ ...valid, params: { x: 'a'.repeat(3000) } }).success).toBe(false));
+  it('rejects empty key', () => expect(AttemptRecord.safeParse({ ...valid, key: '' }).success).toBe(false));
+  it('rejects non-hex contentVersion', () =>
+    expect(AttemptRecord.safeParse({ ...valid, contentVersion: 'zzzzzzzzzzzz' }).success).toBe(false));
 });
