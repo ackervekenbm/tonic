@@ -14,51 +14,12 @@ const pill =
 
 type Example = { label: string; play: 'cadence' | { degrees: Degree[] } };
 
-function ExamplePage({ label, play }: Example) {
-  const [lit, setLit] = useState<Degree | null>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const clear = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-    setLit(null);
-  };
-  useEffect(
-    () => () => {
-      clear();
-      audio.stopAll();
-    },
-    [],
-  );
-
-  function run() {
-    clear();
-    audio.stopAll();
-    const rng = createRng(newSeed());
-    const key = rng.pick(MAJOR_KEYS);
-    const tonic = tonicMidiInRange(key, 48, 76);
-    const ctx = cadence(key, tonic);
-    const end = Math.max(...ctx.map((e) => e.time + e.duration));
-    const degrees = play === 'cadence' ? [] : play.degrees;
-    const melody: NoteEvent[] = degrees.map((d, i) => ({
-      midi: degreeToMidi(key, d, tonic),
-      time: end + 0.5 + i * STEP,
-      duration: STEP * 0.9,
-      velocity: 0.8,
-    }));
-    const { startsAt } = audio.play([...ctx, ...melody], 'piano');
-    const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
-    timers.current = [
-      ...melody.flatMap((e, i) => [
-        setTimeout(() => setLit(degrees[i]!), at(e.time)),
-        setTimeout(() => setLit(null), at(e.time + e.duration)),
-      ]),
-    ];
-  }
-
+/** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
+function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | null; onPlay: () => void }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
       <SoundGate>
-        <button type="button" onClick={run} className={pill}>
+        <button type="button" onClick={onPlay} className={pill}>
           <Play aria-hidden className="size-4" />
           <Trans>Play</Trans>
         </button>
@@ -77,8 +38,40 @@ function ExamplePage({ label, play }: Example) {
   );
 }
 
+/** Plays a cadence (then the melody, if any) in a random key; `onLit` follows the sounding degree. */
+function playExample(play: Example['play'], onLit: (d: Degree | null) => void) {
+  const key = createRng(newSeed()).pick(MAJOR_KEYS);
+  const tonic = tonicMidiInRange(key, 48, 76);
+  const ctx = cadence(key, tonic);
+  const end = Math.max(...ctx.map((e) => e.time + e.duration));
+  const degrees = play === 'cadence' ? [] : play.degrees;
+  const melody: NoteEvent[] = degrees.map((d, i) => ({
+    midi: degreeToMidi(key, d, tonic),
+    time: end + 0.5 + i * STEP,
+    duration: STEP * 0.9,
+    velocity: 0.8,
+  }));
+  const { startsAt } = audio.play([...ctx, ...melody], 'piano');
+  const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
+  return melody.flatMap((e, i) => [setTimeout(() => onLit(degrees[i]!), at(e.time)), setTimeout(() => onLit(null), at(e.time + e.duration))]);
+}
+
 function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = findLesson(lessonId);
+  const [playing, setPlaying] = useState<{ page: number; lit: Degree | null } | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const stop = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    audio.stopAll();
+    setPlaying(null);
+  };
+  // Leaving the page (or switching lesson) silences it and drops its timers.
+  useEffect(() => stop, [lessonId]);
+  const start = (page: number, play: Example['play']) => {
+    stop();
+    timers.current = playExample(play, (lit) => setPlaying({ page, lit }));
+  };
   if (!lesson)
     return (
       <section className="grid min-h-[50dvh] place-content-center justify-items-center gap-5 text-center">
@@ -105,7 +98,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               ))}
             </div>
           ) : (
-            <ExamplePage key={i} label={p.label} play={p.play as Example['play']} />
+            <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
           ),
         )}
       </div>

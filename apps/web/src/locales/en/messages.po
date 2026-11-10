@@ -20,8 +20,8 @@ msgstr "{done}/{0} skills mastered"
 msgid "{mastered} of {total} skills mastered"
 msgstr "{mastered} of {total} skills mastered"
 
+#: src/routes/lesson.tsx:82
 #: src/routes/lesson.tsx:89
-#: src/routes/lesson.tsx:96
 #: src/routes/practice.tsx:56
 #: src/routes/practice.tsx:227
 msgid "Back to Learn"
@@ -130,7 +130,7 @@ msgstr "Note names"
 msgid "Password"
 msgstr "Password"
 
-#: src/routes/lesson.tsx:63
+#: src/routes/lesson.tsx:24
 msgid "Play"
 msgstr "Play"
 
@@ -208,7 +208,7 @@ msgstr "Song lab"
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
-#: src/routes/lesson.tsx:117
+#: src/routes/lesson.tsx:110
 #: src/routes/today.tsx:27
 msgid "Start practice"
 msgstr "Start practice"
@@ -243,7 +243,7 @@ msgstr "Too many attempts. Wait a minute and try again."
 msgid "Try again"
 msgstr "Try again"
 
-#: src/routes/lesson.tsx:86
+#: src/routes/lesson.tsx:79
 #: src/routes/practice.tsx:53
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."

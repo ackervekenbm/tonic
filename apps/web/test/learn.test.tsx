@@ -1,10 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { AttemptRecord } from '@tonic/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
+const stopAll = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/audio', () => ({
-  audio: { play: () => ({ startsAt: 0, endsAt: 1, stop() {} }), currentTime: () => 0, stopAll() {} },
+  audio: { play: () => ({ startsAt: 0, endsAt: 1, stop() {} }), currentTime: () => 0, stopAll },
   useAudioState: () => 'ready',
 }));
 vi.mock('../src/components/Shell', () => ({
@@ -47,6 +48,7 @@ async function open(path: string, attempts: AttemptRecord[] = []) {
     </I18nProvider>,
   );
   await act(async () => {});
+  return router;
 }
 
 describe('today', () => {
@@ -83,5 +85,68 @@ describe('lesson', () => {
   it('unknown lesson links back to Learn', async () => {
     await open('/learn/nope');
     expect(screen.getByText("We couldn't find that lesson.")).toBeInTheDocument();
+  });
+});
+
+describe('lesson playback', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    stopAll.mockClear();
+  });
+  const dimmed = () => document.querySelectorAll('.opacity-40').length; // a lit badge dims its siblings
+  const advance = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+  it('lights a badge while its degree sounds, then clears', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    const [, degrees] = screen.getAllByRole('button', { name: 'Play' });
+    fireEvent.click(degrees!);
+    expect(dimmed()).toBe(0);
+    await advance(3_000);
+    expect(dimmed()).toBe(1);
+    await advance(10_000);
+    expect(dimmed()).toBe(0);
+  });
+
+  it('starting another example silences the first one\'s lights', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    const [cadence, degrees] = screen.getAllByRole('button', { name: 'Play' });
+    fireEvent.click(degrees!);
+    await advance(1_000);
+    fireEvent.click(cadence!); // cadence only: no badges
+    await advance(2_000); // the first example's first note would sound now
+    expect(dimmed()).toBe(0);
+  });
+
+  it('a cadence-only example plays without badges', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[0]!);
+    await advance(10_000);
+    expect(dimmed()).toBe(0);
+    expect(screen.getAllByRole('img', { name: /^Degree/ })).toHaveLength(2); // only the degrees example has badges
+  });
+
+  it('unmount stops audio and leaves no timers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    stopAll.mockClear();
+    cleanup();
+    expect(stopAll).toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('navigating to another lesson stops audio and clears lights', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const router = await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    stopAll.mockClear();
+    await act(async () => void (await router.navigate({ to: '/learn/$lessonId', params: { lessonId: 'home-1-3-5' } })));
+    expect(stopAll).toHaveBeenCalled();
+    await advance(10_000);
+    expect(dimmed()).toBe(0);
   });
 });
