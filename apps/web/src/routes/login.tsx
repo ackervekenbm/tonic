@@ -6,7 +6,7 @@ import { Wordmark } from '../components/Shell';
 import { authClient } from '../lib/auth';
 
 const field =
-  'h-12 w-full rounded-xl bg-surface px-4 text-base text-fg ring-1 ring-line transition-shadow duration-[var(--dur-fast)] placeholder:text-muted focus:ring-2 focus:ring-ring focus:outline-none';
+  'h-12 w-full rounded-xl bg-surface px-4 text-base text-fg ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] placeholder:text-muted focus:ring-2 focus:ring-ring focus:outline-none';
 
 export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
   const { t } = useLingui();

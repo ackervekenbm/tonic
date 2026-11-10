@@ -30,7 +30,7 @@ function NotationSetting() {
         {options.map((o) => (
           <label
             key={o.id}
-            className="flex cursor-pointer flex-col gap-1 rounded-xl p-4 ring-1 ring-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+            className="flex cursor-pointer flex-col gap-1 rounded-xl p-4 ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
           >
             <input
               type="radio"

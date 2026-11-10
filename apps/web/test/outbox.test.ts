@@ -1,6 +1,6 @@
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { flushOutbox, openAttemptLog } from '../src/sync/outbox';
+import { flushOutbox, openAttemptLog, openUserLog } from '../src/sync/outbox';
 import { pullAttempts } from '../src/sync/useSync';
 
 let dbSeq = 0;
@@ -49,7 +49,6 @@ describe('attempt log', () => {
     await log.merge([attempt(1), attempt(2), attempt(2)]);
     expect(ids(await log.all())).toEqual([id(1), id(2)]);
     expect(ids(await log.unsynced(10))).toEqual([id(1)]); // local copy keeps its own sync state
-    expect(await log.lastSyncedId()).toBe(id(2));
   });
 
   it('notifies subscribers on add', async () => {
@@ -103,22 +102,45 @@ describe('flushOutbox', () => {
 });
 
 describe('pullAttempts', () => {
-  it('pages remote attempts into the log after the last synced id', async () => {
+  it('pages with the stored cursor and persists the returned one', async () => {
     const log = await freshLog();
-    await log.merge([attempt(1)]);
+    expect(await log.getCursor()).toBeNull();
+    const full = Array.from({ length: 500 }, (_, i) => attempt(i + 1));
     const pages: Record<string, unknown> = {
-      [id(1)]: { attempts: [attempt(2)], next: id(2) },
-      [id(2)]: { attempts: [attempt(3)], next: null },
+      none: { attempts: full, next: '500' },
+      '500': { attempts: [attempt(501)], next: '501' },
     };
-    const fetchFn = vi.fn(async (url: string) => json(pages[new URL(url, 'http://x').searchParams.get('after')!]));
+    const urls: string[] = [];
+    const fetchFn = vi.fn(async (url: string) => {
+      urls.push(url);
+      return json(pages[new URL(url, 'http://x').searchParams.get('cursor') ?? 'none']);
+    });
     expect(await pullAttempts(log, fetchFn as unknown as typeof fetch)).toBe('ok');
-    expect(fetchFn).toHaveBeenCalledTimes(2);
-    expect(ids(await log.all())).toEqual([id(1), id(2), id(3)]);
+    expect(urls).toEqual(['/api/attempts?limit=500', '/api/attempts?limit=500&cursor=500']);
+    expect(await log.getCursor()).toBe('501');
+    expect((await log.all()).length).toBe(501);
+    expect(await log.unsynced(10)).toEqual([]);
   });
 
   it('reports unauthorized on 401', async () => {
     const log = await freshLog();
     const fetchFn = vi.fn(async () => json({ error: 'unauthorized' }, 401));
     expect(await pullAttempts(log, fetchFn as unknown as typeof fetch)).toBe('unauthorized');
+  });
+});
+
+describe('per-user logs', () => {
+  it("another user's log never sees or uploads the first user's attempts", async () => {
+    const a = await openUserLog('user-a');
+    await a.add(attempt(1));
+    a.close(); // sign-out
+    const b = await openUserLog('user-b');
+    const post = vi.fn(async (batch: AttemptRecord[]) => json({ accepted: batch.map((x) => x.id) }));
+    expect(await flushOutbox(b, post)).toEqual({ sent: 0, status: 'ok' });
+    expect(post).not.toHaveBeenCalled();
+    expect(await b.all()).toEqual([]);
+    b.close();
+    const again = await openUserLog('user-a');
+    expect(ids(await again.unsynced(10))).toEqual([id(1)]);
   });
 });

@@ -6,9 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { i18n } from './i18n';
 import { createAppRouter } from './router';
 import './styles/tokens.css';
-import { openAttemptLog } from './sync/outbox';
 
-const router = createAppRouter({ log: await openAttemptLog() });
+const router = createAppRouter();
 const queryClient = new QueryClient();
 
 createRoot(document.getElementById('root')!).render(

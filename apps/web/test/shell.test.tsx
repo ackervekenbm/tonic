@@ -1,46 +1,129 @@
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const session = vi.hoisted(() => ({ current: { data: null as unknown, isPending: false, error: null } }));
-vi.mock('../src/lib/auth', () => {
-  const useSession = () => session.current;
+type Session = { data: { user: { id: string; email: string } } | null; isPending: boolean; error: unknown };
+// A tiny reactive stand-in for better-auth's session atom.
+const auth = vi.hoisted(() => {
+  let current: Session = { data: null, isPending: false, error: null };
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    set(s: Session) {
+      current = s;
+      listeners.forEach((fn) => fn());
+    },
+    subscribe(fn: () => void) {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
+    },
+    refetch: vi.fn(async () => {}),
+  };
+});
+vi.mock('../src/lib/auth', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const useSession = () => ({ ...useSyncExternalStore(auth.subscribe, auth.get), refetch: auth.refetch });
   return { useSession, authClient: { useSession, signIn: { email: vi.fn() }, signOut: vi.fn() } };
 });
 
+import type { AttemptRecord } from '@tonic/shared';
 import { i18n } from '../src/i18n';
 import { createAppRouter } from '../src/router';
-import { openAttemptLog } from '../src/sync/outbox';
+import { openUserLog } from '../src/sync/outbox';
 
-async function renderAt(path: string) {
-  // Sync calls go nowhere in this test.
+const signedIn = (id: string): Session => ({ data: { user: { id, email: `${id}@example.com` } }, isPending: false, error: null });
+const signedOut: Session = { data: null, isPending: false, error: null };
+
+function renderAt(path: string, fetchFn: (url: string, init?: RequestInit) => Promise<Response>) {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('{"attempts":[],"next":null}')));
-  const router = createAppRouter({ log: await openAttemptLog(`shell-${path}`) });
+  const fetchMock = vi.fn(fetchFn);
+  vi.stubGlobal('fetch', fetchMock);
+  const router = createAppRouter();
   render(
     <I18nProvider i18n={i18n}>
       <RouterProvider router={router} history={createMemoryHistory({ initialEntries: [path] })} />
     </I18nProvider>,
   );
-  return router;
+  return { router, fetchMock };
 }
+const emptyPage = async () => new Response('{"attempts":[],"next":null}');
+const settle = () => act(() => new Promise((r) => setTimeout(r, 300)));
+
+const attempt: AttemptRecord = {
+  id: '0190a000-0000-7000-8000-000000000001',
+  skillIds: ['degree-id-1-5'],
+  templateId: 'degree-id',
+  contentVersion: '0123456789ab',
+  generatorVersion: 1,
+  seed: 1,
+  params: {},
+  key: 'C',
+  timbre: 'piano',
+  answer: '5',
+  correct: true,
+  selfGrade: null,
+  latencyMs: 800,
+  clientTs: '2026-11-10T10:00:00.000Z',
+};
 
 describe('app shell', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    auth.refetch.mockReset();
+  });
 
   it('redirects to /login without a session', async () => {
-    session.current = { data: null, isPending: false, error: null };
-    const router = await renderAt('/profile');
+    auth.set(signedOut);
+    const { router } = renderAt('/profile', emptyPage);
     expect(await screen.findByRole('button', { name: /sign in/i })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
 
   it('shows the tabs and profile avatar when signed in', async () => {
-    session.current = { data: { user: { email: 'ana@example.com' } }, isPending: false, error: null };
-    await renderAt('/song-lab');
+    auth.set(signedIn('ana'));
+    renderAt('/song-lab', emptyPage);
     expect(await screen.findByText(/coming in a later update/i)).toBeInTheDocument();
     for (const name of [/^today$/i, /^learn$/i, /^song lab$/i]) expect(screen.getByRole('link', { name })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^profile$/i })).toHaveAttribute('href', '/profile');
+  });
+
+  it('a 401 from sync clears the session and stays on /login', async () => {
+    auth.set(signedIn('ana'));
+    auth.refetch.mockImplementation(async () => auth.set(signedOut)); // the server says the session is gone
+    const { router, fetchMock } = renderAt('/', async () => new Response('{"error":"unauthorized"}', { status: 401 }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    await settle();
+    const calls = fetchMock.mock.calls.length;
+    await settle();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(fetchMock.mock.calls.length).toBe(calls);
+    expect(auth.refetch).toHaveBeenCalled();
+  });
+
+  it("the next user on the device never uploads or sees the previous user's attempts", async () => {
+    const a = await openUserLog('user-a');
+    await a.add(attempt); // recorded by A, not yet synced
+    a.close();
+    auth.set(signedIn('user-a'));
+    const posts: string[] = [];
+    const { router } = renderAt('/', async (url, init) => {
+      if (init?.method === 'POST') {
+        posts.push(String(init.body));
+        return new Response('', { status: 503 }); // A's upload fails, so the attempt stays queued
+      }
+      return emptyPage();
+    });
+    await waitFor(() => expect(posts).toHaveLength(1));
+    act(() => auth.set(signedOut)); // sign out
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    posts.length = 0;
+    act(() => auth.set(signedIn('user-b')));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await settle();
+    expect(posts).toEqual([]);
+    const b = await openUserLog('user-b');
+    expect(await b.all()).toEqual([]);
+    b.close();
   });
 });

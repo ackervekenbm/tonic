@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/components/Shell.tsx:38
+msgid "Can't reach Tonic right now."
+msgstr "Can't reach Tonic right now."
+
 #: src/routes/login.tsx:26
 msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
@@ -68,8 +72,7 @@ msgstr "Password"
 msgid "Practice"
 msgstr "Practice"
 
-#: src/components/Shell.tsx:41
-#: src/components/Shell.tsx:55
+#: src/components/Shell.tsx:86
 #: src/routes/profile.tsx:98
 msgid "Profile"
 msgstr "Profile"
@@ -102,11 +105,11 @@ msgstr "Sign out"
 msgid "Signing in…"
 msgstr "Signing in…"
 
-#: src/components/Shell.tsx:32
+#: src/components/Shell.tsx:77
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/router.tsx:12
+#: src/router.tsx:9
 msgid "Something went wrong on this screen."
 msgstr "Something went wrong on this screen."
 
@@ -128,7 +131,7 @@ msgstr "That email or password is incorrect."
 msgid "Today"
 msgstr "Today"
 
-#: src/components/Shell.tsx:36
+#: src/components/Shell.tsx:81
 msgid "Tonic, today"
 msgstr "Tonic, today"
 
@@ -136,6 +139,7 @@ msgstr "Tonic, today"
 msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 
-#: src/router.tsx:15
+#: src/components/Shell.tsx:41
+#: src/router.tsx:12
 msgid "Try again"
 msgstr "Try again"

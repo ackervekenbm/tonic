@@ -25,6 +25,7 @@
   --color-surface: #141417;
   --color-raised: #1c1c21;
   --color-line: #2a2a31;
+  --color-field-line: #76767f; /* form-field edges: 4.09:1 on surface, 4.37:1 on bg (WCAG 1.4.11) */
   --color-fg: #f2f2f5;
   --color-muted: #9a9aa6;
   --color-accent: #c0f447;
@@ -75,6 +76,10 @@
   --color-surface: #ffffff;
   --color-raised: #f0f0ec;
   --color-line: #e2e2dc;
+  --color-field-line: #82828c; /* 3.80:1 on surface, 3.64:1 on bg */
+  /* Lime is 1.23:1 on the light bg; this green is 5.49:1 there and 5.74:1 under white text. */
+  --color-accent: #4a710a;
+  --color-on-accent: #ffffff;
   --color-fg: #16161a;
   --color-muted: #5c5c66;
   --color-ring: #4a710a;
@@ -87,6 +92,9 @@
     --color-surface: #ffffff;
     --color-raised: #f0f0ec;
     --color-line: #e2e2dc;
+    --color-field-line: #82828c;
+    --color-accent: #4a710a;
+    --color-on-accent: #ffffff;
     --color-fg: #16161a;
     --color-muted: #5c5c66;
     --color-ring: #4a710a;

@@ -1,9 +1,6 @@
 import { Trans } from '@lingui/react/macro';
-import { createRootRouteWithContext, createRoute, createRouter, Outlet, type ErrorComponentProps } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Outlet, type ErrorComponentProps } from '@tanstack/react-router';
 import { Shell } from './components/Shell';
-import type { AttemptLog } from './sync/outbox';
-
-export type RouterContext = { log: AttemptLog };
 
 function RouteError({ reset }: ErrorComponentProps) {
   return (
@@ -18,7 +15,7 @@ function RouteError({ reset }: ErrorComponentProps) {
   );
 }
 
-const rootRoute = createRootRouteWithContext<RouterContext>()({ component: Outlet });
+const rootRoute = createRootRoute({ component: Outlet });
 
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login' }).lazy(() =>
   import('./routes/login').then((m) => m.Route),
@@ -41,8 +38,8 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, songLabRoute, profileRoute]),
 ]);
 
-export const createAppRouter = (context: RouterContext) =>
-  createRouter({ routeTree, context, defaultErrorComponent: RouteError, defaultPreload: 'intent' });
+export const createAppRouter = () =>
+  createRouter({ routeTree, defaultErrorComponent: RouteError, defaultPreload: 'intent' });
 
 declare module '@tanstack/react-router' {
   interface Register {

@@ -1,17 +1,15 @@
-import { useNavigate } from '@tanstack/react-router';
 import { AttemptListResponse } from '@tonic/shared';
-import { useEffect } from 'react';
-import { getAttempts, postAttempts } from '../lib/api';
+import { useEffect, useRef } from 'react';
+import { getAttempts, PULL_LIMIT, postAttempts } from '../lib/api';
 import { flushOutbox, type AttemptLog, type FlushStatus } from './outbox';
 
-// shortcut: the cursor is the highest synced id, so an older attempt uploaded later by another
-// device is not pulled; upgrade to a server-side sequence cursor when multi-device use matters.
+/** Pulls attempts uploaded since the stored cursor (by any device) into the log. */
 export async function pullAttempts(log: AttemptLog, f: typeof fetch): Promise<FlushStatus> {
-  let after = await log.lastSyncedId();
+  let cursor = await log.getCursor();
   for (;;) {
     let res: Response;
     try {
-      res = await getAttempts(f, after);
+      res = await getAttempts(f, cursor);
     } catch {
       return 'offline';
     }
@@ -19,16 +17,29 @@ export async function pullAttempts(log: AttemptLog, f: typeof fetch): Promise<Fl
     if (!res.ok) return 'offline';
     const page = AttemptListResponse.parse(await res.json());
     await log.merge(page.attempts);
-    if (!page.next) return 'ok';
-    after = page.next;
+    // Saved only after the merge, so a crash in between re-pulls the page instead of skipping it.
+    if (page.next) await log.setCursor((cursor = page.next));
+    if (page.attempts.length < PULL_LIMIT) return 'ok';
   }
 }
 
 const DEBOUNCE_MS = 2000;
 
-/** Keeps the device attempt log in sync with the server for as long as the shell is mounted. */
-export function useSync({ log, fetch: f = fetch }: { log: AttemptLog; fetch?: typeof fetch }) {
-  const navigate = useNavigate();
+/**
+ * Keeps the device attempt log in sync with the server for as long as it is mounted.
+ * `onUnauthorized` runs once when the server rejects the session; the caller signs the user out.
+ */
+export function useSync({
+  log,
+  fetch: f = fetch,
+  onUnauthorized,
+}: {
+  log: AttemptLog;
+  fetch?: typeof fetch;
+  onUnauthorized: () => void;
+}) {
+  const unauthorized = useRef(onUnauthorized);
+  unauthorized.current = onUnauthorized;
 
   useEffect(() => {
     let running: Promise<unknown> | null = null;
@@ -37,16 +48,21 @@ export function useSync({ log, fetch: f = fetch }: { log: AttemptLog; fetch?: ty
     let stopped = false;
 
     const handle = (status: FlushStatus) => {
-      if (status === 'unauthorized' && !stopped) void navigate({ to: '/login' });
+      if (status !== 'unauthorized' || stopped) return;
+      stopped = true; // no more requests with a dead session
+      unauthorized.current();
     };
+    // After unmount the log is closed under in-flight work; those errors are expected.
+    const fail = (e: unknown) => void (stopped || console.error('sync failed', e));
     // One flush at a time; a trigger during a flush schedules one more run.
     const flush = () => {
+      if (stopped) return;
       if (running) return void (again = true);
       running = flushOutbox(log, postAttempts(f))
-        .then((r) => handle(r.status))
+        .then((r) => handle(r.status), fail)
         .finally(() => {
           running = null;
-          if (again && !stopped) {
+          if (again) {
             again = false;
             flush();
           }
@@ -59,7 +75,7 @@ export function useSync({ log, fetch: f = fetch }: { log: AttemptLog; fetch?: ty
     const onVisible = () => document.visibilityState === 'visible' && flush();
 
     flush();
-    void pullAttempts(log, f).then(handle);
+    void pullAttempts(log, f).then(handle, fail);
     const unsubscribe = log.subscribe(debounced);
     window.addEventListener('online', flush);
     document.addEventListener('visibilitychange', onVisible);
@@ -70,5 +86,5 @@ export function useSync({ log, fetch: f = fetch }: { log: AttemptLog; fetch?: ty
       window.removeEventListener('online', flush);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [log, f, navigate]);
+  }, [log, f]);
 }

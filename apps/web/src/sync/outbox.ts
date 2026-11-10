@@ -8,20 +8,24 @@ export interface AttemptLog {
   markSynced(ids: string[]): Promise<void>;
   /** Insert remote attempts that are missing locally, as synced. */
   merge(remote: AttemptRecord[]): Promise<void>;
-  /** Highest synced id (UUIDv7 sorts by time), the cursor for pulling. */
-  lastSyncedId(): Promise<string | null>;
+  /** Server pull cursor (opaque), persisted with the log. */
+  getCursor(): Promise<string | null>;
+  setCursor(cursor: string): Promise<void>;
   subscribe(fn: () => void): () => void;
+  close(): void;
 }
 
 // IndexedDB cannot index booleans, so the flag is 0 | 1.
 type Row = AttemptRecord & { synced: 0 | 1 };
 const STORE = 'attempts';
+const META = 'meta';
 const strip = ({ synced, ...a }: Row): AttemptRecord => (void synced, a);
 
 export async function openAttemptLog(name = 'tonic'): Promise<AttemptLog> {
   const db = await openDB(name, 1, {
     upgrade(db) {
       db.createObjectStore(STORE, { keyPath: 'id' }).createIndex('synced', 'synced');
+      db.createObjectStore(META);
     },
   });
   const listeners = new Set<() => void>();
@@ -55,17 +59,25 @@ export async function openAttemptLog(name = 'tonic'): Promise<AttemptLog> {
       await tx.done;
       if (remote.length) notify();
     },
-    async lastSyncedId() {
-      // Index entries are ordered by (synced, primary key), so 'prev' yields the highest synced id.
-      const cursor = await db.transaction(STORE).store.index('synced').openKeyCursor(1, 'prev');
-      return (cursor?.primaryKey as string | undefined) ?? null;
+    async getCursor() {
+      return ((await db.get(META, 'pullCursor')) as string | undefined) ?? null;
+    },
+    async setCursor(cursor) {
+      await db.put(META, cursor, 'pullCursor');
     },
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
+    close() {
+      listeners.clear();
+      db.close();
+    },
   };
 }
+
+/** One log per account, so attempts can never be uploaded under, or shown to, another user. */
+export const openUserLog = (userId: string) => openAttemptLog(`tonic-${userId}`);
 
 export type FlushStatus = 'ok' | 'offline' | 'unauthorized';
 const BATCH = 500;
