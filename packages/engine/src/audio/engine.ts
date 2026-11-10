@@ -7,7 +7,8 @@ export interface AudioEngine {
   getState(): EngineState;
   subscribe(fn: () => void): () => void;
   unlock(): Promise<void>;
-  play(events: NoteEvent[], timbre: Timbre): { endsAt: number; stop(): void };
+  /** `startsAt` (event time 0) and `endsAt` (after the release) are on the audio clock, see `currentTime()`. */
+  play(events: NoteEvent[], timbre: Timbre): { startsAt: number; endsAt: number; stop(): void };
   playNow(midi: number, timbre: Timbre): void;
   stopAll(): void;
   /** The audio clock (seconds), the time base of `endsAt`; 0 before the first unlock or play. */
@@ -141,7 +142,7 @@ export function createAudioEngine(opts: {
       const t0 = c.currentTime + LEAD;
       const vs = events.map((e) => voice(c, e.midi, timbre, t0 + e.time, e.duration, e.velocity));
       const endsAt = Math.max(t0, ...events.map((e) => t0 + e.time + e.duration)) + RELEASE;
-      return { endsAt, stop: () => vs.forEach((v) => voices.has(v) && v.stop()) };
+      return { startsAt: t0, endsAt, stop: () => vs.forEach((v) => voices.has(v) && v.stop()) };
     },
     playNow(midi, timbre) {
       const c = getCtx();

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Link, Navigate, Outlet, useNavigate } from '@tanstack/react-router';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useSession } from '../lib/auth';
 import { openUserLog, type AttemptLog } from '../sync/outbox';
@@ -71,6 +71,14 @@ function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
   const navigate = useNavigate();
   // The server rejected the session: refresh it so the client forgets it too, else /login bounces back here.
   useSync({ log, onUnauthorized: () => void refetch().finally(() => navigate({ to: '/login', replace: true })) });
+  const fullScreen = useLocation({ select: (l) => l.pathname.startsWith('/practice/') });
+  // The exercise player is full-screen: no chrome behind it to tab into or be announced (WCAG 2.4.3, 2.4.11).
+  if (fullScreen)
+    return (
+      <main id="main">
+        <Outlet />
+      </main>
+    );
   return (
     <div className="flex min-h-dvh flex-col pr-[var(--safe-right)] pl-[var(--safe-left)] lg:flex-row">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent">

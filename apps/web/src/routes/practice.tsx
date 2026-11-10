@@ -89,6 +89,11 @@ function Practice({ lessonId }: { lessonId: string }) {
           {Math.min(s.index + 1, s.total)}/{s.total}
         </span>
       </header>
+      {s.saveFailed && (
+        <p role="alert" className="mt-3 text-center text-sm text-danger">
+          <Trans>Some answers couldn't be saved on this device and won't count towards mastery.</Trans>
+        </p>
+      )}
       {s.phase === 'summary' ? (
         <Summary results={s.results} before={before} log={log} />
       ) : (

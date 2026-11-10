@@ -101,6 +101,15 @@ describe('app shell', () => {
     expect(auth.refetch).toHaveBeenCalled();
   });
 
+  it('the practice player hides the shell chrome (no tabs, header or skip link behind it)', async () => {
+    auth.set(signedIn('ana'));
+    renderAt('/practice/home-1-vs-5', emptyPage);
+    expect(await screen.findByRole('button', { name: /tap to enable sound/i })).toBeInTheDocument();
+    for (const name of [/^today$/i, /^song lab$/i, /^profile$/i, /skip to content/i, /tonic, today/i])
+      expect(screen.queryByRole('link', { name })).toBeNull();
+    expect(screen.getByRole('link', { name: /end practice/i })).toBeInTheDocument();
+  });
+
   it("the next user on the device never uploads or sees the previous user's attempts", async () => {
     const a = await openUserLog('user-a');
     await a.add(attempt); // recorded by A, not yet synced

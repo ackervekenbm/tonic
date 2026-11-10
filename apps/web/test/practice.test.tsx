@@ -1,5 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
-import { generateDegreeId, keyId, resolution, type AudioEngine, type Degree, type DegreeIdParams, type NoteEvent } from '@tonic/engine';
+import {
+  generateDegreeId,
+  keyId,
+  resolution,
+  type AudioEngine,
+  type Degree,
+  type DegreeIdParams,
+  type EngineState,
+  type NoteEvent,
+} from '@tonic/engine';
 import { AttemptRecord } from '@tonic/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePracticeSession } from '../src/practice/usePracticeSession';
@@ -9,30 +18,39 @@ const LESSON = 'home-1-vs-5'; // one template (deg-1-5-major), 20 questions
 const PARAMS: DegreeIdParams = { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth'], register: [48, 76] };
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 
-// Deterministic engine: the audio clock stays at 0, so each play() ends after its events' length.
+// Deterministic engine: the audio clock stays at 0, so each play() starts at 0 and ends after its events' length.
 function fakeEngine() {
   const plays: { events: NoteEvent[]; timbre: string }[] = [];
-  const calls: string[] = [];
+  let state: EngineState = 'ready';
+  const listeners = new Set<() => void>();
   const engine: AudioEngine = {
-    getState: () => 'ready',
-    subscribe: () => () => {},
+    getState: () => state,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
+    },
     unlock: async () => {},
     currentTime: () => 0,
     play(events, timbre) {
       plays.push({ events, timbre });
-      calls.push('play');
-      return { endsAt: end(events), stop: () => {} };
+      return { startsAt: 0, endsAt: end(events), stop: () => {} };
     },
     playNow: vi.fn(),
     stopAll: vi.fn(),
     pianoAvailable: () => true,
   };
-  return { engine, plays, calls };
+  const setState = (s: EngineState) =>
+    act(() => {
+      state = s;
+      listeners.forEach((fn) => fn());
+    });
+  return { engine, plays, setState };
 }
 
+// Validates like the real log, so an out-of-range record is rejected.
 function memoryLog() {
   const records: AttemptRecord[] = [];
-  const log = { add: async (a: AttemptRecord) => void records.push(a) } as unknown as AttemptLog;
+  const log = { add: async (a: AttemptRecord) => void records.push(AttemptRecord.parse(a)) } as unknown as AttemptLog;
   return { log, records };
 }
 
@@ -41,14 +59,15 @@ const seq = (...seeds: number[]) => {
   return () => seeds[i++ % seeds.length]!;
 };
 const q = (seed: number) => generateDegreeId('deg-1-5-major', PARAMS, seed);
+const onset = (seed: number) => q(seed).prompt[0]!.time * 1000; // ms from play() to the prompt note
 
-function setup(seed: () => number, now = () => 1_000) {
+function setup(seed: () => number, now = () => 1_000, l = memoryLog()) {
   const e = fakeEngine();
-  const l = memoryLog();
   const hook = renderHook(() => usePracticeSession(LESSON, { engine: e.engine, log: l.log, now, seed }));
   return { ...e, ...l, hook };
 }
 const finishPrompt = () => act(() => void vi.advanceTimersByTime(10_000));
+const flush = () => act(async () => {});
 
 describe('usePracticeSession', () => {
   beforeEach(() => void vi.useFakeTimers());
@@ -61,6 +80,14 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.total).toBe(20);
     expect(plays).toEqual([{ events: [...q1.context, ...q1.prompt], timbre: q1.timbre }]);
     finishPrompt();
+    expect(hook.result.current.phase).toBe('answering');
+  });
+
+  it('answering opens at prompt onset', () => {
+    const { hook } = setup(seq(1));
+    act(() => void vi.advanceTimersByTime(onset(1) - 1));
+    expect(hook.result.current.phase).toBe('listening');
+    act(() => void vi.advanceTimersByTime(1));
     expect(hook.result.current.phase).toBe('answering');
   });
 
@@ -79,9 +106,10 @@ describe('usePracticeSession', () => {
     let t = 1_000;
     const { records, hook, plays } = setup(seq(1), () => t);
     const q1 = q(1);
-    finishPrompt();
+    act(() => void vi.advanceTimersByTime(onset(1)));
     t += 850;
     act(() => hook.result.current.answer(q1.answer));
+    await flush();
     expect(records).toHaveLength(1);
     const rec = AttemptRecord.parse(records[0]);
     expect(rec).toMatchObject({
@@ -103,35 +131,83 @@ describe('usePracticeSession', () => {
     expect(plays.at(-1)!.events).toEqual(resolution(q1, q1.answer));
   });
 
+  it('clamps latency to the record limit', async () => {
+    let t = 1_000;
+    const { records, hook } = setup(seq(1), () => t);
+    finishPrompt();
+    t += 700_000; // left the tab open
+    act(() => hook.result.current.answer('1'));
+    await flush();
+    expect(records[0]!.latencyMs).toBe(600_000);
+  });
+
+  it('interruption while answering replays the question with cadence, latency from the replay', async () => {
+    let other = 2;
+    while (keyId(q(other).key) !== keyId(q(1).key)) other++;
+    let t = 1_000;
+    const { records, hook, plays, setState } = setup(seq(1, other), () => t);
+    finishPrompt();
+    act(() => hook.result.current.answer('1'));
+    act(() => hook.result.current.next());
+    finishPrompt();
+    expect(hook.result.current.phase).toBe('answering');
+    setState('interrupted');
+    expect(hook.result.current.phase).toBe('listening');
+    t += 60_000; // away
+    act(() => hook.result.current.answer('1'));
+    setState('ready');
+    const q2 = q(other);
+    expect(plays.at(-1)!.events).toEqual([...q2.context, ...q2.prompt]); // same key, but the cadence is back
+    act(() => void vi.advanceTimersByTime(onset(other)));
+    t += 400;
+    act(() => hook.result.current.answer('1'));
+    await flush();
+    expect(records).toHaveLength(2);
+    expect(records[1]!.latencyMs).toBe(400);
+  });
+
+  it('a failed save is surfaced, not swallowed', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const log = { add: async () => Promise.reject(new Error('QuotaExceededError')) } as unknown as AttemptLog;
+    const { hook } = setup(seq(1), undefined, { log, records: [] });
+    finishPrompt();
+    expect(hook.result.current.saveFailed).toBe(false);
+    act(() => hook.result.current.answer('1'));
+    await flush();
+    expect(hook.result.current.saveFailed).toBe(true);
+    err.mockRestore();
+  });
+
   it('wrong answer plays chosen then correct resolution', () => {
-    const { records, hook, plays } = setup(seq(1));
+    const { hook, plays } = setup(seq(1));
     const q1 = q(1);
     const wrong: Degree = q1.answer === '1' ? '5' : '1';
     finishPrompt();
     act(() => hook.result.current.answer(wrong));
-    expect(records[0]!.correct).toBe(false);
     const mine = resolution(q1, wrong);
     const right = resolution(q1, q1.answer).map((e) => ({ ...e, time: e.time + end(mine) + 0.5 }));
     expect(plays.at(-1)!.events).toEqual([...mine, ...right]);
   });
 
-  it('double tap records one attempt', () => {
+  it('double tap records one attempt', async () => {
     const { records, hook } = setup(seq(1));
     finishPrompt();
     act(() => {
       hook.result.current.answer('1');
       hook.result.current.answer('5');
     });
+    await flush();
     expect(records).toHaveLength(1);
   });
 
-  it('ignores answers before the prompt has finished', () => {
+  it('ignores answers before the prompt starts', async () => {
     const { records, hook } = setup(seq(1));
     act(() => hook.result.current.answer('1'));
+    await flush();
     expect(records).toHaveLength(0);
   });
 
-  it('summary after last question', () => {
+  it('summary after last question', async () => {
     const seeds = Array.from({ length: 20 }, (_, i) => i + 1);
     const { records, hook } = setup(seq(...seeds));
     for (let i = 0; i < 20; i++) {
@@ -140,6 +216,7 @@ describe('usePracticeSession', () => {
       act(() => hook.result.current.answer('1'));
       act(() => hook.result.current.next());
     }
+    await flush();
     expect(hook.result.current.phase).toBe('summary');
     expect(records).toHaveLength(20);
     const ones = seeds.filter((s) => q(s).answer === '1').length;

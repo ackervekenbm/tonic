@@ -8,7 +8,7 @@ const fake = vi.hoisted(() => ({
   subscribe: () => () => {},
   unlock: async () => {},
   currentTime: () => 0,
-  play: (es: NoteEvent[]) => ({ endsAt: Math.max(...es.map((e) => e.time + e.duration)), stop() {} }),
+  play: (es: NoteEvent[]) => ({ startsAt: 0, endsAt: Math.max(...es.map((e) => e.time + e.duration)), stop() {} }),
   playNow() {},
   stopAll() {},
   pianoAvailable: () => true,

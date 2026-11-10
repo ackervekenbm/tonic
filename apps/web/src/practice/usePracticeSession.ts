@@ -26,6 +26,7 @@ export interface SkillResult {
   total: number;
 }
 
+const MAX_LATENCY_MS = 600_000; // AttemptRecord.latencyMs limit
 const GAP = 0.5; // seconds between "yours" and the correct resolution
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
@@ -59,7 +60,10 @@ export function usePracticeSession(
   const [chosen, setChosen] = useState<Degree | null>(null);
   const [lit, setLit] = useState<Degree | null>(null);
   const [answered, setAnswered] = useState<{ skillIds: string[]; correct: boolean }[]>([]);
-  const promptEnd = useRef(0);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const promptOnset = useRef(0);
+  // After an interruption the listener has lost the key, so the next playback includes the cadence.
+  const forceCadence = useRef(false);
   const lights = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ready = useSyncExternalStore(engine.subscribe, engine.getState) === 'ready';
   const q = questions[index]!;
@@ -70,24 +74,32 @@ export function usePracticeSession(
     setLit(null);
   };
 
-  // Plays the question whenever it is waiting to be heard and sound is available (again, after an interruption).
+  // Lost sound before answering (e.g. the tab went to the background): hear the question again after resume.
   useEffect(() => {
-    if (!ready || phase !== 'listening') return;
+    if (ready || (phaseRef.current !== 'answering' && phaseRef.current !== 'listening')) return;
+    forceCadence.current = true;
+    setPhase('listening');
+  }, [ready]);
+
+  // Plays the question when it is waiting to be heard and sound is available. Not keyed on `phase`, so
+  // opening the answer pad at the prompt's onset doesn't cut the prompt off.
+  useEffect(() => {
+    if (!ready || phaseRef.current !== 'listening') return;
     const prev = questions[index - 1];
-    const events = prev && keyId(prev.key) === keyId(q.key) ? promptOnly(q) : [...q.context, ...q.prompt];
-    const { endsAt, stop } = engine.play(events, q.timbre);
-    const timer = setTimeout(
-      () => {
-        promptEnd.current = now();
-        setPhase('answering');
-      },
-      (endsAt - engine.currentTime()) * 1000,
-    );
+    const cadence = forceCadence.current || !prev || keyId(prev.key) !== keyId(q.key);
+    forceCadence.current = false;
+    const events = cadence ? [...q.context, ...q.prompt] : promptOnly(q);
+    const { startsAt, stop } = engine.play(events, q.timbre);
+    const onset = startsAt + events.at(-1)!.time - engine.currentTime();
+    const timer = setTimeout(() => {
+      promptOnset.current = now();
+      setPhase('answering');
+    }, onset * 1000);
     return () => {
       clearTimeout(timer);
       stop();
     };
-  }, [ready, phase, index]);
+  }, [ready, index]);
 
   useEffect(
     () => () => {
@@ -116,23 +128,26 @@ export function usePracticeSession(
       answer: d,
       correct,
       selfGrade: null,
-      latencyMs: Math.max(0, Math.round(t - promptEnd.current)),
+      latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
       clientTs: new Date(t).toISOString(),
     };
-    log.add(record).catch((err: unknown) => console.error('attempt not saved', err));
+    log.add(record).catch((err: unknown) => {
+      console.error('attempt not saved', err);
+      setSaveFailed(true);
+    });
     setChosen(d);
     setAnswered((a) => [...a, { skillIds: q.skillIds, correct }]);
 
     const mine = resolution(q, d);
     const events = correct ? mine : [...mine, ...shift(resolution(q, q.answer), end(mine) + GAP)];
     const played = sounding ? events.slice(1) : events;
-    engine.play(played, q.timbre);
-    // shortcut: lights follow event offsets from now, up to the engine's 50 ms scheduling lead early.
+    const { startsAt } = engine.play(played, q.timbre);
+    const at = (time: number) => (startsAt + time - engine.currentTime()) * 1000;
     clearLights();
     if (sounding) setLit(d);
     lights.current = [
-      ...played.map((e) => setTimeout(() => setLit(degreeOf(q, e.midi)), e.time * 1000)),
-      setTimeout(() => setLit(null), end(events) * 1000),
+      ...played.map((e) => setTimeout(() => setLit(degreeOf(q, e.midi)), at(e.time))),
+      setTimeout(() => setLit(null), at(end(events))),
     ];
   }
 
@@ -162,5 +177,5 @@ export function usePracticeSession(
     return { skillId, correct: mine.filter((a) => a.correct).length, total: mine.length };
   });
 
-  return { phase, question: q, index, total: questions.length, chosen, lit, replay, playTonic, answer, next, results };
+  return { phase, question: q, index, total: questions.length, chosen, lit, saveFailed, replay, playTonic, answer, next, results };
 }
