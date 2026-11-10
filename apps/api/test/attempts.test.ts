@@ -72,22 +72,35 @@ describe('api', () => {
     const rows = await db.select().from(attempts);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.userId).toBe((await db.select().from(user).where(eq(user.email, 'a@test.local')))[0]!.id);
-    expect(await (await get('B')).json()).toEqual({ attempts: [], next: null });
+    expect(await (await get('B')).json()).toEqual({ attempts: [], next: null }); // no rows, no cursor given
   });
 
-  it('list pages in id order', async () => {
+  it('list pages in upload order by an opaque cursor', async () => {
     const { post, get } = await setup();
     await post('u1', { attempts: [3, 1, 5, 2, 4].map(attempt) });
     type Page = { attempts: { id: string }[]; next: string | null };
     const p1 = (await (await get('u1', '?limit=2')).json()) as Page;
-    expect(p1.attempts.map((a) => a.id)).toEqual([id(1), id(2)]);
-    expect(p1.next).toBe(id(2));
-    const p2 = (await (await get('u1', `?limit=2&after=${p1.next}`)).json()) as Page;
-    expect(p2.attempts.map((a) => a.id)).toEqual([id(3), id(4)]);
-    const p3 = (await (await get('u1', `?limit=2&after=${p2.next}`)).json()) as Page;
-    expect(p3.attempts.map((a) => a.id)).toEqual([id(5)]);
-    expect(p3.next).toBeNull();
-    expect(p3.attempts[0]).toEqual(attempt(5));
+    expect(p1.attempts.map((a) => a.id)).toEqual([id(3), id(1)]);
+    expect(typeof p1.next).toBe('string');
+    const p2 = (await (await get('u1', `?limit=2&cursor=${p1.next}`)).json()) as Page;
+    expect(p2.attempts.map((a) => a.id)).toEqual([id(5), id(2)]);
+    const p3 = (await (await get('u1', `?limit=2&cursor=${p2.next}`)).json()) as Page;
+    expect(p3.attempts.map((a) => a.id)).toEqual([id(4)]);
+    expect(p3.attempts[0]).toEqual(attempt(4));
+    // The cursor stays at the last row, so an empty page keeps the client's position.
+    const p4 = (await (await get('u1', `?limit=2&cursor=${p3.next}`)).json()) as Page;
+    expect(p4).toEqual({ attempts: [], next: p3.next });
+    expect((await get('u1', '?cursor=abc')).status).toBe(400);
+  });
+
+  it('an older attempt uploaded after the cursor is returned on the next pull', async () => {
+    const { post, get } = await setup();
+    type Page = { attempts: { id: string }[]; next: string | null };
+    await post('u1', { attempts: [attempt(10)] }); // laptop
+    const first = (await (await get('u1')).json()) as Page;
+    await post('u1', { attempts: [attempt(5)] }); // phone, recorded earlier, uploaded later
+    const next = (await (await get('u1', `?cursor=${first.next}`)).json()) as Page;
+    expect(next.attempts.map((a) => a.id)).toEqual([id(5)]);
   });
 
   it('rejects invalid body', async () => {

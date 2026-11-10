@@ -1,6 +1,6 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { AttemptBatchRequest, AttemptBatchResponse, AttemptListResponse, type AttemptRecord } from '@tonic/shared';
-import { and, asc, eq, gt, inArray } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { attempts } from '../db/schema.js';
 
@@ -20,7 +20,7 @@ const listRoute = createRoute({
   path: '/api/attempts',
   request: {
     query: z.object({
-      after: z.uuid().optional(),
+      cursor: z.string().regex(/^\d{1,15}$/).optional(),
       limit: z.coerce.number().int().min(1).max(1000).default(500),
     }),
   },
@@ -50,10 +50,15 @@ export function attemptsRoutes(db: Db) {
   app.openapi(batchRoute, async (c) => {
     const userId = c.get('userId');
     const { attempts: batch } = c.req.valid('json');
-    await db
-      .insert(attempts)
-      .values(batch.map((a) => ({ ...a, userId, clientTs: new Date(a.clientTs) })))
-      .onConflictDoNothing({ target: attempts.id });
+    await db.transaction(async (tx) => {
+      // Serialise a user's inserts so seq order equals commit order; otherwise a pull could pass a
+      // lower seq that commits later.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}))`);
+      await tx
+        .insert(attempts)
+        .values(batch.map((a) => ({ ...a, userId, clientTs: new Date(a.clientTs) })))
+        .onConflictDoNothing({ target: attempts.id });
+    });
     const owned = await db
       .select({ id: attempts.id })
       .from(attempts)
@@ -64,15 +69,16 @@ export function attemptsRoutes(db: Db) {
 
   app.openapi(listRoute, async (c) => {
     const userId = c.get('userId');
-    const { after, limit } = c.req.valid('query');
+    const { cursor, limit } = c.req.valid('query');
     const rows = await db
       .select()
       .from(attempts)
-      .where(and(eq(attempts.userId, userId), after ? gt(attempts.id, after) : undefined))
-      .orderBy(asc(attempts.id))
+      .where(and(eq(attempts.userId, userId), cursor ? gt(attempts.seq, Number(cursor)) : undefined))
+      .orderBy(asc(attempts.seq))
       .limit(limit);
     return c.json(
-      { attempts: rows.map(toRecord), next: rows.length === limit ? rows[rows.length - 1]!.id : null },
+      // next = position after this page (the input cursor when the page is empty).
+      { attempts: rows.map(toRecord), next: rows.length ? String(rows[rows.length - 1]!.seq) : (cursor ?? null) },
       200,
     );
   });

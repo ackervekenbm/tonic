@@ -26,6 +26,7 @@ export const AttemptBatchResponse = z.object({ accepted: z.array(z.uuid()) });
 export type AttemptBatchResponse = z.infer<typeof AttemptBatchResponse>;
 export const AttemptListResponse = z.object({
   attempts: z.array(AttemptRecord),
-  next: z.uuid().nullable(),
+  /** Opaque cursor positioned after this page; pass it back as `cursor`. Null only when there is no position yet. */
+  next: z.string().nullable(),
 });
 export type AttemptListResponse = z.infer<typeof AttemptListResponse>;

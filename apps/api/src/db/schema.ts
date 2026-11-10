@@ -1,4 +1,4 @@
-import { bigint, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 // Better Auth core tables (hand-written; reconciled with `auth generate` (better-auth 1.7.20): added its indexes and $onUpdate; kept timestamptz).
 export const user = pgTable('user', {
@@ -66,8 +66,10 @@ export const attempts = pgTable(
     latencyMs: integer('latency_ms').notNull(),
     clientTs: timestamp('client_ts', { withTimezone: true }).notNull(),
     receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+    // Insert order: the pull cursor. Ids sort by client time, which misses late uploads from other devices.
+    seq: bigserial('seq', { mode: 'number' }).notNull().unique(),
   },
-  (t) => [index('attempts_user_id_id_idx').on(t.userId, t.id)],
+  (t) => [index('attempts_user_id_seq_idx').on(t.userId, t.seq)],
 );
 
 export const entitlementSource = pgEnum('entitlement_source', ['stripe', 'apple', 'google']);
