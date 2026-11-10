@@ -25,7 +25,7 @@ const child = { getParentRoute: () => appRoute };
 const todayRoute = createRoute({ ...child, path: '/' }).lazy(() => import('./routes/today').then((m) => m.Route));
 const learnRoute = createRoute({ ...child, path: '/learn' }).lazy(() => import('./routes/learn').then((m) => m.Route));
 const lessonRoute = createRoute({ ...child, path: '/learn/$lessonId' }).lazy(() =>
-  import('./routes/learn').then((m) => m.LessonRoute),
+  import('./routes/lesson').then((m) => m.Route),
 );
 const practiceRoute = createRoute({ ...child, path: '/practice/$lessonId' }).lazy(() =>
   import('./routes/practice').then((m) => m.Route),
