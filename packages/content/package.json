@@ -1,1 +1,16 @@
-{ "name": "@tonic/content", "version": "0.0.0", "private": true, "type": "module", "scripts": { "typecheck": "tsc -p ." } }
+{
+  "name": "@tonic/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "@tonic/engine": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
