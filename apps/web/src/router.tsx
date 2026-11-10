@@ -28,7 +28,7 @@ const lessonRoute = createRoute({ ...child, path: '/learn/$lessonId' }).lazy(() 
   import('./routes/learn').then((m) => m.LessonRoute),
 );
 const practiceRoute = createRoute({ ...child, path: '/practice/$lessonId' }).lazy(() =>
-  import('./routes/learn').then((m) => m.PracticeRoute),
+  import('./routes/practice').then((m) => m.Route),
 );
 const songLabRoute = createRoute({ ...child, path: '/song-lab' }).lazy(() => import('./routes/songlab').then((m) => m.Route));
 const profileRoute = createRoute({ ...child, path: '/profile' }).lazy(() => import('./routes/profile').then((m) => m.Route));

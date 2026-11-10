@@ -10,6 +10,8 @@ export interface AudioEngine {
   play(events: NoteEvent[], timbre: Timbre): { endsAt: number; stop(): void };
   playNow(midi: number, timbre: Timbre): void;
   stopAll(): void;
+  /** The audio clock (seconds), the time base of `endsAt`; 0 before the first unlock or play. */
+  currentTime(): number;
   /** False until piano samples are decoded, or if loading failed; piano requests then use the synth. */
   pianoAvailable(): boolean;
 }
@@ -146,6 +148,7 @@ export function createAudioEngine(opts: {
       voice(c, midi, timbre, c.currentTime, NOW_DURATION, 0.8);
     },
     stopAll: () => [...voices].forEach((v) => v.stop()),
+    currentTime: () => ctx?.currentTime ?? 0,
     pianoAvailable: () => piano.size > 0,
   };
 }

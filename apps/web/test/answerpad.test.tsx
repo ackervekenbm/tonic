@@ -1,0 +1,60 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+const calls = vi.hoisted(() => [] as string[]);
+vi.mock('../src/lib/audio', () => ({
+  audio: { playNow: (midi: number) => calls.push(`playNow:${midi}`) },
+}));
+
+import { I18nProvider } from '@lingui/react';
+import type { Degree } from '@tonic/engine';
+import { AnswerPad } from '../src/components/AnswerPad';
+import { i18n } from '../src/i18n';
+
+const sound = { key: { tonic: 0, mode: 'major' }, tonicMidi: 60, timbre: 'piano' } as const;
+
+function renderPad(choices: Degree[] = ['1', '3', '5']) {
+  const onAnswer = vi.fn((d: Degree) => calls.push(`answer:${d}`));
+  const onReplay = vi.fn();
+  const onTonic = vi.fn();
+  calls.length = 0;
+  render(
+    <I18nProvider i18n={i18n}>
+      <AnswerPad choices={choices} onAnswer={onAnswer} onReplay={onReplay} onTonic={onTonic} disabled={false} sound={sound} />
+    </I18nProvider>,
+  );
+  return { onAnswer, onReplay, onTonic };
+}
+
+describe('AnswerPad', () => {
+  it('key 5 answers 5 when it is a choice', () => {
+    const { onAnswer } = renderPad();
+    fireEvent.keyDown(window, { key: '5' });
+    expect(onAnswer).toHaveBeenCalledWith('5');
+  });
+
+  it('key 7 is ignored when not a choice', () => {
+    const { onAnswer } = renderPad();
+    fireEvent.keyDown(window, { key: '7' });
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('space replays and T plays the tonic', () => {
+    const { onReplay, onTonic } = renderPad();
+    fireEvent.keyDown(window, { key: ' ' });
+    fireEvent.keyDown(window, { key: 't' });
+    expect(onReplay).toHaveBeenCalledTimes(1);
+    expect(onTonic).toHaveBeenCalledTimes(1);
+  });
+
+  it('pointerdown plays the note before answering', () => {
+    renderPad();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 5' }), { button: 0 });
+    expect(calls).toEqual(['playNow:67', 'answer:5']);
+  });
+
+  it('buttons are named by degree', () => {
+    renderPad(['1', '5']);
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Degree 1', 'Degree 5']);
+  });
+});

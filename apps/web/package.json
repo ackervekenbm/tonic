@@ -15,13 +15,16 @@
     "@lingui/react": "6.12.0",
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-router": "1.170.46",
+    "@tonic/content": "workspace:*",
     "@tonic/engine": "workspace:*",
     "@tonic/shared": "workspace:*",
     "better-auth": "1.7.20",
     "idb": "8.0.4",
     "lucide-react": "1.71.0",
+    "motion": "14.12.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "uuid": "14.0.3"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

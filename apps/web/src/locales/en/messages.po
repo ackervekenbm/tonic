@@ -7,6 +7,15 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/routes/practice.tsx:237
+msgid "{correct} of {total} correct this session"
+msgstr "{correct} of {total} correct this session"
+
+#: src/routes/practice.tsx:56
+#: src/routes/practice.tsx:222
+msgid "Back to Learn"
+msgstr "Back to Learn"
+
 #: src/components/Shell.tsx:38
 msgid "Can't reach Tonic right now."
 msgstr "Can't reach Tonic right now."
@@ -19,13 +28,22 @@ msgstr "Can't reach Tonic right now. Check your connection and try again."
 msgid "Coming in a later update"
 msgstr "Coming in a later update"
 
-#: src/routes/profile.tsx:104
+#: src/components/AnswerPad.tsx:88
+#: src/routes/practice.tsx:140
+msgid "Correct"
+msgstr "Correct"
+
+#: src/routes/profile.tsx:112
 msgid "Credits"
 msgstr "Credits"
 
 #: src/routes/profile.tsx:67
 msgid "Credits could not be loaded."
 msgstr "Credits could not be loaded."
+
+#: src/components/AnswerPad.tsx:73
+msgid "Degree {d}"
+msgstr "Degree {d}"
 
 #: src/components/DegreeBadge.tsx:11
 msgid "Degree {degree}"
@@ -35,6 +53,10 @@ msgstr "Degree {degree}"
 msgid "Email"
 msgstr "Email"
 
+#: src/routes/practice.tsx:72
+msgid "End practice"
+msgstr "End practice"
+
 #: src/routes/profile.tsx:22
 msgid "Fixed do"
 msgstr "Fixed do"
@@ -42,6 +64,10 @@ msgstr "Fixed do"
 #: src/routes/login.tsx:72
 msgid "Hear every note for what it is."
 msgstr "Hear every note for what it is."
+
+#: src/routes/practice.tsx:150
+msgid "Key: {key} major"
+msgstr "Key: {key} major"
 
 #: src/components/TabBar.tsx:10
 #: src/routes/learn.tsx:12
@@ -56,13 +82,33 @@ msgstr "Lesson"
 msgid "Letters"
 msgstr "Letters"
 
-#: src/components/SoundGate.tsx:25
+#: src/routes/practice.tsx:130
+msgid "Listen…"
+msgstr "Listen…"
+
+#: src/components/SoundGate.tsx:29
 msgid "Loading sounds…"
 msgstr "Loading sounds…"
 
 #: src/components/TabBar.tsx:15
 msgid "Main"
 msgstr "Main"
+
+#: src/routes/practice.tsx:251
+msgid "Mastered"
+msgstr "Mastered"
+
+#: src/routes/practice.tsx:256
+msgid "Mastery {pct}% of last {trials}"
+msgstr "Mastery {pct}% of last {trials}"
+
+#: src/routes/practice.tsx:214
+msgid "New skill mastered!"
+msgstr "New skill mastered!"
+
+#: src/routes/practice.tsx:145
+msgid "Not quite: it was {answer}"
+msgstr "Not quite: it was {answer}"
 
 #: src/routes/profile.tsx:27
 msgid "Note names"
@@ -72,24 +118,36 @@ msgstr "Note names"
 msgid "Password"
 msgstr "Password"
 
-#: src/routes/learn.tsx:14
-msgid "Practice"
-msgstr "Practice"
+#: src/routes/practice.tsx:164
+msgid "Play tonic"
+msgstr "Play tonic"
 
 #: src/components/Shell.tsx:86
-#: src/routes/profile.tsx:98
+#: src/routes/profile.tsx:106
 msgid "Profile"
 msgstr "Profile"
+
+#: src/routes/practice.tsx:77
+msgid "Progress"
+msgstr "Progress"
 
 #: src/routes/today.tsx:12
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
+#: src/routes/practice.tsx:160
+msgid "Replay"
+msgstr "Replay"
+
 #: src/routes/profile.tsx:52
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
-#: src/routes/profile.tsx:101
+#: src/routes/practice.tsx:214
+msgid "Session complete"
+msgstr "Session complete"
+
+#: src/routes/profile.tsx:109
 msgid "Settings"
 msgstr "Settings"
 
@@ -101,7 +159,7 @@ msgstr "Sign in"
 msgid "Sign in to pick up where you left off. Accounts are created by invitation."
 msgstr "Sign in to pick up where you left off. Accounts are created by invitation."
 
-#: src/routes/profile.tsx:115
+#: src/routes/profile.tsx:123
 msgid "Sign out"
 msgstr "Sign out"
 
@@ -122,7 +180,7 @@ msgstr "Something went wrong on this screen."
 msgid "Song lab"
 msgstr "Song lab"
 
-#: src/components/SoundGate.tsx:23
+#: src/components/SoundGate.tsx:27
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
@@ -130,7 +188,11 @@ msgstr "Sound paused — tap to resume"
 msgid "Start practice"
 msgstr "Start practice"
 
-#: src/components/SoundGate.tsx:27
+#: src/routes/practice.tsx:183
+msgid "Tap anywhere to continue"
+msgstr "Tap anywhere to continue"
+
+#: src/components/SoundGate.tsx:31
 msgid "Tap to enable sound"
 msgstr "Tap to enable sound"
 
@@ -155,3 +217,15 @@ msgstr "Too many attempts. Wait a minute and try again."
 #: src/router.tsx:12
 msgid "Try again"
 msgstr "Try again"
+
+#: src/routes/practice.tsx:53
+msgid "We couldn't find that lesson."
+msgstr "We couldn't find that lesson."
+
+#: src/routes/practice.tsx:133
+msgid "Which degree was it?"
+msgstr "Which degree was it?"
+
+#: src/components/AnswerPad.tsx:94
+msgid "Your answer"
+msgstr "Your answer"
