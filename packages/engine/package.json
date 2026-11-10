@@ -9,6 +9,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@tonic/shared": "workspace:*",
     "tonal": "6.5.1"
   }
 }
