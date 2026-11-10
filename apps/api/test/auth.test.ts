@@ -1,0 +1,54 @@
+import { count } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+import { createUser, resetPassword } from '../src/auth.js';
+import { user } from '../src/db/schema.js';
+import { makeTestApp, TEST_PASSWORD } from './helpers.js';
+
+const signInReq = (app: Awaited<ReturnType<typeof makeTestApp>>['app'], email: string, password: string) =>
+  app.request('/api/auth/sign-in/email', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+
+describe('auth', () => {
+  it('public sign-up is rejected', async () => {
+    const { app, db } = await makeTestApp();
+    const res = await app.request('/api/auth/sign-up/email', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'x@test.local', name: 'x', password: TEST_PASSWORD }),
+    });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    expect((await db.select({ n: count() }).from(user))[0]!.n).toBe(0);
+  });
+
+  it('created user can sign in', async () => {
+    const { app, signIn } = await makeTestApp();
+    const headers = await signIn('a@test.local');
+    expect(headers.cookie).toContain('session_token');
+    expect((await app.request('/api/attempts', { headers })).status).toBe(200);
+  });
+
+  it('reset password', async () => {
+    const { app, auth } = await makeTestApp();
+    await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    await resetPassword(auth, 'a@test.local', 'a brand new password');
+    expect((await signInReq(app, 'a@test.local', TEST_PASSWORD)).status).toBe(401);
+    expect((await signInReq(app, 'a@test.local', 'a brand new password')).status).toBe(200);
+    await expect(resetPassword(auth, 'nobody@test.local', 'a brand new password')).rejects.toThrow(/unknown user/);
+  });
+
+  it('duplicate email rejected', async () => {
+    const { auth } = await makeTestApp();
+    await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    await expect(createUser(auth, { email: 'A@test.local', name: 'a', password: TEST_PASSWORD })).rejects.toThrow(/already exists/);
+  });
+
+  it('short password rejected', async () => {
+    const { auth, db } = await makeTestApp();
+    await expect(createUser(auth, { email: 'a@test.local', name: 'a', password: 'short' })).rejects.toThrow(/at least 12/);
+    expect((await db.select({ n: count() }).from(user))[0]!.n).toBe(0);
+  });
+});

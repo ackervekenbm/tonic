@@ -1,35 +1,27 @@
 import pino from 'pino';
-import { createApp, type AuthPort } from '../src/app.js';
+import { createApp } from '../src/app.js';
+import { createAuth, createUser, toAuthPort } from '../src/auth.js';
 import { createDb } from '../src/db/client.js';
 import { migrate } from '../src/db/migrate.js';
-import { user } from '../src/db/schema.js';
 
-const fakeAuth: AuthPort = {
-  async getSession(headers) {
-    const id = headers.get('x-test-user');
-    return id ? { user: { id } } : null;
-  },
-  async handler() {
-    return new Response('not implemented', { status: 501 });
-  },
-};
+export const TEST_PASSWORD = 'correct horse battery';
 
 export async function makeTestApp() {
   const { db } = createDb('pglite://memory');
   await migrate(db);
-  const app = createApp({ db, auth: fakeAuth, logger: pino({ level: 'silent' }) });
-  const seen = new Set<string>();
-  // Rows are inserted lazily by `as` callers via ensureUser (FK on attempts.user_id).
-  const as = (userId: string) => {
-    if (!seen.has(userId)) {
-      seen.add(userId);
-      pending.push(db.insert(user).values({ id: userId, name: userId, email: `${userId}@test.local` }));
-    }
-    return { 'x-test-user': userId, 'content-type': 'application/json' };
+  const auth = createAuth(db, { baseURL: 'http://localhost', secret: 'test-secret-test-secret-test-secret-1234' });
+  const app = createApp({ db, auth: toAuthPort(auth), logger: pino({ level: 'silent' }) });
+  const json = { 'content-type': 'application/json' };
+  // Creates the user, signs in, and returns request headers carrying the session cookie.
+  const signIn = async (email: string) => {
+    await createUser(auth, { email, name: email, password: TEST_PASSWORD });
+    const res = await app.request('/api/auth/sign-in/email', {
+      method: 'POST',
+      headers: json,
+      body: JSON.stringify({ email, password: TEST_PASSWORD }),
+    });
+    const cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+    return { ...json, cookie };
   };
-  const pending: PromiseLike<unknown>[] = [];
-  const ready = async () => {
-    await Promise.all(pending.splice(0));
-  };
-  return { app, db, as, ready };
+  return { app, db, auth, signIn };
 }

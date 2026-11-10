@@ -15,6 +15,6 @@ export function createDb(url: string): { db: Db; close(): Promise<void> } {
     const client = new PGlite(dir === 'memory' ? undefined : dir);
     return { db: drizzlePglite(client, { schema }), close: () => client.close() };
   }
-  const client = postgres(url);
+  const client = postgres(url, { connect_timeout: 5 });
   return { db: drizzlePg(client, { schema }), close: () => client.end() };
 }

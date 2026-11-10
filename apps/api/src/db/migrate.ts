@@ -1,10 +1,19 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { migrate as migrator } from 'drizzle-orm/pglite/migrator';
+import { PGlite } from '@electric-sql/pglite';
+import type { PgliteDatabase } from 'drizzle-orm/pglite';
+import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { migrate as migratePg } from 'drizzle-orm/postgres-js/migrator';
 import type { Db } from './client.js';
 
-const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
+// src/db/ in dev/tests, dist/ when bundled by tsup; both resolve to apps/api/drizzle.
+const bundled = fileURLToPath(new URL('../drizzle', import.meta.url));
+const migrationsFolder = existsSync(bundled) ? bundled : fileURLToPath(new URL('../../drizzle', import.meta.url));
 
-// Both drivers share the same migrator logic; the pglite migrator only needs db.dialect/session.
 export async function migrate(db: Db): Promise<void> {
-  await migrator(db as unknown as Parameters<typeof migrator>[0], { migrationsFolder });
+  // createDb is the only producer of Db, so the $client check identifies the driver.
+  const client = (db as { $client?: unknown }).$client;
+  if (client instanceof PGlite) await migratePglite(db as PgliteDatabase<typeof import('./schema.js')>, { migrationsFolder });
+  else await migratePg(db as PostgresJsDatabase<typeof import('./schema.js')>, { migrationsFolder });
 }

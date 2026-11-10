@@ -1,6 +1,6 @@
-import { count } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { attempts } from '../src/db/schema.js';
+import { attempts, user } from '../src/db/schema.js';
 import { makeTestApp } from './helpers.js';
 
 // Distinct UUIDv7s whose lexical order equals index order.
@@ -24,14 +24,14 @@ const attempt = (n: number) => ({
 
 async function setup() {
   const t = await makeTestApp();
+  const known = new Map<string, Promise<Record<string, string>>>();
+  const signIn = (u: string) => known.get(u) ?? known.set(u, t.signIn(`${u}@test.local`)).get(u)!;
   const post = async (user: string, body: unknown) => {
-    const headers = t.as(user);
-    await t.ready();
+    const headers = await signIn(user);
     return t.app.request('/api/attempts/batch', { method: 'POST', headers, body: JSON.stringify(body) });
   };
   const get = async (user: string, qs = '') => {
-    const headers = t.as(user);
-    await t.ready();
+    const headers = await signIn(user);
     return t.app.request(`/api/attempts${qs}`, { headers });
   };
   return { ...t, post, get };
@@ -70,7 +70,8 @@ describe('api', () => {
     const res = await post('B', { attempts: [attempt(1)] });
     expect(await res.json()).toEqual({ accepted: [] });
     const rows = await db.select().from(attempts);
-    expect(rows.map((r) => r.userId)).toEqual(['A']);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.userId).toBe((await db.select().from(user).where(eq(user.email, 'a@test.local')))[0]!.id);
     expect(await (await get('B')).json()).toEqual({ attempts: [], next: null });
   });
 

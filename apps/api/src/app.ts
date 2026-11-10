@@ -24,6 +24,8 @@ export function createApp(deps: { db: Db; auth: AuthPort; logger: pino.Logger })
     }
   });
 
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+
   // Hono's /* also matches the bare /api/attempts.
   app.use('/api/attempts/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ error: 'payload too large' }, 413) }));
   app.use('/api/attempts/*', async (c, next) => {
