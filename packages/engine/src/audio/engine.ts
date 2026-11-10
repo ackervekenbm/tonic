@@ -54,16 +54,13 @@ export function createAudioEngine(opts: {
   function loadPiano(c: BaseAudioContext): Promise<void> {
     setState('loading');
     return Promise.all(
-      PIANO_MANIFEST.samples.map(async ({ file }) => {
-        piano.set(file, await c.decodeAudioData(await opts.fetchBuffer(PIANO_MANIFEST.baseUrl + file)));
-      }),
+      PIANO_MANIFEST.samples.map(
+        async ({ file }) => [file, await c.decodeAudioData(await opts.fetchBuffer(PIANO_MANIFEST.baseUrl + file))] as const,
+      ),
     ).then(
-      () => setState('ready'),
-      (err) => {
-        piano.clear(); // all-or-nothing: partial sets would pitch-shift far
-        console.error('piano samples failed to load; using synth', err);
-        setState('ready');
-      },
+      // All-or-nothing: the map is filled only once every sample decoded, so no note maps to a missing buffer.
+      (decoded) => decoded.forEach(([file, buf]) => piano.set(file, buf)),
+      (err) => console.error('piano samples failed to load; using synth', err),
     );
   }
 
@@ -132,11 +129,10 @@ export function createAudioEngine(opts: {
       if (session) session.type = 'playback';
       const c = getCtx();
       const resumed = (c as AudioContext).resume?.() ?? Promise.resolve();
-      return resumed.then(() => {
-        if (state === 'interrupted') setState('ready');
-        else loading ??= loadPiano(c);
-        return loading ?? undefined;
-      });
+      return resumed
+        .then(() => (loading ??= loadPiano(c)))
+        // The context may have been suspended/interrupted meanwhile (e.g. during loading).
+        .then(() => setState(c.state === 'running' ? 'ready' : 'interrupted'));
     },
     play(events, timbre) {
       const c = getCtx();

@@ -55,7 +55,7 @@ function NotationSetting() {
   );
 }
 
-function Credits() {
+export function Credits() {
   const { data, isError } = useQuery({
     queryKey: ['credits'],
     queryFn: async () => {

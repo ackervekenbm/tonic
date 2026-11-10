@@ -3,6 +3,9 @@ import { Volume2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { audio, useAudioState } from '../lib/audio';
 
+// A rejected unlock (e.g. NotAllowedError) leaves the gate up for another tap.
+const unlock = () => void audio.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
+
 // Blocks the player until audio is unlocked, so nothing ever advances silently (iOS, background tabs).
 export function SoundGate({ children }: { children: ReactNode }) {
   const state = useAudioState();
@@ -13,9 +16,10 @@ export function SoundGate({ children }: { children: ReactNode }) {
       type="button"
       disabled={loading}
       aria-busy={loading}
-      // pointerdown keeps the unlock inside the earliest user gesture; detail 0 = keyboard activation.
-      onPointerDown={() => void audio.unlock()}
-      onClick={(e) => e.detail === 0 && void audio.unlock()}
+      // pointerdown unlocks as early as possible; click too, because touch pointerdown is not a user
+      // activation on mobile browsers (and keyboard has no pointerdown). unlock() is idempotent.
+      onPointerDown={unlock}
+      onClick={unlock}
       className="flex min-h-[50vh] w-full flex-col items-center justify-center gap-4 rounded-2xl bg-surface p-8 text-lg font-medium ring-1 ring-line transition-opacity duration-[var(--dur-fast)] focus-visible:outline-2 focus-visible:outline-ring active:opacity-80 disabled:opacity-60"
     >
       <Volume2 aria-hidden className="size-10 text-accent" />

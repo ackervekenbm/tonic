@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => {
   let state = 'locked';
@@ -34,18 +34,42 @@ const renderGate = () =>
       </SoundGate>
     </I18nProvider>,
   );
+const gate = () => screen.getByRole('button', { name: /tap to enable sound/i });
 
 describe('SoundGate', () => {
+  beforeEach(() => {
+    fake.set('locked');
+    fake.unlock.mockReset().mockResolvedValue(undefined);
+  });
+
   it('shows enable-sound gate when engine is locked', () => {
     renderGate();
-    expect(screen.getByRole('button', { name: /tap to enable sound/i })).toBeInTheDocument();
+    expect(gate()).toBeInTheDocument();
     expect(screen.queryByText('player')).toBeNull();
   });
 
   it('calls unlock on pointerdown', () => {
     renderGate();
-    fireEvent.pointerDown(screen.getByRole('button', { name: /tap to enable sound/i }));
+    fireEvent.pointerDown(gate());
     expect(fake.unlock).toHaveBeenCalledTimes(1);
+  });
+
+  // Touch pointerdown is not a user activation; the click that follows is.
+  it('calls unlock on click too (tap and keyboard)', () => {
+    renderGate();
+    fireEvent.pointerDown(gate());
+    fireEvent.click(gate(), { detail: 1 }); // a tap-generated click, not keyboard
+    expect(fake.unlock).toHaveBeenCalledTimes(2);
+  });
+
+  it('stays locked and logs when unlock rejects', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.unlock.mockRejectedValue(new Error('NotAllowedError'));
+    renderGate();
+    await act(async () => void fireEvent.click(gate(), { detail: 1 }));
+    expect(log).toHaveBeenCalled();
+    expect(gate()).toBeInTheDocument();
+    log.mockRestore();
   });
 
   it('renders children when state becomes ready, and a resume gate when interrupted', () => {

@@ -28,6 +28,7 @@ const piano = {
   name: 'Salamander Grand Piano V3',
   author: 'Alexander Holm',
   license: 'CC-BY 3.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
   url: 'https://archive.org/details/SalamanderGrandPianoV3',
 };
 credits.samples = [...(credits.samples ?? []).filter((s) => s.pack !== 'piano'), piano];
