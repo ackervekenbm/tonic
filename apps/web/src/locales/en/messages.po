@@ -1,0 +1,141 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-10 23:42+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/routes/login.tsx:26
+msgid "Can't reach Tonic right now. Check your connection and try again."
+msgstr "Can't reach Tonic right now. Check your connection and try again."
+
+#: src/routes/songlab.tsx:15
+msgid "Coming in a later update"
+msgstr "Coming in a later update"
+
+#: src/routes/profile.tsx:104
+msgid "Credits"
+msgstr "Credits"
+
+#: src/routes/profile.tsx:67
+msgid "Credits could not be loaded."
+msgstr "Credits could not be loaded."
+
+#: src/components/DegreeBadge.tsx:11
+msgid "Degree {degree}"
+msgstr "Degree {degree}"
+
+#: src/routes/login.tsx:35
+msgid "Email"
+msgstr "Email"
+
+#: src/routes/profile.tsx:22
+msgid "Fixed do"
+msgstr "Fixed do"
+
+#: src/routes/login.tsx:72
+msgid "Hear every note for what it is."
+msgstr "Hear every note for what it is."
+
+#: src/components/TabBar.tsx:10
+#: src/routes/learn.tsx:12
+msgid "Learn"
+msgstr "Learn"
+
+#: src/routes/learn.tsx:13
+msgid "Lesson"
+msgstr "Lesson"
+
+#: src/routes/profile.tsx:21
+msgid "Letters"
+msgstr "Letters"
+
+#: src/components/TabBar.tsx:15
+msgid "Main"
+msgstr "Main"
+
+#: src/routes/profile.tsx:27
+msgid "Note names"
+msgstr "Note names"
+
+#: src/routes/login.tsx:39
+msgid "Password"
+msgstr "Password"
+
+#: src/routes/learn.tsx:14
+msgid "Practice"
+msgstr "Practice"
+
+#: src/components/Shell.tsx:41
+#: src/components/Shell.tsx:55
+#: src/routes/profile.tsx:98
+msgid "Profile"
+msgstr "Profile"
+
+#: src/routes/today.tsx:12
+msgid "Ready when you are."
+msgstr "Ready when you are."
+
+#: src/routes/profile.tsx:52
+msgid "Scale degrees are always shown as numbers."
+msgstr "Scale degrees are always shown as numbers."
+
+#: src/routes/profile.tsx:101
+msgid "Settings"
+msgstr "Settings"
+
+#: src/routes/login.tsx:50
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/routes/login.tsx:75
+msgid "Sign in to pick up where you left off. Accounts are created by invitation."
+msgstr "Sign in to pick up where you left off. Accounts are created by invitation."
+
+#: src/routes/profile.tsx:115
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/routes/login.tsx:50
+msgid "Signing in…"
+msgstr "Signing in…"
+
+#: src/components/Shell.tsx:32
+msgid "Skip to content"
+msgstr "Skip to content"
+
+#: src/router.tsx:12
+msgid "Something went wrong on this screen."
+msgstr "Something went wrong on this screen."
+
+#: src/components/TabBar.tsx:11
+#: src/routes/songlab.tsx:12
+msgid "Song lab"
+msgstr "Song lab"
+
+#: src/routes/today.tsx:18
+msgid "Start practice"
+msgstr "Start practice"
+
+#: src/routes/login.tsx:24
+msgid "That email or password is incorrect."
+msgstr "That email or password is incorrect."
+
+#: src/components/TabBar.tsx:9
+#: src/routes/today.tsx:9
+msgid "Today"
+msgstr "Today"
+
+#: src/components/Shell.tsx:36
+msgid "Tonic, today"
+msgstr "Tonic, today"
+
+#: src/routes/login.tsx:24
+msgid "Too many attempts. Wait a minute and try again."
+msgstr "Too many attempts. Wait a minute and try again."
+
+#: src/router.tsx:15
+msgid "Try again"
+msgstr "Try again"
