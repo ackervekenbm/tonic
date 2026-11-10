@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server';
-import { serveStatic } from '@hono/node-server/serve-static';
+import { mountStatic } from './static.js';
 import pino from 'pino';
 import { createAuth, toAuthPort } from './auth.js';
 import { createApp } from './app.js';
@@ -18,15 +18,7 @@ await migrate(db);
 const auth = createAuth(db, { baseURL: BASE_URL, secret: BETTER_AUTH_SECRET });
 const app = createApp({ db, auth: toAuthPort(auth), logger });
 
-app.use('*', async (c, next) => {
-  await next();
-  const p = c.req.path;
-  if (p.startsWith('/assets/')) c.header('Cache-Control', 'public, max-age=31536000, immutable');
-  else if (!p.startsWith('/api/') && p !== '/healthz') c.header('Cache-Control', 'no-cache');
-});
-app.use('*', serveStatic({ root: STATIC_DIR }));
-// SPA fallback: unknown non-API GETs get index.html.
-app.get('*', (c, next) => (c.req.path.startsWith('/api/') ? next() : serveStatic({ root: STATIC_DIR, path: 'index.html' })(c, next)));
+mountStatic(app, STATIC_DIR);
 
 const server = serve({ fetch: app.fetch, port: Number(PORT) }, (info) => logger.info({ port: info.port }, 'listening'));
 

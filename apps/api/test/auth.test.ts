@@ -52,3 +52,19 @@ describe('auth', () => {
     expect((await db.select({ n: count() }).from(user))[0]!.n).toBe(0);
   });
 });
+
+describe('rate limiting', () => {
+  it('limits per client IP, not globally', async () => {
+    const { app } = await makeTestApp();
+    const attempt = (ip: string) =>
+      app.request('/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify({ email: 'nobody@test.local', password: 'wrong password!!' }),
+      });
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i++) statuses.push((await attempt('10.0.0.1')).status);
+    expect(statuses).toContain(429);
+    expect((await attempt('10.0.0.2')).status).toBe(401);
+  });
+});

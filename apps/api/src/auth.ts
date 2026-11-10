@@ -11,6 +11,9 @@ export function createAuth(db: Db, opts: { baseURL: string; secret: string }) {
     secret: opts.secret,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
+    rateLimit: { enabled: true },
+    // Caddy overwrites client XFF and the container publishes no host port, so XFF is trustworthy.
+    advanced: { ipAddress: { ipAddressHeaders: ['x-forwarded-for'] } },
     plugins: [bearer()],
   });
 }
