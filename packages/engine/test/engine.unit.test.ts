@@ -84,3 +84,54 @@ describe('audio engine', () => {
     expect(engine.getState()).toBe('ready');
   });
 });
+
+// Records every automation call, so stopAll can be checked without rendering (OfflineAudioContext.suspend
+// races in node-web-audio-api).
+function recordingContext() {
+  const gains: string[][] = [];
+  const stops: number[][] = [];
+  const param = (log: string[]) => ({
+    value: 0,
+    setValueAtTime: (v: number, t: number) => log.push(`set ${v}@${t}`),
+    linearRampToValueAtTime: (v: number, t: number) => log.push(`ramp ${v}@${t}`),
+    setTargetAtTime: (v: number, t: number) => log.push(`target ${v}@${t}`),
+    cancelAndHoldAtTime: (t: number) => log.push(`hold@${t}`),
+  });
+  const source = () => {
+    const s: number[] = [];
+    stops.push(s);
+    return { connect() {}, disconnect() {}, type: '', frequency: param([]), start() {}, stop: (t: number) => s.push(t) };
+  };
+  const ctx = {
+    currentTime: 0,
+    state: 'running',
+    destination: {},
+    addEventListener() {},
+    createGain: () => {
+      const log: string[] = [];
+      gains.push(log);
+      return { connect() {}, disconnect() {}, gain: param(log) };
+    },
+    createOscillator: source,
+  };
+  return { ctx, gains, stops };
+}
+
+describe('audio engine stopAll', () => {
+  it('stopAll fades every active voice to 0 within ~30 ms, then stops its source', () => {
+    const { ctx, gains, stops } = recordingContext();
+    const engine = createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer: () => Promise.reject(new Error('unused')) });
+    engine.play([{ midi: 60, time: 0, duration: 0.9, velocity: 0.8 }, { midi: 64, time: 0, duration: 0.9, velocity: 0.8 }], 'synth');
+    engine.playNow(67, 'synth');
+    ctx.currentTime = 0.25; // exact in binary, so the expected times compare exactly
+    engine.stopAll();
+    expect(gains).toHaveLength(3);
+    for (const [i, g] of gains.entries()) {
+      expect(g.slice(-2)).toEqual(['hold@0.25', 'ramp 0@0.28']);
+      expect(stops[i]!.at(-1)).toBe(0.28);
+    }
+    // Stopped voices are forgotten: a second stopAll touches nothing.
+    engine.stopAll();
+    expect(gains.every((g) => g.at(-1) === 'ramp 0@0.28')).toBe(true);
+  });
+});

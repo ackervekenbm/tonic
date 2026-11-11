@@ -44,16 +44,4 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(Math.abs(dominantHz(x, 0.06, 4096) - 440) / 440).toBeLessThan(0.03);
     expect(rms(x, 0.9, 1)).toBeLessThan(0.001);
   });
-
-  it('stopAll fades out within ~30 ms', async () => {
-    const x = await render((e, ctx) => {
-      e.play([{ midi: 69, time: 0, duration: 0.9, velocity: 0.8 }], 'synth');
-      void ctx.suspend(0.3).then(() => {
-        e.stopAll();
-        void ctx.resume();
-      });
-    });
-    expect(rms(x, 0.1, 0.3)).toBeGreaterThan(0.01);
-    expect(rms(x, 0.36, 1)).toBeLessThan(0.001);
-  });
 });

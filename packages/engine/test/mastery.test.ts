@@ -44,4 +44,20 @@ describe('masteryOf', () => {
     const rest = run(20, (i) => ({ clientTs: `2026-01-01T00:00:00.${i % 9 + 1}Z` }));
     expect(masteryOf([early, ...rest], 's')).toMatchObject({ trials: 20, accuracy: 1 });
   });
+  it('always answering "1" across mixed degree questions does not master degree.1', () => {
+    // Alternating questions on degrees 1 and 5, answered "1" every time: right on the 1s, wrong on the 5s.
+    const attempts = run(40, (i) => {
+      const d = i % 4 < 2 ? '1' : '5';
+      return { skillIds: [`degree.${d}.major`], templateId: 'deg-1-5-major', answer: '1', correct: d === '1' };
+    });
+    const one = masteryOf(attempts, 'degree.1.major');
+    expect(one).toMatchObject({ trials: 20, accuracy: 0.5, mastered: false });
+    expect(masteryOf(attempts, 'degree.5.major')).toMatchObject({ trials: 20, accuracy: 0, mastered: false });
+  });
+  it('a wrong answer counts only against the chosen degree, not other skills', () => {
+    const wrong = mk(0, { skillIds: ['degree.5.major'], answer: '3', correct: false });
+    expect(masteryOf([wrong], 'degree.3.major')).toMatchObject({ trials: 1, accuracy: 0 });
+    expect(masteryOf([wrong], 'degree.1.major').trials).toBe(0);
+    expect(masteryOf([mk(1, { answer: '3', correct: false })], 'degree.3.major').trials).toBe(0); // not a degree-id attempt
+  });
 });
