@@ -39,7 +39,9 @@ async function main() {
   if (!values.email || (cmd === 'create-user' && !values.name) || (cmd !== 'create-user' && cmd !== 'reset-password')) {
     throw new Error('usage: cli.js create-user --email <e> --name <n> | reset-password --email <e>');
   }
-  const { db, close } = createDb(process.env.DATABASE_URL ?? 'pglite://./.data');
+  // No default: a fallback DB would silently create the account somewhere the server never reads.
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required (the same value the server uses)');
+  const { db, close } = createDb(process.env.DATABASE_URL);
   try {
     await migrate(db);
     const auth = createAuth(db, {

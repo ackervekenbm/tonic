@@ -5,17 +5,19 @@ import { createAuth, toAuthPort } from './auth.js';
 import { createApp } from './app.js';
 import { createDb } from './db/client.js';
 import { migrate } from './db/migrate.js';
+import { serverEnvError } from './env.js';
 
 const logger = pino();
-const { DATABASE_URL, BETTER_AUTH_SECRET, BASE_URL = 'http://localhost:8080', PORT = '8080', STATIC_DIR = '../web/dist' } = process.env;
-if (!DATABASE_URL || !BETTER_AUTH_SECRET || BETTER_AUTH_SECRET.length < 32) {
-  logger.fatal('DATABASE_URL and BETTER_AUTH_SECRET (>= 32 chars) are required');
+const envError = serverEnvError(process.env);
+if (envError) {
+  logger.fatal(envError);
   process.exit(1);
 }
+const { DATABASE_URL, BETTER_AUTH_SECRET, BASE_URL = 'http://localhost:8080', PORT = '8080', STATIC_DIR = '../web/dist' } = process.env;
 
-const { db, close } = createDb(DATABASE_URL);
+const { db, close } = createDb(DATABASE_URL!); // checked by serverEnvError
 await migrate(db);
-const auth = createAuth(db, { baseURL: BASE_URL, secret: BETTER_AUTH_SECRET });
+const auth = createAuth(db, { baseURL: BASE_URL, secret: BETTER_AUTH_SECRET! });
 const app = createApp({ db, auth: toAuthPort(auth), logger });
 
 mountStatic(app, STATIC_DIR);

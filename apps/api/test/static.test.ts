@@ -35,4 +35,13 @@ describe('static', () => {
     expect((await app.request('/api/x')).status).toBe(200);
     expect((await app.request('/api/nope')).status).toBe(404);
   });
+  it('/ and /index.html are no-cache', async () => {
+    const app = setup();
+    for (const path of ['/', '/index.html']) {
+      const res = await app.request(path);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('<html>idx</html>');
+      expect(res.headers.get('cache-control')).toBe('no-cache');
+    }
+  });
 });
