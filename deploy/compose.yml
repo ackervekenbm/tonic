@@ -4,6 +4,7 @@
 services:
   tonic:
     image: ghcr.io/ackervekenbm/tonic:latest
+    container_name: tonic   # OMV would name it tonic-tonic-1; Caddy still uses the service name
     environment:
       DATABASE_URL: postgres://tonic:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Environment}@db:5432/tonic
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in Environment}
@@ -42,7 +43,9 @@ services:
 
   backup:
     image: postgres:17-alpine
+    container_name: tonic-backup
     environment:
+      TZ: ${TZ:-Europe/Brussels}
       PGHOST: db
       PGUSER: tonic
       PGDATABASE: tonic
@@ -53,7 +56,7 @@ services:
         condition: service_healthy
     volumes:
       - CHANGE_TO_COMPOSE_DATA_PATH/tonic/backups:/backups
-    # 03:30 daily (container TZ is UTC unless TZ is set); keep the newest 14 dumps.
+    # 03:30 daily in TZ (default Europe/Brussels); keep the newest 14 dumps.
     command:
       - sh
       - -c
@@ -62,8 +65,15 @@ services:
           now=$$(date +%s); next=$$(date -d "03:30" +%s)
           [ "$$next" -le "$$now" ] && next=$$((next + 86400))
           sleep $$((next - now))
-          pg_dump -Fc -f /backups/tonic-$$(date +%Y%m%d).dump || echo "backup failed" >&2
-          ls -1t /backups/tonic-*.dump | tail -n +15 | xargs -r rm -f
+          f=/backups/tonic-$$(date +%Y%m%d).dump
+          # dump to a temp file; only a successful dump replaces or prunes good ones
+          if pg_dump -Fc -f $$f.tmp; then
+            mv $$f.tmp $$f
+            ls -1t /backups/tonic-*.dump | tail -n +15 | xargs -r rm -f
+          else
+            echo "backup failed" >&2
+            rm -f $$f.tmp
+          fi
         done
     logging: *log
     restart: unless-stopped
