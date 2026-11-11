@@ -27,7 +27,7 @@ msgstr "{mastered} of {total} skills mastered"
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
-#: src/components/Shell.tsx:38
+#: src/components/Shell.tsx:37
 msgid "Can't reach Tonic right now."
 msgstr "Can't reach Tonic right now."
 
@@ -43,6 +43,10 @@ msgstr "Coming in a later update"
 #: src/routes/practice.tsx:145
 msgid "Correct"
 msgstr "Correct"
+
+#: src/components/Shell.tsx:83
+msgid "Couldn't open your practice data on this device."
+msgstr "Couldn't open your practice data on this device."
 
 #: src/routes/profile.tsx:112
 msgid "Credits"
@@ -98,7 +102,7 @@ msgstr "Letters"
 msgid "Listen…"
 msgstr "Listen…"
 
-#: src/components/SoundGate.tsx:29
+#: src/components/SoundGate.tsx:36
 msgid "Loading sounds…"
 msgstr "Loading sounds…"
 
@@ -142,7 +146,7 @@ msgstr "Play tonic"
 msgid "Practice"
 msgstr "Practice"
 
-#: src/components/Shell.tsx:94
+#: src/components/Shell.tsx:120
 #: src/routes/profile.tsx:106
 msgid "Profile"
 msgstr "Profile"
@@ -187,7 +191,7 @@ msgstr "Sign out"
 msgid "Signing in…"
 msgstr "Signing in…"
 
-#: src/components/Shell.tsx:85
+#: src/components/Shell.tsx:111
 msgid "Skip to content"
 msgstr "Skip to content"
 
@@ -204,7 +208,7 @@ msgstr "Something went wrong on this screen."
 msgid "Song lab"
 msgstr "Song lab"
 
-#: src/components/SoundGate.tsx:27
+#: src/components/SoundGate.tsx:34
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
@@ -217,7 +221,7 @@ msgstr "Start practice"
 msgid "Tap anywhere to continue"
 msgstr "Tap anywhere to continue"
 
-#: src/components/SoundGate.tsx:31
+#: src/components/SoundGate.tsx:38
 msgid "Tap to enable sound"
 msgstr "Tap to enable sound"
 
@@ -230,7 +234,7 @@ msgstr "That email or password is incorrect."
 msgid "Today"
 msgstr "Today"
 
-#: src/components/Shell.tsx:89
+#: src/components/Shell.tsx:115
 msgid "Tonic, today"
 msgstr "Tonic, today"
 
@@ -238,7 +242,7 @@ msgstr "Tonic, today"
 msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 
-#: src/components/Shell.tsx:41
+#: src/components/Shell.tsx:47
 #: src/router.tsx:12
 msgid "Try again"
 msgstr "Try again"

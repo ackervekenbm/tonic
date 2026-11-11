@@ -21,6 +21,7 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
     await expect(page.getByText('Which degree was it?')).toBeVisible();
     // Only keys among the question's choices count; the first valid one answers, the rest are ignored.
     for (const k of '1234567') await page.keyboard.press(k);
+    await page.waitForTimeout(450); // the player ignores "continue" for 400 ms after an answer (double-tap guard)
     await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
   }
 

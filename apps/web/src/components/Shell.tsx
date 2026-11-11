@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useSession } from '../lib/auth';
 import { openUserLog, type AttemptLog } from '../sync/outbox';
 import { useSync } from '../sync/useSync';
@@ -33,11 +33,17 @@ export function Shell() {
   if (data) return <UserLog userId={data.user.id} email={data.user.email} />;
   if (!error) return <Navigate to="/login" replace />;
   return (
+    <Failed onRetry={() => void refetch()}>
+      <Trans>Can't reach Tonic right now.</Trans>
+    </Failed>
+  );
+}
+
+function Failed({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
+  return (
     <div role="alert" className="grid min-h-dvh place-content-center justify-items-center gap-4 px-5 text-center">
-      <p className="text-xl font-semibold">
-        <Trans>Can't reach Tonic right now.</Trans>
-      </p>
-      <button type="button" onClick={() => void refetch()} className="rounded-full bg-raised px-5 py-2.5 font-medium ring-1 ring-line hover:bg-line">
+      <p className="text-xl font-semibold">{children}</p>
+      <button type="button" onClick={onRetry} className="rounded-full bg-raised px-5 py-2.5 font-medium ring-1 ring-line hover:bg-line">
         <Trans>Try again</Trans>
       </button>
     </div>
@@ -47,16 +53,36 @@ export function Shell() {
 // Opens the log for this user only; unmounting (sign-out, user switch) closes it.
 function UserLog({ userId, email }: { userId: string; email: string }) {
   const [log, setLog] = useState<AttemptLog | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let current: AttemptLog | null = null;
     let cancelled = false;
-    void openUserLog(userId).then((l) => (cancelled ? l.close() : setLog((current = l))));
+    void openUserLog(userId).then(
+      (l) => (cancelled ? l.close() : setLog((current = l))),
+      // e.g. IndexedDB blocked (private mode, storage disabled) or the open was blocked by another tab.
+      (err: unknown) => {
+        console.error('attempt log unavailable', err);
+        if (!cancelled) setFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
       current?.close();
       setLog(null);
     };
-  }, [userId]);
+  }, [userId, tries]);
+  if (failed)
+    return (
+      <Failed
+        onRetry={() => {
+          setFailed(false);
+          setTries((n) => n + 1);
+        }}
+      >
+        <Trans>Couldn't open your practice data on this device.</Trans>
+      </Failed>
+    );
   if (!log) return blank;
   return (
     <AttemptLogContext.Provider value={log}>

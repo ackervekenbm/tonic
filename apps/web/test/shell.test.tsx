@@ -27,6 +27,16 @@ vi.mock('../src/lib/auth', async () => {
   return { useSession, authClient: { useSession, signIn: { email: vi.fn() }, signOut: vi.fn() } };
 });
 
+// Lets a test make opening the device log fail; otherwise the real IndexedDB-backed log.
+const openFails = vi.hoisted(() => ({ times: 0 }));
+vi.mock('../src/sync/outbox', async (orig) => {
+  const real = await orig<typeof import('../src/sync/outbox')>();
+  return {
+    ...real,
+    openUserLog: (id: string) => (openFails.times-- > 0 ? Promise.reject(new Error('blocked')) : real.openUserLog(id)),
+  };
+});
+
 import type { AttemptRecord } from '@tonic/shared';
 import { i18n } from '../src/i18n';
 import { createAppRouter } from '../src/router';
@@ -99,6 +109,19 @@ describe('app shell', () => {
     expect(router.state.location.pathname).toBe('/login');
     expect(fetchMock.mock.calls.length).toBe(calls);
     expect(auth.refetch).toHaveBeenCalled();
+  });
+
+  it('a device log that fails to open shows an error with retry, not a blank screen', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    openFails.times = 1;
+    auth.set(signedIn('ana'));
+    renderAt('/song-lab', emptyPage);
+    const retry = await screen.findByRole('button', { name: /try again/i });
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn't open/i);
+    expect(err).toHaveBeenCalled();
+    act(() => retry.click());
+    expect(await screen.findByText(/coming in a later update/i)).toBeInTheDocument();
+    err.mockRestore();
   });
 
   it('the practice player hides the shell chrome (no tabs, header or skip link behind it)', async () => {

@@ -28,6 +28,7 @@ export interface SkillResult {
 
 const MAX_LATENCY_MS = 600_000; // AttemptRecord.latencyMs limit
 const GAP = 0.5; // seconds between "yours" and the correct resolution
+const SETTLE_MS = 400; // next() ignores taps this soon after answer(): the second tap of a double tap
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 const shift = (es: NoteEvent[], by: number) => es.map((e) => ({ ...e, time: e.time + by }));
@@ -62,6 +63,7 @@ export function usePracticeSession(
   const [answered, setAnswered] = useState<{ skillIds: string[]; correct: boolean }[]>([]);
   const [saveFailed, setSaveFailed] = useState(false);
   const promptOnset = useRef(0);
+  const answeredAt = useRef(0);
   // After an interruption the listener has lost the key, so the next playback includes the cadence.
   const forceCadence = useRef(false);
   const lights = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -115,6 +117,7 @@ export function usePracticeSession(
     setPhase('feedback');
     const correct = gradeChoice(q, d);
     const t = now();
+    answeredAt.current = t;
     const record: AttemptRecord = {
       id: v7(),
       skillIds: q.skillIds,
@@ -124,7 +127,8 @@ export function usePracticeSession(
       seed: q.seed,
       params: { ...q.params },
       key: keyId(q.key),
-      timbre: q.timbre,
+      // The engine plays piano requests on the synth until (or unless) the samples load.
+      timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : q.timbre,
       answer: d,
       correct,
       selfGrade: null,
@@ -152,7 +156,7 @@ export function usePracticeSession(
   }
 
   function next() {
-    if (phaseRef.current !== 'feedback') return;
+    if (phaseRef.current !== 'feedback' || now() - answeredAt.current < SETTLE_MS) return;
     engine.stopAll();
     clearLights();
     setChosen(null);

@@ -61,13 +61,14 @@ const seq = (...seeds: number[]) => {
 const q = (seed: number) => generateDegreeId('deg-1-5-major', PARAMS, seed);
 const onset = (seed: number) => q(seed).prompt[0]!.time * 1000; // ms from play() to the prompt note
 
-function setup(seed: () => number, now = () => 1_000, l = memoryLog()) {
+function setup(seed: () => number, now = () => Date.now(), l = memoryLog()) {
   const e = fakeEngine();
   const hook = renderHook(() => usePracticeSession(LESSON, { engine: e.engine, log: l.log, now, seed }));
   return { ...e, ...l, hook };
 }
 const finishPrompt = () => act(() => void vi.advanceTimersByTime(10_000));
 const flush = () => act(async () => {});
+const settleFeedback = () => act(() => void vi.advanceTimersByTime(400)); // next() ignores taps right after answering
 
 describe('usePracticeSession', () => {
   beforeEach(() => void vi.useFakeTimers());
@@ -97,6 +98,7 @@ describe('usePracticeSession', () => {
     const { plays, hook } = setup(seq(1, other));
     finishPrompt();
     act(() => hook.result.current.answer('1'));
+    settleFeedback();
     act(() => hook.result.current.next());
     const q2 = q(other);
     expect(plays.at(-1)!.events).toEqual([{ ...q2.prompt[0]!, time: 0 }]);
@@ -148,6 +150,7 @@ describe('usePracticeSession', () => {
     const { records, hook, plays, setState } = setup(seq(1, other), () => t);
     finishPrompt();
     act(() => hook.result.current.answer('1'));
+    t += 400;
     act(() => hook.result.current.next());
     finishPrompt();
     expect(hook.result.current.phase).toBe('answering');
@@ -200,6 +203,30 @@ describe('usePracticeSession', () => {
     expect(records).toHaveLength(1);
   });
 
+  it('a fast second tap does not skip the feedback', () => {
+    const { engine, hook } = setup(seq(1, 2));
+    finishPrompt();
+    act(() => hook.result.current.answer('1', true));
+    act(() => void vi.advanceTimersByTime(399));
+    act(() => hook.result.current.next()); // the second tap of a double tap, bubbled to "tap anywhere"
+    expect(hook.result.current.phase).toBe('feedback');
+    expect(engine.stopAll).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1));
+    act(() => hook.result.current.next());
+    expect(hook.result.current.index).toBe(1);
+  });
+
+  it('records the timbre actually played: synth when the piano is unavailable', async () => {
+    let seed = 1;
+    while (q(seed).timbre !== 'piano') seed++;
+    const { engine, records, hook } = setup(seq(seed));
+    engine.pianoAvailable = () => false;
+    finishPrompt();
+    act(() => hook.result.current.answer('1'));
+    await flush();
+    expect(records[0]!.timbre).toBe('synth');
+  });
+
   it('ignores answers before the prompt starts', async () => {
     const { records, hook } = setup(seq(1));
     act(() => hook.result.current.answer('1'));
@@ -214,6 +241,7 @@ describe('usePracticeSession', () => {
       expect(hook.result.current.index).toBe(i);
       finishPrompt();
       act(() => hook.result.current.answer('1'));
+      settleFeedback();
       act(() => hook.result.current.next());
     }
     await flush();

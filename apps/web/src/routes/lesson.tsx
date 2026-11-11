@@ -18,7 +18,7 @@ type Example = { label: string; play: 'cadence' | { degrees: Degree[] } };
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | null; onPlay: () => void }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
-      <SoundGate>
+      <SoundGate size="compact">
         <button type="button" onClick={onPlay} className={pill}>
           <Play aria-hidden className="size-4" />
           <Trans>Play</Trans>

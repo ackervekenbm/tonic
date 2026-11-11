@@ -61,6 +61,7 @@ describe('practice screen', () => {
       await act(async () => void vi.advanceTimersByTime(10_000)); // prompt finishes
       fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
       expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
+      await act(async () => void vi.advanceTimersByTime(400)); // taps right after answering are ignored
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
     }
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
