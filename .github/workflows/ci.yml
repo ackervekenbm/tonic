@@ -16,3 +16,6 @@ jobs:
       # node-web-audio-api (engine render test) needs libasound; the test fails rather than skips under CI.
       - run: sudo apt-get update && sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2
       - run: pnpm test
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
