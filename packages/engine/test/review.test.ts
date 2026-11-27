@@ -1,7 +1,7 @@
 import type { AttemptRecord } from '@tonic/shared';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { INTERVALS_DAYS, isDue, reviewOf } from '../src';
+import { INTERVALS_DAYS, isDue, masteryOf, reviewOf } from '../src';
 
 const DAY = 86_400_000;
 const D = 20_000; // a local day number (offset 0 = UTC)
@@ -51,8 +51,23 @@ describe('reviewOf', () => {
   });
   it('practising before due does not advance level', () =>
     expect(reviewOf([...mastered, ...onDay(D + 1, 10), ...onDay(D + 2, 10)], 's', 0).level).toBe(1));
-  it('days with <3 attempts are ignored', () =>
-    expect(reviewOf([...mastered, ...onDay(D + 1, 2)], 's', 0)).toEqual({ level: 0, dueDay: D + 1 }));
+  it('before due, days with <3 attempts are ignored', () =>
+    expect(reviewOf([...mastered, ...onDay(D + 1, 10), ...onDay(D + 2, 2, 2)], 's', 0)).toEqual({ level: 1, dueDay: D + 4 }));
+  it('due day with 2 right attempts advances', () =>
+    expect(reviewOf([...mastered, ...onDay(D + 1, 2)], 's', 0)).toEqual({ level: 1, dueDay: D + 4 }));
+  it('due day with 1 wrong attempt stays due, level kept', () =>
+    expect(reviewOf([...mastered, ...onDay(D + 1, 10), ...onDay(D + 4, 1, 1)], 's', 0)).toEqual({ level: 1, dueDay: D + 4 }));
+  it('due day with 2 wrong attempts changes nothing', () =>
+    expect(reviewOf([...mastered, ...onDay(D + 1, 10), ...onDay(D + 4, 2, 2)], 's', 0)).toEqual({ level: 1, dueDay: D + 4 }));
+  it('windowed mastery check equals the full-prefix one', () =>
+    fc.assert(
+      fc.property(fc.array(fc.boolean(), { minLength: 15, maxLength: 60 }), (oks) => {
+        const log = oks.map((ok, i) => mk(D * DAY + i * 60_000, { correct: ok }));
+        for (let end = 1; end <= log.length; end++) {
+          expect(masteryOf(log.slice(Math.max(0, end - 20), end), 's')).toEqual(masteryOf(log.slice(0, end), 's'));
+        }
+      }),
+    ));
   it('level caps at 5', () => {
     let day = D + 1;
     const all = [...mastered];

@@ -8,6 +8,7 @@ export interface Review {
   dueDay: number | null;
 }
 
+// shortcut: past attempts use today's UTC offset, so a daylight-saving change can move a late-evening attempt to the next day; store the offset per attempt if that matters
 /** Local day number of a timestamp (tzOffsetMin = Date#getTimezoneOffset). */
 export const localDay = (ms: number, tzOffsetMin: number) => Math.floor((ms - tzOffsetMin * 60_000) / 86_400_000);
 const dayOf = (a: AttemptRecord, tzOffsetMin: number) => localDay(Date.parse(a.clientTs), tzOffsetMin);
@@ -22,16 +23,22 @@ export function reviewOf(attempts: readonly AttemptRecord[], skillId: string, tz
     while (end < mine.length && dayOf(mine[end]!, tzOffsetMin) === day) end++;
     const today = mine.slice(i, end);
     if (review.dueDay === null) {
-      if (masteryOf(mine.slice(0, end), skillId).mastered) review.dueDay = day + 1;
-    } else if (today.length >= 3) {
+      if (masteryOf(mine.slice(Math.max(0, end - 20), end), skillId).mastered) review.dueDay = day + 1;
+    } else {
       const acc = weightedAccuracy(today);
-      // Before dueDay, practice that isn't a miss changes nothing (daily practice elsewhere must not postpone or advance review).
-      if (acc < 0.8) {
-        review.level = 0;
-        review.dueDay = day + INTERVALS_DAYS[0]!;
-      } else if (day >= review.dueDay) {
+      // Before dueDay only a miss (>=3 attempts, <80%) counts, so daily practice elsewhere can't postpone or advance review.
+      // On a review day any attempts count (a 10-question review spreads thin over skills); a few misses (<3) change nothing.
+      if (day < review.dueDay) {
+        if (today.length >= 3 && acc < 0.8) {
+          review.level = 0;
+          review.dueDay = day + INTERVALS_DAYS[0]!;
+        }
+      } else if (acc >= 0.8) {
         if (acc >= 0.9) review.level = Math.min(review.level + 1, 5);
         review.dueDay = day + INTERVALS_DAYS[review.level]!;
+      } else if (today.length >= 3) {
+        review.level = 0;
+        review.dueDay = day + INTERVALS_DAYS[0]!;
       }
     }
     i = end;

@@ -24,7 +24,7 @@ invited people.
 - 🎹 **Piano and synth.** Real piano samples, with a synth fallback while they load.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
-- 🔁 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
+- 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
 - 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently.
 - 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space and T on a keyboard.
 - 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.

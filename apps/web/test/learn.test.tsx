@@ -114,6 +114,7 @@ describe('today weekly goal', () => {
     cleanup();
     await open('/', [onDay(27, 0)]);
     expect(screen.getByText('How many days a week do you want to practise?')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'How many days a week do you want to practise?' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '3' }));
     expect(localStorage.getItem('tonic.goal.u1')).toBe('3');
     expect(screen.queryByText('How many days a week do you want to practise?')).toBeNull();

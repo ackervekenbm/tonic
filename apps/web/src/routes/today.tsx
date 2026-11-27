@@ -1,8 +1,7 @@
-import { useLingui } from '@lingui/react/macro';
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { localDay, practiceDays, weekDays } from '@tonic/engine';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
 import { todayPlan } from '../practice/plan';
@@ -20,11 +19,11 @@ function Today() {
   const lessonId = nextLessonId(mastery);
   const tz = new Date().getTimezoneOffset();
   const today = localDay(Date.now(), tz);
-  const plan = todayPlan(content, attempts, today, tz);
+  const plan = useMemo(() => todayPlan(content, attempts, today, tz), [attempts, today, tz]);
   const target = findLesson(plan.newLessonId ?? lessonId);
   const seen = !target || isLessonSeen(target, seenLessons(userId), practiced);
   const newLesson = plan.newLessonId ? findLesson(plan.newLessonId) : undefined;
-  const days = practiceDays(attempts, tz);
+  const days = useMemo(() => practiceDays(attempts, tz), [attempts, tz]);
   const week = weekDays(today).map((d) => days.has(d));
   const done = week.filter(Boolean).length;
   const goal = getWeeklyGoal(userId);
@@ -64,10 +63,10 @@ function Today() {
       )}
       {loaded && askGoal && (
         <div className="mt-10 rounded-2xl border border-line p-4">
-          <p className="font-medium">
+          <p id="goal-q" className="font-medium">
             <Trans>How many days a week do you want to practise?</Trans>
           </p>
-          <div className="mt-3 flex gap-2">
+          <div role="group" aria-labelledby="goal-q" className="mt-3 flex gap-2">
             {[3, 4, 5, 7].map((n) => (
               <button
                 key={n}
