@@ -1,6 +1,6 @@
-import type { Content } from '../schema';
+import type { ContentInput } from '../schema';
 
-export const findingHome: Content = {
+export const findingHome: ContentInput = {
   courses: [
     {
       id: 'finding-home',

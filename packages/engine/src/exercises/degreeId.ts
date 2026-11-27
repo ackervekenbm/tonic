@@ -1,14 +1,15 @@
 import type { NoteEvent } from '../events';
+import type { BaseQuestion } from './kinds';
 import { createRng } from '../rng';
 import { MAJOR_KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key } from '../theory';
 
 export type Timbre = 'piano' | 'synth' | 'organ' | 'pluck';
-export interface DegreeIdParams { mode: 'major'; degrees: Degree[]; timbres: Timbre[]; register: [number, number] }
+export type DegreeIdParams = { mode: 'major'; degrees: Degree[]; timbres: Timbre[]; register: [number, number] };
 export const DEGREE_ID_GENERATOR_VERSION = 1;
-export interface DegreeIdQuestion {
-  templateId: string; generatorVersion: number; seed: number; params: DegreeIdParams;
+export interface DegreeIdQuestion extends BaseQuestion {
+  kind: 'degree-id'; params: DegreeIdParams;
   key: Key; tonicMidi: number; timbre: Timbre;
-  context: NoteEvent[]; prompt: NoteEvent[]; choices: Degree[]; answer: Degree; skillIds: string[];
+  choices: Degree[]; answer: Degree;
 }
 
 const ORDER: Degree[] = ['1', '2', '3', '4', '5', '6', '7'];
@@ -22,7 +23,7 @@ export function generateDegreeId(templateId: string, params: DegreeIdParams, see
   const context = cadence(key, tonicMidi);
   const contextEnd = Math.max(...context.map((e) => e.time + e.duration));
   return {
-    templateId, generatorVersion: DEGREE_ID_GENERATOR_VERSION, seed, params, key, tonicMidi, timbre,
+    kind: 'degree-id', templateId, generatorVersion: DEGREE_ID_GENERATOR_VERSION, seed, params, key, tonicMidi, timbre,
     context,
     prompt: [{ midi: degreeToMidi(key, answer, tonicMidi), time: contextEnd + 0.4, duration: 1.0, velocity: 0.8 }],
     choices: [...params.degrees].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)),

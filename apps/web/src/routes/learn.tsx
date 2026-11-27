@@ -54,6 +54,7 @@ function Learn() {
                       </Link>
                       {/* An unread lesson starts on its theory page, as from Today. */}
                       {loaded &&
+                        lesson.exercises.length > 0 &&
                         (isLessonSeen(lesson, seen, practiced) ? (
                           <Link to="/practice/$lessonId" params={{ lessonId: id }} className={`${btn} bg-accent text-on-accent`}>
                             <Trans>Practice</Trans>

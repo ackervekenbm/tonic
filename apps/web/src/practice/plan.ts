@@ -1,6 +1,6 @@
 import type { Content } from '@tonic/content';
 import type { ExerciseTemplate } from '@tonic/content';
-import { generateDegreeId, isDue, masteryOf, reviewOf, type DegreeIdQuestion, type Mastery, type Timbre } from '@tonic/engine';
+import { generate, isDue, masteryOf, reviewOf, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 
 /** `pianoOnly`: skills still on piano this session (staging); their questions play on piano only. */
@@ -15,19 +15,27 @@ const split = (templates: string[], total: number): PlanItem[] =>
     .map((templateId, i) => ({ templateId, count: Math.floor(total / templates.length) + (i < total % templates.length ? 1 : 0) }))
     .filter((p) => p.count > 0);
 
-/** Today's session: due reviews, then the next lesson's new material once it has been practised; or, with neither, a review of everything mastered. */
+/**
+ * Today's session: due reviews, then the next lesson's new material once it has been practised; or, with neither, a review of everything mastered.
+ * `seen`: lessons read; one without skills is done once seen.
+ */
 export function todayPlan(
   content: Content,
   attempts: AttemptRecord[],
   today: number,
   tzOffsetMin: number,
+  seen: Set<string> = new Set(),
 ): { items: PlanItem[]; newLessonId: string | null } {
-  const mastered = new Set(content.skills.map((s) => s.id).filter((id) => masteryOf(attempts, id).mastered));
+  const mastered = new Set(content.skills.filter((s) => masteryOf(attempts, s.id, s.mastery).mastered).map((s) => s.id));
   const practiced = new Set(attempts.map((a) => a.templateId));
-  const done = (l: Content['lessons'][number]) => l.skills.every((s) => mastered.has(s));
+  const done = (l: Content['lessons'][number]) => (l.skills.length ? l.skills.every((s) => mastered.has(s)) : seen.has(l.id));
   const reviewable = content.lessons.filter((l) => done(l) || l.exercises.some((t) => practiced.has(t)));
 
-  const due = content.skills.map((s) => s.id).filter((id) => isDue(reviewOf(attempts, id, tzOffsetMin), today));
+  // Theory skills have no audio review session: they never fall due.
+  const due = content.skills
+    .filter((s) => s.mastery !== 'theory')
+    .map((s) => s.id)
+    .filter((id) => isDue(reviewOf(attempts, id, tzOffsetMin), today));
   const reviewTemplates = [
     ...new Set(due.flatMap((id) => [...reviewable].reverse().find((l) => l.skills.includes(id))?.exercises ?? [])),
   ];
@@ -60,16 +68,19 @@ export const stagedTimbres = (m: Mastery | undefined, all: Timbre[]): Timbre[] =
 /** Each item's skills not yet ready for every timbre, from the attempts at session start. */
 export function stageTimbres(content: Content, items: PlanItem[], attempts: AttemptRecord[]): PlanItem[] {
   return items.map((item) => {
-    const { degrees, timbres } = content.templates.find((t) => t.id === item.templateId)!.params;
+    const { params } = content.templates.find((t) => t.id === item.templateId)!;
+    if (!('timbres' in params)) return item;
+    const { degrees, timbres } = params;
     const skills = degrees.map((d) => `degree.${d}.major`);
     return { ...item, pianoOnly: skills.filter((s) => stagedTimbres(masteryOf(attempts, s), timbres).length < timbres.length) };
   });
 }
 
 /** One question, staged by the asked degree's own skill: a skill still on piano is asked on piano. */
-export function stagedQuestion(t: ExerciseTemplate, pianoOnly: string[] | undefined, seed: number): DegreeIdQuestion {
-  const q = generateDegreeId(t.id, t.params, seed);
-  if (!pianoOnly?.includes(q.skillIds[0]!) || !t.params.timbres.includes('piano')) return q;
+export function stagedQuestion(t: ExerciseTemplate, pianoOnly: string[] | undefined, seed: number): Question {
+  const q = generate(t, seed);
+  // Only kinds with timbres are staged.
+  if (!('timbres' in t.params) || !pianoOnly?.includes(q.skillIds[0]!) || !t.params.timbres.includes('piano')) return q;
   // Same key and answer: generateDegreeId makes one rng draw per pick (key, timbre, answer). The question keeps the params used, so it replays from its seed.
-  return generateDegreeId(t.id, { ...t.params, timbres: ['piano'] }, seed);
+  return generate({ ...t, params: { ...t.params, timbres: ['piano'] } }, seed);
 }
