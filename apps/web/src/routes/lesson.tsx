@@ -6,13 +6,16 @@ import { useEffect, useRef, useState } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { SoundGate } from '../components/SoundGate';
 import { audio } from '../lib/audio';
+import { useSession } from '../lib/auth';
+import { markSeen } from '../progress/seen';
+import { useMastery } from '../progress/useMastery';
 import { findLesson } from '../practice/usePracticeSession';
 
 const STEP = 0.6; // seconds between melody notes
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
-type Example = { label: string; play: 'cadence' | { degrees: Degree[] } };
+type Example = { label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } };
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | null; onPlay: () => void }) {
@@ -38,26 +41,39 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | nul
   );
 }
 
-/** Plays a cadence (then the melody, if any) in a random key; `onLit` follows the sounding degree. */
+/** Plays a cadence (then the melody, if any) in `keys` distinct random keys, back to back; `onLit` follows the sounding degree. */
 function playExample(play: Example['play'], onLit: (d: Degree | null) => void) {
-  const key = createRng(newSeed()).pick(MAJOR_KEYS);
-  const tonic = tonicMidiInRange(key, 48, 76);
-  const ctx = cadence(key, tonic);
-  const end = Math.max(...ctx.map((e) => e.time + e.duration));
+  const rng = createRng(newSeed());
   const degrees = play === 'cadence' ? [] : play.degrees;
-  const melody: NoteEvent[] = degrees.map((d, i) => ({
-    midi: degreeToMidi(key, d, tonic),
-    time: end + 0.5 + i * STEP,
-    duration: STEP * 0.9,
-    velocity: 0.8,
-  }));
-  const { startsAt } = audio.play([...ctx, ...melody], 'piano');
+  const pool = [...MAJOR_KEYS];
+  const events: NoteEvent[] = [];
+  const lights: { time: number; duration: number; degree: Degree }[] = [];
+  let offset = 0;
+  for (let n = play === 'cadence' ? 1 : (play.keys ?? 1); n > 0; n--) {
+    const key = pool.splice(pool.indexOf(rng.pick(pool)), 1)[0]!;
+    const tonic = tonicMidiInRange(key, 48, 76);
+    const ctx = cadence(key, tonic);
+    const end = Math.max(...ctx.map((e) => e.time + e.duration));
+    const melody = degrees.map((d, i) => ({
+      midi: degreeToMidi(key, d, tonic),
+      time: end + 0.5 + i * STEP,
+      duration: STEP * 0.9,
+      velocity: 0.8,
+    }));
+    const shift = (e: NoteEvent) => ({ ...e, time: e.time + offset });
+    events.push(...ctx.map(shift), ...melody.map(shift));
+    melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, degree: degrees[i]! }));
+    offset = Math.max(...events.map((e) => e.time + e.duration)) + 0.8;
+  }
+  const { startsAt } = audio.play(events, 'piano');
   const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
-  return melody.flatMap((e, i) => [setTimeout(() => onLit(degrees[i]!), at(e.time)), setTimeout(() => onLit(null), at(e.time + e.duration))]);
+  return lights.flatMap((l) => [setTimeout(() => onLit(l.degree), at(l.time)), setTimeout(() => onLit(null), at(l.time + l.duration))]);
 }
 
 function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = findLesson(lessonId);
+  const userId = useSession().data?.user.id ?? '';
+  const { practiced, loaded } = useMastery();
   const [playing, setPlaying] = useState<{ page: number; lit: Degree | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stop = () => {
@@ -102,13 +118,17 @@ function LessonPage({ lessonId }: { lessonId: string }) {
           ),
         )}
       </div>
-      <Link
-        to="/practice/$lessonId"
-        params={{ lessonId }}
-        className="mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]"
-      >
-        <Trans>Start practice</Trans>
-      </Link>
+      {/* Rendered once progress is known, so it never flashes "Warm up" for a practised lesson. */}
+      {loaded && (
+        <Link
+          to="/practice/$lessonId"
+          params={{ lessonId }}
+          onClick={() => markSeen(userId, lessonId)}
+          className="mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]"
+        >
+          {lesson.exercises.some((t) => practiced.has(t)) ? <Trans>Start practice</Trans> : <Trans>Warm up</Trans>}
+        </Link>
+      )}
     </article>
   );
 }

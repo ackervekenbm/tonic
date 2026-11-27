@@ -15,23 +15,40 @@ const fake = vi.hoisted(() => ({
 }));
 const records = vi.hoisted(() => [] as unknown[]);
 vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }));
-vi.mock('../src/components/Shell', () => ({
-  useAttemptLog: () => ({ add: async (a: unknown) => void records.push(a), all: async () => records }),
-}));
+const log = vi.hoisted(() => ({ add: async (a: unknown) => void records.push(a), all: async () => records, subscribe: () => () => {} }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
+vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
+import { generateDegreeId } from '@tonic/engine';
+import { content } from '../src/practice/usePracticeSession';
 import { Route as Practice } from '../src/routes/practice';
 
-async function open(path: string) {
+// A lesson already practised (one earlier attempt), or only read (seen), or neither.
+const earlier = {
+  templateId: 'deg-1-5-major',
+  skillIds: ['degree.1.major'],
+  key: 'C:major',
+  timbre: 'piano',
+  correct: true,
+  selfGrade: null,
+  clientTs: new Date(1_700_000_000_000).toISOString(),
+};
+async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised') {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
+  records.length = 0;
+  if (history === 'practised') records.push(earlier);
+  localStorage.clear();
+  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['home-1-vs-5']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
   const learn = createRoute({ getParentRoute: () => root, path: '/learn', component: () => 'learn page' });
+  const lesson = createRoute({ getParentRoute: () => root, path: '/learn/$lessonId', component: () => 'lesson page' });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([practice]), learn]),
+    routeTree: root.addChildren([app.addChildren([practice]), learn, lesson]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
@@ -40,12 +57,17 @@ async function open(path: string) {
     </I18nProvider>,
   );
   await act(async () => {});
+  return router;
 }
+const prompt = () => act(async () => void vi.advanceTimersByTime(10_000));
+const settle = () => act(async () => void vi.advanceTimersByTime(400)); // taps right after answering are ignored
+const proceed = () => fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
 
 describe('practice screen', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('unknown lesson shows a way back to Learn', async () => {
@@ -57,16 +79,89 @@ describe('practice screen', () => {
   it('plays a whole session through to the summary', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/practice/home-1-vs-5');
+    expect(screen.getByText('1/20')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
     for (let i = 0; i < 20; i++) {
-      await act(async () => void vi.advanceTimersByTime(10_000)); // prompt finishes
+      await prompt();
       fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
       expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
-      await act(async () => void vi.advanceTimersByTime(400)); // taps right after answering are ignored
-      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+      await settle();
+      proceed();
     }
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
-    expect(records).toHaveLength(20);
+    expect(records).toHaveLength(21); // the earlier attempt and this session's 20
     expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
     expect(screen.getAllByText(/correct this session/)).toHaveLength(2);
+  });
+
+  // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.
+  const pinAnswer = (want: '1' | '5') => {
+    const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
+    let seed = 1;
+    while (generateDegreeId(t.id, t.params, seed).answer !== want) seed++;
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => ((a[0] = seed), a)) as never);
+  };
+  const line = { 1: '1 is home: nothing left to resolve.', 5: '5 climbs through 6 and 7 up to home: hear how it pulls there.' } as const;
+  const answerWith = async (want: '1' | '5', tap: '1' | '5') => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    pinAnswer(want);
+    await open('/practice/home-1-vs-5');
+    await act(async () => void vi.advanceTimersByTime(10_000));
+    fireEvent.pointerDown(screen.getByRole('button', { name: `Degree ${tap}` }), { button: 0 });
+    return screen.getByRole('status');
+  };
+
+  it.each(['1', '5'] as const)('explains a correct answer on degree %s', async (d) => {
+    const status = await answerWith(d, d);
+    expect(status).toHaveTextContent('Correct');
+    expect(status).toHaveTextContent(line[d]);
+  });
+
+  it.each([['5', '1'], ['1', '5']] as const)('after a wrong tap names the right answer %s and explains it', async (answer, tap) => {
+    const status = await answerWith(answer, tap);
+    expect(status).toHaveTextContent(`Not quite: it was ${answer}`);
+    expect(status).toHaveTextContent(line[answer]);
+  });
+
+  it('an unread lesson opened directly goes to the lesson page', async () => {
+    const router = await open('/practice/home-1-vs-5', 'new');
+    expect(await screen.findByText('lesson page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+  });
+
+  it('a first visit warms up (unscored), then plays a short scored session', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-1-vs-5', 'seen');
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    // The live region exists empty first: text that arrives with its region is usually not announced.
+    const coach = document.querySelector('[aria-live="polite"]');
+    expect(coach).toBeEmptyDOMElement();
+    await act(async () => void vi.advanceTimersByTime(20));
+    expect(coach).toHaveTextContent('These chords set the key. Then one note plays.');
+    for (let i = 0; i < 5; i++) {
+      await prompt();
+      if (i === 0)
+        expect(screen.getByText(/^Is it home \(1\) or the fifth \(5\)\? Tap an answer to hear it, then Check\./)).toHaveAttribute('aria-live', 'polite');
+      else expect(screen.queryByText(/Tap an answer to hear it/)).toBeNull();
+      const one = screen.getByRole('button', { name: 'Degree 1' });
+      fireEvent.pointerDown(one, { button: 0 });
+      expect(one).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('status')).toHaveTextContent('Which degree was it?'); // a tap only previews
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+      expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
+      await settle();
+      proceed();
+    }
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
+    await act(async () => {});
+    expect(records).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
+    // The scored run answers on tap and writes to the log.
+    await prompt();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    await act(async () => {});
+    expect(records).toHaveLength(1);
   });
 });

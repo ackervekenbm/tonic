@@ -10,13 +10,26 @@ async function login(page: import('@playwright/test').Page) {
   await page.getByLabel('Email').fill(USER.email);
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('link', { name: 'Start practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
 }
 
 test('practice, sync and re-login keep progress', async ({ page }) => {
+  test.setTimeout(60_000); // five warm-up questions plus three scored ones, each with its cadence
   await login(page);
-  await page.getByRole('link', { name: 'Start practice' }).click();
+  await page.getByRole('link', { name: 'Start your first lesson' }).click();
+  await page.getByRole('link', { name: 'Warm up' }).click();
+  await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
   await page.getByRole('button', { name: 'Tap to enable sound' }).click();
+
+  // First visit: an unscored warm-up. 1 previews (both lessons offer it), Enter checks.
+  for (let i = 0; i < 5; i++) {
+    await expect(page.getByText('Which degree was it?')).toBeVisible();
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(450);
+    await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
+  }
+  await page.getByRole('button', { name: 'Start' }).click();
 
   for (let i = 0; i < 3; i++) {
     await expect(page.getByText('Which degree was it?')).toBeVisible();

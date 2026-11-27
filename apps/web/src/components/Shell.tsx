@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSession } from '../lib/auth';
 import { openUserLog, type AttemptLog } from '../sync/outbox';
 import { useSync } from '../sync/useSync';
@@ -15,14 +15,19 @@ export function Wordmark() {
   );
 }
 
-const AttemptLogContext = createContext<AttemptLog | null>(null);
+const AttemptLogContext = createContext<{ log: AttemptLog; pulled: boolean } | null>(null);
+
+function useUserLog() {
+  const ctx = useContext(AttemptLogContext);
+  if (!ctx) throw new Error('useAttemptLog outside the signed-in shell');
+  return ctx;
+}
 
 /** The signed-in user's attempt log. Only available inside the shell, i.e. with a known user. */
-export function useAttemptLog(): AttemptLog {
-  const log = useContext(AttemptLogContext);
-  if (!log) throw new Error('useAttemptLog outside the signed-in shell');
-  return log;
-}
+export const useAttemptLog = (): AttemptLog => useUserLog().log;
+
+/** Whether the first pull from the server has settled: until then an empty log may only mean a new device. */
+export const useFirstPull = (): boolean => useUserLog().pulled;
 
 const blank = <div className="min-h-dvh bg-bg" />;
 
@@ -84,27 +89,32 @@ function UserLog({ userId, email }: { userId: string; email: string }) {
       </Failed>
     );
   if (!log) return blank;
+  return <SignedIn email={email} log={log} />;
+}
+
+function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
+  const { refetch } = useSession();
+  const navigate = useNavigate();
+  // The server rejected the session: refresh it so the client forgets it too, else /login bounces back here.
+  const pulled = useSync({ log, onUnauthorized: () => void refetch().finally(() => navigate({ to: '/login', replace: true })) });
+  const value = useMemo(() => ({ log, pulled }), [log, pulled]);
+  const fullScreen = useLocation({ select: (l) => l.pathname.startsWith('/practice/') });
   return (
-    <AttemptLogContext.Provider value={log}>
-      <SignedIn email={email} log={log} />
+    <AttemptLogContext.Provider value={value}>
+      {/* The exercise player is full-screen: no chrome behind it to tab into or be announced (WCAG 2.4.3, 2.4.11). */}
+      {fullScreen ? (
+        <main id="main">
+          <Outlet />
+        </main>
+      ) : (
+        <Chrome email={email} />
+      )}
     </AttemptLogContext.Provider>
   );
 }
 
-function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
+function Chrome({ email }: { email: string }) {
   const { t } = useLingui();
-  const { refetch } = useSession();
-  const navigate = useNavigate();
-  // The server rejected the session: refresh it so the client forgets it too, else /login bounces back here.
-  useSync({ log, onUnauthorized: () => void refetch().finally(() => navigate({ to: '/login', replace: true })) });
-  const fullScreen = useLocation({ select: (l) => l.pathname.startsWith('/practice/') });
-  // The exercise player is full-screen: no chrome behind it to tab into or be announced (WCAG 2.4.3, 2.4.11).
-  if (fullScreen)
-    return (
-      <main id="main">
-        <Outlet />
-      </main>
-    );
   return (
     <div className="flex min-h-dvh flex-col pr-[var(--safe-right)] pl-[var(--safe-left)] lg:flex-row">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent">

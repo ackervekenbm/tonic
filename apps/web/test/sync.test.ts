@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AttemptLog } from '../src/sync/outbox';
 import { useSync } from '../src/sync/useSync';
@@ -26,5 +26,30 @@ describe('useSync', () => {
     await flush();
     expect(pulls()).toBe(3);
     unmount();
+  });
+
+  it('reports the first pull as settled, even offline, so progress never waits forever', async () => {
+    const log = { unsynced: async () => [], getCursor: async () => null, subscribe: () => () => {} } as unknown as AttemptLog;
+    const f = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('offline');
+    });
+    const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
+    expect(result.current).toBe(false);
+    await act(flush);
+    expect(result.current).toBe(true);
+    unmount();
+  });
+
+  it('counts a first pull that hangs as settled after 4 s', async () => {
+    vi.useFakeTimers();
+    const log = { unsynced: async () => [], getCursor: async () => null, subscribe: () => () => {} } as unknown as AttemptLog;
+    const f = vi.fn<typeof fetch>(() => new Promise(() => {})); // captive portal, stalled server
+    const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
+    await act(async () => void vi.advanceTimersByTime(3_999));
+    expect(result.current).toBe(false);
+    await act(async () => void vi.advanceTimersByTime(1));
+    expect(result.current).toBe(true);
+    unmount();
+    vi.useRealTimers();
   });
 });

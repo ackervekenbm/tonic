@@ -11,6 +11,7 @@ const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.clo
 /**
  * One big button per degree. The note sounds on pointerdown, straight from the handler (no React round-trip),
  * then `onAnswer` runs. Keys: 1–7 answer, Space replays, T plays the tonic.
+ * With `onCheck` (warm-up) a tap only selects: `onAnswer` previews and highlights, Enter calls `onCheck`.
  */
 export function AnswerPad({
   choices,
@@ -22,6 +23,8 @@ export function AnswerPad({
   correct,
   chosen,
   lit,
+  selected,
+  onCheck,
 }: {
   choices: Degree[];
   onAnswer: (d: Degree) => void;
@@ -33,22 +36,31 @@ export function AnswerPad({
   chosen?: Degree;
   /** The degree currently sounding, lit in sync with the audio. */
   lit?: Degree | null;
+  selected?: Degree | null;
+  onCheck?: () => void;
 }) {
   const { t } = useLingui();
   const press = (d: Degree) => {
     if (disabled) return;
-    audio.playNow(degreeToMidi(sound.key, d, sound.tonicMidi), sound.timbre);
+    // Selecting plays its own preview.
+    if (!onCheck) audio.playNow(degreeToMidi(sound.key, d, sound.tonicMidi), sound.timbre);
     onAnswer(d);
   };
 
   // Latest props for the window listener, which is attached once.
-  const latest = useRef({ press, choices, onReplay, onTonic });
-  latest.current = { press, choices, onReplay, onTonic };
+  const pad = useRef<HTMLDivElement>(null);
+  const latest = useRef({ press, choices, onReplay, onTonic, onCheck, disabled });
+  latest.current = { press, choices, onReplay, onTonic, onCheck, disabled };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      const { press, choices, onReplay, onTonic } = latest.current;
+      const { press, choices, onReplay, onTonic, onCheck, disabled } = latest.current;
       if (choices.includes(e.key as Degree)) press(e.key as Degree);
+      // Not over other focused controls (Replay keeps its Enter); preventDefault stops a focused degree from re-selecting.
+      else if (e.key === 'Enter' && onCheck && !disabled && (!isControl(e.target) || pad.current?.contains(e.target as Node))) {
+        e.preventDefault();
+        onCheck();
+      }
       else if (e.key.toLowerCase() === 't') onTonic();
       // A focused button keeps Space for itself (activation).
       else if (e.key === ' ' && !isControl(e.target)) {
@@ -61,7 +73,7 @@ export function AnswerPad({
   }, []);
 
   return (
-    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(choices.length, 4)}, minmax(0, 1fr))` }}>
+    <div ref={pad} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(choices.length, 4)}, minmax(0, 1fr))` }}>
       {choices.map((d) => {
         const isCorrect = correct === d;
         const isWrong = chosen === d && !isCorrect;
@@ -72,13 +84,14 @@ export function AnswerPad({
             type="button"
             aria-label={t`Degree ${d}`}
             aria-disabled={disabled}
+            aria-pressed={onCheck ? selected === d : undefined}
             onPointerDown={(e) => e.button === 0 && press(d)}
             // Keyboard activation only (detail 0); taps already answered on pointerdown.
             onClick={(e) => e.detail === 0 && press(d)}
             data-lit={lit === d || undefined}
             className={`relative flex h-32 flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 sm:h-36 ${
               dim ? 'opacity-30' : disabled && correct === undefined ? 'opacity-60' : ''
-            } ${isCorrect || isWrong ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
+            } ${isCorrect || isWrong || (onCheck && selected === d) ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
             style={{ backgroundColor: `var(--degree-${d})`, touchAction: 'manipulation' }}
           >
             <span className="text-6xl font-semibold tabular-nums leading-none">{d}</span>

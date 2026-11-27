@@ -126,11 +126,48 @@ describe('app shell', () => {
 
   it('the practice player hides the shell chrome (no tabs, header or skip link behind it)', async () => {
     auth.set(signedIn('ana'));
+    localStorage.setItem('tonic.seen.ana', '["home-1-vs-5"]'); // read the lesson, so practice opens
     renderAt('/practice/home-1-vs-5', emptyPage);
     expect(await screen.findByRole('button', { name: /tap to enable sound/i })).toBeInTheDocument();
     for (const name of [/^today$/i, /^song lab$/i, /^profile$/i, /skip to content/i, /tonic, today/i])
       expect(screen.queryByRole('link', { name })).toBeNull();
     expect(screen.getByRole('link', { name: /end practice/i })).toBeInTheDocument();
+  });
+
+  // A returning user on a new device: empty device log, attempts still on the server.
+  function pendingPull() {
+    let release!: () => void;
+    const pulled = new Promise<void>((r) => (release = r));
+    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000002', skillIds: ['degree.1.major'], templateId: 'deg-1-5-major' };
+    const fetchFn = async (url: string) => {
+      if (!url.startsWith('/api/attempts?')) return emptyPage();
+      await pulled;
+      return new Response(JSON.stringify({ attempts: [practised], next: null }));
+    };
+    return { release, fetchFn };
+  }
+
+  it('Today waits for the first pull before offering a start button', async () => {
+    const { release, fetchFn } = pendingPull();
+    auth.set(signedIn('new-device-today'));
+    renderAt('/', fetchFn);
+    expect(await screen.findByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();
+    await settle();
+    expect(screen.queryByRole('link', { name: /^(Start|Learn the)/ })).toBeNull();
+    release();
+    expect(await screen.findByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+  });
+
+  it('practice opened directly waits for the first pull, then starts without a warm-up', async () => {
+    const { release, fetchFn } = pendingPull();
+    auth.set(signedIn('new-device-practice'));
+    const { router } = renderAt('/practice/home-1-vs-5', fetchFn);
+    await settle();
+    expect(router.state.location.pathname).toBe('/practice/home-1-vs-5');
+    release();
+    expect(await screen.findByText('1/20')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
+    expect(router.state.location.pathname).toBe('/practice/home-1-vs-5');
   });
 
   it("the next user on the device never uploads or sees the previous user's attempts", async () => {

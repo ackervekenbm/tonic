@@ -1,15 +1,19 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { AttemptRecord } from '@tonic/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
 const stopAll = vi.hoisted(() => vi.fn());
+const play = vi.hoisted(() => vi.fn<(es: { velocity: number }[]) => unknown>(() => ({ startsAt: 0, endsAt: 1, stop() {} })));
 vi.mock('../src/lib/audio', () => ({
-  audio: { play: () => ({ startsAt: 0, endsAt: 1, stop() {} }), currentTime: () => 0, stopAll },
+  audio: { play, currentTime: () => 0, stopAll },
   useAudioState: () => 'ready',
 }));
+vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
+const sync = vi.hoisted(() => ({ pulled: true }));
 vi.mock('../src/components/Shell', () => ({
   useAttemptLog: () => log, // stable identity, like the real one
+  useFirstPull: () => sync.pulled,
 }));
 
 import { I18nProvider } from '@lingui/react';
@@ -18,6 +22,7 @@ import { i18n } from '../src/i18n';
 import { Route as Learn } from '../src/routes/learn';
 import { Route as Lesson } from '../src/routes/lesson';
 import { Route as Today } from '../src/routes/today';
+import { _resetSeen } from '../src/progress/seen';
 
 // 20 correct attempts over two keys and both timbres: mastered.
 const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): AttemptRecord[] =>
@@ -32,8 +37,9 @@ const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): Attemp
     clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
   })) as unknown as AttemptRecord[];
 
-async function open(path: string, attempts: AttemptRecord[] = []) {
+async function open(path: string, attempts: AttemptRecord[] = [], pulled = true) {
   vi.stubGlobal('scrollTo', vi.fn());
+  sync.pulled = pulled;
   log.attempts = attempts;
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
@@ -53,25 +59,55 @@ async function open(path: string, attempts: AttemptRecord[] = []) {
 }
 
 describe('today', () => {
-  it('with no attempts targets the first lesson and shows no capability', async () => {
+  beforeEach(() => {
+    localStorage.clear();
+    _resetSeen();
+  });
+
+  it('with no attempts leads into the first lesson and shows no capability', async () => {
     await open('/');
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
     expect(screen.queryByText(/You can hear/)).toBeNull();
   });
 
-  it('after mastering 1 and 5 targets the next lesson and shows the capability', async () => {
+  it('goes to practice once the lesson is seen', async () => {
+    localStorage.setItem('tonic.seen.u1', '["home-1-vs-5"]');
+    await open('/');
+    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+  });
+
+  it('shows no start button until progress is known (the first pull from the server included)', async () => {
+    await open('/', [], false);
+    expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^(Start|Learn)/ })).toBeNull();
+  });
+
+  it('offers the next unseen lesson as "Learn the next lesson"', async () => {
     await open('/', [...mastered('degree.1.major'), ...mastered('degree.5.major')]);
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-3-5');
+    expect(screen.getByRole('link', { name: 'Learn the next lesson' })).toHaveAttribute('href', '/learn/home-1-3-5');
     expect(screen.getByText('You can hear degrees 1 and 5 in any key.')).toBeInTheDocument();
   });
 });
 
 describe('learn', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    _resetSeen();
+  });
+
   it('shows skills mastered per lesson', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText(/^1\/2 skills mastered/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '1 of 2 skills mastered' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(2);
+  });
+
+  it('offers "Practice" for a seen lesson and "Start lesson" (its theory page) for an unread one', async () => {
+    await open('/learn', mastered('degree.1.major')); // home-1-vs-5 practised, home-1-3-5 never opened
+    expect(screen.getByRole('link', { name: 'Practice: Home and the fifth: 1 vs 5' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(1);
+    const start = screen.getByRole('link', { name: /^Start lesson: / });
+    expect(start).toHaveAttribute('href', '/learn/home-1-3-5');
+    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(2);
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
@@ -93,7 +129,22 @@ describe('lesson', () => {
     await open('/learn/home-1-vs-5');
     expect(screen.getByText(/Every piece of tonal music/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Play' })).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getByRole('link', { name: 'Warm up' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+  });
+
+  it('marks the lesson seen when its end button is used; "Start practice" once it has attempts', async () => {
+    await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getByRole('link', { name: 'Warm up' }));
+    expect(localStorage.getItem('tonic.seen.u1')).toBe('["home-1-vs-5"]');
+    cleanup();
+    await open('/learn/home-1-vs-5', mastered('degree.1.major'));
+    expect(screen.getByRole('link', { name: 'Start practice' })).toBeInTheDocument();
+  });
+
+  it('shows no end button until progress is known, so it never flashes "Warm up"', async () => {
+    await open('/learn/home-1-vs-5', mastered('degree.1.major'), false);
+    expect(screen.getByText(/Every piece of tonal music/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^(Warm up|Start practice)$/ })).toBeNull();
   });
 
   it('unknown lesson links back to Learn', async () => {
@@ -107,6 +158,7 @@ describe('lesson playback', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     stopAll.mockClear();
+    play.mockClear();
   });
   const dimmed = () => document.querySelectorAll('.opacity-40').length; // a lit badge dims its siblings
   const advance = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
@@ -162,5 +214,14 @@ describe('lesson playback', () => {
     expect(stopAll).toHaveBeenCalled();
     await advance(10_000);
     expect(dimmed()).toBe(0);
+  });
+
+  it('plays a keys:3 example as three cadences in three keys', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    expect(screen.getByText('Degree 1, then degree 5, in three different keys')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls[0]![0].filter((e) => e.velocity === 0.7)).toHaveLength(3 * 16);
   });
 });

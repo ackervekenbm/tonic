@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import {
+  degreeToMidi,
   generateDegreeId,
   keyId,
   resolution,
@@ -61,9 +62,9 @@ const seq = (...seeds: number[]) => {
 const q = (seed: number) => generateDegreeId('deg-1-5-major', PARAMS, seed);
 const onset = (seed: number) => q(seed).prompt[0]!.time * 1000; // ms from play() to the prompt note
 
-function setup(seed: () => number, now = () => Date.now(), l = memoryLog()) {
+function setup(seed: () => number, now = () => Date.now(), l = memoryLog(), opts: { warmup?: boolean; count?: number } = {}) {
   const e = fakeEngine();
-  const hook = renderHook(() => usePracticeSession(LESSON, { engine: e.engine, log: l.log, now, seed }));
+  const hook = renderHook(() => usePracticeSession(LESSON, { engine: e.engine, log: l.log, now, seed, ...opts }));
   return { ...e, ...l, hook };
 }
 const finishPrompt = () => act(() => void vi.advanceTimersByTime(10_000));
@@ -270,5 +271,34 @@ describe('usePracticeSession', () => {
       { skillId: 'degree.1.major', correct: ones, total: ones },
       { skillId: 'degree.5.major', correct: 0, total: 20 - ones },
     ]);
+  });
+
+  it('warm-up answers are not logged', async () => {
+    const { records, hook } = setup(seq(1, 2, 3, 4, 5), undefined, undefined, { warmup: true, count: 5 });
+    expect(hook.result.current.total).toBe(5);
+    for (let i = 0; i < 5; i++) {
+      finishPrompt();
+      act(() => hook.result.current.answer('1'));
+      settleFeedback();
+      act(() => hook.result.current.next());
+    }
+    await flush();
+    expect(hook.result.current.phase).toBe('summary');
+    expect(records).toHaveLength(0);
+  });
+
+  it('warm-up select previews the note without answering', () => {
+    const { engine, hook } = setup(seq(1), undefined, undefined, { warmup: true, count: 5 });
+    finishPrompt();
+    act(() => hook.result.current.select('5'));
+    const q1 = q(1);
+    expect(engine.playNow).toHaveBeenCalledWith(degreeToMidi(q1.key, '5', q1.tonicMidi), q1.timbre);
+    expect(hook.result.current.selected).toBe('5');
+    expect(hook.result.current.phase).toBe('answering');
+  });
+
+  it('count overrides the number of questions', () => {
+    const { hook } = setup(seq(1), undefined, undefined, { count: 10 });
+    expect(hook.result.current.total).toBe(10);
   });
 });
