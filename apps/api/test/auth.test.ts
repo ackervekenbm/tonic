@@ -1,4 +1,4 @@
-import { count } from 'drizzle-orm';
+import { count, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createUser, resetPassword } from '../src/auth.js';
 import { user } from '../src/db/schema.js';
@@ -50,6 +50,35 @@ describe('auth', () => {
     const { auth, db } = await makeTestApp();
     await expect(createUser(auth, { email: 'a@test.local', name: 'a', password: 'short' })).rejects.toThrow(/at least 12/);
     expect((await db.select({ n: count() }).from(user))[0]!.n).toBe(0);
+  });
+});
+
+describe('passkeys', () => {
+  it('signed-in user gets registration options for this site', async () => {
+    const { app, signIn } = await makeTestApp();
+    const headers = await signIn('a@test.local');
+    const res = await app.request('/api/auth/passkey/generate-register-options', { headers });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { challenge: string; rp: { id: string; name: string } };
+    expect(body.challenge).toEqual(expect.any(String));
+    expect(body.rp).toEqual({ id: 'localhost', name: 'Tonic' });
+  });
+
+  it('signed out cannot start registering a passkey (sign-up stays closed)', async () => {
+    const { app, db } = await makeTestApp();
+    expect((await app.request('/api/auth/passkey/generate-register-options')).status).toBe(401);
+    const verify = await app.request('/api/auth/passkey/verify-registration', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ response: {} }),
+    });
+    expect(verify.status).toBe(401);
+    expect((await db.select({ n: count() }).from(user))[0]!.n).toBe(0);
+  });
+
+  it('migrate creates the passkey table', async () => {
+    const { db } = await makeTestApp();
+    await expect(db.execute(sql`select id, user_id, credential_id, public_key, counter, aaguid from passkey`)).resolves.toBeDefined();
   });
 });
 
