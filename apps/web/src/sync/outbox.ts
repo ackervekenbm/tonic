@@ -114,6 +114,7 @@ export async function flushOutbox(
     if (res.status === 401) return { sent, status: 'unauthorized' };
     if (res.status === 400 || res.status === 422) {
       // The server rejects a whole batch for one bad record: retry singly, set aside only the culprits.
+      // shortcut: set-aside answers are never retried, so a proxy rejecting every body would park them all (kept on the device, counted on Profile); add a "retry" action if that ever happens.
       for (const a of batch) {
         let one: Response;
         try {
@@ -130,6 +131,7 @@ export async function flushOutbox(
           const { accepted } = AttemptBatchResponse.parse(await one.json());
           await log.markSynced(accepted);
           sent += accepted.length;
+          if (!accepted.includes(a.id)) return { sent, status: 'ok' }; // a 200 that didn't take it: stop, don't spin
         }
       }
       continue;
