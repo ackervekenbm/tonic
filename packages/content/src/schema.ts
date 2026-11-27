@@ -1,16 +1,14 @@
 import { z } from 'zod';
-import type { Degree, DegreeIdParams } from '@tonic/engine';
+import type { Degree } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
 const degree = z.enum(['1', '2', '3', '4', '5', '6', '7']);
-const paramsSchema = z.object({
-  mode: z.literal('major'),
-  degrees: z.array(degree).min(1),
-  // Piano is where every skill starts (timbre staging), so each template offers it.
-  timbres: z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts) => ts.includes('piano'), 'timbres must include piano'),
-  register: z.tuple([z.number().int(), z.number().int()]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave'),
-});
+// Piano is where every skill starts (timbre staging), so each template offers it.
+const timbres = z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts) => ts.includes('piano'), 'timbres must include piano');
+const midi = z.number().int().min(0).max(127);
+const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
+const paramsSchema = z.object({ mode: z.literal('major'), degrees: z.array(degree).min(1), timbres, register });
 
 const page = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), paragraphs: z.array(z.string().min(1)).min(1) }),
@@ -22,9 +20,20 @@ const page = z.discriminatedUnion('type', [
   z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale']) }),
 ]);
 
-const degreeIdTemplate = z.object({ id, kind: z.literal('degree-id'), params: paramsSchema, questionCount: z.number().int().positive() });
-// Later slices append one member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate]);
+const questionCount = z.number().int().positive();
+const degreeIdTemplate = z.object({ id, kind: z.literal('degree-id'), params: paramsSchema, questionCount });
+const compareTemplate = z.object({
+  id, kind: z.literal('compare'), questionCount,
+  // Intervals up to an octave always fit the register, which spans one.
+  params: z.object({ intervals: z.tuple([z.number().int().min(1), z.number().int().max(12)]).refine(([a, b]) => a <= b, 'intervals: min ≤ max'), register, timbres }),
+});
+const stepSizeTemplate = z.object({ id, kind: z.literal('step-size'), questionCount, params: z.object({ register, timbres }) });
+const noteNameTemplate = z.object({
+  id, kind: z.literal('note-name'), questionCount,
+  params: z.object({ set: z.enum(['naturals', 'accidentals']), range: register }),
+});
+// One member per exercise kind.
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
@@ -51,7 +60,7 @@ export const contentSchema = z.object({
 export type Content = z.infer<typeof contentSchema>;
 export type ContentInput = z.input<typeof contentSchema>;
 export type Skill = Content['skills'][number];
-export type ExerciseTemplate = Omit<z.infer<typeof degreeIdTemplate>, 'params'> & { params: DegreeIdParams };
+export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale' }

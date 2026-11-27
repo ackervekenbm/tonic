@@ -2,13 +2,18 @@ import { useLingui } from '@lingui/react/macro';
 import { noteName, type Key, type Timbre } from '@tonic/engine';
 import { useRef, useState } from 'react';
 import { audio } from '../lib/audio';
-import { getNotation } from '../lib/notation';
+import { getNotation, type Notation } from '../lib/notation';
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
 const MAJOR_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
 const C_MAJOR: Key = { tonic: 0, mode: 'major' };
 const glyphs = (s: string) => s.replace('#', '♯').replace('b', '♭');
 // Scientific pitch (60 = C4), for the accessible name only.
+/** A key's name with no key context: black keys with both spellings ("C♯ / D♭", "do♯ / re♭"). */
+export const pitchName = (m: number, style: Notation) =>
+  BLACK.has(m % 12)
+    ? `${glyphs(noteName(m, { tonic: 7, mode: 'major' }, style))} / ${glyphs(noteName(m, { tonic: 5, mode: 'major' }, style))}`
+    : noteName(m, C_MAJOR, style);
 const withOctave = (name: string, m: number) => name.replace(/^([A-Za-z]+[♯♭]?)/, `$1${Math.floor(m / 12) - 1}`);
 
 /**
@@ -46,12 +51,7 @@ export function Keyboard({
   const [focus, setFocus] = useState(from);
   const refs = useRef(new Map<number, HTMLButtonElement>());
 
-  const nameOf = (m: number) =>
-    keyRef
-      ? glyphs(noteName(m, keyRef, style))
-      : BLACK.has(m % 12)
-        ? `${glyphs(noteName(m, { tonic: 7, mode: 'major' }, style))} / ${glyphs(noteName(m, { tonic: 5, mode: 'major' }, style))}`
-        : noteName(m, C_MAJOR, style);
+  const nameOf = (m: number) => (keyRef ? glyphs(noteName(m, keyRef, style)) : pitchName(m, style));
   const degreeOf = (m: number) => {
     if (!keyRef || tonicMidi === undefined) return undefined;
     const i = MAJOR_OFFSETS.indexOf((((m - tonicMidi) % 12) + 12) % 12);

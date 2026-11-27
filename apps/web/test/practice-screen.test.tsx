@@ -23,7 +23,7 @@ import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
 import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
-import { generateDegreeId } from '@tonic/engine';
+import { generateDegreeId, type DegreeIdParams } from '@tonic/engine';
 import { content } from '../src/practice/usePracticeSession';
 import { Route as Practice } from '../src/routes/practice';
 import { Route as Session } from '../src/routes/session';
@@ -117,7 +117,7 @@ describe('practice screen', () => {
   const pinAnswer = (want: '1' | '5') => {
     const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
     let seed = 1;
-    while (generateDegreeId(t.id, t.params, seed).answer !== want) seed++;
+    while (generateDegreeId(t.id, t.params as DegreeIdParams, seed).answer !== want) seed++;
     vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => ((a[0] = seed), a)) as never);
   };
   const line = { 1: '1 is home: nothing left to resolve.', 5: '5 climbs through 6 and 7 up to home: hear how it pulls there.' } as const;
@@ -175,7 +175,7 @@ describe('practice screen', () => {
     const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
     let seed = 0;
     vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => {
-      while (generateDegreeId(t.id, t.params, ++seed).answer !== '1');
+      while (generateDegreeId(t.id, t.params as DegreeIdParams, ++seed).answer !== '1');
       return ((a[0] = seed), a);
     }) as never);
   };

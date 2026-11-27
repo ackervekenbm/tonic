@@ -51,7 +51,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   engine registry (`packages/engine/src/exercises/kinds.ts`, `KIND_REGISTRY`)
   and its answer UI, coach lines and optional feedback sound in the web
   registry (`apps/web/src/exercises/registry.tsx`: `ANSWER_UI`, `COACH`,
-  `SOUND`). The player, plan and progress only go through these. To add a
+  `SOUND`). Kinds: `degree-id`, `compare` (higher/lower), `step-size`
+  (half/whole) and `note-name` (name the marked key; silent, theory). The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with
   `mastery: 'theory'` never fall due for review; a lesson without skills is

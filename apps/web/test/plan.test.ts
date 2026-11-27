@@ -79,18 +79,63 @@ describe('todayPlan', () => {
     }));
 });
 
+describe('theory templates', () => {
+  // Lesson 1 also names its keys: a theory template beside its ear one.
+  const names = { id: 'names', kind: 'note-name' as const, params: { set: 'naturals' as const, range: [48, 71] as [number, number] }, questionCount: 5 };
+  const mixed = {
+    ...content,
+    skills: [...content.skills, { id: 'notes.naturals', title: 'Names', mastery: 'theory' as const }],
+    templates: [...content.templates, names],
+    lessons: content.lessons.map((l, i) => (i ? l : { ...l, exercises: [...l.exercises, 'names'], skills: [...l.skills, 'notes.naturals'] })),
+  };
+  const L1n = [...L1, ...master('names', ['notes.naturals'])];
+
+  it('a review takes only the ear templates of a lesson that mixes both', () =>
+    expect(todayPlan(mixed, L1n, D + 1, 0)).toEqual({ items: [{ templateId: 'deg-1-5-major', count: 10 }], newLessonId: 'home-1-3-5' }));
+
+  it('the everything-learnt session leaves theory templates out', () =>
+    expect(todayPlan(mixed, [...L1n, ...L2], D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'deg-1-3-5-major']));
+
+  it('the lesson being learnt keeps its theory template', () =>
+    expect(todayPlan(mixed, once('deg-1-5-major', 'degree.1.major'), D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'names']));
+});
+
+describe('staging other kinds', () => {
+  it('compare and step-size: a piano-only question differs only in timbre', () => {
+    const templates: ExerciseTemplate[] = [
+      { id: 'cmp', kind: 'compare', params: { intervals: [1, 12], register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
+      { id: 'step', kind: 'step-size', params: { register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
+    ];
+    for (const t of templates)
+      for (let seed = 0; seed < 50; seed++) {
+        const full = stagedQuestion(t, [], seed);
+        const piano = stagedQuestion(t, [full.skillIds[0]!], seed);
+        expect({ ...piano, timbre: full.timbre, params: full.params }).toEqual(full);
+        expect(piano.timbre).toBe('piano');
+        expect((piano.params as { timbres: unknown }).timbres).toEqual(['piano']);
+      }
+  });
+
+  it('stageTimbres asks the registry for a kind\'s skills', () => {
+    const step = { id: 'step', kind: 'step-size' as const, params: { register: [48, 72] as [number, number], timbres: [...ALL] }, questionCount: 1 };
+    const withStep = { ...content, templates: [...content.templates, step] };
+    expect(stageTimbres(withStep, [{ templateId: 'step', count: 5 }], [])).toEqual([{ templateId: 'step', count: 5, pianoOnly: ['step.half', 'step.whole'] }]);
+  });
+});
+
 const ALL = ['piano', 'synth', 'organ', 'pluck'] as const;
 const at = (trials: number, accuracy: number) => ({ trials, accuracy, keys: 2, timbres: 1, mastered: false });
 // `right` of `total` answers on `skill`, all on piano (a learner before staging widens).
 const answers = (templateId: string, skill: string, total: number, right: number) =>
   master(templateId, [skill]).slice(0, total).map((a, i) => ({ ...a, timbre: 'piano' as const, correct: i < right }));
-const tpl = (id: string) => content.templates.find((t) => t.id === id)! as ExerciseTemplate;
+type DegreeTemplate = Extract<ExerciseTemplate, { kind: 'degree-id' }>;
+const tpl = (id: string) => content.templates.find((t) => t.id === id)! as DegreeTemplate;
 // The timbres heard over 40 seeded questions of `templateId`, per asked skill, staged as `items` says.
 const heard = (items: PlanItem[], templateId: string) => {
   const by = new Map<string, Set<string>>();
   for (let seed = 0; seed < 40; seed++) {
     const q = stagedQuestion(tpl(templateId), items.find((i) => i.templateId === templateId)!.pianoOnly, seed);
-    by.set(q.skillIds[0]!, (by.get(q.skillIds[0]!) ?? new Set()).add(q.timbre));
+    by.set(q.skillIds[0]!, (by.get(q.skillIds[0]!) ?? new Set()).add(q.timbre!));
   }
   return by;
 };
@@ -104,7 +149,7 @@ describe('timbre staging', () => {
   });
 
   it('templates offer all four timbres', () =>
-    content.templates.forEach((t) => expect(t.params.timbres).toEqual([...ALL])));
+    content.templates.forEach((t) => 'timbres' in t.params && expect(t.params.timbres).toEqual([...ALL])));
 
   it('a new skill: only piano', () =>
     heard(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], []), 'deg-1-5-major').forEach((t) => expect(t).toEqual(new Set(['piano']))));
@@ -135,7 +180,7 @@ describe('timbre staging', () => {
       const full = generateDegreeId(t.id, t.params, seed);
       const piano = stagedQuestion(t, [full.skillIds[0]!], seed);
       expect([piano.key, piano.answer, piano.timbre]).toEqual([full.key, full.answer, 'piano']);
-      expect(piano.params.timbres).toEqual(['piano']);
+      expect((piano.params as { timbres: unknown }).timbres).toEqual(['piano']);
     }
   });
 
@@ -147,7 +192,7 @@ describe('timbre staging', () => {
         for (let i = 0; i < item.count; i++) {
           const q = stagedQuestion(tpl(item.templateId), item.pianoOnly, seed++);
           const correct = q.answer !== '3' || seed % 10 < p3 * 10;
-          log.push({ ...master(item.templateId, q.skillIds)[0]!, key: keyId(q.key), timbre: q.timbre, answer: q.answer, correct, clientTs: new Date(D * DAY + seed * 60_000).toISOString() });
+          log.push({ ...master(item.templateId, q.skillIds)[0]!, key: keyId(q.key!), timbre: q.timbre!, answer: q.answer, correct, clientTs: new Date(D * DAY + seed * 60_000).toISOString() });
         }
       });
     for (let s = 0; s < 10 && !['1', '5'].every((d) => masteryOf(log, `degree.${d}.major`).mastered); s++)
@@ -164,14 +209,14 @@ describe('timbre staging', () => {
   });
 
   it('a learner answering everything right still reaches mastery: piano first, then mixed', () => {
-    const tpl = content.templates.find((t) => t.id === 'deg-1-5-major')! as ExerciseTemplate;
+    const tpl = content.templates.find((t) => t.id === 'deg-1-5-major')! as DegreeTemplate;
     const log: AttemptRecord[] = [];
     let seed = 0;
     for (let session = 0; session < 10 && !['1', '5'].every((d) => masteryOf(log, `degree.${d}.major`).mastered); session++) {
       const [item] = stageTimbres(content, [{ templateId: tpl.id, count: 10 }], log); // staged once per session
       for (let i = 0; i < item!.count; i++) {
         const q = stagedQuestion(tpl, item!.pianoOnly, seed++);
-        log.push({ ...master(tpl.id, [q.skillIds[0]!])[0]!, key: keyId(q.key), timbre: q.timbre, answer: q.answer, clientTs: new Date(D * DAY + seed * 1000).toISOString() });
+        log.push({ ...master(tpl.id, [q.skillIds[0]!])[0]!, key: keyId(q.key!), timbre: q.timbre!, answer: q.answer, clientTs: new Date(D * DAY + seed * 1000).toISOString() });
       }
     }
     expect(new Set(log.slice(0, 10).map((a) => a.timbre))).toEqual(new Set(['piano']));

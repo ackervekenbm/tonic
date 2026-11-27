@@ -96,6 +96,11 @@ export function usePracticeSession(
     const cadence = forceCadence.current || !prev?.key || !q.key || keyId(prev.key) !== keyId(q.key);
     forceCadence.current = false;
     const events = cadence ? [...q.context, ...q.prompt] : promptOnly(q);
+    // Nothing to hear (e.g. naming a marked key): straight to answering.
+    if (!events.length) {
+      promptOnset.current = now();
+      return setPhase('answering');
+    }
     const { startsAt, stop } = engine.play(events, q.timbre ?? 'piano');
     const onset = startsAt + events.at(-1)!.time - engine.currentTime();
     const timer = setTimeout(() => {
@@ -172,7 +177,7 @@ export function usePracticeSession(
   function select(d: string) {
     if (phaseRef.current !== 'answering') return;
     const sound = SOUND[q.kind];
-    if (sound) engine.playNow(sound.preview(q, d), q.timbre ?? 'piano');
+    if (sound?.preview) engine.playNow(sound.preview(q, d), q.timbre ?? 'piano');
     setSelected(d);
   }
 
@@ -193,7 +198,7 @@ export function usePracticeSession(
   }
 
   function replay() {
-    if (phase !== 'answering' && phase !== 'feedback') return;
+    if ((phase !== 'answering' && phase !== 'feedback') || !q.prompt.length) return;
     engine.stopAll();
     clearLights();
     // With the cadence: a bare prompt carries no key, and for degree 1 it would equal "play tonic".
