@@ -112,6 +112,16 @@ describe('usePracticeSession', () => {
     expect(plays.at(-1)!.events).toEqual([...q(1).context, ...q(1).prompt]);
   });
 
+  it('replay during feedback clears the resolution\'s lights', () => {
+    const { hook } = setup(seq(1, 2));
+    finishPrompt();
+    const wrong = q(1).answer === '1' ? '5' : '1';
+    act(() => hook.result.current.answer(wrong));
+    act(() => hook.result.current.replay());
+    act(() => void vi.advanceTimersByTime(500));
+    expect(hook.result.current.lit).toBeNull();
+  });
+
   it('correct answer records attempt with correct=true', async () => {
     let t = 1_000;
     const { records, hook, plays } = setup(seq(1), () => t);

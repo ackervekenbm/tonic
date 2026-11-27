@@ -68,22 +68,34 @@ export function useSync({
           }
         });
     };
+    // Other devices' attempts: pulled on mount and again whenever the tab returns or the network does.
+    let pulling = false;
+    const pull = () => {
+      if (stopped || pulling) return;
+      pulling = true;
+      void pullAttempts(log, f)
+        .then(handle, fail)
+        .finally(() => (pulling = false));
+    };
+    const sync = () => {
+      flush();
+      pull();
+    };
     const debounced = () => {
       clearTimeout(timer);
       timer = setTimeout(flush, DEBOUNCE_MS);
     };
-    const onVisible = () => document.visibilityState === 'visible' && flush();
+    const onVisible = () => document.visibilityState === 'visible' && sync();
 
-    flush();
-    void pullAttempts(log, f).then(handle, fail);
+    sync();
     const unsubscribe = log.subscribe(debounced);
-    window.addEventListener('online', flush);
+    window.addEventListener('online', sync);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       stopped = true;
       clearTimeout(timer);
       unsubscribe();
-      window.removeEventListener('online', flush);
+      window.removeEventListener('online', sync);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [log, f]);

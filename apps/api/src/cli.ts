@@ -26,7 +26,7 @@ async function readPassword(): Promise<string> {
           return resolve(pw);
         }
         if (c === '\u0003') process.exit(130);
-        if (c === '\u007f') pw = pw.slice(0, -1);
+        if (c === '\u007f' || c === '\b') pw = pw.slice(0, -1);
         else pw += c;
       }
     });

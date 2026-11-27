@@ -115,7 +115,8 @@ function Profile() {
       <button
         type="button"
         onClick={async () => {
-          await authClient.signOut();
+          // Offline or failing: still leave; the session cookie expires on its own.
+          await authClient.signOut().catch((err: unknown) => console.error('sign out failed', err));
           await navigate({ to: '/login', replace: true });
         }}
         className="mt-10 h-12 rounded-full px-6 font-medium text-danger ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"

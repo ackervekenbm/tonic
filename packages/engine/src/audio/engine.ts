@@ -54,8 +54,9 @@ export function createAudioEngine(opts: {
     return (ctx = c);
   }
 
-  function loadPiano(c: BaseAudioContext): Promise<void> {
-    setState('loading');
+  // A failed load retries quietly (30 s, 60 s, 120 s): a synth-only visit could never reach mastery,
+  // which needs both timbres. Retries don't touch the state, so the sound gate stays open.
+  function loadPiano(c: BaseAudioContext, attempt = 0): Promise<void> {
     return Promise.all(
       PIANO_MANIFEST.samples.map(
         async ({ file }) => [file, await c.decodeAudioData(await opts.fetchBuffer(PIANO_MANIFEST.baseUrl + file))] as const,
@@ -63,7 +64,10 @@ export function createAudioEngine(opts: {
     ).then(
       // All-or-nothing: the map is filled only once every sample decoded, so no note maps to a missing buffer.
       (decoded) => decoded.forEach(([file, buf]) => piano.set(file, buf)),
-      (err) => console.error('piano samples failed to load; using synth', err),
+      (err) => {
+        console.error('piano samples failed to load; using synth', err);
+        if (attempt < 3) setTimeout(() => void loadPiano(c, attempt + 1), 30_000 * 2 ** attempt);
+      },
     );
   }
 
@@ -106,7 +110,13 @@ export function createAudioEngine(opts: {
     const v: Voice = {
       stop() {
         const now = c.currentTime;
-        g.gain.cancelAndHoldAtTime(now);
+        // Firefox has no cancelAndHoldAtTime: hold the current level by hand.
+        if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now);
+        else {
+          const level = g.gain.value;
+          g.gain.cancelScheduledValues(now);
+          g.gain.setValueAtTime(level, now);
+        }
         g.gain.linearRampToValueAtTime(0, now + FADE);
         src.stop(now + FADE);
         voices.delete(v);
@@ -133,7 +143,7 @@ export function createAudioEngine(opts: {
       const c = getCtx();
       const resumed = (c as AudioContext).resume?.() ?? Promise.resolve();
       return resumed
-        .then(() => (loading ??= loadPiano(c)))
+        .then(() => (loading ??= (setState('loading'), loadPiano(c))))
         // The context may have been suspended/interrupted meanwhile (e.g. during loading).
         .then(() => setState(c.state === 'running' ? 'ready' : 'interrupted'));
     },
