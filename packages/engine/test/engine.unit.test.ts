@@ -149,6 +149,7 @@ function recordingContext() {
       return { connect() {}, disconnect() {}, gain: param(log) };
     },
     createOscillator: source,
+    createBiquadFilter: () => ({ connect() {}, disconnect() {}, type: '', frequency: param([]), Q: param([]) }),
   };
   return { ctx, gains, stops };
 }
@@ -187,5 +188,16 @@ describe('audio engine stopAll', () => {
     // Stopped voices are forgotten: a second stopAll touches nothing.
     engine.stopAll();
     expect(gains.every((g) => g.at(-1) === 'ramp 0@0.28')).toBe(true);
+  });
+
+  it.each(['organ', 'pluck'] as const)('stop() on a %s note fades it to 0 and stops every source', (timbre) => {
+    const { ctx, gains, stops } = recordingContext();
+    const engine = createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer: () => Promise.reject(new Error('unused')) });
+    const { stop } = engine.play([{ midi: 60, time: 0, duration: 0.8, velocity: 1 }], timbre);
+    ctx.currentTime = 0.25;
+    stop();
+    expect(gains.some((g) => g.slice(-2).join() === 'hold@0.25,ramp 0@0.28')).toBe(true);
+    expect(stops.length).toBeGreaterThan(0);
+    for (const s of stops) expect(s.at(-1)).toBe(0.28);
   });
 });

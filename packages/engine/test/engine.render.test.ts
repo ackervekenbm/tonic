@@ -53,12 +53,4 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(rms(x, 0.95, 1)).toBeLessThan(0.001);
   });
 
-  it.each(['organ', 'pluck'] as const)('%s stops: near silence soon after stop()', async (timbre) => {
-    const x = await render((e, ctx) => {
-      const { stop } = e.play([{ midi: 60, time: 0, duration: 0.8, velocity: 1 }], timbre);
-      void ctx.suspend(0.2).then(() => (stop(), ctx.resume()));
-    });
-    expect(rms(x, 0.1, 0.2)).toBeGreaterThan(0.01);
-    expect(rms(x, 0.3, 0.4)).toBeLessThan(0.001);
-  });
 });
