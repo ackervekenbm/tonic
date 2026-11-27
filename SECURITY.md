@@ -1,0 +1,32 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please report security problems privately, not in a public issue:
+
+- Use **Report a vulnerability** on the repository's **Security** tab (GitHub
+  private vulnerability reporting).
+- If that option isn't available, open an issue that only asks for a private
+  contact, without any details of the problem.
+
+You'll get an answer within a week. Fixes land on `main` and ship in the next
+`ghcr.io/ackervekenbm/tonic:latest` image; there are no older release lines
+to patch.
+
+## Scope and design notes
+
+Tonic runs on a home server for a handful of invited people, behind Caddy with HTTPS.
+Keep that in mind when judging impact:
+
+- **Closed registration.** Accounts are created only with the server CLI
+  (`create-user`); there is no sign-up route. Sign-in is rate limited per IP.
+- **Behind a proxy only.** The rate limiter trusts `X-Forwarded-For`, which only
+  Caddy may set, so the container publishes no host port.
+- **Secrets** (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`) come only from the
+  environment, never from the repo, the database or logs.
+- **The database** (Postgres) holds accounts, sessions and practice attempts.
+  Every attempts route is scoped to the signed-in user.
+- **Audio files** (song lab, later) are decoded in the browser and never uploaded.
+
+Reports about one user reading or writing another user's attempts, about
+signing in without an account, or about secrets leaking are very welcome.

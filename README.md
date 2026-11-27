@@ -1,0 +1,62 @@
+<h1 align="center">Tonic</h1>
+
+<p align="center">
+  Ear training that teaches you to hear where "home" is in music.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ackervekenbm/tonic/actions/workflows/ci.yml"><img src="https://github.com/ackervekenbm/tonic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/ackervekenbm/tonic/actions/workflows/docker.yml"><img src="https://github.com/ackervekenbm/tonic/actions/workflows/docker.yml/badge.svg?branch=main" alt="Docker image"></a>
+</p>
+
+Every tune has a home note, the one that sounds finished. Tonic teaches you to
+hear it, and then to hear every other note by how far it sits from home, in any
+key. Short lessons explain the idea with examples you can play; practice then
+plays a few chords to set the key, a note, and asks which degree it was.
+Answers always resolve back home, so your ear learns the pull, not a pitch.
+
+It runs as one container on a home server, with Postgres, for a handful of
+invited people.
+
+## Highlights
+
+- 🏠 **Hear home first.** Courses start from the tonic and grow outwards: 1 vs 5, then the home chord 1-3-5.
+- 🎹 **Piano and synth.** Real piano samples, with a synth fallback while they load.
+- 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
+- 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently.
+- 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space and T on a keyboard.
+- 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.
+
+## Running it
+
+Tonic is not published as a public image. To run it on this machine:
+
+```bash
+pnpm install
+pnpm build
+DATABASE_URL=pglite://./.data TONIC_PASSWORD=<a password of 12+ characters> \
+  node apps/api/dist/cli.js create-user --email you@example.com --name You
+DATABASE_URL=pglite://./.data BETTER_AUTH_SECRET=$(openssl rand -hex 32) \
+  BASE_URL=http://localhost:8080 STATIC_DIR=apps/web/dist node apps/api/dist/server.js
+```
+
+Open <http://localhost:8080> and sign in. `pglite://` keeps the database in a
+local folder; production uses `postgres://…`.
+
+<details>
+<summary><strong>Deployment</strong></summary>
+
+The home-server stack (Postgres, nightly backups, Caddy in front) is in
+[`deploy/`](deploy/README.md). The image is built for `linux/arm64` and
+published privately to `ghcr.io/ackervekenbm/tonic` once CI passes on `main`.
+
+</details>
+
+<details>
+<summary><strong>Development</strong></summary>
+
+A pnpm monorepo on Node 22: the music engine and content in `packages/`, the
+API and web app in `apps/`. See [AGENTS.md](AGENTS.md) for the layout, the
+checks every change runs and the PR workflow.
+
+</details>
