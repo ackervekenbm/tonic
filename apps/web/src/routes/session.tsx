@@ -2,7 +2,7 @@ import { createLazyRoute, Navigate } from '@tanstack/react-router';
 import { localDay } from '@tonic/engine';
 import { useEffect, useState } from 'react';
 import { useAttemptLog, useFirstPull } from '../components/Shell';
-import { todayPlan } from '../practice/plan';
+import { stageTimbres, todayPlan } from '../practice/plan';
 import { content } from '../practice/usePracticeSession';
 import { FullScreen, PracticeRun } from './practice';
 
@@ -16,7 +16,12 @@ function Session() {
     let live = true;
     const tz = new Date().getTimezoneOffset();
     const make = (attempts: Parameters<typeof todayPlan>[1]) =>
-      live && setPlan((p) => p ?? todayPlan(content, attempts, localDay(Date.now(), tz), tz));
+      live &&
+      setPlan((p) => {
+        if (p) return p;
+        const plan = todayPlan(content, attempts, localDay(Date.now(), tz), tz);
+        return { ...plan, items: stageTimbres(content, plan.items, attempts) };
+      });
     log.all().then(make, (err: unknown) => {
       console.error('attempts unavailable', err);
       make([]); // unknown progress: plan as a fresh start, which sends the learner to a lesson

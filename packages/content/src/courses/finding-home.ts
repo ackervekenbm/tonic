@@ -73,8 +73,8 @@ export const findingHome: Content = {
     },
   ],
   templates: [
-    { id: 'deg-1-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth'], register: [48, 76] }, questionCount: 20 },
-    { id: 'deg-1-3-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '3', '5'], timbres: ['piano', 'synth'], register: [48, 76] }, questionCount: 20 },
+    { id: 'deg-1-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
+    { id: 'deg-1-3-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '3', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
   ],
   skills: [
     { id: 'degree.1.major', title: 'Hear degree 1 (home) in a major key' },

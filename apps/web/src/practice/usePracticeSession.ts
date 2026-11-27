@@ -1,7 +1,6 @@
 import { contentVersion, loadContent, type ExerciseTemplate } from '@tonic/content';
 import {
   degreeToMidi,
-  generateDegreeId,
   gradeChoice,
   keyId,
   newSeed,
@@ -17,7 +16,7 @@ import { v7 } from 'uuid';
 import { useAudioChecked } from '../lib/audioCheck';
 import { requestPersistence } from '../lib/persist';
 import type { AttemptLog } from '../sync/outbox';
-import type { PlanItem } from './plan';
+import { stagedQuestion, type PlanItem } from './plan';
 
 export const content = loadContent();
 const version = contentVersion(content);
@@ -52,7 +51,7 @@ function buildQuestions(plan: PlanItem[], seed: () => number): DegreeIdQuestion[
   });
   const qs: DegreeIdQuestion[] = [];
   for (let i = 0; i < Math.max(0, ...plan.map((p) => p.count)); i++)
-    plan.forEach((p, j) => i < p.count && qs.push(generateDegreeId(templates[j]!.id, templates[j]!.params, seed())));
+    plan.forEach((p, j) => i < p.count && qs.push(stagedQuestion(templates[j]!, p.pianoOnly, seed())));
   return qs;
 }
 

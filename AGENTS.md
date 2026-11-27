@@ -29,7 +29,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account lists, adds and removes passkeys and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. `src/progress/seen.ts` tracks lessons seen
   per user (localStorage, or already practised); unseen lessons open the lesson
   page first, and warm-up answers are never logged. Today's plan (due reviews plus the next lesson) is
-  built in `src/practice/plan.ts` and played at the `/session` route.
+  built in `src/practice/plan.ts` and played at the `/session` route. `stageTimbres`
+  (also in `plan.ts`) stages sounds per question, from the attempts at session
+  start (warm-ups too): a question plays piano only while its asked degree's
+  skill has under 10 trials or is under 80%, otherwise any of the template's
+  timbres (before mastery, which needs two). A skill that drops under 80% goes
+  back to piano.
   An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
   the service worker precaches the app shell, caches `/samples/` on first play
   and never caches `/api`. `src/lib/persist.ts` asks once per device for

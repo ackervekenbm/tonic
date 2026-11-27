@@ -6,6 +6,7 @@ function fakeContext() {
   const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelAndHoldAtTime() {} });
   const node = <T extends object>(extra: T) => ({ connect() {}, disconnect() {}, ...extra });
   const sources: string[] = [];
+  const filters: { type: string; frequency: { calls: string[] } }[] = [];
   let onState = () => {};
   const ctx = {
     currentTime: 0,
@@ -15,6 +16,8 @@ function fakeContext() {
     resume: vi.fn(async () => void (ctx.state = 'running')),
     decodeAudioData: async (b: ArrayBuffer) => ({ b }),
     createGain: () => node({ gain: param() }),
+    filters,
+    createBiquadFilter: () => { const f = { type: '', frequency: { value: 0, calls: [] as string[], setValueAtTime(v: number, t: number) { f.frequency.calls.push(`set ${v}@${t}`); }, linearRampToValueAtTime(v: number, t: number) { f.frequency.calls.push(`ramp ${v}@${t}`); } } }; const n = node(f); filters.push(n); return n; },
     createOscillator: () => (sources.push('osc'), node({ type: '', frequency: param(), start() {}, stop() {} })),
     createBufferSource: () => (sources.push('buffer'), node({ buffer: null, playbackRate: param(), start() {}, stop() {} })),
     setState(s: string) {
@@ -22,13 +25,27 @@ function fakeContext() {
       onState();
     },
   };
-  return { ctx, sources };
+  return { ctx, sources, filters };
 }
 const later = <T>(ms: number, v: () => T) => new Promise<T>((r) => setTimeout(() => r(v()), ms));
 const make = (ctx: ReturnType<typeof fakeContext>['ctx'], fetchBuffer: (url: string) => Promise<ArrayBuffer>) =>
   createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer });
 
 describe('audio engine', () => {
+  it('organ plays three sine partials per note', () => {
+    const { ctx, sources } = fakeContext();
+    make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 60, time: 0, duration: 0.5, velocity: 0.8 }, { midi: 64, time: 0, duration: 0.5, velocity: 0.8 }], 'organ');
+    expect(sources).toEqual(Array(6).fill('osc'));
+  });
+
+  it('pluck lowpasses a sawtooth, sweeping 4000 to 600 Hz over 0.3 s', () => {
+    const { ctx, sources, filters } = fakeContext();
+    make(ctx, async () => new ArrayBuffer(8)).playNow(60, 'pluck');
+    expect(sources).toEqual(['osc']);
+    expect(filters[0]!.type).toBe('lowpass');
+    expect(filters[0]!.frequency.calls).toEqual(['set 4000@0', 'ramp 600@0.3']);
+  });
+
   it('unlock resumes, loads the piano and becomes ready', async () => {
     const { ctx, sources } = fakeContext();
     const engine = make(ctx, async () => new ArrayBuffer(8));

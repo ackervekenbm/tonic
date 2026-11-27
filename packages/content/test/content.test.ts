@@ -53,6 +53,15 @@ describe('content', () => {
     expect(contentSchema.safeParse(bad).success).toBe(false);
   });
 
+  it('rejects template timbres without piano', async () => {
+    const { contentSchema } = await import('../src/schema');
+    for (const timbres of [[], ['synth', 'organ']] as const) {
+      const bad = structuredClone(c);
+      bad.templates[0]!.params.timbres = [...timbres];
+      expect(contentSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
   it('rejects example keys outside 1-4', async () => {
     const { contentSchema } = await import('../src/schema');
     for (const keys of [0, 5, 1.5]) {
