@@ -15,6 +15,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { v7 } from 'uuid';
 import { useAudioChecked } from '../lib/audioCheck';
+import { requestPersistence } from '../lib/persist';
 import type { AttemptLog } from '../sync/outbox';
 import type { PlanItem } from './plan';
 
@@ -153,10 +154,13 @@ export function usePracticeSession(
         latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
         clientTs: new Date(t).toISOString(),
       };
-      log.add(record).catch((err: unknown) => {
-        console.error('attempt not saved', err);
-        setSaveFailed(true);
-      });
+      log.add(record).then(
+        () => void requestPersistence(), // the device now holds progress worth keeping; asked once per device
+        (err: unknown) => {
+          console.error('attempt not saved', err);
+          setSaveFailed(true);
+        },
+      );
     }
     setChosen(d);
     setAnswered((a) => [...a, { skillIds: q.skillIds, correct }]);

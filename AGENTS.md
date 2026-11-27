@@ -19,7 +19,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   and only a signed-in user can add one), Drizzle on Postgres
   or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
   sync routes, and the built web app (`static.ts`: `index.html` no-cache,
-  assets immutable). Entry `src/server.ts`; env checked by `serverEnvError`
+  assets immutable; everything else, `sw.js` included, no-cache). Entry `src/server.ts`; env checked by `serverEnvError`
   (`BASE_URL` must be https unless its host is `localhost`/`127.0.0.1`).
   Passkeys check the `BASE_URL` origin, so to try them in dev use the built
   server (`pnpm build` + the API) or set `BASE_URL` to the Vite origin.
@@ -30,7 +30,15 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   per user (localStorage, or already practised); unseen lessons open the lesson
   page first, and warm-up answers are never logged. Today's plan (due reviews plus the next lesson) is
   built in `src/practice/plan.ts` and played at the `/session` route.
-- `e2e/` — one Playwright test of the whole flow against the built server.
+  An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
+  the service worker precaches the app shell, caches `/samples/` on first play
+  and never caches `/api`. `src/lib/persist.ts` asks once per device for
+  persistent storage after the first scored attempt is saved. Offline, the
+  session check fails, so `useSession` (`src/lib/auth.ts`) falls back to the
+  last signed-in user kept in localStorage (id, email, name; never a token); a
+  401 or a signed-out answer still signs out.
+- `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`)
+  and offline practice through the service worker (`offline.spec.ts`).
 
 ## Build, lint, verify
 
