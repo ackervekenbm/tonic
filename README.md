@@ -29,6 +29,7 @@ invited people.
 - 🌗 **Your way.** Note names and System / Light / Dark appearance, saved on this device.
 - 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space and T on a keyboard.
 - 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.
+- 🔑 **Passkeys.** Add one on Profile, then sign in with your fingerprint, face or device PIN; your password keeps working.
 
 ## Running it
 
@@ -45,6 +46,18 @@ DATABASE_URL=pglite://./.data BETTER_AUTH_SECRET=$(openssl rand -hex 32) \
 
 Open <http://localhost:8080> and sign in. `pglite://` keeps the database in a
 local folder; production uses `postgres://…`.
+
+<details>
+<summary><strong>Passkeys</strong></summary>
+
+Sign in with your password, open **Profile → Account** and choose **Add a
+passkey**. After that, **Sign in with a passkey** on the sign-in page uses it.
+Passkeys are tied to the address in `BASE_URL`: they only work on that domain,
+and moving Tonic to another domain means adding them again. Adding one needs a
+sign-in from the last day; if yours is older, Profile asks you to sign in again.
+`BASE_URL` must be `https://…` (plain `http://` only for `localhost`).
+
+</details>
 
 <details>
 <summary><strong>Deployment</strong></summary>

@@ -9,7 +9,7 @@ async function login(page: import('@playwright/test').Page) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(USER.email);
   await page.getByLabel('Password').fill(USER.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
 }
 
@@ -56,7 +56,7 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
 
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   await login(page);
   await page.goto('/learn');
   await expect.poll(() => status(page)).toBe(before);

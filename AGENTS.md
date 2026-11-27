@@ -14,14 +14,19 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`), validated by `contentSchema`; `contentVersion` hashes it.
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
-  disabled**; users come from `src/cli.ts create-user`), Drizzle on Postgres
+  disabled**; users come from `src/cli.ts create-user`; the passkey plugin
+  stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
+  and only a signed-in user can add one), Drizzle on Postgres
   or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
   sync routes, and the built web app (`static.ts`: `index.html` no-cache,
-  assets immutable). Entry `src/server.ts`; env checked by `serverEnvError`.
+  assets immutable). Entry `src/server.ts`; env checked by `serverEnvError`
+  (`BASE_URL` must be https unless its host is `localhost`/`127.0.0.1`).
+  Passkeys check the `BASE_URL` origin, so to try them in dev use the built
+  server (`pnpm build` + the API) or set `BASE_URL` to the Vite origin.
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
   extract` after changing UI text), Tailwind tokens. Attempts are written to a
   per-user IndexedDB log first and synced to the API (`src/sync/`); mastery is
-  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. `src/progress/seen.ts` tracks lessons seen
+  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account lists, adds and removes passkeys and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. `src/progress/seen.ts` tracks lessons seen
   per user (localStorage, or already practised); unseen lessons open the lesson
   page first, and warm-up answers are never logged. Today's plan (due reviews plus the next lesson) is
   built in `src/practice/plan.ts` and played at the `/session` route.
