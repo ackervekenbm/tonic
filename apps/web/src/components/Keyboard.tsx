@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import { noteName, type Key, type Timbre } from '@tonic/engine';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { audio } from '../lib/audio';
 import { getNotation, type Notation } from '../lib/notation';
 
@@ -32,6 +32,7 @@ export function Keyboard({
   onKey,
   playOnPress,
   timbre = 'piano',
+  interactive = true,
 }: {
   from?: number;
   to?: number;
@@ -43,6 +44,8 @@ export function Keyboard({
   onKey?: (midi: number) => void;
   playOnPress?: boolean;
   timbre?: Timbre;
+  /** false: a picture to read (keys disabled, named only white, black or marked), so naming the marked key stays the question. */
+  interactive?: boolean;
 }) {
   const { t } = useLingui();
   const style = getNotation();
@@ -50,6 +53,10 @@ export function Keyboard({
   const whites = midis.filter((m) => !BLACK.has(m % 12));
   const [focus, setFocus] = useState(from);
   const refs = useRef(new Map<number, HTMLButtonElement>());
+  // On a narrow screen the keyboard scrolls: bring the marked key into view. (jsdom has no scrollIntoView.)
+  useEffect(() => {
+    if (marked !== undefined) refs.current.get(marked)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [marked]);
 
   const nameOf = (m: number) => (keyRef ? glyphs(noteName(m, keyRef, style)) : pitchName(m, style));
   const degreeOf = (m: number) => {
@@ -85,7 +92,8 @@ export function Keyboard({
           else refs.current.delete(m);
         }}
         type="button"
-        aria-label={marked === m ? t`${label} (marked)` : label}
+        aria-label={!interactive ? (marked === m ? t`Marked key` : black ? t`Black key` : t`White key`) : marked === m ? t`${label} (marked)` : label}
+        disabled={!interactive}
         aria-current={isLit || undefined}
         tabIndex={Math.min(Math.max(focus, from), to) === m ? 0 : -1}
         onFocus={() => setFocus(m)}

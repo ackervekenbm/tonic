@@ -92,8 +92,8 @@ export function usePracticeSession(
   useEffect(() => {
     if (!ready || phaseRef.current !== 'listening') return;
     const prev = questions[index - 1];
-    // Without a key on both, nothing carries over: play the context.
-    const cadence = forceCadence.current || !prev?.key || !q.key || keyId(prev.key) !== keyId(q.key);
+    // The key carries over only from a question that set it (played a cadence) in the same key.
+    const cadence = forceCadence.current || !prev?.context.length || !prev.key || !q.key || keyId(prev.key) !== keyId(q.key);
     forceCadence.current = false;
     const events = cadence ? [...q.context, ...q.prompt] : promptOnly(q);
     // Nothing to hear (e.g. naming a marked key): straight to answering.

@@ -123,7 +123,7 @@ describe('a new exercise kind in the player', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Which note has the dot?');
       expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Play tonic' })).toBeNull();
-      expect(screen.getAllByRole('button', { name: /\(marked\)/ })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'Marked key' })).toHaveLength(1);
       fireEvent.keyDown(window, { key: '1' });
       expect(screen.getByRole('status')).toHaveTextContent(/That key is [A-G]\./);
       await act(async () => void vi.advanceTimersByTime(400));

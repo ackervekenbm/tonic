@@ -64,7 +64,11 @@ const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duratio
 // After answering, hear the two notes again.
 const twoNotes: Sound = { feedback: (q) => q.prompt.map((e) => ({ ...e, time: e.time - q.prompt[0]!.time })), lit: (q) => q.answer };
 const span = (q: Question) => Math.abs(q.prompt[1]!.midi - q.prompt[0]!.midi);
-const glyphName = (midi: number) => pitchName(midi, getNotation());
+// One spelling for a black key: the sharp going up, the flat going down.
+const spelled = (midi: number, up: boolean) => {
+  const [sharp, flat] = pitchName(midi, getNotation()).split(' / ');
+  return (up ? sharp : flat) ?? sharp!;
+};
 
 /** Optional: kinds without feedback sound just show the result. */
 export const SOUND: Partial<Record<Kind, Sound>> = {
@@ -134,7 +138,8 @@ export const COACH: Record<Kind, Coach> = {
     }),
     ask: () => t`Half step or whole step?`,
     explain: (q, answer) => {
-      const a = glyphName(q.prompt[0]!.midi), b = glyphName(q.prompt[1]!.midi);
+      const [x, y] = q.prompt.map((e) => e.midi) as [number, number];
+      const a = spelled(x, y > x), b = spelled(y, y > x);
       return answer === 'half' ? t`${a} to ${b} is a half step: no key between them.` : t`${a} to ${b} is a whole step: one key between them.`;
     },
     name: (answer) => (answer === 'half' ? t`a half step` : t`a whole step`),

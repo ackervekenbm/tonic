@@ -118,6 +118,7 @@ describe('kind-aware schema', () => {
       { ...ok[1], params: { register: [48, 72], timbres: ['synth'] } },
       { ...ok[2], params: { set: 'sharps', range: [48, 71] } },
       { ...ok[2], params: { set: 'naturals', range: [60, 64] } },
+      { ...ok[2], params: { set: 'naturals', range: [49, 72] } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
   });

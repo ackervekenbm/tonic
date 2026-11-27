@@ -96,6 +96,11 @@ describe('theory templates', () => {
   it('the everything-learnt session leaves theory templates out', () =>
     expect(todayPlan(mixed, [...L1n, ...L2], D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'deg-1-3-5-major']));
 
+  it('everything learnt and only theory left to review: an empty plan, as when there is nothing to do', () => {
+    const theoryOnly = { ...mixed, lessons: [{ ...mixed.lessons[0]!, exercises: ['names'], skills: ['notes.naturals'] }] };
+    expect(todayPlan(theoryOnly, L1n, D, 0)).toEqual({ items: [], newLessonId: null });
+  });
+
   it('the lesson being learnt keeps its theory template', () =>
     expect(todayPlan(mixed, once('deg-1-5-major', 'degree.1.major'), D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'names']));
 });

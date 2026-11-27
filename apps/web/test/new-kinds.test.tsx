@@ -54,6 +54,15 @@ describe('compare and step-size answers', () => {
     expect(onAnswer).not.toHaveBeenCalled();
   });
 
+  it('step-size names black keys with one spelling: sharps going up, flats going down', () => {
+    const at = (a: number, b: number) => ({ ...step, prompt: [{ ...step.prompt[0]!, midi: a }, { ...step.prompt[1]!, midi: b }] });
+    expect(COACH['step-size'].explain(at(61, 63), 'whole')).toBe('C♯ to D♯ is a whole step: one key between them.');
+    expect(COACH['step-size'].explain(at(63, 61), 'whole')).toBe('E♭ to D♭ is a whole step: one key between them.');
+    expect(COACH['step-size'].explain(at(64, 65), 'half')).toBe('E to F is a half step: no key between them.');
+    setNotation('fixed-do');
+    expect(COACH['step-size'].explain(at(66, 64), 'whole')).toBe('sol♭ to mi is a whole step: one key between them.');
+  });
+
   it('feedback replays the two notes from 0 and explains the interval', () => {
     expect(SOUND.compare!.feedback(compare, 'lower', false).map((e) => [e.midi, e.time])).toEqual(compare.prompt.map((e, i) => [e.midi, i ? 0.9 : 0]));
     expect(COACH.compare.explain(compare, compare.answer)).toBe(`The second note was 5 half steps ${compare.answer}.`);
@@ -66,7 +75,11 @@ describe('note-name answer', () => {
     const q = names('naturals');
     const { onAnswer } = ui(q);
     if (q.kind !== 'note-name') throw new Error('kind');
-    expect(screen.getAllByRole('button', { name: /\(marked\)/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Marked key' })).toHaveLength(1);
+    // The keyboard is a picture here: keys disabled, and no key names its pitch.
+    const keys = within(screen.getByRole('group', { name: 'Keyboard' })).getAllByRole('button');
+    expect(keys.every((k) => (k as HTMLButtonElement).disabled)).toBe(true);
+    expect(new Set(keys.map((k) => k.getAttribute('aria-label')))).toEqual(new Set(['White key', 'Black key', 'Marked key']));
     const choices = screen.getAllByRole('button').filter((b) => !b.closest('[role=group]'));
     expect(choices.map((b) => b.textContent)).toEqual(q.choices);
     fireEvent.pointerDown(choices[2]!, { button: 0 });

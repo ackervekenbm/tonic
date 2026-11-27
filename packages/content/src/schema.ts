@@ -30,7 +30,8 @@ const compareTemplate = z.object({
 const stepSizeTemplate = z.object({ id, kind: z.literal('step-size'), questionCount, params: z.object({ register, timbres }) });
 const noteNameTemplate = z.object({
   id, kind: z.literal('note-name'), questionCount,
-  params: z.object({ set: z.enum(['naturals', 'accidentals']), range: register }),
+  // The Keyboard lays black keys out from the white ones, so it starts on a white key.
+  params: z.object({ set: z.enum(['naturals', 'accidentals']), range: register.refine(([lo]) => ![1, 3, 6, 8, 10].includes(lo % 12), 'range must start on a white key') }),
 });
 // One member per exercise kind.
 const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate]);

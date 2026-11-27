@@ -12,7 +12,7 @@ export function NoteNameAnswer({ q, phase, onAnswer, onReplay, chosen, lit }: An
   const { midi, choices, params } = q as NoteNameQuestion;
   return (
     <div className="grid gap-6">
-      <Keyboard labels="none" from={params.range[0]} to={params.range[1]} marked={midi} lit={lit ? [midi] : []} />
+      <Keyboard labels="none" from={params.range[0]} to={params.range[1]} marked={midi} interactive={false} lit={lit ? [midi] : []} />
       <Choices
         choices={choices.map((id) => ({ id, label: displayNoteName(id) }))}
         answer={q.answer}

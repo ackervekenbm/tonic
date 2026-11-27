@@ -22,6 +22,20 @@ beforeEach(() => {
 });
 
 describe('Keyboard', () => {
+  it('scrolls the marked key into view, again when it moves', () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const { rerender } = render(ui({ marked: 61 }));
+      expect(scroll).toHaveBeenCalledWith({ inline: 'center', block: 'nearest' });
+      expect(scroll.mock.contexts[0]).toBe(screen.getByRole('button', { name: /\(marked\)/ }));
+      rerender(ui({ marked: 64 }));
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
   it('renders 24 keys for 48-71 in a labelled group', () => {
     render(ui());
     expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();

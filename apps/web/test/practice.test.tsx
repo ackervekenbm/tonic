@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import {
   degreeToMidi,
+  generate,
   generateDegreeId,
   keyId,
   resolution,
@@ -15,7 +16,7 @@ import { setAudioChecked } from '../src/lib/audioCheck';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { requestPersistence } from '../src/lib/persist';
 import type { PlanItem } from '../src/practice/plan';
-import { usePracticeSession } from '../src/practice/usePracticeSession';
+import { content, usePracticeSession } from '../src/practice/usePracticeSession';
 import type { AttemptLog } from '../src/sync/outbox';
 
 vi.mock('../src/lib/persist', () => ({ requestPersistence: vi.fn(async () => false) }));
@@ -112,6 +113,25 @@ describe('usePracticeSession', () => {
     act(() => hook.result.current.next());
     const q2 = q(other);
     expect(plays.at(-1)!.events).toEqual([{ ...q2.prompt[0]!, time: 0 }]);
+  });
+
+  it('a compare question in C does not carry its key over: the next degree-id question in C plays its cadence', () => {
+    const cmp = { id: 'cmp-test', kind: 'compare' as const, params: { intervals: [2, 2] as [number, number], register: [48, 72] as [number, number], timbres: ['piano' as const] }, questionCount: 1 };
+    content.templates.push(cmp);
+    try {
+      let c = 0;
+      while (generate(cmp, c).key!.tonic !== 0) c++;
+      let d = 0;
+      while (q(d).key.tonic !== 0) d++;
+      const { plays, hook } = setup(seq(c, d), undefined, undefined, {}, [{ templateId: 'cmp-test', count: 1 }, { templateId: 'deg-1-5-major', count: 1 }]);
+      finishPrompt();
+      act(() => hook.result.current.answer('higher'));
+      settleFeedback();
+      act(() => hook.result.current.next());
+      expect(plays.at(-1)!.events).toEqual([...q(d).context, ...q(d).prompt]);
+    } finally {
+      content.templates.pop();
+    }
   });
 
   it('replay plays the whole question (cadence, then prompt), so it never equals play tonic', () => {
