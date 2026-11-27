@@ -66,9 +66,26 @@ const setPending = (on: boolean) => {
 /** A fresh sign-in supersedes a sign-out still owed to the server. */
 export const clearSignOutPending = () => setPending(false);
 
-let retried = false; // once per page load, not per mounted component
+let retrying = false; // one attempt at a time, however many components are mounted
 
-/** Sign out here and on the server. If the server can't be reached, remember it and retry on the next online mount. */
+/** The cookie is still valid on the server: finish the sign-out before trusting any session. Never loops. */
+function retrySignOut(refetch: () => unknown) {
+  if (retrying || !signOutPending() || !navigator.onLine) return;
+  retrying = true;
+  void authClient
+    .signOut()
+    .then(
+      (r) => {
+        if ((r as { error?: unknown } | undefined)?.error) return;
+        setPending(false);
+        void refetch();
+      },
+      () => {},
+    )
+    .finally(() => (retrying = false));
+}
+
+/** Sign out here and on the server. If the server can't be reached, remember it and retry on the next online mount or `online` event. */
 export async function signOut(): Promise<void> {
   forgetLastUser();
   const failed = await authClient.signOut().then(
@@ -83,17 +100,10 @@ export const useSession = () => {
   const pending = signOutPending();
   const { refetch } = s;
   useEffect(() => {
-    // Once per page load: the cookie is still valid on the server, so finish the sign-out before trusting any session.
-    if (!pending || !navigator.onLine || retried) return;
-    retried = true;
-    void authClient.signOut().then(
-      (r) => {
-        if ((r as { error?: unknown } | undefined)?.error) return;
-        setPending(false);
-        void refetch();
-      },
-      () => {},
-    );
+    const go = () => retrySignOut(refetch);
+    go();
+    window.addEventListener('online', go);
+    return () => window.removeEventListener('online', go);
   }, []);
   // Never fall back to `tonic.lastUser` (or a cached session) while a sign-out is owed.
   return pending ? ({ ...s, data: null, error: null, isPending: false } as typeof s) : withOfflineUser(s);

@@ -113,6 +113,23 @@ describe('sign-out that cannot reach the server', () => {
     expect(out).not.toHaveBeenCalled();
   });
 
+  it('retries again when the device comes back online, once per event', async () => {
+    const on = online(false);
+    localStorage.setItem('tonic.signOutPending', '1');
+    sessionIs(signedIn);
+    const out = vi.mocked(authClient.signOut);
+    out.mockResolvedValue({ data: null, error: { status: 0 } } as never);
+    renderHook(() => useSession());
+    expect(out).not.toHaveBeenCalled();
+    on.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(out).toHaveBeenCalledTimes(1));
+    expect(localStorage.getItem('tonic.signOutPending')).toBe('1'); // failed: kept, no loop
+    await new Promise((r) => setTimeout(r));
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(out).toHaveBeenCalledTimes(2));
+  });
+
   it('a fresh sign-in clears the flag, so the session is reported', () => {
     online(false);
     localStorage.setItem('tonic.signOutPending', '1');

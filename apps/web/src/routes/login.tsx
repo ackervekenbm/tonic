@@ -3,7 +3,7 @@ import { createLazyRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Wordmark } from '../components/Shell';
-import { authClient, clearSignOutPending, passkeyCancelled } from '../lib/auth';
+import { authClient, clearSignOutPending, passkeyCancelled, useSession } from '../lib/auth';
 
 const field =
   'h-12 w-full rounded-xl bg-surface px-4 text-base text-fg ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] placeholder:text-muted focus:ring-2 focus:ring-ring focus:outline-none';
@@ -85,9 +85,9 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
 
 const degrees = [1, 2, 3, 4, 5, 6, 7] as const;
 
-function LoginPage() {
+export function LoginPage() {
   const navigate = useNavigate();
-  const { data } = authClient.useSession();
+  const { data } = useSession();
   if (data) return <Navigate to="/" replace />;
   return (
     <main className="grid min-h-dvh place-items-center px-5 pt-[var(--safe-top)] pb-[var(--safe-bottom)]">
