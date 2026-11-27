@@ -2,11 +2,11 @@ import { createLazyRoute, Navigate } from '@tanstack/react-router';
 import { localDay } from '@tonic/engine';
 import { useEffect, useState } from 'react';
 import { useAttemptLog, useFirstPull } from '../components/Shell';
-import { testedOutCourses } from '../progress/testOut';
 import { useSession } from '../lib/auth';
 import { stageTimbres, todayPlan } from '../practice/plan';
 import { content } from '../practice/usePracticeSession';
 import { seenLessons } from '../progress/seen';
+import { testedOutCourses } from '../progress/testOut';
 import { FullScreen, PracticeRun } from './practice';
 
 /** Today's session. Planned once, when the log is read after the first pull: its own attempts don't change it. */
