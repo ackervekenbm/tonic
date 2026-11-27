@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { withOfflineUser } from '../src/lib/auth';
+import { forgetLastUser, withOfflineUser } from '../src/lib/auth';
 
 type State = Parameters<typeof withOfflineUser>[0];
 const user = { id: 'u1', email: 'a@example.com', name: 'A', image: null };
@@ -32,6 +32,26 @@ describe('withOfflineUser', () => {
     expect(withOfflineUser(rejected)).toBe(rejected);
     withOfflineUser<State>({ data: null, error: null, isPending: false });
     expect(localStorage.getItem('tonic.lastUser')).toBeNull();
+    expect(withOfflineUser(networkDown)).toBe(networkDown);
+  });
+
+  it('ignores a stored user of the wrong shape', () => {
+    for (const bad of ['{not json', 'null', '"u1"', '{"id":1,"email":"a@example.com"}', '{"id":"u1"}']) {
+      localStorage.setItem('tonic.lastUser', bad);
+      expect(withOfflineUser(networkDown)).toBe(networkDown);
+    }
+  });
+
+  it('writes the stored user only when it changes', () => {
+    const set = vi.spyOn(Storage.prototype, 'setItem');
+    withOfflineUser(signedIn);
+    withOfflineUser(signedIn);
+    expect(set).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgetLastUser removes it', () => {
+    withOfflineUser(signedIn);
+    forgetLastUser();
     expect(withOfflineUser(networkDown)).toBe(networkDown);
   });
 

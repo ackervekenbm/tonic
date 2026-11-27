@@ -33,7 +33,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
   the service worker precaches the app shell, caches `/samples/` on first play
   and never caches `/api`. `src/lib/persist.ts` asks once per device for
-  persistent storage after the first scored attempt is saved. Offline, the
+  persistent storage when the first scored session reaches its summary.
+  After a deploy, `src/lib/staleBuild.ts` reloads once when a lazy chunk of
+  the running build is gone (`vite:preloadError`). Offline, the
   session check fails, so `useSession` (`src/lib/auth.ts`) falls back to the
   last signed-in user kept in localStorage (id, email, name; never a token); a
   401 or a signed-out answer still signs out.

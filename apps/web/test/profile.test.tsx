@@ -166,3 +166,24 @@ describe('profile passkeys', () => {
     await waitFor(() => expect(screen.queryByText('MacBook')).toBeNull());
   });
 });
+
+describe('profile sign-out', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it.each([
+    ['succeeds', () => pk.signOut.mockResolvedValue({})],
+    ['fails offline', () => pk.signOut.mockRejectedValue(new TypeError('Failed to fetch'))],
+  ])('forgets the offline user when sign-out %s', async (_, setup) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    setup();
+    localStorage.setItem('tonic.lastUser', JSON.stringify({ id: 'u1', email: 'a@b.c', name: 'A' }));
+    show([]);
+    const signOuts = await screen.findAllByRole('button', { name: 'Sign out' });
+    await userEvent.click(signOuts.at(-1)!);
+    expect(localStorage.getItem('tonic.lastUser')).toBeNull();
+    await waitFor(() => expect(pk.navigate).toHaveBeenCalledWith({ to: '/login', replace: true }));
+  });
+});

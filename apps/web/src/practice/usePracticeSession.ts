@@ -154,13 +154,10 @@ export function usePracticeSession(
         latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
         clientTs: new Date(t).toISOString(),
       };
-      log.add(record).then(
-        () => void requestPersistence(), // the device now holds progress worth keeping; asked once per device
-        (err: unknown) => {
-          console.error('attempt not saved', err);
-          setSaveFailed(true);
-        },
-      );
+      log.add(record).catch((err: unknown) => {
+        console.error('attempt not saved', err);
+        setSaveFailed(true);
+      });
     }
     setChosen(d);
     setAnswered((a) => [...a, { skillIds: q.skillIds, correct }]);
@@ -191,7 +188,11 @@ export function usePracticeSession(
     clearLights();
     setChosen(null);
     setSelected(null);
-    if (index + 1 >= questions.length) return setPhase('summary');
+    if (index + 1 >= questions.length) {
+      // The device now holds progress worth keeping. Asked here, once per device, because Firefox shows a prompt.
+      if (!warmup) void requestPersistence();
+      return setPhase('summary');
+    }
     setIndex(index + 1);
     setPhase('listening');
   }

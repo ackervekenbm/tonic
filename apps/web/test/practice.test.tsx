@@ -156,7 +156,7 @@ describe('usePracticeSession', () => {
       clientTs: new Date(t).toISOString(),
     });
     expect(rec.contentVersion).toMatch(/^[0-9a-f]{12}$/);
-    expect(requestPersistence).toHaveBeenCalledTimes(1); // after the save
+    expect(requestPersistence).not.toHaveBeenCalled(); // not mid-session: Firefox prompts
     expect(hook.result.current.phase).toBe('feedback');
     expect(plays.at(-1)!.events).toEqual(resolution(q1, q1.answer));
   });
@@ -270,10 +270,12 @@ describe('usePracticeSession', () => {
       finishPrompt();
       act(() => hook.result.current.answer('1'));
       settleFeedback();
+      if (i === 19) expect(requestPersistence).not.toHaveBeenCalled();
       act(() => hook.result.current.next());
     }
     await flush();
     expect(hook.result.current.phase).toBe('summary');
+    expect(requestPersistence).toHaveBeenCalledTimes(1); // at the summary, not mid-question
     expect(records).toHaveLength(20);
     const ones = seeds.filter((s) => q(s).answer === '1').length;
     expect(hook.result.current.results).toEqual([

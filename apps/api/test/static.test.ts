@@ -28,6 +28,11 @@ describe('static', () => {
     expect(res.status).toBe(404);
     expect(res.headers.get('cache-control') ?? '').not.toContain('immutable');
   });
+  it('missing sample is 404, not the SPA page', async () => {
+    const res = await setup().request('/samples/piano/C9.mp3');
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain('idx');
+  });
   it('SPA fallback serves index.html no-cache; api paths untouched', async () => {
     const app = setup();
     const res = await app.request('/some/route');
