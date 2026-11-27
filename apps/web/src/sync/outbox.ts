@@ -6,6 +6,9 @@ export interface AttemptLog {
   all(): Promise<AttemptRecord[]>;
   unsynced(limit: number): Promise<AttemptRecord[]>;
   markSynced(ids: string[]): Promise<void>;
+  /** Park records the server rejects on their own, so they stop blocking the queue (never re-sent). */
+  setAside(ids: string[], reason: string): Promise<void>;
+  setAsideCount(): Promise<number>;
   /** Insert remote attempts that are missing locally, as synced. */
   merge(remote: AttemptRecord[]): Promise<void>;
   /** Server pull cursor (opaque), persisted with the log. */
@@ -15,11 +18,11 @@ export interface AttemptLog {
   close(): void;
 }
 
-// IndexedDB cannot index booleans, so the flag is 0 | 1.
-type Row = AttemptRecord & { synced: 0 | 1 };
+// IndexedDB cannot index booleans, so the flag is 0 = unsynced | 1 = synced | 2 = set aside.
+type Row = AttemptRecord & { synced: 0 | 1 | 2; rejectedReason?: string };
 const STORE = 'attempts';
 const META = 'meta';
-const strip = ({ synced, ...a }: Row): AttemptRecord => (void synced, a);
+const strip = ({ synced, rejectedReason, ...a }: Row): AttemptRecord => (void synced, void rejectedReason, a);
 
 export async function openAttemptLog(name = 'tonic'): Promise<AttemptLog> {
   const db = await openDB(name, 1, {
@@ -50,6 +53,18 @@ export async function openAttemptLog(name = 'tonic'): Promise<AttemptLog> {
         if (row && !row.synced) await tx.store.put({ ...row, synced: 1 });
       }
       await tx.done;
+    },
+    async setAside(ids, reason) {
+      const tx = db.transaction(STORE, 'readwrite');
+      for (const id of ids) {
+        const row = (await tx.store.get(id)) as Row | undefined;
+        if (row && !row.synced) await tx.store.put({ ...row, synced: 2, rejectedReason: reason });
+      }
+      await tx.done;
+      notify();
+    },
+    async setAsideCount() {
+      return db.countFromIndex(STORE, 'synced', 2);
     },
     async merge(remote) {
       const tx = db.transaction(STORE, 'readwrite');
@@ -97,6 +112,28 @@ export async function flushOutbox(
       return { sent, status: 'offline' };
     }
     if (res.status === 401) return { sent, status: 'unauthorized' };
+    if (res.status === 400 || res.status === 422) {
+      // The server rejects a whole batch for one bad record: retry singly, set aside only the culprits.
+      for (const a of batch) {
+        let one: Response;
+        try {
+          one = await post([a]);
+        } catch {
+          return { sent, status: 'offline' };
+        }
+        if (one.status === 401) return { sent, status: 'unauthorized' };
+        if (one.status === 400 || one.status === 422) {
+          await log.setAside([a.id], `HTTP ${one.status}`);
+        } else if (!one.ok) {
+          return { sent, status: 'offline' };
+        } else {
+          const { accepted } = AttemptBatchResponse.parse(await one.json());
+          await log.markSynced(accepted);
+          sent += accepted.length;
+        }
+      }
+      continue;
+    }
     if (!res.ok) return { sent, status: 'offline' }; // 5xx / proxy errors: retry on the next trigger
     const { accepted } = AttemptBatchResponse.parse(await res.json());
     await log.markSynced(accepted);
