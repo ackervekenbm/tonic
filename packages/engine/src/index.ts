@@ -6,3 +6,4 @@ export * from './mastery';
 export * from './audio/samples';
 export * from './audio/engine';
 export * from './review';
+export * from './week';

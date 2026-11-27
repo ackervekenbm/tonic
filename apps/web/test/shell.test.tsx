@@ -167,7 +167,7 @@ describe('app shell', () => {
     await settle();
     expect(screen.queryByRole('link', { name: /^(Start|Learn the)/ })).toBeNull();
     release();
-    expect(await screen.findByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(await screen.findByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
   });
 
   it('practice opened directly waits for the first pull, then starts without a warm-up', async () => {
