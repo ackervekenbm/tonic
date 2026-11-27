@@ -118,7 +118,7 @@ msgstr "Correct"
 msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
-#: src/routes/profile.tsx:187
+#: src/routes/profile.tsx:186
 msgid "Credits"
 msgstr "Credits"
 
@@ -268,12 +268,12 @@ msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
 #: src/components/Shell.tsx:130
-#: src/routes/profile.tsx:178
+#: src/routes/profile.tsx:177
 msgid "Profile"
 msgstr "Profile"
 
 #: src/routes/practice.tsx:121
-#: src/routes/profile.tsx:181
+#: src/routes/profile.tsx:180
 msgid "Progress"
 msgstr "Progress"
 
@@ -301,7 +301,7 @@ msgstr "Scale degrees are always shown as numbers."
 msgid "Session complete"
 msgstr "Session complete"
 
-#: src/routes/profile.tsx:184
+#: src/routes/profile.tsx:183
 msgid "Settings"
 msgstr "Settings"
 
@@ -313,7 +313,7 @@ msgstr "Sign in"
 msgid "Sign in to pick up where you left off. Accounts are created by invitation."
 msgstr "Sign in to pick up where you left off. Accounts are created by invitation."
 
-#: src/routes/profile.tsx:199
+#: src/routes/profile.tsx:198
 msgid "Sign out"
 msgstr "Sign out"
 

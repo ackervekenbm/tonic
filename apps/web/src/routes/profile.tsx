@@ -156,11 +156,10 @@ function Progress() {
           {weeklyAccuracy(attempts, tz).map((w) => (
             <li key={w.monday} className="flex items-center gap-3 text-sm">
               <span className="w-28 shrink-0 text-muted">{t`Week of ${week.format(w.monday * 86_400_000)}`}</span>
-              <span className="h-6 flex-1 rounded-sm bg-line">
-                <span className="flex h-full items-center rounded-sm bg-accent/60 px-2 font-medium" style={{ width: `${Math.max(w.pct, 14)}%` }}>
-                  {w.pct}%
-                </span>
+              <span className="h-3 flex-1 rounded-sm bg-line">
+                <span className="block h-full rounded-sm bg-accent" style={{ width: `${w.pct}%` }} />
               </span>
+              <span className="w-10 shrink-0 text-right font-medium">{w.pct}%</span>
             </li>
           ))}
         </ul>

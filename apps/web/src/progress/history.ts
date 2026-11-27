@@ -26,10 +26,11 @@ export function calendarWeeks(attempts: readonly AttemptRecord[], today: number,
 /** Shade bucket of a day's answer count: 0, 1-9, 10-19, 20+. */
 export const bucket = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 20 ? 2 : 3);
 
-/** Correct share (all attempts of the week, unweighted) for the last `n` weeks that have attempts, oldest first. */
+/** Correct share (graded attempts only, unweighted; self-graded ones are ignored) for the last `n` weeks that have attempts, oldest first. */
 export function weeklyAccuracy(attempts: readonly AttemptRecord[], tzOffsetMin: number, n = 8): { monday: number; pct: number }[] {
   const by = new Map<number, { right: number; all: number }>();
   for (const a of attempts) {
+    if (a.correct === null) continue;
     const monday = weekDays(localDay(Date.parse(a.clientTs), tzOffsetMin))[0]!;
     const w = by.get(monday) ?? { right: 0, all: 0 };
     w.all++;

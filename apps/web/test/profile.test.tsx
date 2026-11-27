@@ -46,4 +46,12 @@ describe('profile progress', () => {
     expect(screen.getByText('57%')).toBeInTheDocument();
     expect(screen.getByText(/^Week of /)).toBeInTheDocument();
   });
+
+  it('reads "1 answer" and hides future days of the current week', async () => {
+    show([attempt(0, true)]);
+    expect(await screen.findByLabelText(/: 1 answer$/)).toBeInTheDocument();
+    const cells = screen.getAllByLabelText(/: (no answers|\d+ answers?)$/).length;
+    const future = (7 - ((new Date().getDay() + 6) % 7) - 1);
+    expect(cells).toBe(84 - future);
+  });
 });
