@@ -8,10 +8,10 @@ import { useEffect, useState, type PointerEvent, type MouseEvent } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
-import { useExplain } from '../practice/explain';
 import { SoundGate } from '../components/SoundGate';
 import { audio } from '../lib/audio';
 import { getNotation } from '../lib/notation';
+import { useExplain } from '../practice/explain';
 import { content, findLesson, usePracticeSession, type SkillResult } from '../practice/usePracticeSession';
 import type { AttemptLog } from '../sync/outbox';
 

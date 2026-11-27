@@ -22,6 +22,8 @@ vi.mock('../src/components/Shell', () => ({
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
+import { generateDegreeId } from '@tonic/engine';
+import { content } from '../src/practice/usePracticeSession';
 import { Route as Practice } from '../src/routes/practice';
 
 async function open(path: string) {
@@ -46,6 +48,7 @@ describe('practice screen', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('unknown lesson shows a way back to Learn', async () => {
@@ -70,21 +73,32 @@ describe('practice screen', () => {
     expect(screen.getAllByText(/correct this session/)).toHaveLength(2);
   });
 
-  it('explains the answer after every response, and names the right one when wrong', async () => {
+  // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.
+  const pinAnswer = (want: '1' | '5') => {
+    const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
+    let seed = 1;
+    while (generateDegreeId(t.id, t.params, seed).answer !== want) seed++;
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => ((a[0] = seed), a)) as never);
+  };
+  const line = { 1: '1 is home: nothing left to resolve.', 5: '5 climbs through 6 and 7 up to home: hear how it pulls there.' } as const;
+  const answerWith = async (want: '1' | '5', tap: '1' | '5') => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    pinAnswer(want);
     await open('/practice/home-1-vs-5');
-    const line = { 1: '1 is home: nothing left to resolve.', 5: '5 climbs through 6 and 7 up to home: hear how it pulls there.' } as const;
-    for (let i = 0; i < 6; i++) {
-      await act(async () => void vi.advanceTimersByTime(10_000));
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 5' }), { button: 0 });
-      const status = screen.getByRole('status');
-      if (status.textContent!.includes('Correct')) expect(status).toHaveTextContent(line[5]);
-      else {
-        expect(status).toHaveTextContent('Not quite: it was 1');
-        expect(status).toHaveTextContent(line[1]);
-      }
-      await act(async () => void vi.advanceTimersByTime(400));
-      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
-    }
+    await act(async () => void vi.advanceTimersByTime(10_000));
+    fireEvent.pointerDown(screen.getByRole('button', { name: `Degree ${tap}` }), { button: 0 });
+    return screen.getByRole('status');
+  };
+
+  it.each(['1', '5'] as const)('explains a correct answer on degree %s', async (d) => {
+    const status = await answerWith(d, d);
+    expect(status).toHaveTextContent('Correct');
+    expect(status).toHaveTextContent(line[d]);
+  });
+
+  it.each([['5', '1'], ['1', '5']] as const)('after a wrong tap names the right answer %s and explains it', async (answer, tap) => {
+    const status = await answerWith(answer, tap);
+    expect(status).toHaveTextContent(`Not quite: it was ${answer}`);
+    expect(status).toHaveTextContent(line[answer]);
   });
 });
