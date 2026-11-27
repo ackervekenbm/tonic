@@ -1,0 +1,100 @@
+import { createLazyRoute } from '@tanstack/react-router';
+import type { Degree } from '@tonic/engine';
+import type { AttemptRecord } from '@tonic/shared';
+import type { ReactNode } from 'react';
+import { AnswerPad } from '../components/AnswerPad';
+import { AudioCheck } from '../components/AudioCheck';
+import { DegreeBadge } from '../components/DegreeBadge';
+import { MasteryRing } from '../components/MasteryRing';
+import { PracticeCalendar } from '../components/PracticeCalendar';
+import { SoundGate } from '../components/SoundGate';
+import { setTheme } from '../lib/theme';
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="mt-8">
+    <h2 className="mb-3 text-sm font-medium tracking-wide text-muted uppercase">{title}</h2>
+    <div className="flex flex-wrap items-start gap-4 rounded-2xl bg-surface p-5 ring-1 ring-line">{children}</div>
+  </section>
+);
+
+const sound = { key: { tonic: 0, mode: 'major' }, tonicMidi: 60, timbre: 'piano' } as const;
+const choices: Degree[] = ['1', '2', '3', '4', '5', '6', '7'];
+const noop = () => {};
+const pad = (label: string, extra: Partial<Parameters<typeof AnswerPad>[0]> = {}) => (
+  <div key={label} className="w-full">
+    <p className="mb-2 text-sm text-muted">{label}</p>
+    <AnswerPad choices={choices} onAnswer={noop} onReplay={noop} onTonic={noop} disabled={false} sound={sound} {...extra} />
+  </div>
+);
+
+// ~12 weeks of mixed counts (0 to 12 a day) so every shade shows.
+const day = 86_400_000;
+const attempts: AttemptRecord[] = Array.from({ length: 84 }, (_, d) =>
+  Array.from({ length: (d * 5) % 13 }, (_, i) => ({
+    id: `0190a000-0000-7000-8000-${String(d * 20 + i).padStart(12, '0')}`,
+    skillIds: ['degree-id'],
+    templateId: 'dev',
+    contentVersion: '000000000000',
+    generatorVersion: 1,
+    seed: i,
+    params: {},
+    key: 'C',
+    timbre: 'piano',
+    answer: '1',
+    correct: true,
+    selfGrade: null,
+    latencyMs: 1000,
+    clientTs: new Date(Date.now() - d * day).toISOString(),
+  })),
+).flat();
+
+function DevWidgets() {
+  return (
+    <main className="mx-auto max-w-3xl p-4">
+      <h1 className="text-2xl font-semibold">Dev widgets</h1>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={() => setTheme('light')} className="rounded-full bg-raised px-4 py-2 ring-1 ring-line">
+          Light
+        </button>
+        <button type="button" onClick={() => setTheme('dark')} className="rounded-full bg-raised px-4 py-2 ring-1 ring-line">
+          Dark
+        </button>
+      </div>
+      <Section title="DegreeBadge">
+        {(['sm', 'md', 'lg'] as const).map((size) =>
+          ([1, 2, 3, 4, 5, 6, 7] as const).map((d) => <DegreeBadge key={`${size}${d}`} degree={d} size={size} />),
+        )}
+      </Section>
+      <Section title="AnswerPad">
+        {pad('idle')}
+        {pad('disabled', { disabled: true })}
+        {pad('correct', { chosen: '3', correct: '3', disabled: true })}
+        {pad('wrong', { chosen: '2', correct: '5', disabled: true })}
+        {pad('lit', { lit: '4', disabled: true })}
+      </Section>
+      <Section title="MasteryRing">
+        <MasteryRing mastered={0} total={2} />
+        <MasteryRing mastered={1} total={2} />
+        <MasteryRing mastered={2} total={2} />
+      </Section>
+      <Section title="SoundGate">
+        {(['locked', 'loading', 'interrupted', 'ready'] as const).map((s) => (
+          <div key={s} className="w-full">
+            <p className="mb-2 text-sm text-muted">{s}</p>
+            <SoundGate state={s} size="compact">
+              <span>(children, sound is ready)</span>
+            </SoundGate>
+          </div>
+        ))}
+      </Section>
+      <Section title="AudioCheck">
+        <AudioCheck onDone={noop} />
+      </Section>
+      <Section title="PracticeCalendar">
+        <PracticeCalendar attempts={attempts} tzOffsetMin={-new Date().getTimezoneOffset()} />
+      </Section>
+    </main>
+  );
+}
+
+export const Route = createLazyRoute('/dev/widgets')({ component: DevWidgets });
