@@ -15,6 +15,7 @@ const fake = vi.hoisted(() => {
       return () => void listeners.delete(fn);
     },
     unlock: vi.fn(async () => {}),
+    play: vi.fn<(events: unknown[]) => { startsAt: number; endsAt: number; stop(): void }>(() => ({ startsAt: 0, endsAt: 1, stop() {} })),
   };
 });
 vi.mock('../src/lib/audio', async () => {
@@ -38,6 +39,7 @@ const gate = () => screen.getByRole('button', { name: /tap to enable sound/i });
 
 describe('SoundGate', () => {
   beforeEach(() => {
+    localStorage.setItem('tonic.audioChecked', '1');
     fake.set('locked');
     fake.unlock.mockReset().mockResolvedValue(undefined);
   });
@@ -96,5 +98,65 @@ describe('SoundGate', () => {
     expect(screen.getByText('player')).toBeInTheDocument();
     act(() => fake.set('interrupted'));
     expect(screen.getByRole('button', { name: /sound paused/i })).toBeInTheDocument();
+  });
+
+  describe('audio check', () => {
+    beforeEach(() => {
+      localStorage.removeItem('tonic.audioChecked');
+      fake.play.mockClear();
+      fake.set('ready');
+    });
+    const ua = (v: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(v);
+
+    it('asks first, plays a chord, and focuses the question', () => {
+      renderGate();
+      const q = screen.getByRole('heading', { name: 'Did you hear a chord?' });
+      expect(q).toHaveFocus();
+      expect(screen.queryByText('player')).toBeNull();
+      expect(fake.play).toHaveBeenCalledTimes(1);
+      expect(fake.play.mock.calls[0]![0]).toHaveLength(4);
+      fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
+      expect(fake.play).toHaveBeenCalledTimes(2);
+    });
+
+    it('Yes remembers the device and shows the player', () => {
+      renderGate();
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+      expect(screen.getByText('player')).toBeInTheDocument();
+      expect(localStorage.getItem('tonic.audioChecked')).toBe('1');
+    });
+
+    it('No shows tips (silent switch on iPhone) and a way to continue', () => {
+      const spy = ua('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)');
+      renderGate();
+      fireEvent.click(screen.getByRole('button', { name: 'No, nothing' }));
+      expect(screen.getByText('Turn the volume up.')).toBeInTheDocument();
+      expect(screen.getByText(/silent switch/i)).toBeInTheDocument();
+      expect(screen.getByText('Headphones help you hear small differences.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, I hear it now' }));
+      expect(screen.getByText('player')).toBeInTheDocument();
+      spy.mockRestore();
+    });
+
+    it('no silent-switch tip off iOS', () => {
+      renderGate();
+      fireEvent.click(screen.getByRole('button', { name: 'No, nothing' }));
+      expect(screen.queryByText(/silent switch/i)).toBeNull();
+    });
+
+    it('skips the check when already done, and for the compact gate', () => {
+      localStorage.setItem('tonic.audioChecked', '1');
+      renderGate();
+      expect(screen.getByText('player')).toBeInTheDocument();
+      localStorage.removeItem('tonic.audioChecked');
+      render(
+        <I18nProvider i18n={i18n}>
+          <SoundGate size="compact">
+            <p>example</p>
+          </SoundGate>
+        </I18nProvider>,
+      );
+      expect(screen.getByText('example')).toBeInTheDocument();
+    });
   });
 });

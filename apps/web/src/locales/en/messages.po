@@ -142,6 +142,10 @@ msgstr "Degree {d}"
 msgid "Degree {degree}"
 msgstr "Degree {degree}"
 
+#: src/components/AudioCheck.tsx:25
+msgid "Did you hear a chord?"
+msgstr "Did you hear a chord?"
+
 #: src/components/PracticeCalendar.tsx:42
 msgid "Each square is a day, oldest week first."
 msgstr "Each square is a day, oldest week first."
@@ -157,6 +161,14 @@ msgstr "End practice"
 #: src/routes/profile.tsx:28
 msgid "Fixed do"
 msgstr "Fixed do"
+
+#: src/components/AudioCheck.tsx:31
+msgid "Flip the silent switch off — or use headphones."
+msgstr "Flip the silent switch off — or use headphones."
+
+#: src/components/AudioCheck.tsx:33
+msgid "Headphones help you hear small differences."
+msgstr "Headphones help you hear small differences."
 
 #: src/routes/login.tsx:72
 msgid "Hear every note for what it is."
@@ -204,7 +216,7 @@ msgstr "Light"
 msgid "Listen…"
 msgstr "Listen…"
 
-#: src/components/SoundGate.tsx:36
+#: src/components/SoundGate.tsx:42
 msgid "Loading sounds…"
 msgstr "Loading sounds…"
 
@@ -243,6 +255,10 @@ msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 msgid "no answers"
 msgstr "no answers"
 
+#: src/components/AudioCheck.tsx:42
+msgid "No, nothing"
+msgstr "No, nothing"
+
 #: src/routes/practice.tsx:242
 msgid "Not quite: it was {answer}"
 msgstr "Not quite: it was {answer}"
@@ -262,6 +278,10 @@ msgstr "Password"
 #: src/routes/lesson.tsx:27
 msgid "Play"
 msgstr "Play"
+
+#: src/components/AudioCheck.tsx:46
+msgid "Play again"
+msgstr "Play again"
 
 #: src/routes/practice.tsx:262
 msgid "Play tonic"
@@ -350,7 +370,7 @@ msgstr "Something went wrong on this screen."
 msgid "Song lab"
 msgstr "Song lab"
 
-#: src/components/SoundGate.tsx:34
+#: src/components/SoundGate.tsx:40
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
@@ -379,7 +399,7 @@ msgstr "System"
 msgid "Tap anywhere to continue"
 msgstr "Tap anywhere to continue"
 
-#: src/components/SoundGate.tsx:38
+#: src/components/SoundGate.tsx:44
 msgid "Tap to enable sound"
 msgstr "Tap to enable sound"
 
@@ -433,6 +453,10 @@ msgstr "Too many attempts. Wait a minute and try again."
 msgid "Try again"
 msgstr "Try again"
 
+#: src/components/AudioCheck.tsx:29
+msgid "Turn the volume up."
+msgstr "Turn the volume up."
+
 #: src/routes/practice.tsx:356
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
@@ -463,6 +487,14 @@ msgstr "Week of {0}"
 #: src/routes/practice.tsx:230
 msgid "Which degree was it?"
 msgstr "Which degree was it?"
+
+#: src/components/AudioCheck.tsx:38
+msgid "Yes"
+msgstr "Yes"
+
+#: src/components/AudioCheck.tsx:38
+msgid "Yes, I hear it now"
+msgstr "Yes, I hear it now"
 
 #. placeholder {0}: l.degrees
 #: src/routes/today.tsx:107

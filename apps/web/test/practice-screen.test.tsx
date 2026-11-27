@@ -43,6 +43,7 @@ async function open(path: string, history: 'practised' | 'seen' | 'new' = 'pract
   if (history === 'practised') records.push(earlier);
   records.push(...before);
   localStorage.clear();
+  localStorage.setItem('tonic.audioChecked', '1');
   if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['home-1-vs-5']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
