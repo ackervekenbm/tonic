@@ -12,10 +12,13 @@ const SELF_SCORE = { nailed: 1, close: 0.5, missed: 0 } as const;
 const DEGREE_SKILL = /^degree\.[1-7]\.major$/;
 
 // A wrong degree-id answer "d" is also a miss for degree d, so pressing one degree every time can't master it.
-// Derived from the record (skill shape + answer), so no stored field changes.
+// Derived from the record (skill shape + answer), so no stored field changes. Other kinds log the same rule as
+// `params.skillOf` (answer → skill).
 export const counts = (a: AttemptRecord, skillId: string) =>
   a.skillIds.includes(skillId) ||
-  (a.correct === false && a.skillIds.some((s) => DEGREE_SKILL.test(s)) && `degree.${a.answer}.major` === skillId);
+  (a.correct === false &&
+    ((a.skillIds.some((s) => DEGREE_SKILL.test(s)) && `degree.${a.answer}.major` === skillId) ||
+      (a.params?.skillOf as Record<string, unknown> | undefined)?.[a.answer] === skillId));
 
 export const byTimeThenId = (a: AttemptRecord, b: AttemptRecord) =>
   Date.parse(a.clientTs) - Date.parse(b.clientTs) || (a.id < b.id ? -1 : 1);

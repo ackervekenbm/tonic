@@ -1,9 +1,10 @@
 # tonic
 
 An ear-training app: learn to hear the tonic ("home") and every scale degree
-relative to it, in any key. Lessons teach the idea with playable examples;
-practice plays a cadence to set the key, then a note, and asks which degree it
-was. Runs on the home server for a few invited users, behind Caddy with HTTPS.
+relative to it, in any key. Lessons teach the idea with playable examples. The
+first course covers notes and the keyboard (note names, higher or lower, half
+and whole steps); then Finding home plays a cadence to set the key, then a
+note, and asks which degree it was. Runs on the home server for a few invited users, behind Caddy with HTTPS.
 
 A pnpm monorepo (Node 22, TypeScript, ESM):
 
@@ -13,6 +14,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`), validated by `contentSchema`; `contentVersion` hashes it.
+  `loadContent` merges the course files in learning order: `notes-keyboard.ts`
+  (note names, sharps and flats, higher/lower, half and whole steps), then
+  `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
+  examples play a cadence, degrees after a cadence, or fixed `notes` (midi, in
+  pairs, on piano); a `keyboard` figure is an explorable on-screen keyboard
+  (`lit` outlines keys).
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
   disabled**; users come from `src/cli.ts create-user`; the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
@@ -45,12 +52,14 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   last signed-in user kept in localStorage (id, email, name; never a token); a
   401 or a signed-out answer still signs out. A sign-out that cannot reach the server sets `tonic.signOutPending`;
   `useSession` then reports signed out (never the fallback user) and retries it once per mount when online.
+  `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - Exercise kinds: a template's `kind` picks its generator and grader in the
   engine registry (`packages/engine/src/exercises/kinds.ts`, `KIND_REGISTRY`)
   and its answer UI, coach lines and optional feedback sound in the web
   registry (`apps/web/src/exercises/registry.tsx`: `ANSWER_UI`, `COACH`,
-  `SOUND`). The player, plan and progress only go through these. To add a
+  `SOUND`). Kinds: `degree-id`, `compare` (higher/lower), `step-size`
+  (half/whole) and `note-name` (name the marked key; silent, theory). The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with
   `mastery: 'theory'` never fall due for review; a lesson without skills is

@@ -1,13 +1,15 @@
 import { createLazyRoute } from '@tanstack/react-router';
-import type { Degree } from '@tonic/engine';
+import { generate, type Degree } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import type { ReactNode } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { AudioCheck } from '../components/AudioCheck';
 import { DegreeBadge } from '../components/DegreeBadge';
+import { Keyboard } from '../components/Keyboard';
 import { MasteryRing } from '../components/MasteryRing';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { SoundGate } from '../components/SoundGate';
+import { ANSWER_UI } from '../exercises/registry';
 import { setTheme } from '../lib/theme';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -26,6 +28,23 @@ const pad = (label: string, extra: Partial<Parameters<typeof AnswerPad>[0]> = {}
     <AnswerPad choices={choices} onAnswer={noop} onReplay={noop} onTonic={noop} disabled={false} sound={sound} {...extra} />
   </div>
 );
+
+// The other kinds' answers, each in its feedback state with a wrong pick.
+const kinds = [
+  { id: 'compare', kind: 'compare', params: { intervals: [2, 5], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'higher' ? 'lower' : 'higher') },
+  { id: 'step-size', kind: 'step-size', params: { register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'half' ? 'whole' : 'half') },
+  { id: 'note-name', kind: 'note-name', params: { set: 'accidentals', range: [48, 71] }, wrong: (a: string) => (a === 'C#/Db' ? 'D#/Eb' : 'C#/Db') },
+] as const;
+const answers = kinds.map(({ wrong, ...t }) => {
+  const q = generate(t, 7);
+  const Answer = ANSWER_UI[t.kind];
+  return (
+    <div key={t.id} className="w-full">
+      <p className="mb-2 text-sm text-muted">{t.kind}, wrong answer</p>
+      <Answer q={q} phase="feedback" onAnswer={noop} onReplay={noop} onTonic={noop} selected={null} chosen={wrong(q.answer)} correct={false} lit={null} />
+    </div>
+  );
+});
 
 // ~12 weeks of mixed counts (0 to 12 a day) so every shade shows.
 const day = 86_400_000;
@@ -72,6 +91,13 @@ function DevWidgets() {
         {pad('wrong', { chosen: '2', correct: '5', disabled: true })}
         {pad('lit', { lit: '4', disabled: true })}
       </Section>
+      <Section title="Keyboard">
+        <Keyboard labels="none" />
+        <Keyboard labels="names" keyRef={sound.key} />
+        <Keyboard labels="degrees" keyRef={sound.key} tonicMidi={60} lit={[60, 64, 67]} />
+        <Keyboard labels="none" marked={60} />
+      </Section>
+      <Section title="Answers">{answers}</Section>
       <Section title="MasteryRing">
         <MasteryRing mastered={0} total={2} />
         <MasteryRing mastered={1} total={2} />

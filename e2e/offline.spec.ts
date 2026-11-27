@@ -6,8 +6,8 @@ const attempts = (page: Page) =>
 
 async function answer(page: Page, n: number) {
   for (let i = 0; i < n; i++) {
-    await expect(page.getByText('Which degree was it?')).toBeVisible();
-    for (const k of '1234567') await page.keyboard.press(k); // the first valid key answers
+    await expect(page.getByText('Which note has the dot?')).toBeVisible(); // the first lesson: name the marked key
+    for (const k of '1234') await page.keyboard.press(k); // the first key answers
     await page.waitForTimeout(450); // the player ignores "continue" right after an answer
     await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
   }
@@ -29,9 +29,8 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Tap to enable sound' }).click();
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   for (let i = 0; i < 5; i++) {
-    await expect(page.getByText('Which degree was it?')).toBeVisible();
+    await expect(page.getByText('Which note has the dot?')).toBeVisible();
     await page.keyboard.press('1');
-    await page.keyboard.press('Enter');
     await page.waitForTimeout(450);
     await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
   }

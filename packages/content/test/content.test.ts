@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { KIND_REGISTRY } from '@tonic/engine';
 import { contentVersion, loadContent } from '../src';
 
 const SLUG = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
@@ -6,8 +7,14 @@ const SLUG = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
 describe('content', () => {
   const c = loadContent();
 
-  it('loads', () => {
-    expect(c.courses.length).toBeGreaterThan(0);
+  it('loads the courses in order, lessons in course order', () => {
+    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home']);
+    expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
+  });
+
+  it('every template generates 50 seeds without throwing', () => {
+    for (const t of c.templates)
+      for (let seed = 0; seed < 50; seed++) expect(() => KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed)).not.toThrow();
   });
 
   it('ids are unique per kind and slugs', () => {
@@ -32,7 +39,7 @@ describe('content', () => {
     for (const l of c.lessons) {
       for (const tid of l.exercises) {
         const t = c.templates.find((x) => x.id === tid)!;
-        for (const d of t.params.degrees) expect(l.skills).toContain(`degree.${d}.major`);
+        for (const s of KIND_REGISTRY[t.kind].skills(t.params)) expect(l.skills).toContain(s);
       }
     }
   });
@@ -49,7 +56,7 @@ describe('content', () => {
   it('rejects invalid params', async () => {
     const { contentSchema } = await import('../src/schema');
     const bad = structuredClone(c);
-    bad.templates[0]!.params.register = [60, 65];
+    (bad.templates.find((t) => t.kind === 'degree-id')!.params as { register: number[] }).register = [60, 65];
     expect(contentSchema.safeParse(bad).success).toBe(false);
   });
 
@@ -57,7 +64,7 @@ describe('content', () => {
     const { contentSchema } = await import('../src/schema');
     for (const timbres of [[], ['synth', 'organ']] as const) {
       const bad = structuredClone(c);
-      bad.templates[0]!.params.timbres = [...timbres];
+      (bad.templates.find((t) => t.kind === 'degree-id')!.params as { timbres: string[] }).timbres = [...timbres];
       expect(contentSchema.safeParse(bad).success).toBe(false);
     }
   });
@@ -66,7 +73,7 @@ describe('content', () => {
     const { contentSchema } = await import('../src/schema');
     for (const keys of [0, 5, 1.5]) {
       const bad = structuredClone(c);
-      const ex = bad.lessons[0]!.pages.find((p) => p.type === 'example')!;
+      const ex = bad.lessons.find((l) => l.id === 'home-1-vs-5')!.pages.find((p) => p.type === 'example')!;
       (ex as { play: unknown }).play = { degrees: ['1'], keys };
       expect(contentSchema.safeParse(bad).success).toBe(false);
     }
@@ -96,6 +103,30 @@ describe('kind-aware schema', () => {
     const r = await parse(bad);
     expect(r.success).toBe(false);
     expect(r.error!.issues.map((i) => i.path.join('.'))).toContain(`lessons.0.exercises.${bad.lessons[0]!.exercises.length - 1}`);
+  });
+
+  it('accepts the compare, step-size and note-name kinds; checks their params', async () => {
+    const withKinds = (templates: unknown[]) => {
+      const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
+      x.templates.push(...templates);
+      x.lessons[0]!.exercises.push(...templates.map((t) => (t as { id: string }).id));
+      return x;
+    };
+    const ok = [
+      { id: 'cmp', kind: 'compare', questionCount: 5, params: { intervals: [1, 12], register: [48, 72], timbres: ['piano'] } },
+      { id: 'step', kind: 'step-size', questionCount: 5, params: { register: [48, 72], timbres: ['piano', 'synth'] } },
+      { id: 'names', kind: 'note-name', questionCount: 5, params: { set: 'accidentals', range: [48, 71] } },
+    ];
+    expect((await parse(withKinds(ok))).success).toBe(true);
+    for (const bad of [
+      { ...ok[0], params: { intervals: [3, 2], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[0], params: { intervals: [0, 2], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[1], params: { register: [48, 72], timbres: ['synth'] } },
+      { ...ok[2], params: { set: 'sharps', range: [48, 71] } },
+      { ...ok[2], params: { set: 'naturals', range: [60, 64] } },
+      { ...ok[2], params: { set: 'naturals', range: [49, 72] } },
+    ])
+      expect((await parse(withKinds([bad]))).success).toBe(false);
   });
 
   it('rejects a template no lesson uses', async () => {

@@ -21,5 +21,6 @@ describe('/dev/widgets', () => {
     );
     expect(screen.getByText('AnswerPad')).toBeInTheDocument();
     expect(screen.getByText('PracticeCalendar')).toBeInTheDocument();
+    expect(screen.getByText('note-name, wrong answer')).toBeInTheDocument();
   });
 });

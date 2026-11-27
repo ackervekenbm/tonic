@@ -11,16 +11,19 @@
 
 Every tune has a home note, the one that sounds finished. Tonic teaches you to
 hear it, and then to hear every other note by how far it sits from home, in any
-key. Short lessons explain the idea with examples you can play; practice then
-plays a few chords to set the key, a note, and asks which degree it was.
-Answers always resolve back home, so your ear learns the pull, not a pitch.
+key. It starts with the basics: note names on the keyboard, higher or lower,
+half and whole steps. Then it finds home: practice plays a few chords to set
+the key, then a note, and asks which degree it was; the answer resolves back
+home, so your ear learns the pull, not a pitch. Short lessons explain each
+idea with examples you can play before any question.
 
 It runs as one container on a home server, with Postgres, for a handful of
 invited people.
 
 ## Highlights
 
-- 🏠 **Hear home first.** Courses start from the tonic and grow outwards: 1 vs 5, then the home chord 1-3-5.
+- ⌨️ **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
+- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, then the home chord 1-3-5.
 - 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first practice on a device, a quick audio check plays a chord and asks if you heard it, with tips if not.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.

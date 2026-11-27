@@ -2,11 +2,20 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { contentSchema, type Content } from './schema';
 import { findingHome } from './courses/finding-home';
+import { notesKeyboard } from './courses/notes-keyboard';
+
+// Course order is the order learners meet them.
+const COURSES = [notesKeyboard, findingHome];
 
 export * from './schema';
 
 export function loadContent(): Content {
-  return contentSchema.parse(findingHome);
+  return contentSchema.parse({
+    courses: COURSES.flatMap((c) => c.courses),
+    lessons: COURSES.flatMap((c) => c.lessons),
+    templates: COURSES.flatMap((c) => c.templates),
+    skills: COURSES.flatMap((c) => c.skills),
+  });
 }
 
 const canonical = (v: unknown): unknown =>

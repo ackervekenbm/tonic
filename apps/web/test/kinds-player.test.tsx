@@ -52,15 +52,18 @@ beforeAll(() => {
   content.skills.push({ id: 'test.skill', title: 'Test skill', mastery: 'ear' });
   content.templates.push({ id: 'test-t', kind: 'test-kind', params: {}, questionCount: 3 } as never);
   content.lessons.push({ id: 'test-lesson', title: 'Test lesson', pages: [], exercises: ['test-t'], skills: ['test.skill'] });
+  content.skills.push({ id: 'notes.naturals', title: 'Names', mastery: 'theory' });
+  content.templates.push({ id: 'names-t', kind: 'note-name', params: { set: 'naturals', range: [48, 71] }, questionCount: 3 });
+  content.lessons.push({ id: 'names-lesson', title: 'Names lesson', pages: [], exercises: ['names-t'], skills: ['notes.naturals'] });
 });
 
-async function open(seen: boolean) {
+async function open(seen: boolean, lessonId = 'test-lesson') {
   vi.stubGlobal('scrollTo', vi.fn());
   records.length = 0;
   localStorage.clear();
   _resetSeen();
   setAudioChecked();
-  if (seen) localStorage.setItem('tonic.seen.u1', JSON.stringify(['test-lesson']));
+  if (seen) localStorage.setItem('tonic.seen.u1', JSON.stringify([lessonId]));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
@@ -68,7 +71,7 @@ async function open(seen: boolean) {
   const lesson = createRoute({ getParentRoute: () => root, path: '/learn/$lessonId', component: () => 'lesson page' });
   const router = createRouter({
     routeTree: root.addChildren([app.addChildren([practice]), learn, lesson]),
-    history: createMemoryHistory({ initialEntries: ['/practice/test-lesson'] }),
+    history: createMemoryHistory({ initialEntries: [`/practice/${lessonId}`] }),
   });
   render(
     <I18nProvider i18n={i18n}>
@@ -98,6 +101,9 @@ describe('a new exercise kind in the player', () => {
     for (let i = 0; i < 5; i++) {
       await act(async () => void vi.advanceTimersByTime(10_000));
       expect(screen.getByRole('status')).toHaveTextContent('Yes or no?');
+      // No preview sound: a tap commits, so there is no Check; no key, so no Play tonic.
+      expect(screen.queryByRole('button', { name: 'Check' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Play tonic' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
       expect(screen.getByRole('status')).toHaveTextContent('Correct');
       expect(screen.getByRole('status')).toHaveTextContent('It was yes.');
@@ -107,5 +113,24 @@ describe('a new exercise kind in the player', () => {
     }
     expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
     expect(records).toHaveLength(0);
+  });
+
+  it('note-name: silent, so it opens on the question; no Replay or Play tonic; keys 1–4 answer', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open(true, 'names-lesson');
+    for (let i = 0; i < 5; i++) {
+      await act(async () => void vi.advanceTimersByTime(10));
+      expect(screen.getByRole('status')).toHaveTextContent('Which note has the dot?');
+      expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Play tonic' })).toBeNull();
+      expect(screen.getAllByRole('button', { name: 'Marked key' })).toHaveLength(1);
+      fireEvent.keyDown(window, { key: '1' });
+      expect(screen.getByRole('status')).toHaveTextContent(/That key is [A-G]\./);
+      await act(async () => void vi.advanceTimersByTime(400));
+      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+    }
+    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
+    expect(records).toHaveLength(0);
+    expect(fake.play.mock.calls.some(([es]) => es.length === 1)).toBe(true); // the marked key, heard after answering
   });
 });

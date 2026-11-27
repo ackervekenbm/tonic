@@ -1,9 +1,10 @@
-import type { Degree } from '@tonic/engine';
+import type { Degree, DegreeIdQuestion } from '@tonic/engine';
 import { AnswerPad } from '../../components/AnswerPad';
 import type { AnswerProps } from '../registry';
 
 /** Degree-id answers: the AnswerPad. With `onPreview` (warm-up) a tap previews and selects; Check (Enter) commits. */
-export function DegreeAnswer({ q, phase, onAnswer, onPreview, onReplay, onTonic, selected, chosen, lit }: AnswerProps) {
+export function DegreeAnswer({ q: question, phase, onAnswer, onPreview, onReplay, onTonic, selected, chosen, lit }: AnswerProps) {
+  const q = question as DegreeIdQuestion;
   return (
     <AnswerPad
       choices={q.choices}

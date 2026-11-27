@@ -136,7 +136,7 @@ describe('app shell', () => {
 
   it("today's session is full-screen too, with or without a trailing slash", async () => {
     auth.set(signedIn('ana-session'));
-    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000003', skillIds: ['degree.1.major'], templateId: 'deg-1-5-major' };
+    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000003', skillIds: ['notes.naturals'], templateId: 'name-naturals' };
     const fetchFn = async (url: string) =>
       url.startsWith('/api/attempts?') ? new Response(JSON.stringify({ attempts: [practised], next: null })) : emptyPage();
     renderAt('/session/', fetchFn);
@@ -147,10 +147,10 @@ describe('app shell', () => {
   });
 
   // A returning user on a new device: empty device log, attempts still on the server.
-  function pendingPull() {
+  function pendingPull(skillIds = ['degree.1.major'], templateId = 'deg-1-5-major') {
     let release!: () => void;
     const pulled = new Promise<void>((r) => (release = r));
-    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000002', skillIds: ['degree.1.major'], templateId: 'deg-1-5-major' };
+    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000002', skillIds, templateId };
     const fetchFn = async (url: string) => {
       if (!url.startsWith('/api/attempts?')) return emptyPage();
       await pulled;
@@ -160,7 +160,7 @@ describe('app shell', () => {
   }
 
   it('Today waits for the first pull before offering a start button', async () => {
-    const { release, fetchFn } = pendingPull();
+    const { release, fetchFn } = pendingPull(['notes.naturals'], 'name-naturals'); // the first lesson practised
     auth.set(signedIn('new-device-today'));
     renderAt('/', fetchFn);
     expect(await screen.findByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();

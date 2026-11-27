@@ -8,7 +8,7 @@ import { useEffect, useState, type MouseEvent, type PointerEvent, type ReactNode
 import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
-import { ANSWER_UI, COACH } from '../exercises/registry';
+import { ANSWER_UI, COACH, SOUND } from '../exercises/registry';
 import { audio } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
@@ -173,10 +173,13 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
   const q = s.question;
   const feedback = s.phase === 'feedback';
   const answer = q.answer;
+  const shown = COACH[q.kind].name?.(answer) ?? answer;
   const right = s.correct === true;
   const key = keyName(q);
   const coachLines = COACH[q.kind];
   const Answer = ANSWER_UI[q.kind];
+  // Warm-up: hear a choice, then Check. Kinds without a preview sound commit on tap.
+  const previews = warmup && !!SOUND[q.kind]?.preview;
   const [live, setLive] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setLive(true));
@@ -232,7 +235,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
                 ) : (
                   <>
                     <X aria-hidden className="size-6 text-danger" strokeWidth={3} />
-                    <Trans>Not quite: it was {answer}</Trans>
+                    <Trans>Not quite: it was {shown}</Trans>
                   </>
                 )}
               </span>
@@ -248,21 +251,26 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
       </div>
 
       <div className="mb-4 flex items-center justify-center gap-3">
-        <button type="button" className={pill} disabled={s.phase === 'listening'} {...tap(s.replay)}>
-          <RotateCcw aria-hidden className="size-4" />
-          <Trans>Replay</Trans>
-        </button>
-        <button type="button" className={pill} {...tap(s.playTonic)}>
-          <House aria-hidden className="size-4" />
-          <Trans>Play tonic</Trans>
-        </button>
+        {q.prompt.length > 0 && (
+          <button type="button" className={pill} disabled={s.phase === 'listening'} {...tap(s.replay)}>
+            <RotateCcw aria-hidden className="size-4" />
+            <Trans>Replay</Trans>
+          </button>
+        )}
+        {/* Only questions in a key have a home to play. */}
+        {q.tonicMidi !== null && (
+          <button type="button" className={pill} {...tap(s.playTonic)}>
+            <House aria-hidden className="size-4" />
+            <Trans>Play tonic</Trans>
+          </button>
+        )}
       </div>
 
       <Answer
         q={q}
         phase={s.phase}
         onAnswer={s.answer}
-        onPreview={warmup ? s.select : undefined}
+        onPreview={previews ? s.select : undefined}
         onReplay={s.replay}
         onTonic={s.playTonic}
         selected={s.selected}
@@ -277,7 +285,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
             <Trans>Tap anywhere to continue</Trans>
           </button>
         ) : (
-          warmup && (
+          previews && (
             <button type="button" className={pill} disabled={s.phase !== 'answering' || !s.selected} onClick={check}>
               <Trans>Check</Trans>
             </button>
@@ -300,8 +308,9 @@ function Summary({ results, before, log, home }: { results: SkillResult[]; befor
       const tz = new Date().getTimezoneOffset();
       const today = localDay(Date.now(), tz);
       const entries = results.map(({ skillId }) => {
-        const mastery = masteryOf(now, skillId);
-        const prev = masteryOf(was, skillId);
+        const cls = content.skills.find((k) => k.id === skillId)?.mastery;
+        const mastery = masteryOf(now, skillId, cls);
+        const prev = masteryOf(was, skillId, cls);
         const { dueDay } = reviewOf(now, skillId, tz);
         return [skillId, { mastery, was: prev, newly: mastery.mastered && !prev.mastered, dueIn: mastery.mastered && dueDay !== null ? dueDay - today : null }] as const;
       });

@@ -1,9 +1,14 @@
 import { i18n } from '@lingui/core';
 import { t } from '@lingui/core/macro';
-import { degreeToMidi, resolution, type Degree, type Kind, type NoteEvent, type Question } from '@tonic/engine';
+import { degreeToMidi, resolution, type Degree, type DegreeIdQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question } from '@tonic/engine';
 import type { JSX } from 'react';
+import { pitchName } from '../components/Keyboard';
+import { getNotation } from '../lib/notation';
 import type { Phase } from '../practice/usePracticeSession';
+import { CompareAnswer } from './compare/CompareAnswer';
 import { DegreeAnswer } from './degree-id/DegreeAnswer';
+import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
+import { StepSizeAnswer } from './step-size/StepSizeAnswer';
 
 /**
  * The web side of an exercise kind. To add a kind: register its generator and grader in the engine
@@ -33,6 +38,8 @@ export interface Coach {
   ask(q: Question): string;
   /** One line on the right answer, shown with the feedback. */
   explain(q: Question, answer: string): string;
+  /** The answer as the feedback names it ("Not quite: it was …"); the answer string itself without this. */
+  name?(answer: string): string;
 }
 
 export interface Sound {
@@ -40,26 +47,44 @@ export interface Sound {
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
   /** The answer a feedback note lights. */
   lit(q: Question, midi: number): string;
-  /** The note a warm-up choice previews. */
-  preview(q: Question, answer: string): number;
+  /** The note a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
+  preview?(q: Question, answer: string): number;
 }
 
-export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = { 'degree-id': DegreeAnswer };
+export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
+  'degree-id': DegreeAnswer,
+  compare: CompareAnswer,
+  'step-size': StepSizeAnswer,
+  'note-name': NoteNameAnswer,
+};
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const GAP = 0.5; // seconds between "yours" and the correct resolution
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
+// After answering, hear the two notes again.
+const twoNotes: Sound = { feedback: (q) => q.prompt.map((e) => ({ ...e, time: e.time - q.prompt[0]!.time })), lit: (q) => q.answer };
+const span = (q: Question) => Math.abs(q.prompt[1]!.midi - q.prompt[0]!.midi);
+// One spelling for a black key: the sharp going up, the flat going down.
+const spelled = (midi: number, up: boolean) => {
+  const [sharp, flat] = pitchName(midi, getNotation()).split(' / ');
+  return (up ? sharp : flat) ?? sharp!;
+};
 
 /** Optional: kinds without feedback sound just show the result. */
 export const SOUND: Partial<Record<Kind, Sound>> = {
   'degree-id': {
     feedback(q, answer, correct) {
-      const mine = resolution(q, answer as Degree);
-      return correct ? mine : [...mine, ...resolution(q, q.answer).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
+      const d = q as DegreeIdQuestion;
+      const mine = resolution(d, answer as Degree);
+      return correct ? mine : [...mine, ...resolution(d, d.answer).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
     },
-    lit: (q, midi) => String(MAJOR.indexOf((((midi - q.tonicMidi) % 12) + 12) % 12) + 1),
-    preview: (q, answer) => degreeToMidi(q.key, answer as Degree, q.tonicMidi),
+    lit: (q, midi) => String(MAJOR.indexOf((((midi - q.tonicMidi!) % 12) + 12) % 12) + 1),
+    preview: (q, answer) => degreeToMidi(q.key!, answer as Degree, q.tonicMidi!),
   },
+  compare: twoNotes,
+  'step-size': twoNotes,
+  // The marked key, heard once.
+  'note-name': { feedback: (q) => [{ midi: (q as NoteNameQuestion).midi, time: 0, duration: 1, velocity: 0.8 }], lit: (q) => q.answer },
 };
 
 // Lines are looked up when called (global i18n), not at import.
@@ -75,7 +100,7 @@ export const COACH: Record<Kind, Coach> = {
         6: t`the sixth (6)`,
         7: t`the seventh (7)`,
       };
-      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format(q.choices.map((d) => names[d]));
+      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as DegreeIdQuestion).choices.map((d) => names[d]));
       return {
         listening: t`These chords set the key. Then one note plays.`,
         answering: t`Is it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`,
@@ -93,5 +118,41 @@ export const COACH: Record<Kind, Coach> = {
         '6': t`6 climbs through 7 up to home.`,
         '7': t`7 leans straight up into home.`,
       })[answer as Degree],
+  },
+  compare: {
+    first: () => ({
+      listening: t`Two notes play, one after the other.`,
+      answering: t`Was the second note higher or lower than the first? Tap Higher or Lower. Replay plays both notes again.`,
+    }),
+    ask: () => t`Was the second note higher or lower?`,
+    // How far, without "half steps": this kind comes before the lesson that names them.
+    explain: (q, answer) => {
+      const dir = answer === 'higher' ? t`The second note was higher.` : t`The second note was lower.`;
+      const n = span(q);
+      return n <= 2 ? `${dir} ${t`A small step.`}` : n >= 7 ? `${dir} ${t`A big jump.`}` : dir;
+    },
+    name: (answer) => (answer === 'higher' ? t`higher` : t`lower`),
+  },
+  'step-size': {
+    first: () => ({
+      listening: t`Two neighbouring notes play.`,
+      answering: t`A half step is the very next key; a whole step skips one key. Which was it? Replay plays both notes again.`,
+    }),
+    ask: () => t`Half step or whole step?`,
+    explain: (q, answer) => {
+      const [x, y] = q.prompt.map((e) => e.midi) as [number, number];
+      const a = spelled(x, y > x), b = spelled(y, y > x);
+      return answer === 'half' ? t`${a} to ${b} is a half step: no key between them.` : t`${a} to ${b} is a whole step: one key between them.`;
+    },
+    name: (answer) => (answer === 'half' ? t`a half step` : t`a whole step`),
+  },
+  'note-name': {
+    first: () => ({
+      listening: t`One key on the keyboard has a dot.`,
+      answering: t`Which note is the key with the dot? Tap its name; then you hear it.`,
+    }),
+    ask: () => t`Which note has the dot?`,
+    explain: (_q, answer) => t`That key is ${displayNoteName(answer)}.`,
+    name: displayNoteName,
   },
 };
