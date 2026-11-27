@@ -4,7 +4,8 @@ import { localDay } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { bucket, calendarWeeks } from '../progress/history';
 
-const shade = ['bg-line', 'bg-accent/30', 'bg-accent/60', 'bg-accent'];
+// Practised days carry a ring as well as a shade, so they never depend on a faint fill.
+const shade = ['bg-raised ring-1 ring-line', 'bg-accent/45 ring-1 ring-accent', 'bg-accent/75 ring-1 ring-accent', 'bg-accent ring-1 ring-accent'];
 
 /** 12 weeks of days (columns are weeks, rows Monday to Sunday); every cell carries its date and count in words. */
 export function PracticeCalendar({ attempts, tzOffsetMin }: { attempts: AttemptRecord[]; tzOffsetMin: number }) {
@@ -16,13 +17,15 @@ export function PracticeCalendar({ attempts, tzOffsetMin }: { attempts: AttemptR
   const legend = [t`no answers`, t`1–9 answers`, t`10–19 answers`, t`20 or more answers`];
   return (
     <div>
-      <ul className="grid grid-flow-col grid-rows-7 gap-1" style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))' }}>
+      <ul aria-labelledby="practice-days" className="grid grid-flow-col grid-rows-7 gap-1" style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))' }}>
         {calendarWeeks(attempts, today, tzOffsetMin).flatMap((week) =>
           week.map((c) =>
             c.future ? (
               <li key={c.day} aria-hidden className="aspect-square" />
             ) : (
-              <li key={c.day} aria-label={label(c.day, c.count)} className={`aspect-square rounded-sm ${shade[bucket(c.count)]}`} />
+              <li key={c.day} className={`aspect-square rounded-sm ${shade[bucket(c.count)]}`}>
+                <span className="sr-only">{label(c.day, c.count)}</span>
+              </li>
             ),
           ),
         )}

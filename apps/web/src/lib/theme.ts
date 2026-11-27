@@ -11,12 +11,19 @@ export function getTheme(): Theme {
   }
 }
 
+const BG = { dark: '#0b0b0d', light: '#fafaf7' } as const;
+
 function apply(t: Theme): void {
   const root = document.documentElement;
   if (t === 'system') delete root.dataset.theme;
   else root.dataset.theme = t;
   // Keep native controls (scrollbars, form fields) in step with the choice.
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', t === 'system' ? 'dark light' : t);
+  // Explicit choice: both theme-color metas take that theme's background; system restores each to its own scheme.
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+    const own = m.media.includes('dark') ? 'dark' : 'light';
+    m.content = BG[t === 'system' ? own : t];
+  });
 }
 
 /** Apply the stored theme; called before the first render. */

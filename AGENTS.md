@@ -21,7 +21,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
   extract` after changing UI text), Tailwind tokens. Attempts are written to a
   per-user IndexedDB log first and synced to the API (`src/sync/`); mastery is
-  computed on the device from that log (`src/progress/useMastery.ts`). `src/progress/seen.ts` tracks lessons seen
+  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). `src/progress/seen.ts` tracks lessons seen
   per user (localStorage, or already practised); unseen lessons open the lesson
   page first, and warm-up answers are never logged. Today's plan (due reviews plus the next lesson) is
   built in `src/practice/plan.ts` and played at the `/session` route.

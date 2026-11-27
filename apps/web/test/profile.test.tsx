@@ -1,6 +1,6 @@
 import { I18nProvider } from '@lingui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -44,15 +44,15 @@ describe('profile progress', () => {
     show(Array.from({ length: 14 }, (_, i) => attempt(i, i < 8)));
     for (const s of content.skills) expect(await screen.findByText(s.title)).toBeInTheDocument();
     expect(screen.getAllByText(/^\d+ of \d+ skills mastered|% right recently/).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(/: 14 answers$/)).toBeInTheDocument();
+    expect(screen.getByText(/: 14 answers$/)).toBeInTheDocument();
     expect(screen.getByText('57%')).toBeInTheDocument();
     expect(screen.getByText(/^Week of /)).toBeInTheDocument();
   });
 
   it('reads "1 answer" and hides future days of the current week', async () => {
     show([attempt(0, true)]);
-    expect(await screen.findByLabelText(/: 1 answer$/)).toBeInTheDocument();
-    const cells = screen.getAllByLabelText(/: (no answers|\d+ answers?)$/).length;
+    expect(await screen.findByText(/: 1 answer$/)).toBeInTheDocument();
+    const cells = screen.getAllByText(/: (no answers|\d+ answers?)$/).length;
     const future = (7 - ((new Date().getDay() + 6) % 7) - 1);
     expect(cells).toBe(84 - future);
   });
@@ -69,6 +69,9 @@ describe('profile theme', () => {
     await userEvent.click(await screen.findByRole('radio', { name: 'Light' }));
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(getTheme()).toBe('light');
+    cleanup();
+    show([]);
+    expect(await screen.findByRole('radio', { name: 'Light' })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: 'System' }));
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(getTheme()).toBe('system');

@@ -8,7 +8,7 @@ msgstr ""
 "Language: en\n"
 
 #. placeholder {0}: Math.round(m.accuracy * 100)
-#: src/routes/profile.tsx:171
+#: src/routes/profile.tsx:174
 msgid "{0}% right recently"
 msgstr "{0}% right recently"
 
@@ -34,7 +34,7 @@ msgstr "{done}/{0} skills mastered · {pct}% right recently"
 msgid "{mastered} of {total} skills mastered"
 msgstr "{mastered} of {total} skills mastered"
 
-#: src/components/PracticeCalendar.tsx:15
+#: src/components/PracticeCalendar.tsx:16
 msgid "{n, plural, one {# answer} other {# answers}}"
 msgstr "{n, plural, one {# answer} other {# answers}}"
 
@@ -42,11 +42,11 @@ msgstr "{n, plural, one {# answer} other {# answers}}"
 msgid "1 is home: nothing left to resolve."
 msgstr "1 is home: nothing left to resolve."
 
-#: src/components/PracticeCalendar.tsx:16
+#: src/components/PracticeCalendar.tsx:17
 msgid "1–9 answers"
 msgstr "1–9 answers"
 
-#: src/components/PracticeCalendar.tsx:16
+#: src/components/PracticeCalendar.tsx:17
 msgid "10–19 answers"
 msgstr "10–19 answers"
 
@@ -54,7 +54,7 @@ msgstr "10–19 answers"
 msgid "2 steps down to 1: hear it settle."
 msgstr "2 steps down to 1: hear it settle."
 
-#: src/components/PracticeCalendar.tsx:16
+#: src/components/PracticeCalendar.tsx:17
 msgid "20 or more answers"
 msgstr "20 or more answers"
 
@@ -78,7 +78,7 @@ msgstr "6 climbs through 7 up to home."
 msgid "7 leans straight up into home."
 msgstr "7 leans straight up into home."
 
-#: src/routes/profile.tsx:192
+#: src/routes/profile.tsx:196
 msgid "Answers right, by week"
 msgstr "Answers right, by week"
 
@@ -122,7 +122,7 @@ msgstr "Correct"
 msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
-#: src/routes/profile.tsx:228
+#: src/routes/profile.tsx:233
 msgid "Credits"
 msgstr "Credits"
 
@@ -142,7 +142,7 @@ msgstr "Degree {d}"
 msgid "Degree {degree}"
 msgstr "Degree {degree}"
 
-#: src/components/PracticeCalendar.tsx:39
+#: src/components/PracticeCalendar.tsx:42
 msgid "Each square is a day, oldest week first."
 msgstr "Each square is a day, oldest week first."
 
@@ -213,7 +213,7 @@ msgid "Main"
 msgstr "Main"
 
 #: src/routes/practice.tsx:376
-#: src/routes/profile.tsx:177
+#: src/routes/profile.tsx:180
 msgid "Mastered"
 msgstr "Mastered"
 
@@ -238,8 +238,8 @@ msgstr "Next review in {dueIn} days"
 msgid "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 
-#: src/components/PracticeCalendar.tsx:15
 #: src/components/PracticeCalendar.tsx:16
+#: src/components/PracticeCalendar.tsx:17
 msgid "no answers"
 msgstr "no answers"
 
@@ -271,7 +271,7 @@ msgstr "Play tonic"
 msgid "Practice"
 msgstr "Practice"
 
-#: src/routes/profile.tsx:186
+#: src/routes/profile.tsx:189
 msgid "Practice days"
 msgstr "Practice days"
 
@@ -280,12 +280,12 @@ msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
 #: src/components/Shell.tsx:130
-#: src/routes/profile.tsx:216
+#: src/routes/profile.tsx:221
 msgid "Profile"
 msgstr "Profile"
 
 #: src/routes/practice.tsx:121
-#: src/routes/profile.tsx:219
+#: src/routes/profile.tsx:224
 msgid "Progress"
 msgstr "Progress"
 
@@ -313,7 +313,7 @@ msgstr "Scale degrees are always shown as numbers."
 msgid "Session complete"
 msgstr "Session complete"
 
-#: src/routes/profile.tsx:222
+#: src/routes/profile.tsx:227
 msgid "Settings"
 msgstr "Settings"
 
@@ -325,7 +325,7 @@ msgstr "Sign in"
 msgid "Sign in to pick up where you left off. Accounts are created by invitation."
 msgstr "Sign in to pick up where you left off. Accounts are created by invitation."
 
-#: src/routes/profile.tsx:240
+#: src/routes/profile.tsx:245
 msgid "Sign out"
 msgstr "Sign out"
 
@@ -456,7 +456,7 @@ msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."
 
 #. placeholder {0}: week.format(w.monday * 86_400_000)
-#: src/routes/profile.tsx:197
+#: src/routes/profile.tsx:201
 msgid "Week of {0}"
 msgstr "Week of {0}"
 

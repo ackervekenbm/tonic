@@ -39,4 +39,22 @@ describe('theme', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
     meta.remove();
   });
+
+  it('sets both theme-color metas for an explicit theme and restores them for system', () => {
+    const metas = (['dark', 'light'] as const).map((s) => {
+      const m = document.createElement('meta');
+      m.name = 'theme-color';
+      m.media = `(prefers-color-scheme: ${s})`;
+      m.content = s === 'dark' ? '#0b0b0d' : '#fafaf7';
+      document.head.append(m);
+      return m;
+    });
+    setTheme('light');
+    expect(metas.map((m) => m.content)).toEqual(['#fafaf7', '#fafaf7']);
+    setTheme('dark');
+    expect(metas.map((m) => m.content)).toEqual(['#0b0b0d', '#0b0b0d']);
+    setTheme('system');
+    expect(metas.map((m) => m.content)).toEqual(['#0b0b0d', '#fafaf7']);
+    for (const m of metas) m.remove();
+  });
 });

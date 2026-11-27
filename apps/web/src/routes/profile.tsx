@@ -154,6 +154,7 @@ function Progress() {
       </p>
     );
   const tz = new Date().getTimezoneOffset();
+  const accuracy = weeklyAccuracy(attempts, tz);
   const week = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
     <div className="grid gap-8">
@@ -163,7 +164,9 @@ function Progress() {
           const done = isMastered(mastery, s.id);
           return (
             <li key={s.id} className="flex items-center gap-4">
-              <MasteryRing mastered={done ? 1 : 0} total={1} />
+              <div aria-hidden>
+                <MasteryRing mastered={done ? 1 : 0} total={1} />
+              </div>
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{s.title}</p>
                 {m && m.trials >= MIN_TRIALS && (
@@ -182,17 +185,18 @@ function Progress() {
         })}
       </ul>
       <div>
-        <h3 className="mb-3 font-medium">
+        <h3 id="practice-days" className="mb-3 font-medium">
           <Trans>Practice days</Trans>
         </h3>
         <PracticeCalendar attempts={attempts} tzOffsetMin={tz} />
       </div>
+      {accuracy.length > 0 && (
       <div>
         <h3 className="mb-3 font-medium">
           <Trans>Answers right, by week</Trans>
         </h3>
         <ul className="grid gap-2">
-          {weeklyAccuracy(attempts, tz).map((w) => (
+          {accuracy.map((w) => (
             <li key={w.monday} className="flex items-center gap-3 text-sm">
               <span className="w-28 shrink-0 text-muted">{t`Week of ${week.format(w.monday * 86_400_000)}`}</span>
               <span className="h-3 flex-1 rounded-sm bg-line">
@@ -203,6 +207,7 @@ function Progress() {
           ))}
         </ul>
       </div>
+      )}
     </div>
   );
 }
