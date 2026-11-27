@@ -23,6 +23,11 @@ const run = (n: number, f: (i: number) => Partial<AttemptRecord> = () => ({})) =
   Array.from({ length: n }, (_, i) => mk(i, f(i)));
 
 describe('masteryOf', () => {
+  it('theory class ignores keys and timbres', () => {
+    const a = run(20, () => ({ skillIds: ['notes.naturals'], key: '-', timbre: '-' }));
+    expect(masteryOf(a, 'notes.naturals', 'theory').mastered).toBe(true);
+    expect(masteryOf(a, 'notes.naturals').mastered).toBe(false);
+  });
   it('20 correct, 2 keys x 2 timbres', () =>
     expect(masteryOf(run(20), 's')).toMatchObject({ mastered: true, accuracy: 1, trials: 20 }));
   it('19 attempts not mastered', () => expect(masteryOf(run(19), 's').mastered).toBe(false));

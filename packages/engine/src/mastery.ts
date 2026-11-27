@@ -32,7 +32,7 @@ export function weightedAccuracy(list: readonly AttemptRecord[]): number {
   return den ? num / den : 0;
 }
 
-export function masteryOf(attempts: readonly AttemptRecord[], skillId: string): Mastery {
+export function masteryOf(attempts: readonly AttemptRecord[], skillId: string, cls: 'ear' | 'theory' = 'ear'): Mastery {
   const last = attempts
     .filter((a) => counts(a, skillId))
     .sort(byTimeThenId)
@@ -45,6 +45,6 @@ export function masteryOf(attempts: readonly AttemptRecord[], skillId: string): 
     accuracy,
     keys,
     timbres,
-    mastered: last.length === 20 && accuracy >= 0.9 && keys >= 2 && timbres >= 2,
+    mastered: last.length === 20 && accuracy >= 0.9 && (cls === 'theory' || (keys >= 2 && timbres >= 2)),
   };
 }
