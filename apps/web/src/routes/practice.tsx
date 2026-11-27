@@ -13,7 +13,7 @@ import { audio } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
 import { useExplain } from '../practice/explain';
-import type { PlanItem } from '../practice/plan';
+import { stageTimbres, type PlanItem } from '../practice/plan';
 import {
   content,
   findLesson,
@@ -78,7 +78,7 @@ function NotFound() {
 /** Unread lesson → its page. First time (no attempts) → unscored warm-up, then a short scored session. */
 function Practice({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
-  const { practiced, loaded } = useMastery();
+  const { practiced, attempts, loaded } = useMastery();
   const lesson = findLesson(lessonId)!;
   // Decided once, when the log is read: this session's own attempts don't turn it into a non-first visit.
   const [first, setFirst] = useState<boolean>();
@@ -86,11 +86,13 @@ function Practice({ lessonId }: { lessonId: string }) {
   if (loaded && first === undefined) setFirst(!lesson.exercises.some((t) => practiced.has(t)));
   if (!loaded || first === undefined) return null;
   if (!isLessonSeen(lesson, seenLessons(userId), practiced)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
+  // Staged from the attempts as they are now; the session keeps the plan it started with.
   const plan = (count?: number): PlanItem[] =>
-    lesson.exercises.map((templateId) => ({
-      templateId,
-      count: count ?? content.templates.find((t) => t.id === templateId)!.questionCount,
-    }));
+    stageTimbres(
+      content,
+      lesson.exercises.map((templateId) => ({ templateId, count: count ?? content.templates.find((t) => t.id === templateId)!.questionCount })),
+      attempts,
+    );
   if (!first) return <PracticeRun plan={plan()} />;
   return (
     <PracticeRun

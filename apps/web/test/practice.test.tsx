@@ -14,13 +14,14 @@ import { AttemptRecord } from '@tonic/shared';
 import { setAudioChecked } from '../src/lib/audioCheck';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { requestPersistence } from '../src/lib/persist';
+import type { PlanItem } from '../src/practice/plan';
 import { usePracticeSession } from '../src/practice/usePracticeSession';
 import type { AttemptLog } from '../src/sync/outbox';
 
 vi.mock('../src/lib/persist', () => ({ requestPersistence: vi.fn(async () => false) }));
 
-const PLAN = [{ templateId: 'deg-1-5-major', count: 20 }];
-const PARAMS: DegreeIdParams = { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth'], register: [48, 76] };
+const PLAN: PlanItem[] = [{ templateId: 'deg-1-5-major', count: 20 }];
+const PARAMS: DegreeIdParams = { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] };
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 
 // Deterministic engine: the audio clock stays at 0, so each play() starts at 0 and ends after its events' length.
@@ -242,6 +243,17 @@ describe('usePracticeSession', () => {
     act(() => void vi.advanceTimersByTime(1));
     act(() => hook.result.current.next());
     expect(hook.result.current.index).toBe(1);
+  });
+
+  it('a staged plan item: questions use its timbres, and the logged params carry them, so the seed replays the question', async () => {
+    const { records, hook } = setup(seq(1, 2, 3), undefined, undefined, {}, [{ ...PLAN[0]!, timbres: ['piano'] }]);
+    const q1 = generateDegreeId('deg-1-5-major', { ...PARAMS, timbres: ['piano'] }, 1);
+    expect(hook.result.current.question).toEqual(q1);
+    act(() => void vi.advanceTimersByTime(onset(1)));
+    act(() => hook.result.current.answer(q1.answer));
+    await flush();
+    expect(records[0]!.params).toEqual({ ...PARAMS, timbres: ['piano'] });
+    expect(generateDegreeId('deg-1-5-major', records[0]!.params as unknown as DegreeIdParams, records[0]!.seed)).toEqual(q1);
   });
 
   it('records the timbre actually played: synth when the piano is unavailable', async () => {

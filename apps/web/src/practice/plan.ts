@@ -1,8 +1,9 @@
 import type { Content } from '@tonic/content';
-import { isDue, masteryOf, reviewOf } from '@tonic/engine';
+import { isDue, masteryOf, reviewOf, type DegreeIdParams, type Mastery, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 
-export type PlanItem = { templateId: string; count: number };
+/** `timbres`: the staged sounds for this session, in place of the template's own. */
+export type PlanItem = { templateId: string; count: number; timbres?: Timbre[] };
 
 export const SESSION_SIZE = 20;
 export const REVIEW_SHARE = 10;
@@ -49,4 +50,17 @@ export function todayPlan(
   if (!items.length && !newLessonId)
     return { items: split([...new Set(content.lessons.filter(done).flatMap((l) => l.exercises))], SESSION_SIZE), newLessonId };
   return { items, newLessonId };
+}
+
+/** New sounds join as a skill goes well: piano until 10 trials at 80% or better, then every timbre (before mastery, which needs two). */
+export const stagedTimbres = (m: Mastery | undefined, all: Timbre[]): Timbre[] =>
+  m && m.trials >= 10 && m.accuracy >= 0.8 ? all : ['piano'];
+
+/** Each item's timbres from the attempts at session start; a template widens only once every one of its skills qualifies. */
+export function stageTimbres(content: Content, items: PlanItem[], attempts: AttemptRecord[]): PlanItem[] {
+  return items.map((item) => {
+    const { degrees, timbres } = content.templates.find((t) => t.id === item.templateId)!.params as DegreeIdParams;
+    const staged = degrees.map((d) => stagedTimbres(masteryOf(attempts, `degree.${d}.major`), timbres));
+    return { ...item, timbres: timbres.filter((t) => staged.every((s) => s.includes(t))) };
+  });
 }

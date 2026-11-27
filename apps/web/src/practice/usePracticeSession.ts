@@ -52,7 +52,11 @@ function buildQuestions(plan: PlanItem[], seed: () => number): DegreeIdQuestion[
   });
   const qs: DegreeIdQuestion[] = [];
   for (let i = 0; i < Math.max(0, ...plan.map((p) => p.count)); i++)
-    plan.forEach((p, j) => i < p.count && qs.push(generateDegreeId(templates[j]!.id, templates[j]!.params, seed())));
+    plan.forEach(
+      (p, j) =>
+        i < p.count &&
+        qs.push(generateDegreeId(templates[j]!.id, { ...templates[j]!.params, timbres: p.timbres ?? templates[j]!.params.timbres }, seed())),
+    );
   return qs;
 }
 
