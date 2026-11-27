@@ -8,7 +8,7 @@ const fake = vi.hoisted(() => ({
   subscribe: () => () => {},
   unlock: async () => {},
   currentTime: () => 0,
-  play: (es: NoteEvent[]) => ({ startsAt: 0, endsAt: Math.max(...es.map((e) => e.time + e.duration)), stop() {} }),
+  play: vi.fn((es: NoteEvent[]) => ({ startsAt: 0, endsAt: Math.max(...es.map((e) => e.time + e.duration)), stop() {} })),
   playNow() {},
   stopAll() {},
   pianoAvailable: () => true,
@@ -22,6 +22,7 @@ vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
+import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
 import { generateDegreeId } from '@tonic/engine';
 import { content } from '../src/practice/usePracticeSession';
 import { Route as Practice } from '../src/routes/practice';
@@ -37,12 +38,14 @@ const earlier = {
   selfGrade: null,
   clientTs: new Date(1_700_000_000_000).toISOString(),
 };
-async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = []) {
+async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = [], checked = true) {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
   records.length = 0;
   if (history === 'practised') records.push(earlier);
   records.push(...before);
   localStorage.clear();
+  clearAudioChecked();
+  if (checked) setAudioChecked();
   if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['home-1-vs-5']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
@@ -78,6 +81,18 @@ describe('practice screen', () => {
     await open('/practice/nope');
     expect(await screen.findByText("We couldn't find that lesson.")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
+  });
+
+  it('does not play the first question until the audio check is answered', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fake.play.mockClear();
+    await open('/practice/home-1-vs-5', 'practised', [], false);
+    await prompt();
+    expect(fake.play).toHaveBeenCalledTimes(1); // only the check's own chord
+    expect(fake.play.mock.calls[0]![0]).toHaveLength(4);
+    await act(async () => void setAudioChecked());
+    expect(fake.play).toHaveBeenCalledTimes(2);
+    expect(fake.play.mock.calls[1]![0].length).toBeGreaterThan(16); // cadence plus prompt
   });
 
   it('plays a whole session through to the summary', async () => {

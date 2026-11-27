@@ -11,6 +11,7 @@ import {
   type NoteEvent,
 } from '@tonic/engine';
 import { AttemptRecord } from '@tonic/shared';
+import { setAudioChecked } from '../src/lib/audioCheck';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePracticeSession } from '../src/practice/usePracticeSession';
 import type { AttemptLog } from '../src/sync/outbox';
@@ -72,7 +73,10 @@ const flush = () => act(async () => {});
 const settleFeedback = () => act(() => void vi.advanceTimersByTime(400)); // next() ignores taps right after answering
 
 describe('usePracticeSession', () => {
-  beforeEach(() => void vi.useFakeTimers());
+  beforeEach(() => {
+    setAudioChecked();
+    vi.useFakeTimers();
+  });
   afterEach(() => void vi.useRealTimers());
 
   it('plays cadence then prompt on start', () => {

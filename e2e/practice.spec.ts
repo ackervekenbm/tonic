@@ -20,6 +20,7 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
   await page.getByRole('link', { name: 'Warm up' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
   await page.getByRole('button', { name: 'Tap to enable sound' }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click(); // the audio check, once per device
 
   // First visit: an unscored warm-up. 1 previews (both lessons offer it), Enter checks.
   for (let i = 0; i < 5; i++) {

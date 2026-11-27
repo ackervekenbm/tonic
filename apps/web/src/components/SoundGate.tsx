@@ -1,6 +1,8 @@
 import { Trans } from '@lingui/react/macro';
 import { Volume2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { setAudioChecked, useAudioChecked } from '../lib/audioCheck';
+import { AudioCheck } from './AudioCheck';
 import { audio, useAudioState } from '../lib/audio';
 
 // A rejected unlock (e.g. NotAllowedError) leaves the gate up for another tap.
@@ -16,7 +18,11 @@ const STYLE = {
 
 export function SoundGate({ children, size = 'full' }: { children: ReactNode; size?: keyof typeof STYLE }) {
   const state = useAudioState();
-  if (state === 'ready') return children;
+  const checked = useAudioChecked();
+  if (state === 'ready') {
+    if (size === 'compact' || checked) return children;
+    return <AudioCheck onDone={setAudioChecked} />;
+  }
   const loading = state === 'loading';
   return (
     <button

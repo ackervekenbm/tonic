@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => {
   let state = 'locked';
+  const stop = vi.fn();
   const listeners = new Set<() => void>();
   return {
     getState: () => state,
@@ -15,6 +16,10 @@ const fake = vi.hoisted(() => {
       return () => void listeners.delete(fn);
     },
     unlock: vi.fn(async () => {}),
+    stop,
+    play: vi.fn<(events: unknown[]) => { startsAt: number; endsAt: number; stop(): void }>(function () {
+      return { startsAt: 0, endsAt: 1, stop };
+    }),
   };
 });
 vi.mock('../src/lib/audio', async () => {
@@ -25,6 +30,7 @@ vi.mock('../src/lib/audio', async () => {
 import { I18nProvider } from '@lingui/react';
 import { SoundGate } from '../src/components/SoundGate';
 import { i18n } from '../src/i18n';
+import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
 
 const renderGate = () =>
   render(
@@ -38,6 +44,7 @@ const gate = () => screen.getByRole('button', { name: /tap to enable sound/i });
 
 describe('SoundGate', () => {
   beforeEach(() => {
+    setAudioChecked();
     fake.set('locked');
     fake.unlock.mockReset().mockResolvedValue(undefined);
   });
@@ -96,5 +103,71 @@ describe('SoundGate', () => {
     expect(screen.getByText('player')).toBeInTheDocument();
     act(() => fake.set('interrupted'));
     expect(screen.getByRole('button', { name: /sound paused/i })).toBeInTheDocument();
+  });
+
+  describe('audio check', () => {
+    beforeEach(() => {
+      clearAudioChecked();
+      fake.play.mockClear();
+      fake.stop.mockClear();
+      fake.set('ready');
+    });
+    const ua = (v: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(v);
+
+    it('asks first, plays a chord, and focuses the question', () => {
+      renderGate();
+      const stop = fake.stop;
+      const q = screen.getByRole('heading', { name: 'Did you hear a chord?' });
+      expect(q).toHaveFocus();
+      expect(screen.queryByText('player')).toBeNull();
+      expect(fake.play).toHaveBeenCalledTimes(1);
+      expect(fake.play.mock.calls[0]![0]).toHaveLength(4);
+      fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
+      expect(fake.play).toHaveBeenCalledTimes(2);
+      expect(stop).toHaveBeenCalledTimes(1); // the first chord is cut off
+    });
+
+    it('Yes remembers the device and shows the player', () => {
+      renderGate();
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+      expect(screen.getByText('player')).toBeInTheDocument();
+      expect(localStorage.getItem('tonic.audioChecked')).toBe('1');
+    });
+
+    it('No shows tips (Silent mode on iPhone) and a way to continue', () => {
+      const spy = ua('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)');
+      renderGate();
+      fireEvent.click(screen.getByRole('button', { name: 'No, nothing' }));
+      expect(screen.getByText('Turn the volume up.')).toBeInTheDocument();
+      expect(screen.getByText('Turn the volume up.').closest('ul')).toHaveFocus();
+      expect(screen.getByText(/Silent mode/i)).toBeInTheDocument();
+      expect(screen.getByText('Headphones help you hear small differences.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, I hear it now' }));
+      expect(screen.getByText('player')).toBeInTheDocument();
+      spy.mockRestore();
+    });
+
+    it('no silent-switch tip off iOS', () => {
+      const spy = ua('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
+      renderGate();
+      fireEvent.click(screen.getByRole('button', { name: 'No, nothing' }));
+      expect(screen.queryByText(/Silent mode/i)).toBeNull();
+      spy.mockRestore();
+    });
+
+    it('skips the check when already done, and for the compact gate', () => {
+      setAudioChecked();
+      renderGate();
+      expect(screen.getByText('player')).toBeInTheDocument();
+      clearAudioChecked();
+      render(
+        <I18nProvider i18n={i18n}>
+          <SoundGate size="compact">
+            <p>example</p>
+          </SoundGate>
+        </I18nProvider>,
+      );
+      expect(screen.getByText('example')).toBeInTheDocument();
+    });
   });
 });
