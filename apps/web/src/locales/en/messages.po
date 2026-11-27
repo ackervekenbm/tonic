@@ -78,6 +78,19 @@ msgstr "6 climbs through 7 up to home."
 msgid "7 leans straight up into home."
 msgstr "7 leans straight up into home."
 
+#: src/routes/profile.tsx:334
+msgid "Account"
+msgstr "Account"
+
+#: src/routes/profile.tsx:288
+msgid "Add a passkey"
+msgstr "Add a passkey"
+
+#. placeholder {0}: date.format(new Date(p.createdAt))
+#: src/routes/profile.tsx:262
+msgid "Added {0}"
+msgstr "Added {0}"
+
 #: src/routes/profile.tsx:196
 msgid "Answers right, by week"
 msgstr "Answers right, by week"
@@ -102,6 +115,7 @@ msgid "Can't reach Tonic right now."
 msgstr "Can't reach Tonic right now."
 
 #: src/routes/login.tsx:26
+#: src/routes/login.tsx:40
 msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
 
@@ -118,11 +132,19 @@ msgstr "Coming in a later update"
 msgid "Correct"
 msgstr "Correct"
 
+#: src/routes/profile.tsx:239
+msgid "Couldn't add the passkey. Try again."
+msgstr "Couldn't add the passkey. Try again."
+
 #: src/components/Shell.tsx:88
 msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
-#: src/routes/profile.tsx:233
+#: src/routes/profile.tsx:246
+msgid "Couldn't remove the passkey. Try again."
+msgstr "Couldn't remove the passkey. Try again."
+
+#: src/routes/profile.tsx:337
 msgid "Credits"
 msgstr "Credits"
 
@@ -150,7 +172,7 @@ msgstr "Did you hear a chord?"
 msgid "Each square is a day, oldest week first."
 msgstr "Each square is a day, oldest week first."
 
-#: src/routes/login.tsx:35
+#: src/routes/login.tsx:49
 msgid "Email"
 msgstr "Email"
 
@@ -170,7 +192,7 @@ msgstr "Fixed do"
 msgid "Headphones help you hear small differences."
 msgstr "Headphones help you hear small differences."
 
-#: src/routes/login.tsx:72
+#: src/routes/login.tsx:96
 msgid "Hear every note for what it is."
 msgstr "Hear every note for what it is."
 
@@ -271,7 +293,19 @@ msgstr "Not started"
 msgid "Note names"
 msgstr "Note names"
 
-#: src/routes/login.tsx:39
+#: src/routes/profile.tsx:261
+msgid "Passkey"
+msgstr "Passkey"
+
+#: src/routes/profile.tsx:239
+msgid "Passkey not added."
+msgstr "Passkey not added."
+
+#: src/routes/profile.tsx:253
+msgid "Passkeys"
+msgstr "Passkeys"
+
+#: src/routes/login.tsx:53
 msgid "Password"
 msgstr "Password"
 
@@ -300,18 +334,30 @@ msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
 #: src/components/Shell.tsx:130
-#: src/routes/profile.tsx:221
+#: src/routes/profile.tsx:322
 msgid "Profile"
 msgstr "Profile"
 
 #: src/routes/practice.tsx:121
-#: src/routes/profile.tsx:224
+#: src/routes/profile.tsx:325
 msgid "Progress"
 msgstr "Progress"
 
 #: src/routes/today.tsx:45
 msgid "Ready when you are."
 msgstr "Ready when you are."
+
+#: src/routes/profile.tsx:275
+msgid "Remove"
+msgstr "Remove"
+
+#: src/routes/profile.tsx:271
+msgid "Remove {name}, {added}"
+msgstr "Remove {name}, {added}"
+
+#: src/routes/profile.tsx:243
+msgid "Remove this passkey? You can still sign in with your password."
+msgstr "Remove this passkey? You can still sign in with your password."
 
 #: src/routes/practice.tsx:258
 msgid "Replay"
@@ -333,23 +379,32 @@ msgstr "Scale degrees are always shown as numbers."
 msgid "Session complete"
 msgstr "Session complete"
 
-#: src/routes/profile.tsx:227
+#: src/routes/profile.tsx:328
 msgid "Settings"
 msgstr "Settings"
 
-#: src/routes/login.tsx:50
+#: src/routes/login.tsx:64
 msgid "Sign in"
 msgstr "Sign in"
 
-#: src/routes/login.tsx:75
+#: src/routes/login.tsx:99
 msgid "Sign in to pick up where you left off. Accounts are created by invitation."
 msgstr "Sign in to pick up where you left off. Accounts are created by invitation."
 
-#: src/routes/profile.tsx:245
+#: src/routes/login.tsx:73
+msgid "Sign in with a passkey"
+msgstr "Sign in with a passkey"
+
+#: src/routes/profile.tsx:256
+msgid "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
+msgstr "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
+
+#: src/routes/profile.tsx:300
+#: src/routes/profile.tsx:345
 msgid "Sign out"
 msgstr "Sign out"
 
-#: src/routes/login.tsx:50
+#: src/routes/login.tsx:64
 msgid "Signing in…"
 msgstr "Signing in…"
 
@@ -407,6 +462,10 @@ msgstr "Tap to enable sound"
 msgid "That email or password is incorrect."
 msgstr "That email or password is incorrect."
 
+#: src/routes/login.tsx:38
+msgid "That passkey didn't work. Use your password instead."
+msgstr "That passkey didn't work. Use your password instead."
+
 #: src/routes/practice.tsx:187
 msgid "the fifth (5)"
 msgstr "the fifth (5)"
@@ -434,6 +493,18 @@ msgstr "the third (3)"
 #: src/routes/practice.tsx:197
 msgid "These chords set the key. Then one note plays."
 msgstr "These chords set the key. Then one note plays."
+
+#: src/routes/profile.tsx:292
+msgid "This browser can't use passkeys."
+msgstr "This browser can't use passkeys."
+
+#: src/routes/profile.tsx:238
+msgid "This device already has a passkey for your account."
+msgstr "This device already has a passkey for your account."
+
+#: src/routes/profile.tsx:298
+msgid "To add a passkey, sign in again with your password first."
+msgstr "To add a passkey, sign in again with your password first."
 
 #: src/components/TabBar.tsx:9
 #: src/routes/today.tsx:42

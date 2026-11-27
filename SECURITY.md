@@ -20,6 +20,10 @@ Keep that in mind when judging impact:
 
 - **Closed registration.** Accounts are created only with the server CLI
   (`create-user`); there is no sign-up route. Sign-in is rate limited per IP.
+- **Passkeys.** WebAuthn through Better Auth's passkey plugin; the relying-party
+  ID is the host of `BASE_URL`. Sign-up stays disabled: a passkey can only be
+  added to an existing account by someone already signed in to it (with a
+  session from the last day), and the password always remains as a fallback.
 - **Behind a proxy only.** The rate limiter trusts `X-Forwarded-For`, which only
   Caddy may set, so the container publishes no host port.
 - **Secrets** (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`) come only from the

@@ -1,14 +1,22 @@
 import { I18nProvider } from '@lingui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttemptRecord } from '@tonic/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
-vi.mock('../src/lib/auth', () => ({ authClient: {}, useSession: () => ({ data: { user: { id: 'u1', email: 'a@b.c' } } }) }));
+const pk = vi.hoisted(() => ({ listUserPasskeys: vi.fn(), addPasskey: vi.fn(), deletePasskey: vi.fn(), signOut: vi.fn(), navigate: vi.fn() }));
+vi.mock('../src/lib/auth', async (orig) => ({
+  ...(await orig<object>()),
+  authClient: {
+    passkey: { listUserPasskeys: pk.listUserPasskeys, addPasskey: pk.addPasskey, deletePasskey: pk.deletePasskey },
+    signOut: pk.signOut,
+  },
+  useSession: () => ({ data: { user: { id: 'u1', email: 'a@b.c' } } }),
+}));
 vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useNavigate: () => vi.fn() }));
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useNavigate: () => pk.navigate }));
 
 import { i18n } from '../src/i18n';
 import { content } from '../src/practice/usePracticeSession';
@@ -32,6 +40,10 @@ const show = (attempts: AttemptRecord[]) => {
   );
 };
 
+beforeEach(() => {
+  for (const f of Object.values(pk)) f.mockReset();
+  pk.listUserPasskeys.mockResolvedValue({ data: [], error: null });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('profile progress', () => {
@@ -75,5 +87,66 @@ describe('profile theme', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'System' }));
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(getTheme()).toBe('system');
+  });
+});
+
+describe('profile passkeys', () => {
+  beforeEach(() => vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {}));
+  const created = '2026-11-03T10:00:00.000Z';
+  const add = async () => userEvent.click(await screen.findByRole('button', { name: 'Add a passkey' }));
+
+  it('lists passkeys by name, or "Passkey", with the date added', async () => {
+    pk.listUserPasskeys.mockResolvedValue({ data: [{ id: 'p1', name: 'MacBook', createdAt: created }, { id: 'p2', name: null, createdAt: created }], error: null });
+    show([]);
+    expect(await screen.findByText('MacBook')).toBeInTheDocument();
+    expect(screen.getByText('Passkey')).toBeInTheDocument();
+    const day = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(created));
+    expect(screen.getAllByText(`Added ${day}`)).toHaveLength(2);
+  });
+
+  it('adds a passkey and refreshes the list', async () => {
+    pk.addPasskey.mockResolvedValue({ data: { id: 'p1' }, error: null });
+    show([]);
+    await waitFor(() => expect(pk.listUserPasskeys).toHaveBeenCalledTimes(1));
+    pk.listUserPasskeys.mockResolvedValue({ data: [{ id: 'p1', name: null, createdAt: created }], error: null });
+    await add();
+    expect(pk.addPasskey).toHaveBeenCalled();
+    expect(await screen.findByText('Passkey')).toBeInTheDocument();
+  });
+
+  it('asks to sign in again when the session is too old', async () => {
+    pk.addPasskey.mockResolvedValue({ data: null, error: { status: 403, code: 'SESSION_NOT_FRESH', message: 'Session is not fresh' } });
+    pk.signOut.mockResolvedValue({});
+    show([]);
+    await add();
+    expect(await screen.findByText('To add a passkey, sign in again with your password first.')).toBeInTheDocument();
+    const signOuts = screen.getAllByRole('button', { name: 'Sign out' });
+    await userEvent.click(signOuts[0]!);
+    expect(pk.signOut).toHaveBeenCalled();
+    expect(pk.navigate).toHaveBeenCalledWith({ to: '/login', replace: true });
+  });
+
+  it('says quietly that nothing was added when the prompt is cancelled', async () => {
+    pk.addPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', message: 'not allowed' } });
+    show([]);
+    await add();
+    expect(await screen.findByText('Passkey not added.')).toBeInTheDocument();
+  });
+
+  it('removes a passkey after confirming, even the last one', async () => {
+    pk.listUserPasskeys.mockResolvedValue({ data: [{ id: 'p1', name: 'MacBook', createdAt: created }], error: null });
+    pk.deletePasskey.mockResolvedValue({ data: { status: true }, error: null });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    show([]);
+    const remove = await screen.findByRole('button', { name: /^Remove MacBook/ });
+    await userEvent.click(remove);
+    expect(confirm).toHaveBeenCalled();
+    expect(pk.deletePasskey).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    pk.listUserPasskeys.mockResolvedValue({ data: [], error: null });
+    await userEvent.click(remove);
+    expect(pk.deletePasskey).toHaveBeenCalledWith({ id: 'p1' });
+    await waitFor(() => expect(screen.queryByText('MacBook')).toBeNull());
   });
 });

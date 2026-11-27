@@ -1,10 +1,10 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLazyRoute, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { MasteryRing } from '../components/MasteryRing';
-import { authClient, useSession } from '../lib/auth';
+import { authClient, passkeyCancelled, useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
 import { isMastered, useMastery } from '../progress/useMastery';
@@ -212,9 +212,110 @@ function Progress() {
   );
 }
 
+type PasskeyRow = { id: string; name?: string | null; createdAt: string | Date };
+
+function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
+  const { i18n, t } = useLingui();
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<'stale' | string | null>(null);
+  const { data: passkeys } = useQuery({
+    queryKey: ['passkeys'],
+    queryFn: async () => {
+      const res = await authClient.passkey.listUserPasskeys();
+      if (res.error) throw new Error(`passkeys: ${res.error.status}`);
+      return res.data as PasskeyRow[];
+    },
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['passkeys'] });
+  const date = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
+
+  async function add() {
+    setStatus(null);
+    const res = await authClient.passkey.addPasskey();
+    if (!res?.error) return refresh();
+    const error: { code?: string; status: number } = res.error;
+    if (error.code === 'SESSION_NOT_FRESH') return setStatus('stale');
+    if (error.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') return setStatus(t`This device already has a passkey for your account.`);
+    setStatus(passkeyCancelled(error) ? t`Passkey not added.` : t`Couldn't add the passkey. Try again.`);
+  }
+
+  async function remove(id: string) {
+    if (!confirm(t`Remove this passkey? You can still sign in with your password.`)) return;
+    setStatus(null);
+    const res = await authClient.passkey.deletePasskey({ id });
+    if (res.error) setStatus(t`Couldn't remove the passkey. Try again.`);
+    await refresh();
+  }
+
+  return (
+    <div>
+      <h3 className="font-medium">
+        <Trans>Passkeys</Trans>
+      </h3>
+      <p className="mt-1 text-sm text-muted">
+        <Trans>Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working.</Trans>
+      </p>
+      {passkeys && passkeys.length > 0 && (
+        <ul className="mt-4 grid gap-3">
+          {passkeys.map((p) => {
+            const name = p.name || t`Passkey`;
+            const added = t`Added ${date.format(new Date(p.createdAt))}`;
+            return (
+              <li key={p.id} className="flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{name}</p>
+                  <p className="text-sm text-muted">{added}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={t`Remove ${name}, ${added}`}
+                  onClick={() => void remove(p.id)}
+                  className="h-10 rounded-full px-4 text-sm font-medium text-danger ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"
+                >
+                  <Trans>Remove</Trans>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {'PublicKeyCredential' in window ? (
+        <button
+          type="button"
+          onClick={() => void add()}
+          className="mt-4 h-12 rounded-full px-6 font-medium ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"
+        >
+          <Trans>Add a passkey</Trans>
+        </button>
+      ) : (
+        <p className="mt-4 text-sm text-muted">
+          <Trans>This browser can't use passkeys.</Trans>
+        </p>
+      )}
+      <div role="status" className="mt-3 text-sm">
+        {status === 'stale' ? (
+          <p>
+            <Trans>To add a passkey, sign in again with your password first.</Trans>{' '}
+            <button type="button" onClick={() => void signOut()} className="font-medium underline underline-offset-2">
+              <Trans>Sign out</Trans>
+            </button>
+          </p>
+        ) : (
+          status
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Profile() {
   const { data } = useSession();
   const navigate = useNavigate();
+  const signOut = async () => {
+    // Offline or failing: still leave; the session cookie expires on its own.
+    await authClient.signOut().catch((err: unknown) => console.error('sign out failed', err));
+    await navigate({ to: '/login', replace: true });
+  };
   return (
     <div className="pt-6 lg:pt-0">
       <h1 className="text-4xl font-semibold tracking-tight">
@@ -230,16 +331,15 @@ function Profile() {
           <ThemeSetting />
         </div>
       </Section>
+      <Section title={<Trans>Account</Trans>}>
+        <Passkeys signOut={signOut} />
+      </Section>
       <Section title={<Trans>Credits</Trans>}>
         <Credits />
       </Section>
       <button
         type="button"
-        onClick={async () => {
-          // Offline or failing: still leave; the session cookie expires on its own.
-          await authClient.signOut().catch((err: unknown) => console.error('sign out failed', err));
-          await navigate({ to: '/login', replace: true });
-        }}
+        onClick={() => void signOut()}
         className="mt-10 h-12 rounded-full px-6 font-medium text-danger ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"
       >
         <Trans>Sign out</Trans>

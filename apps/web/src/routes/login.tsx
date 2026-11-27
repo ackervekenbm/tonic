@@ -3,7 +3,7 @@ import { createLazyRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Wordmark } from '../components/Shell';
-import { authClient } from '../lib/auth';
+import { authClient, passkeyCancelled } from '../lib/auth';
 
 const field =
   'h-12 w-full rounded-xl bg-surface px-4 text-base text-fg ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] placeholder:text-muted focus:ring-2 focus:ring-ring focus:outline-none';
@@ -22,6 +22,20 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
       const res = await authClient.signIn.email({ email: String(form.get('email')), password: String(form.get('password')) });
       if (!res.error) return onSignedIn();
       setError(res.error.status === 429 ? t`Too many attempts. Wait a minute and try again.` : t`That email or password is incorrect.`);
+    } catch {
+      setError(t`Can't reach Tonic right now. Check your connection and try again.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signInWithPasskey() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await authClient.signIn.passkey();
+      if (!res.error) return onSignedIn();
+      if (!passkeyCancelled(res.error)) setError(t`That passkey didn't work. Use your password instead.`);
     } catch {
       setError(t`Can't reach Tonic right now. Check your connection and try again.`);
     } finally {
@@ -49,6 +63,16 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
       >
         {busy ? <Trans>Signing in…</Trans> : <Trans>Sign in</Trans>}
       </button>
+      {'PublicKeyCredential' in window && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void signInWithPasskey()}
+          className="h-12 rounded-full font-medium ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised disabled:opacity-60"
+        >
+          <Trans>Sign in with a passkey</Trans>
+        </button>
+      )}
     </form>
   );
 }

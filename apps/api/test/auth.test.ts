@@ -1,7 +1,7 @@
-import { count, sql } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createUser, resetPassword } from '../src/auth.js';
-import { user } from '../src/db/schema.js';
+import { passkey, user } from '../src/db/schema.js';
 import { makeTestApp, TEST_PASSWORD } from './helpers.js';
 
 const signInReq = (app: Awaited<ReturnType<typeof makeTestApp>>['app'], email: string, password: string) =>
@@ -74,6 +74,18 @@ describe('passkeys', () => {
     });
     expect(verify.status).toBe(401);
     expect((await db.select({ n: count() }).from(user))[0]!.n).toBe(0);
+    expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
+  });
+
+  it("deleting a user deletes their passkeys", async () => {
+    const { auth, db } = await makeTestApp();
+    const u = await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    await db.insert(passkey).values({
+      id: 'pk1', publicKey: 'k', userId: u.id, credentialID: 'c', counter: 0, deviceType: 'singleDevice', backedUp: false,
+    });
+    expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(1);
+    await db.delete(user).where(eq(user.id, u.id));
+    expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
   });
 
   it('migrate creates the passkey table', async () => {

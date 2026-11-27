@@ -13,4 +13,12 @@ describe('serverEnvError', () => {
     expect(serverEnvError({ ...ok, NODE_ENV: 'production' })).toMatch(/BASE_URL/);
     expect(serverEnvError({ ...ok, NODE_ENV: 'production', BASE_URL: 'https://t.example' })).toBeNull();
   });
+  it('requires an https BASE_URL except on localhost', () => {
+    expect(serverEnvError({ ...ok, BASE_URL: 'http://t.example' })).toMatch(/https/);
+    expect(serverEnvError({ ...ok, BASE_URL: 'http://192.168.1.5:8080' })).toMatch(/https/);
+    expect(serverEnvError({ ...ok, BASE_URL: 'not a url' })).toMatch(/BASE_URL/);
+    expect(serverEnvError({ ...ok, BASE_URL: 'http://localhost:8080' })).toBeNull();
+    expect(serverEnvError({ ...ok, BASE_URL: 'http://127.0.0.1:8080' })).toBeNull();
+    expect(serverEnvError({ ...ok, NODE_ENV: 'production', BASE_URL: 'http://localhost:8080' })).toBeNull();
+  });
 });

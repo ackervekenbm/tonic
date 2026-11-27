@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const signInEmail = vi.hoisted(() => vi.fn());
-vi.mock('../src/lib/auth', () => ({ authClient: { signIn: { email: signInEmail } } }));
+const signInPasskey = vi.hoisted(() => vi.fn());
+vi.mock('../src/lib/auth', async (orig) => ({
+  ...(await orig<object>()),
+  authClient: { signIn: { email: signInEmail, passkey: signInPasskey } },
+}));
 
 import { I18nProvider } from '@lingui/react';
 import { i18n } from '../src/i18n';
@@ -46,6 +50,46 @@ describe('login', () => {
     await userEvent.type(screen.getByLabelText(/password/i), 'wrong password!');
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/incorrect/i);
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+});
+
+describe('passkey sign-in', () => {
+  beforeEach(() => {
+    signInPasskey.mockReset();
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const button = () => screen.getByRole('button', { name: 'Sign in with a passkey' });
+
+  it('is hidden when the browser has no passkey support', () => {
+    vi.unstubAllGlobals();
+    renderLogin();
+    expect(screen.queryByRole('button', { name: /passkey/i })).toBeNull();
+  });
+
+  it('signs in with the passkey and goes home', async () => {
+    signInPasskey.mockResolvedValue({ data: { session: {} }, error: null });
+    const onSignedIn = renderLogin();
+    await userEvent.click(button());
+    expect(signInPasskey).toHaveBeenCalled();
+    expect(onSignedIn).toHaveBeenCalled();
+  });
+
+  it('points to the password when the passkey fails', async () => {
+    signInPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'PASSKEY_NOT_FOUND', message: 'Passkey not found' } });
+    const onSignedIn = renderLogin();
+    await userEvent.click(button());
+    expect(await screen.findByRole('alert')).toHaveTextContent("That passkey didn't work. Use your password instead.");
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  it('says nothing when the browser prompt is cancelled', async () => {
+    signInPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', message: 'The operation either timed out or was not allowed.' } });
+    const onSignedIn = renderLogin();
+    await userEvent.click(button());
+    await waitFor(() => expect(signInPasskey).toHaveBeenCalled());
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
     expect(onSignedIn).not.toHaveBeenCalled();
   });
 });
