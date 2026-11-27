@@ -37,8 +37,18 @@ describe('reviewOf', () => {
     const r = reviewOf([...mastered, ...onDay(D + 1, 10), ...onDay(D + 4, 10, 5)], 's', 0);
     expect(r).toEqual({ level: 0, dueDay: D + 5 });
   });
-  it('80-90% day leaves level unchanged', () =>
-    expect(reviewOf([...mastered, ...onDay(D + 1, 10, 2)], 's', 0).level).toBe(0));
+  it('80-90% review day keeps level 1 and reschedules from that day', () =>
+    expect(reviewOf([...mastered, ...onDay(D + 1, 10), ...onDay(D + 4, 10, 2)], 's', 0)).toEqual({
+      level: 1,
+      dueDay: D + 7,
+    }));
+  it('before due: 85% and 95% days change nothing; the due-day review then advances', () => {
+    const l1 = [...mastered, ...onDay(D + 1, 10)];
+    for (const wrong of [3, 1]) {
+      expect(reviewOf([...l1, ...onDay(D + 2, 20, wrong)], 's', 0)).toEqual({ level: 1, dueDay: D + 4 });
+    }
+    expect(reviewOf([...l1, ...onDay(D + 2, 20, 1), ...onDay(D + 4, 10)], 's', 0)).toEqual({ level: 2, dueDay: D + 11 });
+  });
   it('practising before due does not advance level', () =>
     expect(reviewOf([...mastered, ...onDay(D + 1, 10), ...onDay(D + 2, 10)], 's', 0).level).toBe(1));
   it('days with <3 attempts are ignored', () =>
@@ -49,14 +59,14 @@ describe('reviewOf', () => {
     for (let i = 0; i < 8; i++, day += 60) all.push(...onDay(day, 5));
     expect(reviewOf(all, 's', 0)).toEqual({ level: 5, dueDay: day - 60 + INTERVALS_DAYS[5]! });
   });
-  it('23:30 local at UTC+1 (offset -60) is that local day, not the next UTC day', () => {
-    // 22:30Z on D-1 is 23:30 local on D-1; build mastery ending then
-    const late = Array.from({ length: 20 }, (_, i) => mk((D - 1) * DAY + 22.5 * 3_600_000 + i * 1000));
-    expect(reviewOf(late, 's', -60).dueDay).toBe(D);
-    expect(reviewOf(late, 's', 0).dueDay).toBe(D); // UTC day is D-1 too; contrast below
-    const later = late.map((a) => ({ ...a, clientTs: new Date(Date.parse(a.clientTs) + 3_600_000).toISOString() }));
-    expect(reviewOf(later, 's', -60).dueDay).toBe(D + 1); // 00:30 local next day
-    expect(reviewOf(later, 's', 0).dueDay).toBe(D);
+  it('local day follows the offset: 23:30 local at UTC+1 and UTC-5 stay on their local day', () => {
+    const at = (ms: number) => Array.from({ length: 20 }, (_, i) => mk(ms + i * 1000));
+    // 22:30Z on D = 23:30 local on D at UTC+1 (offset -60); 00:30 local on D+1 would be the next day
+    expect(reviewOf(at(D * DAY + 22.5 * 3_600_000), 's', -60).dueDay).toBe(D + 1);
+    expect(reviewOf(at(D * DAY + 23.5 * 3_600_000), 's', -60).dueDay).toBe(D + 2);
+    // 04:30Z on UTC day D+1 = 23:30 local on D at UTC-5 (offset 300)
+    expect(reviewOf(at((D + 1) * DAY + 4.5 * 3_600_000), 's', 300).dueDay).toBe(D + 1);
+    expect(reviewOf(at((D + 1) * DAY + 4.5 * 3_600_000), 's', 0).dueDay).toBe(D + 2);
   });
   it('isDue', () => {
     expect(isDue({ level: 0, dueDay: null }, 99)).toBe(false);

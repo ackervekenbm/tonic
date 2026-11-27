@@ -24,9 +24,14 @@ export function reviewOf(attempts: readonly AttemptRecord[], skillId: string, tz
       if (masteryOf(mine.slice(0, end), skillId).mastered) review.dueDay = day + 1;
     } else if (today.length >= 3) {
       const acc = weightedAccuracy(today);
-      if (acc >= 0.9 && day >= review.dueDay) review.level = Math.min(review.level + 1, 5);
-      else if (acc < 0.8) review.level = 0;
-      review.dueDay = day + INTERVALS_DAYS[review.level]!;
+      // Before dueDay, practice that isn't a miss changes nothing (daily practice elsewhere must not postpone or advance review).
+      if (acc < 0.8) {
+        review.level = 0;
+        review.dueDay = day + INTERVALS_DAYS[0]!;
+      } else if (day >= review.dueDay) {
+        if (acc >= 0.9) review.level = Math.min(review.level + 1, 5);
+        review.dueDay = day + INTERVALS_DAYS[review.level]!;
+      }
     }
     i = end;
   }
