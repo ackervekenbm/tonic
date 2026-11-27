@@ -3,7 +3,7 @@ import { createLazyRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Wordmark } from '../components/Shell';
-import { authClient, passkeyCancelled } from '../lib/auth';
+import { authClient, clearSignOutPending, passkeyCancelled } from '../lib/auth';
 
 const field =
   'h-12 w-full rounded-xl bg-surface px-4 text-base text-fg ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] placeholder:text-muted focus:ring-2 focus:ring-ring focus:outline-none';
@@ -20,7 +20,10 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     setError(null);
     try {
       const res = await authClient.signIn.email({ email: String(form.get('email')), password: String(form.get('password')) });
-      if (!res.error) return onSignedIn();
+      if (!res.error) {
+        clearSignOutPending();
+        return onSignedIn();
+      }
       setError(res.error.status === 429 ? t`Too many attempts. Wait a minute and try again.` : t`That email or password is incorrect.`);
     } catch {
       setError(t`Can't reach Tonic right now. Check your connection and try again.`);
@@ -34,7 +37,10 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     setError(null);
     try {
       const res = await authClient.signIn.passkey();
-      if (!res.error) return onSignedIn();
+      if (!res.error) {
+        clearSignOutPending();
+        return onSignedIn();
+      }
       if (!passkeyCancelled(res.error)) setError(t`That passkey didn't work. Use your password instead.`);
     } catch {
       setError(t`Can't reach Tonic right now. Check your connection and try again.`);

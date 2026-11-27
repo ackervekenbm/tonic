@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('better-auth/react', () => ({ createAuthClient: () => ({ signOut: vi.fn(), useSession: vi.fn() }) }));
 
 import { renderHook, waitFor } from '@testing-library/react';
-import { authClient, forgetLastUser, signOut, useSession, withOfflineUser } from '../src/lib/auth';
+import { authClient, clearSignOutPending, forgetLastUser, signOut, useSession, withOfflineUser } from '../src/lib/auth';
 
 type State = Parameters<typeof withOfflineUser>[0];
 const user = { id: 'u1', email: 'a@example.com', name: 'A', image: null };
@@ -111,5 +111,14 @@ describe('sign-out that cannot reach the server', () => {
     expect(result.current.data).toBeNull();
     expect(result.current.isPending).toBe(false);
     expect(out).not.toHaveBeenCalled();
+  });
+
+  it('a fresh sign-in clears the flag, so the session is reported', () => {
+    online(false);
+    localStorage.setItem('tonic.signOutPending', '1');
+    sessionIs(signedIn);
+    expect(renderHook(() => useSession()).result.current.data).toBeNull();
+    clearSignOutPending();
+    expect(renderHook(() => useSession()).result.current.data?.user.id).toBe('u1');
   });
 });

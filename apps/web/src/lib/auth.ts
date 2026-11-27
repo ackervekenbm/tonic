@@ -63,6 +63,11 @@ const setPending = (on: boolean) => {
   }
 };
 
+/** A fresh sign-in supersedes a sign-out still owed to the server. */
+export const clearSignOutPending = () => setPending(false);
+
+let retried = false; // once per page load, not per mounted component
+
 /** Sign out here and on the server. If the server can't be reached, remember it and retry on the next online mount. */
 export async function signOut(): Promise<void> {
   forgetLastUser();
@@ -78,8 +83,9 @@ export const useSession = () => {
   const pending = signOutPending();
   const { refetch } = s;
   useEffect(() => {
-    // Once per mount: the cookie is still valid on the server, so finish the sign-out before trusting any session.
-    if (!pending || !navigator.onLine) return;
+    // Once per page load: the cookie is still valid on the server, so finish the sign-out before trusting any session.
+    if (!pending || !navigator.onLine || retried) return;
+    retried = true;
     void authClient.signOut().then(
       (r) => {
         if ((r as { error?: unknown } | undefined)?.error) return;
