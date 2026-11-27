@@ -7,7 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/routes/practice.tsx:343
+#: src/routes/practice.tsx:350
 msgid "{correct} of {total} correct this session"
 msgstr "{correct} of {total} correct this session"
 
@@ -60,11 +60,11 @@ msgstr "7 leans straight up into home."
 #: src/routes/lesson.tsx:98
 #: src/routes/lesson.tsx:105
 #: src/routes/practice.tsx:72
-#: src/routes/practice.tsx:328
+#: src/routes/practice.tsx:332
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
-#: src/routes/practice.tsx:328
+#: src/routes/practice.tsx:332
 msgid "Back to Today"
 msgstr "Back to Today"
 
@@ -171,15 +171,15 @@ msgstr "Loading sounds…"
 msgid "Main"
 msgstr "Main"
 
-#: src/routes/practice.tsx:357
+#: src/routes/practice.tsx:376
 msgid "Mastered"
 msgstr "Mastered"
 
-#: src/routes/practice.tsx:362
+#: src/routes/practice.tsx:381
 msgid "Mastery {pct}% of last {trials}"
 msgstr "Mastery {pct}% of last {trials}"
 
-#: src/routes/practice.tsx:320
+#: src/routes/practice.tsx:324
 msgid "New skill mastered!"
 msgstr "New skill mastered!"
 
@@ -187,6 +187,10 @@ msgstr "New skill mastered!"
 #: src/routes/today.tsx:61
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
+
+#: src/routes/practice.tsx:363
+msgid "Next review in {dueIn} days"
+msgstr "Next review in {dueIn} days"
 
 #: src/routes/today.tsx:101
 msgid "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
@@ -241,11 +245,19 @@ msgstr "Ready when you are."
 msgid "Replay"
 msgstr "Replay"
 
+#: src/routes/practice.tsx:363
+msgid "Review due today"
+msgstr "Review due today"
+
+#: src/routes/practice.tsx:363
+msgid "Review due tomorrow"
+msgstr "Review due tomorrow"
+
 #: src/routes/profile.tsx:52
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
-#: src/routes/practice.tsx:320
+#: src/routes/practice.tsx:324
 msgid "Session complete"
 msgstr "Session complete"
 
@@ -364,6 +376,10 @@ msgstr "Too many attempts. Wait a minute and try again."
 #: src/router.tsx:12
 msgid "Try again"
 msgstr "Try again"
+
+#: src/routes/practice.tsx:356
+msgid "Up from {from}% to {pct}%"
+msgstr "Up from {from}% to {pct}%"
 
 #: src/routes/lesson.tsx:129
 #: src/routes/today.tsx:55

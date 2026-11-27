@@ -9,7 +9,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 
 - `packages/shared` — zod schemas shared by API and web (`AttemptRecord`, the attempts batch).
 - `packages/engine` — music theory, the seeded RNG, exercise generators
-  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`) and the Web Audio
+  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), weekly-goal days (`week.ts`) and the Web Audio
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`), validated by `contentSchema`; `contentVersion` hashes it.
@@ -23,7 +23,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   per-user IndexedDB log first and synced to the API (`src/sync/`); mastery is
   computed on the device from that log (`src/progress/useMastery.ts`). `src/progress/seen.ts` tracks lessons seen
   per user (localStorage, or already practised); unseen lessons open the lesson
-  page first, and warm-up answers are never logged.
+  page first, and warm-up answers are never logged. Today's plan (due reviews plus the next lesson) is
+  built in `src/practice/plan.ts` and played at the `/session` route.
 - `e2e/` — one Playwright test of the whole flow against the built server.
 
 ## Build, lint, verify

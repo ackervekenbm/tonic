@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { masteryOf, noteName, type Degree, type DegreeIdQuestion, type Mastery } from '@tonic/engine';
+import { localDay, masteryOf, noteName, reviewOf, type Degree, type DegreeIdQuestion, type Mastery } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -294,7 +294,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
   );
 }
 
-type Status = Record<string, { mastery: Mastery; newly: boolean }>;
+type Status = Record<string, { mastery: Mastery; was: Mastery; newly: boolean; dueIn: number | null }>;
 
 function Summary({ results, before, log, home }: { results: SkillResult[]; before: Promise<AttemptRecord[]>; log: AttemptLog; home: boolean }) {
   const [status, setStatus] = useState<Status | null>(null);
@@ -303,9 +303,13 @@ function Summary({ results, before, log, home }: { results: SkillResult[]; befor
     // IndexedDB runs transactions in order, so all() sees every attempt added during the session.
     void Promise.all([before, log.all()]).then(([was, now]) => {
       if (!live) return;
+      const tz = new Date().getTimezoneOffset();
+      const today = localDay(Date.now(), tz);
       const entries = results.map(({ skillId }) => {
         const mastery = masteryOf(now, skillId);
-        return [skillId, { mastery, newly: mastery.mastered && !masteryOf(was, skillId).mastered }] as const;
+        const prev = masteryOf(was, skillId);
+        const { dueDay } = reviewOf(now, skillId, tz);
+        return [skillId, { mastery, was: prev, newly: mastery.mastered && !prev.mastered, dueIn: mastery.mastered && dueDay !== null ? dueDay - today : null }] as const;
       });
       setStatus(Object.fromEntries(entries));
     }, (err: unknown) => console.error('mastery unavailable', err));
@@ -335,6 +339,9 @@ function SkillRow({ result: { skillId, correct, total }, status }: { result: Ski
   const title = content.skills.find((k) => k.id === skillId)?.title ?? skillId;
   const pct = Math.round((status?.mastery.accuracy ?? 0) * 100);
   const trials = status?.mastery.trials ?? 0;
+  const from = status ? Math.round(status.was.accuracy * 100) : 0;
+  const improved = !!status && status.was.trials >= 5 && trials >= 5 && pct - from >= 5;
+  const dueIn = status?.dueIn;
   return (
     <li className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
       <div className="min-w-0 flex-1">
@@ -344,6 +351,18 @@ function SkillRow({ result: { skillId, correct, total }, status }: { result: Ski
             {correct} of {total} correct this session
           </Trans>
         </p>
+        {improved && (
+          <p className="text-sm text-muted tabular-nums">
+            <Trans>
+              Up from {from}% to {pct}%
+            </Trans>
+          </p>
+        )}
+        {dueIn != null && (
+          <p className="text-sm text-muted">
+            {dueIn <= 0 ? <Trans>Review due today</Trans> : dueIn === 1 ? <Trans>Review due tomorrow</Trans> : <Trans>Next review in {dueIn} days</Trans>}
+          </p>
+        )}
       </div>
       {status?.mastery.mastered ? (
         // The only spring in the app: a skill newly mastered.
