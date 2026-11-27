@@ -6,8 +6,12 @@ export function serverEnvError(env: Record<string, string | undefined>): string 
   if (env.NODE_ENV === 'production' && !env.BASE_URL) return 'BASE_URL is required when NODE_ENV=production';
   if (env.BASE_URL) {
     // Passkeys (WebAuthn) and secure cookies need https; browsers only exempt localhost.
-    const url = URL.parse(env.BASE_URL);
-    if (!url) return `BASE_URL is not a valid URL: ${env.BASE_URL}`;
+    let url: URL;
+    try {
+      url = new URL(env.BASE_URL);
+    } catch {
+      return `BASE_URL is not a valid URL: ${env.BASE_URL}`;
+    }
     if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname))
       return 'BASE_URL must use https (http is allowed only for localhost or 127.0.0.1)';
   }

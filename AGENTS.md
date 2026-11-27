@@ -21,6 +21,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   sync routes, and the built web app (`static.ts`: `index.html` no-cache,
   assets immutable). Entry `src/server.ts`; env checked by `serverEnvError`
   (`BASE_URL` must be https unless its host is `localhost`/`127.0.0.1`).
+  Passkeys check the `BASE_URL` origin, so to try them in dev use the built
+  server (`pnpm build` + the API) or set `BASE_URL` to the Vite origin.
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
   extract` after changing UI text), Tailwind tokens. Attempts are written to a
   per-user IndexedDB log first and synced to the API (`src/sync/`); mastery is

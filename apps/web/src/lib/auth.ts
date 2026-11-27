@@ -7,4 +7,4 @@ export const { useSession } = authClient;
 
 /** The person closed or dismissed the browser's passkey prompt (WebAuthn NotAllowedError / abort). */
 export const passkeyCancelled = ({ code }: { code?: string; status: number }) =>
-  code === 'AUTH_CANCELLED' || code === 'ERROR_CEREMONY_ABORTED' || code === 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY';
+  code === 'ERROR_CEREMONY_ABORTED' || code === 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY';

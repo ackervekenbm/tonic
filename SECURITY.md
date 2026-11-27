@@ -19,7 +19,7 @@ Tonic runs on a home server for a handful of invited people, behind Caddy with H
 Keep that in mind when judging impact:
 
 - **Closed registration.** Accounts are created only with the server CLI
-  (`create-user`); there is no sign-up route. Sign-in is rate limited per IP.
+  (`create-user`); there is no sign-up route. `reset-password` also signs out every device and removes the account's passkeys. Sign-in is rate limited per IP.
 - **Passkeys.** WebAuthn through Better Auth's passkey plugin; the relying-party
   ID is the host of `BASE_URL`. Sign-up stays disabled: a passkey can only be
   added to an existing account by someone already signed in to it (with a

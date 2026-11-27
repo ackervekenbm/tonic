@@ -78,16 +78,16 @@ msgstr "6 climbs through 7 up to home."
 msgid "7 leans straight up into home."
 msgstr "7 leans straight up into home."
 
-#: src/routes/profile.tsx:334
+#: src/routes/profile.tsx:342
 msgid "Account"
 msgstr "Account"
 
-#: src/routes/profile.tsx:288
+#: src/routes/profile.tsx:296
 msgid "Add a passkey"
 msgstr "Add a passkey"
 
 #. placeholder {0}: date.format(new Date(p.createdAt))
-#: src/routes/profile.tsx:262
+#: src/routes/profile.tsx:264
 msgid "Added {0}"
 msgstr "Added {0}"
 
@@ -132,19 +132,23 @@ msgstr "Coming in a later update"
 msgid "Correct"
 msgstr "Correct"
 
-#: src/routes/profile.tsx:239
+#: src/routes/profile.tsx:241
 msgid "Couldn't add the passkey. Try again."
 msgstr "Couldn't add the passkey. Try again."
+
+#: src/routes/profile.tsx:286
+msgid "Couldn't load your passkeys."
+msgstr "Couldn't load your passkeys."
 
 #: src/components/Shell.tsx:88
 msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
-#: src/routes/profile.tsx:246
+#: src/routes/profile.tsx:248
 msgid "Couldn't remove the passkey. Try again."
 msgstr "Couldn't remove the passkey. Try again."
 
-#: src/routes/profile.tsx:337
+#: src/routes/profile.tsx:345
 msgid "Credits"
 msgstr "Credits"
 
@@ -293,15 +297,15 @@ msgstr "Not started"
 msgid "Note names"
 msgstr "Note names"
 
-#: src/routes/profile.tsx:261
+#: src/routes/profile.tsx:263
 msgid "Passkey"
 msgstr "Passkey"
 
-#: src/routes/profile.tsx:239
+#: src/routes/profile.tsx:241
 msgid "Passkey not added."
 msgstr "Passkey not added."
 
-#: src/routes/profile.tsx:253
+#: src/routes/profile.tsx:255
 msgid "Passkeys"
 msgstr "Passkeys"
 
@@ -334,12 +338,12 @@ msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
 #: src/components/Shell.tsx:130
-#: src/routes/profile.tsx:322
+#: src/routes/profile.tsx:330
 msgid "Profile"
 msgstr "Profile"
 
 #: src/routes/practice.tsx:121
-#: src/routes/profile.tsx:325
+#: src/routes/profile.tsx:333
 msgid "Progress"
 msgstr "Progress"
 
@@ -347,15 +351,15 @@ msgstr "Progress"
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
-#: src/routes/profile.tsx:275
+#: src/routes/profile.tsx:277
 msgid "Remove"
 msgstr "Remove"
 
-#: src/routes/profile.tsx:271
+#: src/routes/profile.tsx:273
 msgid "Remove {name}, {added}"
 msgstr "Remove {name}, {added}"
 
-#: src/routes/profile.tsx:243
+#: src/routes/profile.tsx:245
 msgid "Remove this passkey? You can still sign in with your password."
 msgstr "Remove this passkey? You can still sign in with your password."
 
@@ -379,7 +383,7 @@ msgstr "Scale degrees are always shown as numbers."
 msgid "Session complete"
 msgstr "Session complete"
 
-#: src/routes/profile.tsx:328
+#: src/routes/profile.tsx:336
 msgid "Settings"
 msgstr "Settings"
 
@@ -395,12 +399,12 @@ msgstr "Sign in to pick up where you left off. Accounts are created by invitatio
 msgid "Sign in with a passkey"
 msgstr "Sign in with a passkey"
 
-#: src/routes/profile.tsx:256
+#: src/routes/profile.tsx:258
 msgid "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
 msgstr "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
 
-#: src/routes/profile.tsx:300
-#: src/routes/profile.tsx:345
+#: src/routes/profile.tsx:308
+#: src/routes/profile.tsx:353
 msgid "Sign out"
 msgstr "Sign out"
 
@@ -494,15 +498,15 @@ msgstr "the third (3)"
 msgid "These chords set the key. Then one note plays."
 msgstr "These chords set the key. Then one note plays."
 
-#: src/routes/profile.tsx:292
+#: src/routes/profile.tsx:300
 msgid "This browser can't use passkeys."
 msgstr "This browser can't use passkeys."
 
-#: src/routes/profile.tsx:238
+#: src/routes/profile.tsx:240
 msgid "This device already has a passkey for your account."
 msgstr "This device already has a passkey for your account."
 
-#: src/routes/profile.tsx:298
+#: src/routes/profile.tsx:306
 msgid "To add a passkey, sign in again with your password first."
 msgstr "To add a passkey, sign in again with your password first."
 

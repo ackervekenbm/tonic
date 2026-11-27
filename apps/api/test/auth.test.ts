@@ -88,6 +88,16 @@ describe('passkeys', () => {
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
   });
 
+  it('reset-password removes the account passkeys', async () => {
+    const { auth, db } = await makeTestApp();
+    const u = await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    await db.insert(passkey).values({
+      id: 'pk1', publicKey: 'k', userId: u.id, credentialID: 'c', counter: 0, deviceType: 'singleDevice', backedUp: false,
+    });
+    await resetPassword(auth, 'a@test.local', 'a brand new password');
+    expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
+  });
+
   it('migrate creates the passkey table', async () => {
     const { db } = await makeTestApp();
     await expect(db.execute(sql`select id, user_id, credential_id, public_key, counter, aaguid from passkey`)).resolves.toBeDefined();
@@ -107,5 +117,14 @@ describe('rate limiting', () => {
     for (let i = 0; i < 5; i++) statuses.push((await attempt('10.0.0.1')).status);
     expect(statuses).toContain(429);
     expect((await attempt('10.0.0.2')).status).toBe(401);
+  });
+
+  it('limits passkey sign-in options to 3 per 10 seconds', async () => {
+    const { app } = await makeTestApp();
+    const opts = () => app.request('/api/auth/passkey/generate-authenticate-options', { headers: { 'x-forwarded-for': '10.0.0.9' } });
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) statuses.push((await opts()).status);
+    expect(statuses.slice(0, 3)).toEqual([200, 200, 200]);
+    expect(statuses[3]).toBe(429);
   });
 });

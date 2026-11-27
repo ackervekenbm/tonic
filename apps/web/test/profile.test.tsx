@@ -33,7 +33,7 @@ const show = (attempts: AttemptRecord[]) => {
   log.attempts = attempts;
   render(
     <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <Profile />
       </QueryClientProvider>
     </I18nProvider>,
@@ -131,6 +131,22 @@ describe('profile passkeys', () => {
     show([]);
     await add();
     expect(await screen.findByText('Passkey not added.')).toBeInTheDocument();
+  });
+
+  it('disables Add a passkey while the prompt is open', async () => {
+    let finish!: (v: unknown) => void;
+    pk.addPasskey.mockReturnValue(new Promise((r) => (finish = r)));
+    show([]);
+    await add();
+    expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeDisabled();
+    finish({ data: { id: 'p1' }, error: null });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeEnabled());
+  });
+
+  it('says so when the passkey list cannot be loaded', async () => {
+    pk.listUserPasskeys.mockResolvedValue({ data: null, error: { status: 500 } });
+    show([]);
+    expect(await screen.findByText("Couldn't load your passkeys.")).toBeInTheDocument();
   });
 
   it('removes a passkey after confirming, even the last one', async () => {

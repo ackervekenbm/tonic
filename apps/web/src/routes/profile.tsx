@@ -218,7 +218,8 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
   const { i18n, t } = useLingui();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<'stale' | string | null>(null);
-  const { data: passkeys } = useQuery({
+  const [busy, setBusy] = useState(false);
+  const { data: passkeys, isError } = useQuery({
     queryKey: ['passkeys'],
     queryFn: async () => {
       const res = await authClient.passkey.listUserPasskeys();
@@ -231,7 +232,8 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
 
   async function add() {
     setStatus(null);
-    const res = await authClient.passkey.addPasskey();
+    setBusy(true);
+    const res = await authClient.passkey.addPasskey().finally(() => setBusy(false));
     if (!res?.error) return refresh();
     const error: { code?: string; status: number } = res.error;
     if (error.code === 'SESSION_NOT_FRESH') return setStatus('stale');
@@ -279,11 +281,17 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
           })}
         </ul>
       )}
+      {isError && (
+        <p className="mt-4 text-sm">
+          <Trans>Couldn't load your passkeys.</Trans>
+        </p>
+      )}
       {'PublicKeyCredential' in window ? (
         <button
           type="button"
+          disabled={busy}
           onClick={() => void add()}
-          className="mt-4 h-12 rounded-full px-6 font-medium ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"
+          className="mt-4 h-12 rounded-full px-6 font-medium ring-1 disabled:opacity-50 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"
         >
           <Trans>Add a passkey</Trans>
         </button>

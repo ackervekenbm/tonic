@@ -84,6 +84,13 @@ describe('passkey sign-in', () => {
     expect(onSignedIn).not.toHaveBeenCalled();
   });
 
+  it('treats AUTH_CANCELLED (a failed verify request) as a failure, not a cancel', async () => {
+    signInPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'AUTH_CANCELLED', message: 'auth cancelled' } });
+    renderLogin();
+    await userEvent.click(button());
+    expect(await screen.findByRole('alert')).toHaveTextContent("That passkey didn't work. Use your password instead.");
+  });
+
   it('says nothing when the browser prompt is cancelled', async () => {
     signInPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', message: 'The operation either timed out or was not allowed.' } });
     const onSignedIn = renderLogin();

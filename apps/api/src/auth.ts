@@ -12,11 +12,17 @@ export function createAuth(db: Db, opts: { baseURL: string; secret: string }) {
     secret: opts.secret,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
-    rateLimit: { enabled: true },
+    rateLimit: {
+      enabled: true,
+      customRules: {
+        '/passkey/generate-authenticate-options': { window: 10, max: 3 },
+        '/passkey/verify-authentication': { window: 10, max: 3 },
+      },
+    },
     // Caddy overwrites client XFF and the container publishes no host port, so XFF is trustworthy.
     advanced: { ipAddress: { ipAddressHeaders: ['x-forwarded-for'] } },
     // Registering a passkey requires a session (the plugin default), so sign-up stays closed.
-    plugins: [bearer(), passkey({ rpID: new URL(opts.baseURL).hostname, rpName: 'Tonic', origin: new URL(opts.baseURL).origin })],
+    plugins: [bearer(), passkey({ rpID: new URL(opts.baseURL).hostname, rpName: 'Tonic', origin: new URL(opts.baseURL).origin, authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' } })],
   });
 }
 export type Auth = ReturnType<typeof createAuth>;
@@ -48,6 +54,8 @@ export async function resetPassword(auth: Auth, email: string, password: string)
   if (!found) throw new Error(`unknown user: ${email}`);
   await ctx.internalAdapter.updatePassword(found.user.id, await ctx.password.hash(password));
   await ctx.internalAdapter.deleteUserSessions(found.user.id);
+  // A lost device's passkey would otherwise keep signing in after the reset.
+  await ctx.adapter.deleteMany({ model: 'passkey', where: [{ field: 'userId', value: found.user.id }] });
 }
 
 export function toAuthPort(auth: Auth): AuthPort {
