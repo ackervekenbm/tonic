@@ -101,6 +101,42 @@ describe('flushOutbox', () => {
   });
 });
 
+describe('flushOutbox with a rejected batch', () => {
+  const bad = id(2);
+  const picky = vi.fn(async (batch: AttemptRecord[]) => {
+    if (batch.length > 1 || batch[0]!.id === bad) return json({ error: 'invalid' }, 422);
+    return json({ accepted: [batch[0]!.id] });
+  });
+
+  it('uploads the valid records and sets the rejected one aside, never re-sending it', async () => {
+    const log = await freshLog();
+    for (const n of [1, 2, 3]) await log.add(attempt(n));
+    expect(await flushOutbox(log, picky)).toEqual({ sent: 2, status: 'ok' });
+    expect(await log.setAsideCount()).toBe(1);
+    expect(await log.unsynced(10)).toEqual([]);
+    expect(ids(await log.all())).toEqual([id(1), id(2), id(3)]);
+    const post = vi.fn(async () => json({ accepted: [] }));
+    expect(await flushOutbox(log, post)).toEqual({ sent: 0, status: 'ok' });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('stays offline on 503 with nothing set aside', async () => {
+    const log = await freshLog();
+    await log.add(attempt(1));
+    expect(await flushOutbox(log, async () => json({}, 503))).toEqual({ sent: 0, status: 'offline' });
+    expect(await log.setAsideCount()).toBe(0);
+    expect(ids(await log.unsynced(10))).toEqual([id(1)]);
+  });
+
+  it('stays offline when a single retry hits a 503, setting nothing aside', async () => {
+    const log = await freshLog();
+    for (const n of [1, 2]) await log.add(attempt(n));
+    const post = async (b: AttemptRecord[]) => json({}, b.length > 1 ? 422 : 503);
+    expect(await flushOutbox(log, post)).toEqual({ sent: 0, status: 'offline' });
+    expect(await log.setAsideCount()).toBe(0);
+  });
+});
+
 describe('pullAttempts', () => {
   it('pages with the stored cursor and persists the returned one', async () => {
     const log = await freshLog();

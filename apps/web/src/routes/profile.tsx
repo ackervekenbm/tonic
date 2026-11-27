@@ -1,10 +1,12 @@
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLazyRoute, useNavigate } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { MasteryRing } from '../components/MasteryRing';
 import { authClient, forgetLastUser, passkeyCancelled, useSession } from '../lib/auth';
+import { useAttemptLog } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
 import { isMastered, useMastery } from '../progress/useMastery';
@@ -316,6 +318,18 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
   );
 }
 
+function SetAside() {
+  const log = useAttemptLog();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const load = () => void log.setAsideCount().then(setN);
+    load();
+    return log.subscribe(load);
+  }, [log]);
+  if (!n) return null;
+  return <p className="mt-6 text-muted">{plural(n, { one: "# answer couldn't be uploaded", other: "# answers couldn't be uploaded" })}</p>;
+}
+
 function Profile() {
   const { data } = useSession();
   const navigate = useNavigate();
@@ -343,6 +357,7 @@ function Profile() {
       </Section>
       <Section title={<Trans>Account</Trans>}>
         <Passkeys signOut={signOut} />
+        <SetAside />
       </Section>
       <Section title={<Trans>Credits</Trans>}>
         <Credits />

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
+const log = vi.hoisted(() => ({ attempts: [] as unknown[], aside: 0, all: async () => log.attempts, setAsideCount: async () => log.aside, subscribe: () => () => {} }));
 const pk = vi.hoisted(() => ({ listUserPasskeys: vi.fn(), addPasskey: vi.fn(), deletePasskey: vi.fn(), signOut: vi.fn(), navigate: vi.fn() }));
 vi.mock('../src/lib/auth', async (orig) => ({
   ...(await orig<object>()),
@@ -50,6 +50,13 @@ describe('profile progress', () => {
   it('shows one line before any practice', async () => {
     show([]);
     expect(await screen.findByText("Your progress shows up here once you've practised.")).toBeInTheDocument();
+  });
+
+  it('says how many answers could not be uploaded', async () => {
+    log.aside = 2;
+    show([]);
+    expect(await screen.findByText("2 answers couldn't be uploaded")).toBeInTheDocument();
+    log.aside = 0;
   });
 
   it('lists every skill, labels the calendar day and writes the weekly accuracy', async () => {
