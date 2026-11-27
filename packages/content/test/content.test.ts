@@ -7,8 +7,14 @@ const SLUG = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
 describe('content', () => {
   const c = loadContent();
 
-  it('loads', () => {
-    expect(c.courses.length).toBeGreaterThan(0);
+  it('loads the courses in order, lessons in course order', () => {
+    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home']);
+    expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
+  });
+
+  it('every template generates 50 seeds without throwing', () => {
+    for (const t of c.templates)
+      for (let seed = 0; seed < 50; seed++) expect(() => KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed)).not.toThrow();
   });
 
   it('ids are unique per kind and slugs', () => {
@@ -50,7 +56,7 @@ describe('content', () => {
   it('rejects invalid params', async () => {
     const { contentSchema } = await import('../src/schema');
     const bad = structuredClone(c);
-    (bad.templates[0]!.params as { register: number[] }).register = [60, 65];
+    (bad.templates.find((t) => t.kind === 'degree-id')!.params as { register: number[] }).register = [60, 65];
     expect(contentSchema.safeParse(bad).success).toBe(false);
   });
 
@@ -58,7 +64,7 @@ describe('content', () => {
     const { contentSchema } = await import('../src/schema');
     for (const timbres of [[], ['synth', 'organ']] as const) {
       const bad = structuredClone(c);
-      (bad.templates[0]!.params as { timbres: string[] }).timbres = [...timbres];
+      (bad.templates.find((t) => t.kind === 'degree-id')!.params as { timbres: string[] }).timbres = [...timbres];
       expect(contentSchema.safeParse(bad).success).toBe(false);
     }
   });
@@ -67,7 +73,7 @@ describe('content', () => {
     const { contentSchema } = await import('../src/schema');
     for (const keys of [0, 5, 1.5]) {
       const bad = structuredClone(c);
-      const ex = bad.lessons[0]!.pages.find((p) => p.type === 'example')!;
+      const ex = bad.lessons.find((l) => l.id === 'home-1-vs-5')!.pages.find((p) => p.type === 'example')!;
       (ex as { play: unknown }).play = { degrees: ['1'], keys };
       expect(contentSchema.safeParse(bad).success).toBe(false);
     }

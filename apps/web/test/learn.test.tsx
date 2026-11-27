@@ -37,6 +37,15 @@ const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): Attemp
     clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
   })) as unknown as AttemptRecord[];
 
+// Notes & keyboard mastered, so Finding home is where the learner is.
+const course1 = [
+  ...mastered('notes.naturals', 20, 'name-naturals'),
+  ...mastered('notes.accidentals', 20, 'name-accidentals'),
+  ...mastered('pitch.direction', 20, 'compare-wide'),
+  ...mastered('step.half', 20, 'step-size'),
+  ...mastered('step.whole', 20, 'step-size'),
+];
+
 async function open(path: string, attempts: AttemptRecord[] = [], pulled = true) {
   vi.stubGlobal('scrollTo', vi.fn());
   sync.pulled = pulled;
@@ -66,14 +75,14 @@ describe('today', () => {
 
   it('with no attempts leads into the first lesson and shows no capability', async () => {
     await open('/');
-    expect(screen.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
+    expect(screen.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
     expect(screen.queryByText(/You can hear/)).toBeNull();
   });
 
   it('goes to practice once the lesson is seen', async () => {
-    localStorage.setItem('tonic.seen.u1', '["home-1-vs-5"]');
+    localStorage.setItem('tonic.seen.u1', '["nk-keyboard"]');
     await open('/');
-    expect(screen.getByRole('link', { name: 'Warm up' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getByRole('link', { name: 'Warm up' })).toHaveAttribute('href', '/practice/nk-keyboard');
   });
 
   it('shows no start button until progress is known (the first pull from the server included)', async () => {
@@ -83,7 +92,7 @@ describe('today', () => {
   });
 
   it('offers the next unseen lesson as "Learn the next lesson"', async () => {
-    await open('/', [...mastered('degree.1.major'), ...mastered('degree.5.major')]);
+    await open('/', [...course1, ...mastered('degree.1.major'), ...mastered('degree.5.major')]);
     expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
     expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-1-3-5');
     expect(screen.getByText('You can hear degrees 1 and 5 in any key.')).toBeInTheDocument();
@@ -102,7 +111,7 @@ describe('today weekly goal', () => {
 
   it('counts practised days this week against the goal, with a text alternative for the dots', async () => {
     localStorage.setItem('tonic.goal.u1', '5');
-    await open('/', [onDay(23, 0), onDay(23, 1), onDay(25, 0), onDay(27, 0), onDay(20, 0)]);
+    await open('/', [...course1, onDay(23, 0), onDay(23, 1), onDay(25, 0), onDay(27, 0), onDay(20, 0)]);
     expect(screen.getByText('3 of 5 days this week')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Practised 3 of 7 days this week' })).toBeInTheDocument();
     expect(screen.getByText(/^Next: master degree 1 — 5 of 20 answers/)).toBeInTheDocument();
@@ -128,6 +137,11 @@ describe('learn', () => {
     _resetSeen();
   });
 
+  it('shows the courses in order, Notes & keyboard first', async () => {
+    await open('/learn');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home']);
+  });
+
   it('shows skills mastered per lesson', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText(/^1\/2 skills mastered/)).toBeInTheDocument();
@@ -138,15 +152,15 @@ describe('learn', () => {
     await open('/learn', mastered('degree.1.major')); // home-1-vs-5 practised, home-1-3-5 never opened
     expect(screen.getByRole('link', { name: 'Practice: Home and the fifth: 1 vs 5' })).toHaveAttribute('href', '/practice/home-1-vs-5');
     expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(1);
-    const start = screen.getByRole('link', { name: /^Start lesson: / });
+    const start = screen.getByRole('link', { name: 'Start lesson: The home chord: 1, 3 and 5' });
     expect(start).toHaveAttribute('href', '/learn/home-1-3-5');
-    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(6);
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
-    expect(screen.getByText('Not started')).toBeInTheDocument(); // home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.getAllByText('Not started')).toHaveLength(5); // Notes & keyboard, and home-1-3-5 shares degree.1 but has no attempts of its own
     expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
   });
 
@@ -178,6 +192,16 @@ describe('lesson', () => {
     await open('/learn/home-1-vs-5', mastered('degree.1.major'), false);
     expect(screen.getByText(/Every piece of tonal music/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^(Warm up|Start practice)$/ })).toBeNull();
+  });
+
+  it('draws a keyboard figure with its lit keys, and plays a notes example on piano', async () => {
+    await open('/learn/nk-steps');
+    expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-lit]')).toHaveLength(7);
+    play.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(play.mock.calls[0]).toEqual([expect.arrayContaining([expect.objectContaining({ midi: 64 })]), 'piano']);
+    expect(play.mock.calls[0]![0]).toHaveLength(4);
   });
 
   it('unknown lesson links back to Learn', async () => {

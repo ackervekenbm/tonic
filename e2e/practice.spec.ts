@@ -22,20 +22,19 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
   await page.getByRole('button', { name: 'Tap to enable sound' }).click();
   await page.getByRole('button', { name: 'Yes', exact: true }).click(); // the audio check, once per device
 
-  // First visit: an unscored warm-up. 1 previews (both lessons offer it), Enter checks.
+  // First visit: an unscored warm-up. The first lesson names the key with the dot; 1 picks the first name.
   for (let i = 0; i < 5; i++) {
-    await expect(page.getByText('Which degree was it?')).toBeVisible();
+    await expect(page.getByText('Which note has the dot?')).toBeVisible();
     await page.keyboard.press('1');
-    await page.keyboard.press('Enter');
     await page.waitForTimeout(450);
     await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
   }
   await page.getByRole('button', { name: 'Start' }).click();
 
   for (let i = 0; i < 3; i++) {
-    await expect(page.getByText('Which degree was it?')).toBeVisible();
-    // Only keys among the question's choices count; the first valid one answers, the rest are ignored.
-    for (const k of '1234567') await page.keyboard.press(k);
+    await expect(page.getByText('Which note has the dot?')).toBeVisible();
+    // The first key answers; the rest are ignored.
+    for (const k of '1234') await page.keyboard.press(k);
     await page.waitForTimeout(450); // the player ignores "continue" for 400 ms after an answer (double-tap guard)
     await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
   }

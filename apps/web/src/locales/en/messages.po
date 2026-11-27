@@ -141,8 +141,8 @@ msgstr "Answers right, by week"
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/routes/lesson.tsx:102
-#: src/routes/lesson.tsx:109
+#: src/routes/lesson.tsx:108
+#: src/routes/lesson.tsx:115
 #: src/routes/practice.tsx:71
 #: src/routes/practice.tsx:335
 msgid "Back to Learn"
@@ -400,7 +400,7 @@ msgstr "Passkeys"
 msgid "Password"
 msgstr "Password"
 
-#: src/routes/lesson.tsx:27
+#: src/routes/lesson.tsx:28
 msgid "Play"
 msgstr "Play"
 
@@ -528,7 +528,7 @@ msgstr "Start"
 msgid "Start lesson"
 msgstr "Start lesson"
 
-#: src/routes/lesson.tsx:133
+#: src/routes/lesson.tsx:142
 #: src/routes/today.tsx:51
 msgid "Start practice"
 msgstr "Start practice"
@@ -640,7 +640,7 @@ msgstr "Two notes play, one after the other."
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 
-#: src/routes/lesson.tsx:133
+#: src/routes/lesson.tsx:142
 #: src/routes/today.tsx:55
 msgid "Warm up"
 msgstr "Warm up"
@@ -661,7 +661,7 @@ msgstr "Was the second note higher or lower than the first? Tap Higher or Lower.
 msgid "Was the second note higher or lower?"
 msgstr "Was the second note higher or lower?"
 
-#: src/routes/lesson.tsx:99
+#: src/routes/lesson.tsx:105
 #: src/routes/practice.tsx:68
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."

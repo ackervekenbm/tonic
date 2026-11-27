@@ -46,7 +46,7 @@ async function open(path: string, history: 'practised' | 'seen' | 'new' = 'pract
   localStorage.clear();
   clearAudioChecked();
   if (checked) setAudioChecked();
-  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['home-1-vs-5']));
+  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
@@ -145,17 +145,17 @@ describe('practice screen', () => {
   it('today\'s session with nothing taught yet goes to the first lesson, never an empty player', async () => {
     const router = await open('/session', 'new');
     expect(await screen.findByText('lesson page')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+    expect(router.state.location.pathname).toBe('/learn/nk-keyboard');
   });
 
   it('today\'s session sends a lesson read but never practised to its page, for the warm-up', async () => {
     const router = await open('/session', 'seen');
     expect(await screen.findByText('lesson page')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+    expect(router.state.location.pathname).toBe('/learn/nk-keyboard');
   });
 
   it('today\'s session plays a practised lesson and leads back to Today', async () => {
-    await open('/session');
+    await open('/session', 'new', [{ ...earlier, templateId: 'name-naturals', skillIds: ['notes.naturals'], key: null, timbre: null }]);
     expect(screen.getByText('1/20')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
     expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('href', '/');

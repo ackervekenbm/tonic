@@ -15,9 +15,14 @@ const page = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('example'),
     label: z.string().min(1),
-    play: z.union([z.literal('cadence'), z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional() })]),
+    play: z.union([
+      z.literal('cadence'),
+      z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional() }),
+      // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
+      z.object({ notes: z.array(midi).min(1) }),
+    ]),
   }),
-  z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale']) }),
+  z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale']), lit: z.array(midi).optional() }),
 ]);
 
 const questionCount = z.number().int().positive();
@@ -64,7 +69,7 @@ export type Skill = Content['skills'][number];
 export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
-  | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale' }
-  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } };
+  | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
+  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } | { notes: number[] } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

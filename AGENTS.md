@@ -13,6 +13,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`), validated by `contentSchema`; `contentVersion` hashes it.
+  `loadContent` merges the course files in learning order: `notes-keyboard.ts`
+  (note names, sharps and flats, higher/lower, half and whole steps), then
+  `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
+  examples play a cadence, degrees after a cadence, or fixed `notes` (midi, in
+  pairs, on piano); a `keyboard` figure is an explorable on-screen keyboard
+  (`lit` outlines keys).
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
   disabled**; users come from `src/cli.ts create-user`; the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,

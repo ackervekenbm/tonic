@@ -4,7 +4,10 @@ import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
 import { stagedQuestion, stagedTimbres, stageTimbres, todayPlan, type PlanItem } from '../src/practice/plan';
 
-const content = loadContent();
+const all = loadContent();
+// The rules below are told with Finding home's lessons alone.
+const home = all.courses.find((c) => c.id === 'finding-home')!;
+const content = { ...all, courses: [home], lessons: all.lessons.filter((l) => home.lessons.includes(l.id)) };
 const DAY = 86_400_000;
 const D = 20_000; // a local day number (offset 0 = UTC)
 let n = 0;
@@ -44,6 +47,8 @@ describe('todayPlan', () => {
     expect(todayPlan(withReading, L1, D, 0).newLessonId).toBe('reading');
     expect(todayPlan(withReading, L1, D, 0, new Set(['reading'])).newLessonId).toBe('home-1-3-5');
   });
+
+  it('a new learner starts with Notes & keyboard', () => expect(todayPlan(all, [], D, 0).newLessonId).toBe('nk-keyboard'));
 
   it('nothing practised yet (read or not): sent to the first lesson, for its warm-up', () =>
     expect(todayPlan(content, [], D, 0)).toEqual({ items: [], newLessonId: 'home-1-vs-5' }));

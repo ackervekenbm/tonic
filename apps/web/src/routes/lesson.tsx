@@ -4,6 +4,7 @@ import { cadence, degreeToMidi, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
+import { Keyboard } from '../components/Keyboard';
 import { SoundGate } from '../components/SoundGate';
 import { audio } from '../lib/audio';
 import { useSession } from '../lib/auth';
@@ -15,7 +16,7 @@ const STEP = 0.6; // seconds between melody notes
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
-type Example = { label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } };
+type Example = { label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } | { notes: number[] } };
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | null; onPlay: () => void }) {
@@ -28,7 +29,7 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | nul
         </button>
       </SoundGate>
       <p className="min-w-0 flex-1 text-sm text-muted">{label}</p>
-      {play !== 'cadence' && (
+      {play !== 'cadence' && 'degrees' in play && (
         <div className="flex gap-1.5">
           {[...new Set(play.degrees)].map((d) => (
             <span key={d} className={`transition-opacity duration-[var(--dur-fast)] ${lit === d ? '' : lit ? 'opacity-40' : 'opacity-90'}`}>
@@ -43,6 +44,11 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | nul
 
 /** Plays a cadence (then the melody, if any) in `keys` distinct random keys, back to back; `onLit` follows the sounding degree. */
 function playExample(play: Example['play'], onLit: (d: Degree | null) => void) {
+  if (play !== 'cadence' && 'notes' in play) {
+    // Notes come in pairs (two to compare), so each pair gets a breath after it.
+    audio.play(play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 })), 'piano');
+    return [];
+  }
   const rng = createRng(newSeed());
   const degrees = play === 'cadence' ? [] : play.degrees;
   const pool = [...MAJOR_KEYS];
@@ -117,7 +123,10 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                 <p key={j}>{t}</p>
               ))}
             </div>
-          ) : p.type === 'figure' ? null : (
+          ) : p.type === 'figure' ? (
+            // Only the keyboard is drawn so far; the other figures come with their lessons.
+            p.figure === 'keyboard' ? <Keyboard key={i} labels="names" playOnPress lit={p.lit} /> : null
+          ) : (
             <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
           ),
         )}
