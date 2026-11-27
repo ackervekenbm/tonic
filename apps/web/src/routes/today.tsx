@@ -7,6 +7,7 @@ import { content, findLesson } from '../practice/usePracticeSession';
 import { todayPlan } from '../practice/plan';
 import { getWeeklyGoal, hasWeeklyGoal, setWeeklyGoal } from '../progress/goal';
 import { isLessonSeen, seenLessons } from '../progress/seen';
+import { testedOutCourses } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
@@ -17,10 +18,11 @@ function Today() {
   const { t } = useLingui();
   const userId = useSession().data?.user.id ?? '';
   const seenSet = seenLessons(userId);
-  const lessonId = nextLessonId(mastery, seenSet);
+  const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
+  const lessonId = nextLessonId(mastery, seenSet, testedOut);
   const tz = new Date().getTimezoneOffset();
   const today = localDay(Date.now(), tz);
-  const plan = useMemo(() => todayPlan(content, attempts, today, tz, seenLessons(userId)), [attempts, today, tz, userId]);
+  const plan = useMemo(() => todayPlan(content, attempts, today, tz, seenLessons(userId), testedOut), [attempts, today, tz, userId, testedOut]);
   const target = findLesson(plan.newLessonId ?? lessonId);
   const seen = !target || isLessonSeen(target, seenSet, practiced);
   const newLesson = plan.newLessonId ? findLesson(plan.newLessonId) : undefined;

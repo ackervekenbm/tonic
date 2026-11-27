@@ -2,6 +2,7 @@ import type { Content } from '@tonic/content';
 import type { ExerciseTemplate } from '@tonic/content';
 import { generate, isDue, KIND_REGISTRY, masteryOf, reviewOf, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
+import { isLessonDone } from '../progress/testOut';
 
 /** `pianoOnly`: skills still on piano this session (staging); their questions play on piano only. */
 export type PlanItem = { templateId: string; count: number; pianoOnly?: string[] };
@@ -17,7 +18,7 @@ const split = (templates: string[], total: number): PlanItem[] =>
 
 /**
  * Today's session: due reviews, then the next lesson's new material once it has been practised; or, with neither, a review of everything mastered.
- * `seen`: lessons read; one without skills is done once seen.
+ * `seen`: lessons read; one without skills is done once seen. `testedOut`: courses whose lessons count as done.
  */
 export function todayPlan(
   content: Content,
@@ -25,10 +26,11 @@ export function todayPlan(
   today: number,
   tzOffsetMin: number,
   seen: Set<string> = new Set(),
+  testedOut: Set<string> = new Set(),
 ): { items: PlanItem[]; newLessonId: string | null } {
-  const mastered = new Set(content.skills.filter((s) => masteryOf(attempts, s.id, s.mastery).mastered).map((s) => s.id));
+  const mastery = new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)]));
   const practiced = new Set(attempts.map((a) => a.templateId));
-  const done = (l: Content['lessons'][number]) => (l.skills.length ? l.skills.every((s) => mastered.has(s)) : seen.has(l.id));
+  const done = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, testedOut, content);
   const reviewable = content.lessons.filter((l) => done(l) || l.exercises.some((t) => practiced.has(t)));
   // Reviews are listening practice: a template asking only theory skills stays out of them.
   const theory = new Set(content.skills.filter((s) => s.mastery === 'theory').map((s) => s.id));

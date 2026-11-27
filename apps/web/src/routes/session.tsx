@@ -2,6 +2,7 @@ import { createLazyRoute, Navigate } from '@tanstack/react-router';
 import { localDay } from '@tonic/engine';
 import { useEffect, useState } from 'react';
 import { useAttemptLog, useFirstPull } from '../components/Shell';
+import { testedOutCourses } from '../progress/testOut';
 import { useSession } from '../lib/auth';
 import { stageTimbres, todayPlan } from '../practice/plan';
 import { content } from '../practice/usePracticeSession';
@@ -22,7 +23,7 @@ function Session() {
       live &&
       setPlan((p) => {
         if (p) return p;
-        const plan = todayPlan(content, attempts, localDay(Date.now(), tz), tz, seenLessons(userId));
+        const plan = todayPlan(content, attempts, localDay(Date.now(), tz), tz, seenLessons(userId), testedOutCourses(attempts));
         return { ...plan, items: stageTimbres(content, plan.items, attempts) };
       });
     log.all().then(make, (err: unknown) => {

@@ -1,0 +1,40 @@
+import { loadContent, type Content } from '@tonic/content';
+import type { Mastery } from '@tonic/engine';
+import type { AttemptRecord } from '@tonic/shared';
+
+export const TEST_OUT_SIZE = 20;
+export const TEST_OUT_PASS = 0.9;
+
+const bundled = loadContent();
+
+/** Courses passed by a test-out run: attempts sharing one `params.testOut`, all on one course's templates. */
+export function testedOutCourses(attempts: AttemptRecord[], content: Content = bundled): Set<string> {
+  const courseOf = new Map(content.courses.flatMap((c) => c.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)?.exercises.map((t) => [t, c.id] as const) ?? [])));
+  const runs = new Map<string, AttemptRecord[]>();
+  for (const a of attempts) {
+    const run = a.params?.testOut;
+    if (typeof run === 'string') runs.set(run, [...(runs.get(run) ?? []), a]);
+  }
+  const out = new Set<string>();
+  for (const run of runs.values()) {
+    const graded = run.filter((a) => a.correct !== null);
+    const courses = new Set(run.map((a) => courseOf.get(a.templateId)));
+    const [course] = courses;
+    if (courses.size !== 1 || !course || graded.length < TEST_OUT_SIZE) continue;
+    if (graded.filter((a) => a.correct).length / graded.length >= TEST_OUT_PASS) out.add(course);
+  }
+  return out;
+}
+
+/** Done: every skill mastered (no skills: seen), or its course tested out. */
+export function isLessonDone(
+  lesson: { id: string; skills: string[] },
+  mastery: Map<string, Pick<Mastery, 'mastered'>>,
+  seen: Set<string>,
+  testedOut: Set<string>,
+  content: Content = bundled,
+): boolean {
+  const course = content.courses.find((c) => c.lessons.includes(lesson.id));
+  if (course && testedOut.has(course.id)) return true;
+  return lesson.skills.length ? lesson.skills.every((s) => mastery.get(s)?.mastered === true) : seen.has(lesson.id);
+}
