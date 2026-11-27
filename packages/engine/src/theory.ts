@@ -42,10 +42,24 @@ function spellPc(n: string): number {
   return (((base + acc) % 12) + 12) % 12;
 }
 
-const CHORD_ROOTS = [0, 5, 7, 0];
-export function cadence(_key: Key, tonicMidi: number): NoteEvent[] {
-  return CHORD_ROOTS.flatMap((root, i) => {
-    const bass = tonicMidi - 12 + root;
-    return [bass, bass + 12, bass + 16, bass + 19].map((midi) => ({ midi, time: i * 0.6, duration: 0.55, velocity: 0.7 }));
-  });
+export function cadence(key: Key, tonicMidi: number): NoteEvent[] {
+  return (['I', 'IV', 'V', 'I'] as const).flatMap((roman, i) =>
+    triad(key, roman, tonicMidi).map((midi) => ({ midi, time: i * 0.6, duration: 0.55, velocity: 0.7 })));
+}
+
+/** The major key's signature, from its spelling (`KEY_SPELLING`: F# is 6 sharps, Db 5 flats). */
+export function keySignature(key: Key): { sharps: number; flats: number } {
+  const alt = TonalKey.majorKey(KEY_SPELLING[key.tonic]).alteration;
+  return { sharps: Math.max(alt, 0), flats: Math.max(-alt, 0) };
+}
+
+/** Major keys around the circle of fifths, spelled as `KEY_SPELLING`. */
+export const fifthsOrder = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'] as const;
+
+export type Roman = 'I' | 'IV' | 'V';
+const ROMAN_ROOT: Record<Roman, number> = { I: 0, IV: 5, V: 7 };
+/** A root-position triad as the cadence voices it: the root an octave below the tonic, then root, third and fifth above it. */
+export function triad(_key: Key, roman: Roman, tonicMidi: number): number[] {
+  const bass = tonicMidi - 12 + ROMAN_ROOT[roman];
+  return [bass, bass + 12, bass + 16, bass + 19];
 }

@@ -3,6 +3,7 @@ import { createLazyRoute, Link } from '@tanstack/react-router';
 import { cadence, degreeToMidi, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, type Degree, type NoteEvent } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
 import { SoundGate } from '../components/SoundGate';
@@ -124,12 +125,16 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               ))}
             </div>
           ) : p.type === 'figure' ? (
-            // Only the keyboard is drawn so far; the other figures come with their lessons.
+            // The major-scale figure comes with its lesson.
             // Always drawn (naming keys needs no sound); the gate pill shows above it until audio is unlocked.
             p.figure === 'keyboard' ? (
               <div key={i} className="grid justify-items-start gap-3">
                 <SoundGate size="compact">{null}</SoundGate>
                 <Keyboard labels="names" playOnPress lit={p.lit} />
+              </div>
+            ) : p.figure === 'circle-of-fifths' ? (
+              <div key={i} className="grid justify-items-center">
+                <CircleOfFifths />
               </div>
             ) : null
           ) : (

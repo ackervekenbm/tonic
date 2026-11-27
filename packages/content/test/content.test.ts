@@ -105,7 +105,7 @@ describe('kind-aware schema', () => {
     expect(r.error!.issues.map((i) => i.path.join('.'))).toContain(`lessons.0.exercises.${bad.lessons[0]!.exercises.length - 1}`);
   });
 
-  it('accepts the compare, step-size and note-name kinds; checks their params', async () => {
+  it('accepts the compare, step-size, note-name, chord-id and key-signature kinds and the bass voice; checks their params', async () => {
     const withKinds = (templates: unknown[]) => {
       const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
       x.templates.push(...templates);
@@ -116,6 +116,9 @@ describe('kind-aware schema', () => {
       { id: 'cmp', kind: 'compare', questionCount: 5, params: { intervals: [1, 12], register: [48, 72], timbres: ['piano'] } },
       { id: 'step', kind: 'step-size', questionCount: 5, params: { register: [48, 72], timbres: ['piano', 'synth'] } },
       { id: 'names', kind: 'note-name', questionCount: 5, params: { set: 'accidentals', range: [48, 71] } },
+      { id: 'chords', kind: 'chord-id', questionCount: 5, params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] } },
+      { id: 'sigs', kind: 'key-signature', questionCount: 5, params: { keys: 'all' } },
+      { id: 'bass', kind: 'degree-id', questionCount: 5, params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano'], register: [48, 72], voice: 'bass' } },
     ];
     expect((await parse(withKinds(ok))).success).toBe(true);
     for (const bad of [
@@ -125,6 +128,10 @@ describe('kind-aware schema', () => {
       { ...ok[2], params: { set: 'sharps', range: [48, 71] } },
       { ...ok[2], params: { set: 'naturals', range: [60, 64] } },
       { ...ok[2], params: { set: 'naturals', range: [49, 72] } },
+      { ...ok[3], params: { chords: ['II', 'V'], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[3], params: { chords: ['I'], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[4], params: { keys: 'some' } },
+      { ...ok[5], params: { ...ok[5]!.params, voice: 'tenor' } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
   });

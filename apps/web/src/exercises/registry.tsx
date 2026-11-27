@@ -1,12 +1,18 @@
 import { i18n } from '@lingui/core';
 import { t } from '@lingui/core/macro';
-import { degreeToMidi, resolution, type Degree, type DegreeIdQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question } from '@tonic/engine';
+import {
+  degreeToMidi, promptTonic, resolution, ROMANS, triad,
+  type ChordIdQuestion, type Degree, type DegreeIdQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
+} from '@tonic/engine';
 import type { JSX } from 'react';
+import { keyLabel, signatureText } from '../components/CircleOfFifths';
 import { pitchName } from '../components/Keyboard';
 import { getNotation } from '../lib/notation';
 import type { Phase } from '../practice/usePracticeSession';
+import { ChordAnswer } from './chord-id/ChordAnswer';
 import { CompareAnswer } from './compare/CompareAnswer';
 import { DegreeAnswer } from './degree-id/DegreeAnswer';
+import { KeySignatureAnswer } from './key-signature/KeySignatureAnswer';
 import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
 
@@ -47,8 +53,8 @@ export interface Sound {
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
   /** The answer a feedback note lights. */
   lit(q: Question, midi: number): string;
-  /** The note a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
-  preview?(q: Question, answer: string): number;
+  /** The note (or notes, e.g. a chord) a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
+  preview?(q: Question, answer: string): number | NoteEvent[];
 }
 
 export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
@@ -56,6 +62,8 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   compare: CompareAnswer,
   'step-size': StepSizeAnswer,
   'note-name': NoteNameAnswer,
+  'chord-id': ChordAnswer,
+  'key-signature': KeySignatureAnswer,
 };
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -63,6 +71,8 @@ const GAP = 0.5; // seconds between "yours" and the correct resolution
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 // After answering, hear the two notes again.
 const twoNotes: Sound = { feedback: (q) => q.prompt.map((e) => ({ ...e, time: e.time - q.prompt[0]!.time })), lit: (q) => q.answer };
+const chord = (q: Question, r: Roman, time = 0): NoteEvent[] =>
+  triad(q.key!, r, q.tonicMidi!).map((midi) => ({ midi, time, duration: 1.2, velocity: 0.8 }));
 const span = (q: Question) => Math.abs(q.prompt[1]!.midi - q.prompt[0]!.midi);
 // One spelling for a black key: the sharp going up, the flat going down.
 const spelled = (midi: number, up: boolean) => {
@@ -79,7 +89,17 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       return correct ? mine : [...mine, ...resolution(d, d.answer).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
     },
     lit: (q, midi) => String(MAJOR.indexOf((((midi - q.tonicMidi!) % 12) + 12) % 12) + 1),
-    preview: (q, answer) => degreeToMidi(q.key!, answer as Degree, q.tonicMidi!),
+    preview: (q, answer) => degreeToMidi(q.key!, answer as Degree, promptTonic(q as DegreeIdQuestion)),
+  },
+  // The chosen chord; when wrong, then the right one.
+  'chord-id': {
+    feedback(q, answer, correct) {
+      const mine = chord(q, answer as Roman);
+      return correct ? mine : [...mine, ...chord(q, q.answer as Roman, end(mine) + GAP)];
+    },
+    // A chord's notes start together, so its last one (the fifth) lights it; I, IV, V each own their fifth first.
+    lit: (q, midi) => ROMANS.find((r) => triad(q.key!, r, q.tonicMidi!).includes(midi))!,
+    preview: (q, answer) => chord(q, answer as Roman),
   },
   compare: twoNotes,
   'step-size': twoNotes,
@@ -102,7 +122,7 @@ export const COACH: Record<Kind, Coach> = {
       };
       const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as DegreeIdQuestion).choices.map((d) => names[d]));
       return {
-        listening: t`These chords set the key. Then one note plays.`,
+        listening: (q as DegreeIdQuestion).params.voice === 'bass' ? t`These chords set the key. Then one low note plays, in the bass.` : t`These chords set the key. Then one note plays.`,
         answering: preview
           ? t`Is it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
           : t`Is it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
@@ -156,5 +176,33 @@ export const COACH: Record<Kind, Coach> = {
     ask: () => t`Which note has the dot?`,
     explain: (_q, answer) => t`That key is ${displayNoteName(answer)}.`,
     name: displayNoteName,
+  },
+  'chord-id': {
+    first(q, preview) {
+      const names: Record<Roman, string> = { I: t`I (built on home)`, IV: t`IV (built on 4)`, V: t`V (built on 5)` };
+      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as ChordIdQuestion).choices.map((r) => names[r]));
+      return {
+        listening: t`These chords set the key. Then one of them plays again.`,
+        answering: preview
+          ? t`Was it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : t`Was it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+      };
+    },
+    ask: () => t`Which chord was it?`,
+    explain: (_q, answer) =>
+      ({
+        I: t`I is built on 1: hear home in the bass.`,
+        IV: t`IV is built on 4: hear its root in the bass.`,
+        V: t`V is built on 5: hear its root in the bass.`,
+      })[answer as Roman],
+  },
+  'key-signature': {
+    first: () => ({
+      listening: t`A key signature: the sharps or flats a major key uses.`,
+      answering: t`Which major key has these sharps or flats? Tap its name.`,
+    }),
+    ask: () => t`Which major key is it?`,
+    explain: (q, answer) => t`${signatureText(q as KeySignatureQuestion)} is ${keyLabel(answer)} major.`,
+    name: (answer) => t`${keyLabel(answer)} major`,
   },
 };

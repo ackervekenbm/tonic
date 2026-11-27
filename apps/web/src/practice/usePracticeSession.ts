@@ -178,7 +178,9 @@ export function usePracticeSession(
   function select(d: string) {
     if (phaseRef.current !== 'answering') return;
     const sound = SOUND[q.kind];
-    if (sound?.preview) engine.playNow(sound.preview(q, d), q.timbre ?? 'piano');
+    const preview = sound?.preview?.(q, d);
+    if (typeof preview === 'number') engine.playNow(preview, q.timbre ?? 'piano');
+    else if (preview) engine.play(preview, q.timbre ?? 'piano');
     setSelected(d);
   }
 

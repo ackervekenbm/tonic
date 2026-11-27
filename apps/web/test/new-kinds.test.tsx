@@ -103,3 +103,77 @@ describe('note-name answer', () => {
     expect(COACH['note-name'].explain(a, 'F#/Gb')).toBe('That key is fa♯ / sol♭.');
   });
 });
+
+describe('chord-id answer', () => {
+  const chords = (seed = 1) => generate({ id: 'ch', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] } }, seed);
+  it('three big buttons, I, IV and V, by tap or 1–3', () => {
+    const { onAnswer } = ui(chords());
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['I', 'IV', 'V']);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'IV' }), { button: 0 });
+    fireEvent.keyDown(window, { key: '3' });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['IV', 'V']);
+  });
+  it('warm-up: a tap previews and the selected chord is pressed', () => {
+    const onPreview = vi.fn();
+    const { onAnswer } = ui(chords(), { onPreview, selected: 'V' });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'I' }), { button: 0 });
+    expect(onPreview).toHaveBeenCalledWith('I');
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'V' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'I' })).toHaveAttribute('aria-pressed', 'false');
+  });
+  it('feedback plays the chosen chord, then the right one when wrong; preview is the chord; explains the root', () => {
+    const q = chords();
+    if (q.kind !== 'chord-id') throw new Error('kind');
+    const wrong = q.answer === 'I' ? 'V' : 'I';
+    const at = (es: { time: number }[]) => [...new Set(es.map((e) => e.time))];
+    expect(SOUND['chord-id']!.feedback(q, q.answer, true).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
+    const both = SOUND['chord-id']!.feedback(q, wrong, false);
+    expect(both).toHaveLength(8);
+    expect(at(both)).toEqual([0, 1.7]);
+    expect(both.slice(4).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
+    expect(SOUND['chord-id']!.lit(q, both[3]!.midi)).toBe(wrong);
+    expect(SOUND['chord-id']!.lit(q, both[7]!.midi)).toBe(q.answer);
+    expect(SOUND['chord-id']!.preview!(q, 'IV')).toHaveLength(4);
+    expect(COACH['chord-id'].explain(q, 'IV')).toBe('IV is built on 4: hear its root in the bass.');
+    expect(COACH['chord-id'].first(q, true).answering).toBe(
+      'Was it I (built on home), IV (built on 4), or V (built on 5)? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.',
+    );
+  });
+});
+
+describe('key-signature answer', () => {
+  const sigs = (seed: number) => generate({ id: 'ks', kind: 'key-signature', params: { keys: 'all' } }, seed);
+  const find = (answer: string) => {
+    for (let seed = 0; ; seed++) if (sigs(seed).answer === answer) return sigs(seed);
+  };
+  it('shows the signature in words and four keys; answers by tap or 1–4', () => {
+    const q = find('A');
+    const { onAnswer } = ui(q);
+    expect(screen.getByText('3 sharps')).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(4);
+    expect(buttons.map((b) => b.textContent)).toContain('A major');
+    fireEvent.keyDown(window, { key: '2' });
+    expect(onAnswer).toHaveBeenCalledWith((q as { choices: string[] }).choices[1]);
+    expect(COACH['key-signature'].explain(q, 'A')).toBe('3 sharps is A major.');
+  });
+  it('one flat, none, and fixed-do key names', () => {
+    expect(COACH['key-signature'].explain(find('F'), 'F')).toBe('1 flat is F major.');
+    expect(COACH['key-signature'].explain(find('C'), 'C')).toBe('No sharps or flats is C major.');
+    setNotation('fixed-do');
+    ui(find('Ab'));
+    expect(screen.getByText('4 flats')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'la♭ major' })).toBeInTheDocument();
+    expect(COACH['key-signature'].name!('F#')).toBe('fa♯ major');
+  });
+});
+
+describe('degree-id in the bass', () => {
+  const bass = generate({ id: 'b', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano'], register: [48, 72], voice: 'bass' } }, 2);
+  it('previews and resolves low; says the note is low', () => {
+    expect(SOUND['degree-id']!.preview!(bass, bass.answer)).toBe(bass.prompt[0]!.midi);
+    expect(SOUND['degree-id']!.feedback(bass, bass.answer, true)[0]!.midi).toBe(bass.prompt[0]!.midi);
+    expect(COACH['degree-id'].first(bass, false).listening).toBe('These chords set the key. Then one low note plays, in the bass.');
+  });
+});

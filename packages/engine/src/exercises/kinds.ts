@@ -1,11 +1,13 @@
 import type { NoteEvent } from '../events';
 import type { Key } from '../theory';
+import { CHORD_ID_GENERATOR_VERSION, generateChordId, type ChordIdParams, type ChordIdQuestion } from './chordId';
 import { COMPARE_GENERATOR_VERSION, generateCompare, type CompareParams, type CompareQuestion } from './compare';
-import { DEGREE_ID_GENERATOR_VERSION, generateDegreeId, gradeChoice, type DegreeIdParams, type DegreeIdQuestion, type Timbre } from './degreeId';
+import { DEGREE_ID_GENERATOR_VERSION, degreeSkill, generateDegreeId, gradeChoice, type DegreeIdParams, type DegreeIdQuestion, type Timbre } from './degreeId';
+import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -13,7 +15,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -29,7 +31,7 @@ export const KIND_REGISTRY: {
     version: DEGREE_ID_GENERATOR_VERSION,
     generate: (id, params, seed) => generateDegreeId(id, params as DegreeIdParams, seed),
     grade: (q, answer) => gradeChoice(q as DegreeIdQuestion, answer as DegreeIdQuestion['answer']),
-    skills: (params) => (params as DegreeIdParams).degrees.map((d) => `degree.${d}.major`),
+    skills: (params) => (params as DegreeIdParams).degrees.map((d) => degreeSkill(params as DegreeIdParams, d)),
   },
   compare: {
     version: COMPARE_GENERATOR_VERSION,
@@ -48,6 +50,18 @@ export const KIND_REGISTRY: {
     generate: (id, params, seed) => generateNoteName(id, params as NoteNameParams, seed),
     grade: (q, answer) => answer === q.answer,
     skills: (params) => [`notes.${(params as NoteNameParams).set}`],
+  },
+  'chord-id': {
+    version: CHORD_ID_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateChordId(id, params as ChordIdParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: (params) => (params as ChordIdParams).chords.map((c) => `chord.${c}.major`),
+  },
+  'key-signature': {
+    version: KEY_SIGNATURE_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateKeySignature(id, params as KeySignatureParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: () => ['theory.key-signatures'],
   },
 };
 

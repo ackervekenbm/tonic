@@ -24,7 +24,7 @@ describe('degreeId', () => {
     expect(q.prompt[0]?.time).toBeCloseTo(Math.max(...q.context.map((e) => e.time + e.duration)) + 0.4);
   });
   it('resolution', () => {
-    const q = { key: { tonic: 0, mode: 'major' }, tonicMidi: 60 } as DegreeIdQuestion;
+    const q = { key: { tonic: 0, mode: 'major' }, tonicMidi: 60, params } as DegreeIdQuestion;
     const m = (d: '1' | '3' | '5') => resolution(q, d).map((e) => e.midi);
     expect(m('3')).toEqual([64, 62, 60]);
     expect(m('5')).toEqual([67, 69, 71, 72]);

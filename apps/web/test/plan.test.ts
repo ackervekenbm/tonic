@@ -111,10 +111,12 @@ describe('theory templates', () => {
 });
 
 describe('staging other kinds', () => {
-  it('compare and step-size: a piano-only question differs only in timbre', () => {
+  it('compare, step-size, chord-id and bass degree-id: a piano-only question differs only in timbre', () => {
     const templates: ExerciseTemplate[] = [
       { id: 'cmp', kind: 'compare', params: { intervals: [1, 12], register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
       { id: 'step', kind: 'step-size', params: { register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
+      { id: 'chords', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
+      { id: 'bass', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '4', '5'], register: [48, 72], timbres: [...ALL], voice: 'bass' }, questionCount: 1 },
     ];
     for (const t of templates)
       for (let seed = 0; seed < 50; seed++) {

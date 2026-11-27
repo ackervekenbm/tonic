@@ -55,6 +55,9 @@ beforeAll(() => {
   content.skills.push({ id: 'notes.naturals', title: 'Names', mastery: 'theory' });
   content.templates.push({ id: 'names-t', kind: 'note-name', params: { set: 'naturals', range: [48, 71] }, questionCount: 3 });
   content.lessons.push({ id: 'names-lesson', title: 'Names lesson', pages: [], exercises: ['names-t'], skills: ['notes.naturals'] });
+  for (const c of ['I', 'IV', 'V']) content.skills.push({ id: `chord.${c}.major`, title: c, mastery: 'ear' });
+  content.templates.push({ id: 'chords-t', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] }, questionCount: 3 });
+  content.lessons.push({ id: 'chords-lesson', title: 'Chords lesson', pages: [], exercises: ['chords-t'], skills: ['chord.I.major', 'chord.IV.major', 'chord.V.major'] });
 });
 
 async function open(seen: boolean, lessonId = 'test-lesson') {
@@ -132,5 +135,21 @@ describe('a new exercise kind in the player', () => {
     expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
     expect(records).toHaveLength(0);
     expect(fake.play.mock.calls.some(([es]) => es.length === 1)).toBe(true); // the marked key, heard after answering
+  });
+
+  it('chord-id warm-up: Replay and Play tonic; a tap previews the chord, Check commits', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open(true, 'chords-lesson');
+    await act(async () => void vi.advanceTimersByTime(10_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Which chord was it?');
+    expect(screen.getByRole('button', { name: 'Replay' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play tonic' })).toBeInTheDocument();
+    fake.play.mockClear();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'IV' }), { button: 0 });
+    expect(fake.play.mock.calls[0]![0]).toHaveLength(4);
+    expect(screen.getByRole('status')).toHaveTextContent('Which chord was it?');
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/Correct|Not quite/);
+    expect(screen.getByRole('status')).toHaveTextContent(/is built on/);
   });
 });

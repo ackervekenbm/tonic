@@ -1,4 +1,4 @@
-import type { Degree, DegreeIdQuestion } from '@tonic/engine';
+import { promptTonic, type Degree, type DegreeIdQuestion } from '@tonic/engine';
 import { AnswerPad } from '../../components/AnswerPad';
 import type { AnswerProps } from '../registry';
 
@@ -13,7 +13,8 @@ export function DegreeAnswer({ q: question, phase, onAnswer, onPreview, onReplay
       onReplay={onReplay}
       onTonic={onTonic}
       disabled={phase !== 'answering'}
-      sound={q}
+      // A bass question's pad plays its notes low too.
+      sound={{ key: q.key, tonicMidi: promptTonic(q), timbre: q.timbre }}
       correct={phase === 'feedback' ? q.answer : undefined}
       chosen={(chosen as Degree | null) ?? undefined}
       lit={lit as Degree | null}
