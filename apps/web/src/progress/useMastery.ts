@@ -3,10 +3,11 @@ import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useState } from 'react';
 import { useAttemptLog, useFirstPull } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
+import { isLessonDone, practicedTemplates } from './testOut';
 
 export interface Progress {
   mastery: Map<string, Mastery>;
-  /** Exercise templates with at least one attempt: a lesson is started when one of its own exercises is. */
+  /** Exercise templates with at least one attempt outside a test-out: a lesson is started when one of its own exercises is. */
   practiced: Set<string>;
   attempts: AttemptRecord[];
   /** False until the log has been read after the first pull: empty sets before then mean "not known yet", not "none". */
@@ -27,7 +28,7 @@ export function useMastery(): Progress {
           live &&
           setProgress({
             mastery: new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)])),
-            practiced: new Set(attempts.map((a) => a.templateId)),
+            practiced: practicedTemplates(attempts),
             attempts,
             loaded: pulled,
           }),
@@ -49,6 +50,6 @@ export function useMastery(): Progress {
 
 export const isMastered = (m: Map<string, Mastery>, skillId: string) => m.get(skillId)?.mastered === true;
 
-/** First lesson with an unmastered skill (or, without skills, not yet seen), else the last lesson. */
-export const nextLessonId = (m: Map<string, Mastery>, seen: Set<string>) =>
-  (content.lessons.find((l) => (l.skills.length ? l.skills.some((s) => !isMastered(m, s)) : !seen.has(l.id))) ?? content.lessons.at(-1)!).id;
+/** First lesson not done (see `isLessonDone`), else the last lesson. */
+export const nextLessonId = (m: Map<string, Mastery>, seen: Set<string>, testedOut: Set<string> = new Set()) =>
+  (content.lessons.find((l) => !isLessonDone(l, m, seen, testedOut)) ?? content.lessons.at(-1)!).id;

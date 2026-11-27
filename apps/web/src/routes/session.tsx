@@ -6,6 +6,7 @@ import { useSession } from '../lib/auth';
 import { stageTimbres, todayPlan } from '../practice/plan';
 import { content } from '../practice/usePracticeSession';
 import { seenLessons } from '../progress/seen';
+import { testedOutCourses } from '../progress/testOut';
 import { FullScreen, PracticeRun } from './practice';
 
 /** Today's session. Planned once, when the log is read after the first pull: its own attempts don't change it. */
@@ -22,7 +23,7 @@ function Session() {
       live &&
       setPlan((p) => {
         if (p) return p;
-        const plan = todayPlan(content, attempts, localDay(Date.now(), tz), tz, seenLessons(userId));
+        const plan = todayPlan(content, attempts, localDay(Date.now(), tz), tz, seenLessons(userId), testedOutCourses(attempts));
         return { ...plan, items: stageTimbres(content, plan.items, attempts) };
       });
     log.all().then(make, (err: unknown) => {

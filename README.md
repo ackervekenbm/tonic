@@ -25,6 +25,7 @@ invited people.
 - ⌨️ **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
 - 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, then the home chord 1-3-5.
 - 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first practice on a device, a quick audio check plays a chord and asks if you heard it, with tips if not.
+- ⏭️ **Test out.** Already know a course? Answer 20 questions from it; get 18 right and the whole course is marked done.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
 - 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.

@@ -31,6 +31,7 @@ const practiceRoute = createRoute({ ...child, path: '/practice/$lessonId' }).laz
   import('./routes/practice').then((m) => m.Route),
 );
 const sessionRoute = createRoute({ ...child, path: '/session' }).lazy(() => import('./routes/session').then((m) => m.Route));
+const testOutRoute = createRoute({ ...child, path: '/test-out/$courseId' }).lazy(() => import('./routes/testout').then((m) => m.Route));
 const songLabRoute = createRoute({ ...child, path: '/song-lab' }).lazy(() => import('./routes/songlab').then((m) => m.Route));
 const profileRoute = createRoute({ ...child, path: '/profile' }).lazy(() => import('./routes/profile').then((m) => m.Route));
 
@@ -42,7 +43,7 @@ const devRoutes = import.meta.env.DEV
 const routeTree = rootRoute.addChildren([
   loginRoute,
   ...devRoutes,
-  appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, sessionRoute, songLabRoute, profileRoute]),
+  appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, sessionRoute, testOutRoute, songLabRoute, profileRoute]),
 ]);
 
 export const createAppRouter = () =>

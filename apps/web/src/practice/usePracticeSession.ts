@@ -50,7 +50,8 @@ export function usePracticeSession(
     now = Date.now,
     seed = newSeed,
     warmup = false,
-  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean },
+    testOut,
+  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; testOut?: string },
 ) {
   const [questions] = useState(() => buildQuestions(plan, seed));
   const [index, setIndex] = useState(0);
@@ -139,7 +140,7 @@ export function usePracticeSession(
         contentVersion: version,
         generatorVersion: q.generatorVersion,
         seed: q.seed,
-        params: { ...q.params },
+        params: testOut ? { ...q.params, testOut } : { ...q.params },
         key: q.key ? keyId(q.key) : '-',
         // The engine plays piano requests on the synth until (or unless) the samples load.
         timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : (q.timbre ?? '-'),
@@ -215,5 +216,9 @@ export function usePracticeSession(
     return { skillId, correct: mine.filter((a) => a.correct).length, total: mine.length };
   });
 
-  return { phase, question: q, index, total: questions.length, chosen, correct, selected, lit, saveFailed, replay, playTonic, select, answer, next, results };
+  // This question is its kind's first in the run: a test-out guides it.
+  const firstOfKind = questions.findIndex((x) => x.kind === q.kind) === index;
+  const right = answered.filter((a) => a.correct).length;
+
+  return { phase, question: q, index, total: questions.length, firstOfKind, right, chosen, correct, selected, lit, saveFailed, replay, playTonic, select, answer, next, results };
 }

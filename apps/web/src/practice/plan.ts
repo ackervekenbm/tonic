@@ -2,6 +2,7 @@ import type { Content } from '@tonic/content';
 import type { ExerciseTemplate } from '@tonic/content';
 import { generate, isDue, KIND_REGISTRY, masteryOf, reviewOf, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
+import { isLessonDone, practicedTemplates } from '../progress/testOut';
 
 /** `pianoOnly`: skills still on piano this session (staging); their questions play on piano only. */
 export type PlanItem = { templateId: string; count: number; pianoOnly?: string[] };
@@ -10,14 +11,14 @@ export const SESSION_SIZE = 20;
 export const REVIEW_SHARE = 10;
 
 // `total` questions over `templates`, as evenly as possible (earlier templates take the remainder).
-const split = (templates: string[], total: number): PlanItem[] =>
+export const split = (templates: string[], total: number): PlanItem[] =>
   templates
     .map((templateId, i) => ({ templateId, count: Math.floor(total / templates.length) + (i < total % templates.length ? 1 : 0) }))
     .filter((p) => p.count > 0);
 
 /**
  * Today's session: due reviews, then the next lesson's new material once it has been practised; or, with neither, a review of everything mastered.
- * `seen`: lessons read; one without skills is done once seen.
+ * `seen`: lessons read; one without skills is done once seen. `testedOut`: courses whose lessons count as done.
  */
 export function todayPlan(
   content: Content,
@@ -25,11 +26,14 @@ export function todayPlan(
   today: number,
   tzOffsetMin: number,
   seen: Set<string> = new Set(),
+  testedOut: Set<string> = new Set(),
 ): { items: PlanItem[]; newLessonId: string | null } {
-  const mastered = new Set(content.skills.filter((s) => masteryOf(attempts, s.id, s.mastery).mastered).map((s) => s.id));
-  const practiced = new Set(attempts.map((a) => a.templateId));
-  const done = (l: Content['lessons'][number]) => (l.skills.length ? l.skills.every((s) => mastered.has(s)) : seen.has(l.id));
-  const reviewable = content.lessons.filter((l) => done(l) || l.exercises.some((t) => practiced.has(t)));
+  const mastery = new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)]));
+  const practiced = practicedTemplates(attempts);
+  const done = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, testedOut, content);
+  // Reviews and the fallback only use lessons learnt for real: a tested-out lesson is skipped, not reviewed.
+  const learnt = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, new Set(), content);
+  const reviewable = content.lessons.filter((l) => learnt(l) || (!done(l) && l.exercises.some((t) => practiced.has(t))));
   // Reviews are listening practice: a template asking only theory skills stays out of them.
   const theory = new Set(content.skills.filter((s) => s.mastery === 'theory').map((s) => s.id));
   const listening = (id: string) => {
@@ -63,7 +67,7 @@ export function todayPlan(
 
   // Everything learnt and nothing due: still a useful session.
   if (!items.length && !newLessonId)
-    return { items: split([...new Set(content.lessons.filter(done).flatMap((l) => l.exercises))].filter(listening), SESSION_SIZE), newLessonId };
+    return { items: split([...new Set(content.lessons.filter(learnt).flatMap((l) => l.exercises))].filter(listening), SESSION_SIZE), newLessonId };
   return { items, newLessonId };
 }
 

@@ -35,7 +35,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   per-user IndexedDB log first and synced to the API (`src/sync/`; records the server rejects on their own are set aside, `synced: 2`, and counted in Profile → Account); mastery is
   computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account lists, adds and removes passkeys and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. `src/progress/seen.ts` tracks lessons seen
   per user (localStorage, or already practised); unseen lessons open the lesson
-  page first, and warm-up answers are never logged. Today's plan (due reviews plus the next lesson) is
+  page first, and warm-up answers are never logged. A course can be skipped by a test-out
+  (route `/test-out/$courseId`, linked from Learn, and from Today once the learner practises a later course):
+  20 questions whose attempts share one `params.testOut` id; `src/progress/testOut.ts` derives the
+  tested-out courses (90% right) from the attempts log, and their lessons count as done. Test-out
+  attempts count for mastery but never make a lesson seen or started (`practicedTemplates`). Today's plan (due reviews plus the next lesson) is
   built in `src/practice/plan.ts` and played at the `/session` route. `stageTimbres`
   (also in `plan.ts`) stages sounds per question, from the attempts at session
   start (warm-ups too): a question plays piano only while its asked degree's
