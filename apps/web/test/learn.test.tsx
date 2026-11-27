@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { AttemptRecord } from '@tonic/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
 const stopAll = vi.hoisted(() => vi.fn());
@@ -9,6 +9,7 @@ vi.mock('../src/lib/audio', () => ({
   audio: { play, currentTime: () => 0, stopAll },
   useAudioState: () => 'ready',
 }));
+vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 vi.mock('../src/components/Shell', () => ({
   useAttemptLog: () => log, // stable identity, like the real one
 }));
@@ -54,15 +55,23 @@ async function open(path: string, attempts: AttemptRecord[] = []) {
 }
 
 describe('today', () => {
-  it('with no attempts targets the first lesson and shows no capability', async () => {
+  beforeEach(() => localStorage.clear());
+
+  it('with no attempts leads into the first lesson and shows no capability', async () => {
     await open('/');
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
     expect(screen.queryByText(/You can hear/)).toBeNull();
   });
 
-  it('after mastering 1 and 5 targets the next lesson and shows the capability', async () => {
+  it('goes to practice once the lesson is seen', async () => {
+    localStorage.setItem('tonic.seen.u1', '["home-1-vs-5"]');
+    await open('/');
+    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+  });
+
+  it('offers the next unseen lesson as "Learn the next lesson"', async () => {
     await open('/', [...mastered('degree.1.major'), ...mastered('degree.5.major')]);
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-3-5');
+    expect(screen.getByRole('link', { name: 'Learn the next lesson' })).toHaveAttribute('href', '/learn/home-1-3-5');
     expect(screen.getByText('You can hear degrees 1 and 5 in any key.')).toBeInTheDocument();
   });
 });
@@ -94,7 +103,16 @@ describe('lesson', () => {
     await open('/learn/home-1-vs-5');
     expect(screen.getByText(/Every piece of tonal music/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Play' })).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getByRole('link', { name: 'Warm up' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+  });
+
+  it('marks the lesson seen when its end button is used; "Start practice" once it has attempts', async () => {
+    await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getByRole('link', { name: 'Warm up' }));
+    expect(localStorage.getItem('tonic.seen.u1')).toBe('["home-1-vs-5"]');
+    cleanup();
+    await open('/learn/home-1-vs-5', mastered('degree.1.major'));
+    expect(screen.getByRole('link', { name: 'Start practice' })).toBeInTheDocument();
   });
 
   it('unknown lesson links back to Learn', async () => {

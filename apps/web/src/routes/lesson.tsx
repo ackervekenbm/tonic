@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { SoundGate } from '../components/SoundGate';
 import { audio } from '../lib/audio';
+import { useSession } from '../lib/auth';
+import { markSeen } from '../progress/seen';
+import { useMastery } from '../progress/useMastery';
 import { findLesson } from '../practice/usePracticeSession';
 
 const STEP = 0.6; // seconds between melody notes
@@ -69,6 +72,8 @@ function playExample(play: Example['play'], onLit: (d: Degree | null) => void) {
 
 function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = findLesson(lessonId);
+  const userId = useSession().data?.user.id ?? '';
+  const { practiced } = useMastery();
   const [playing, setPlaying] = useState<{ page: number; lit: Degree | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stop = () => {
@@ -116,9 +121,10 @@ function LessonPage({ lessonId }: { lessonId: string }) {
       <Link
         to="/practice/$lessonId"
         params={{ lessonId }}
+        onClick={() => markSeen(userId, lessonId)}
         className="mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]"
       >
-        <Trans>Start practice</Trans>
+        {lesson.exercises.some((t) => practiced.has(t)) ? <Trans>Start practice</Trans> : <Trans>Warm up</Trans>}
       </Link>
     </article>
   );

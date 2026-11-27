@@ -22,6 +22,7 @@ invited people.
 
 - 🏠 **Hear home first.** Courses start from the tonic and grow outwards: 1 vs 5, then the home chord 1-3-5.
 - 🎹 **Piano and synth.** Real piano samples, with a synth fallback while they load.
+- 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
 - 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently.
 - 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space and T on a keyboard.

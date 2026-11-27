@@ -10,16 +10,15 @@ async function login(page: import('@playwright/test').Page) {
   await page.getByLabel('Email').fill(USER.email);
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('link', { name: 'Start practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
 }
 
 test('practice, sync and re-login keep progress', async ({ page }) => {
   test.setTimeout(60_000); // five warm-up questions plus three scored ones, each with its cadence
   await login(page);
-  // shortcut: marks the first lesson read via storage until the lesson page marks it (Task 1.4 rewrites this test).
-  const { user } = await page.request.get('/api/auth/get-session').then((r) => r.json() as Promise<{ user: { id: string } }>);
-  await page.evaluate((id) => localStorage.setItem(`tonic.seen.${id}`, '["home-1-vs-5"]'), user.id);
-  await page.getByRole('link', { name: 'Start practice' }).click();
+  await page.getByRole('link', { name: 'Start your first lesson' }).click();
+  await page.getByRole('link', { name: 'Warm up' }).click();
+  await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
   await page.getByRole('button', { name: 'Tap to enable sound' }).click();
 
   // First visit: an unscored warm-up. 1 previews (both lessons offer it), Enter checks.

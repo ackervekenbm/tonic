@@ -21,7 +21,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
   extract` after changing UI text), Tailwind tokens. Attempts are written to a
   per-user IndexedDB log first and synced to the API (`src/sync/`); mastery is
-  computed on the device from that log (`src/progress/useMastery.ts`).
+  computed on the device from that log (`src/progress/useMastery.ts`). `src/progress/seen.ts` tracks lessons seen
+  per user (localStorage, or already practised); unseen lessons open the lesson
+  page first, and warm-up answers are never logged.
 - `e2e/` — one Playwright test of the whole flow against the built server.
 
 ## Build, lint, verify
