@@ -11,8 +11,8 @@ vi.mock('../src/lib/auth', async (orig) => ({
   ...(await orig<object>()),
   authClient: {
     passkey: { listUserPasskeys: pk.listUserPasskeys, addPasskey: pk.addPasskey, deletePasskey: pk.deletePasskey },
-    signOut: pk.signOut,
   },
+  signOut: pk.signOut,
   useSession: () => ({ data: { user: { id: 'u1', email: 'a@b.c' } } }),
 }));
 vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
@@ -123,7 +123,7 @@ describe('profile passkeys', () => {
 
   it('asks to sign in again when the session is too old', async () => {
     pk.addPasskey.mockResolvedValue({ data: null, error: { status: 403, code: 'SESSION_NOT_FRESH', message: 'Session is not fresh' } });
-    pk.signOut.mockResolvedValue({});
+    pk.signOut.mockResolvedValue(undefined);
     show([]);
     await add();
     expect(await screen.findByText('To add a passkey, sign in again with your password first.')).toBeInTheDocument();
@@ -180,17 +180,12 @@ describe('profile sign-out', () => {
     localStorage.clear();
   });
 
-  it.each([
-    ['succeeds', () => pk.signOut.mockResolvedValue({})],
-    ['fails offline', () => pk.signOut.mockRejectedValue(new TypeError('Failed to fetch'))],
-  ])('forgets the offline user when sign-out %s', async (_, setup) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    setup();
-    localStorage.setItem('tonic.lastUser', JSON.stringify({ id: 'u1', email: 'a@b.c', name: 'A' }));
+  it('signs out and goes to the login screen', async () => {
+    pk.signOut.mockResolvedValue(undefined);
     show([]);
     const signOuts = await screen.findAllByRole('button', { name: 'Sign out' });
     await userEvent.click(signOuts.at(-1)!);
-    expect(localStorage.getItem('tonic.lastUser')).toBeNull();
+    expect(pk.signOut).toHaveBeenCalled();
     await waitFor(() => expect(pk.navigate).toHaveBeenCalledWith({ to: '/login', replace: true }));
   });
 });
