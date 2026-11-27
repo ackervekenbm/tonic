@@ -55,9 +55,9 @@ beforeAll(() => {
   content.skills.push({ id: 'notes.naturals', title: 'Names', mastery: 'theory' });
   content.templates.push({ id: 'names-t', kind: 'note-name', params: { set: 'naturals', range: [48, 71] }, questionCount: 3 });
   content.lessons.push({ id: 'names-lesson', title: 'Names lesson', pages: [], exercises: ['names-t'], skills: ['notes.naturals'] });
-  for (const c of ['I', 'IV', 'V']) content.skills.push({ id: `chord.${c}.major`, title: c, mastery: 'ear' });
+  for (const c of ['I', 'IV', 'V']) content.skills.push({ id: `chord.${c.toLowerCase()}.major`, title: c, mastery: 'ear' });
   content.templates.push({ id: 'chords-t', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] }, questionCount: 3 });
-  content.lessons.push({ id: 'chords-lesson', title: 'Chords lesson', pages: [], exercises: ['chords-t'], skills: ['chord.I.major', 'chord.IV.major', 'chord.V.major'] });
+  content.lessons.push({ id: 'chords-lesson', title: 'Chords lesson', pages: [], exercises: ['chords-t'], skills: ['chord.i.major', 'chord.iv.major', 'chord.v.major'] });
 });
 
 async function open(seen: boolean, lessonId = 'test-lesson') {

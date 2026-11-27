@@ -1,6 +1,6 @@
 import type { NoteEvent } from '../events';
 import type { Key } from '../theory';
-import { CHORD_ID_GENERATOR_VERSION, generateChordId, type ChordIdParams, type ChordIdQuestion } from './chordId';
+import { CHORD_ID_GENERATOR_VERSION, chordSkill, generateChordId, type ChordIdParams, type ChordIdQuestion } from './chordId';
 import { COMPARE_GENERATOR_VERSION, generateCompare, type CompareParams, type CompareQuestion } from './compare';
 import { DEGREE_ID_GENERATOR_VERSION, degreeSkill, generateDegreeId, gradeChoice, type DegreeIdParams, type DegreeIdQuestion, type Timbre } from './degreeId';
 import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
@@ -55,7 +55,7 @@ export const KIND_REGISTRY: {
     version: CHORD_ID_GENERATOR_VERSION,
     generate: (id, params, seed) => generateChordId(id, params as ChordIdParams, seed),
     grade: (q, answer) => answer === q.answer,
-    skills: (params) => (params as ChordIdParams).chords.map((c) => `chord.${c}.major`),
+    skills: (params) => (params as ChordIdParams).chords.map(chordSkill),
   },
   'key-signature': {
     version: KEY_SIGNATURE_GENERATOR_VERSION,

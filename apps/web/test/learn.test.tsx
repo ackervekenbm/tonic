@@ -174,7 +174,7 @@ describe('learn', () => {
   it('lists Finding home\'s 8 lessons in order', async () => {
     await open('/learn');
     expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(4).map((a) => a.getAttribute('href'))).toEqual(
-      ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-I-IV-V'].map((id) => `/learn/${id}`),
+      ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'].map((id) => `/learn/${id}`),
     );
   });
 
@@ -353,6 +353,20 @@ describe('lesson playback', () => {
     expect(stopAll).toHaveBeenCalled();
     await advance(10_000);
     expect(dimmed()).toBe(0);
+  });
+
+  it('a chords example plays each chord on its own after the cadence, lighting its numeral', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-i-iv-v');
+    expect(screen.getByText('I, then IV, then V, in two keys')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    const events = play.mock.calls[0]![0] as { midi: number; time: number; velocity: number }[];
+    const chords = events.filter((e) => e.velocity === 0.8);
+    expect(chords).toHaveLength(2 * 3 * 4); // two keys, three chords, four notes each
+    expect(new Set(chords.map((e) => e.time)).size).toBe(6); // each chord sounds at once, on its own
+    await advance(3_200); // the first key's I
+    expect(dimmed()).toBe(2);
+    expect(screen.getByText('I')).not.toHaveClass('opacity-40');
   });
 
   it('plays a keys:3 example as three cadences in three keys', async () => {

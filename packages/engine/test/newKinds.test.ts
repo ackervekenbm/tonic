@@ -79,7 +79,7 @@ describe('skills()', () => {
     expect(KIND_REGISTRY['step-size'].skills({})).toEqual(['step.half', 'step.whole']);
     expect(KIND_REGISTRY['note-name'].skills({ set: 'accidentals' })).toEqual(['notes.accidentals']);
     expect(KIND_REGISTRY['degree-id'].skills({ degrees: ['1', '5'], voice: 'bass' })).toEqual(['bass.1.major', 'bass.5.major']);
-    expect(KIND_REGISTRY['chord-id'].skills({ chords: ['I', 'V'] })).toEqual(['chord.I.major', 'chord.V.major']);
+    expect(KIND_REGISTRY['chord-id'].skills({ chords: ['I', 'V'] })).toEqual(['chord.i.major', 'chord.v.major']);
     expect(KIND_REGISTRY['key-signature'].skills({ keys: 'all' })).toEqual(['theory.key-signatures']);
   });
 });
@@ -95,7 +95,7 @@ describe('chord-id', () => {
       expect(q.prompt.map((e) => e.midi)).toEqual(triad(q.key, q.answer, q.tonicMidi));
       expect(new Set(q.prompt.map((e) => e.time)).size).toBe(1);
       expect(q.prompt[0]!.duration).toBe(1.2);
-      expect(q.skillIds).toEqual([`chord.${q.answer}.major`]);
+      expect(q.skillIds).toEqual([`chord.${q.answer.toLowerCase()}.major`]);
       expect(q.choices).toEqual(['I', 'IV', 'V']);
     }
     expect(new Set(many.map((q) => q.answer))).toEqual(new Set(['I', 'IV', 'V']));
@@ -105,7 +105,7 @@ describe('chord-id', () => {
     const q = gen(3);
     const wrong = q.answer === 'I' ? 'V' : 'I';
     const a = { skillIds: q.skillIds, params: { ...q.params }, answer: wrong, correct: false } as unknown as AttemptRecord;
-    expect(masteryOf([{ ...a, key: 'C:major', timbre: 'piano', clientTs: '2026-01-01T00:00:00Z', id: 'x' }], `chord.${wrong}.major`).trials).toBe(1);
+    expect(masteryOf([{ ...a, key: 'C:major', timbre: 'piano', clientTs: '2026-01-01T00:00:00Z', id: 'x' }], `chord.${wrong.toLowerCase()}.major`).trials).toBe(1);
     expect(KIND_REGISTRY['chord-id'].grade(q, q.answer)).toBe(true);
     expect(KIND_REGISTRY['chord-id'].grade(q, wrong)).toBe(false);
   });

@@ -8,7 +8,7 @@ export const findingHome: ContentInput = {
       id: 'finding-home',
       title: 'Finding home',
       summary: 'Learn to hear where "home" is, then every degree of the major scale around it, the bass and the chords I, IV and V.',
-      lessons: ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-I-IV-V'],
+      lessons: ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'],
     },
   ],
   lessons: [
@@ -200,7 +200,7 @@ export const findingHome: ContentInput = {
       skills: ['bass.1.major', 'bass.4.major', 'bass.5.major'],
     },
     {
-      id: 'home-I-IV-V',
+      id: 'home-i-iv-v',
       title: 'Three chords: I, IV and V',
       pages: [
         {
@@ -210,17 +210,24 @@ export const findingHome: ContentInput = {
             'These three chords carry a huge number of songs, and they are the chords you hear before every question: I, IV, V and back to I.',
           ],
         },
-        { type: 'example', label: 'I, IV, V and I again', play: 'cadence' },
+        { type: 'example', label: 'I, IV, V and I again: the chords that set the key', play: 'cadence' },
         {
           type: 'text',
           paragraphs: [
             'I sounds settled, like home. IV lifts away from home and sounds open and warm. V sounds tense: it wants to go back to I.',
+            'Now hear each chord on its own, after the key is set.',
+          ],
+        },
+        { type: 'example', label: 'I, then IV, then V, in two keys', play: { chords: ['I', 'IV', 'V'], keys: 2 } },
+        {
+          type: 'text',
+          paragraphs: [
             'In the exercise, one of the three chords plays again after the key is set. Listen to its bass, the degree it is built on, and to how much it wants to move.',
           ],
         },
       ],
-      exercises: ['chord-I-IV-V'],
-      skills: ['chord.I.major', 'chord.IV.major', 'chord.V.major'],
+      exercises: ['chord-i-iv-v'],
+      skills: ['chord.i.major', 'chord.iv.major', 'chord.v.major'],
     },
   ],
   templates: [
@@ -230,7 +237,7 @@ export const findingHome: ContentInput = {
     { id: 'deg-all-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
     { id: 'key-sig-all', kind: 'key-signature', params: { keys: 'all' }, questionCount: 20 },
     { id: 'bass-1-4-5', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '4', '5'], timbres: [...timbres], register: [48, 72], voice: 'bass' }, questionCount: 20 },
-    { id: 'chord-I-IV-V', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
+    { id: 'chord-i-iv-v', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
   ],
   skills: [
     { id: 'degree.1.major', title: 'Hear degree 1 (home) in a major key' },
@@ -244,8 +251,8 @@ export const findingHome: ContentInput = {
     { id: 'bass.1.major', title: 'Hear degree 1 in the bass' },
     { id: 'bass.4.major', title: 'Hear degree 4 in the bass' },
     { id: 'bass.5.major', title: 'Hear degree 5 in the bass' },
-    { id: 'chord.I.major', title: 'Hear the I chord' },
-    { id: 'chord.IV.major', title: 'Hear the IV chord' },
-    { id: 'chord.V.major', title: 'Hear the V chord' },
+    { id: 'chord.i.major', title: 'Hear the I chord' },
+    { id: 'chord.iv.major', title: 'Hear the IV chord' },
+    { id: 'chord.v.major', title: 'Hear the V chord' },
   ],
 };

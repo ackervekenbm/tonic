@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import type { Degree } from '@tonic/engine';
 
-// Upper case only for Roman numerals (chord.IV.major).
-const id = z.string().regex(/^[a-zA-Z0-9]+(?:[-.][a-zA-Z0-9]+)*$/);
+const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
 const degree = z.enum(['1', '2', '3', '4', '5', '6', '7']);
 // Piano is where every skill starts (timbre staging), so each template offers it.
@@ -22,6 +21,8 @@ const page = z.discriminatedUnion('type', [
       z.literal('cadence'),
       // Degrees after a cadence; the line only rises, so a 1 after 7 is home an octave up. `bass`: an octave lower.
       z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional() }),
+      // Each chord on its own after a cadence.
+      z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
       z.object({ notes: z.array(midi).min(1) }),
     ]),
@@ -79,6 +80,6 @@ export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
-  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { notes: number[] } };
+  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];
