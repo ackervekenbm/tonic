@@ -1,0 +1,174 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createAudioEngine } from '../src/audio/engine';
+
+// Minimal BaseAudioContext stand-in: records which source types were created.
+function fakeContext() {
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelAndHoldAtTime() {} });
+  const node = <T extends object>(extra: T) => ({ connect() {}, disconnect() {}, ...extra });
+  const sources: string[] = [];
+  let onState = () => {};
+  const ctx = {
+    currentTime: 0,
+    state: 'suspended' as string,
+    destination: {},
+    addEventListener: (_: string, fn: () => void) => void (onState = fn),
+    resume: vi.fn(async () => void (ctx.state = 'running')),
+    decodeAudioData: async (b: ArrayBuffer) => ({ b }),
+    createGain: () => node({ gain: param() }),
+    createOscillator: () => (sources.push('osc'), node({ type: '', frequency: param(), start() {}, stop() {} })),
+    createBufferSource: () => (sources.push('buffer'), node({ buffer: null, playbackRate: param(), start() {}, stop() {} })),
+    setState(s: string) {
+      ctx.state = s;
+      onState();
+    },
+  };
+  return { ctx, sources };
+}
+const later = <T>(ms: number, v: () => T) => new Promise<T>((r) => setTimeout(() => r(v()), ms));
+const make = (ctx: ReturnType<typeof fakeContext>['ctx'], fetchBuffer: (url: string) => Promise<ArrayBuffer>) =>
+  createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer });
+
+describe('audio engine', () => {
+  it('unlock resumes, loads the piano and becomes ready', async () => {
+    const { ctx, sources } = fakeContext();
+    const engine = make(ctx, async () => new ArrayBuffer(8));
+    const states: string[] = [];
+    engine.subscribe(() => states.push(engine.getState()));
+    await engine.unlock();
+    expect(ctx.resume).toHaveBeenCalled();
+    expect(states).toEqual(['loading', 'ready']);
+    expect(engine.pianoAvailable()).toBe(true);
+    engine.playNow(60, 'piano');
+    expect(sources).toEqual(['buffer']);
+  });
+
+  it('a failed sample leaves no partial piano: falls back to the synth', async () => {
+    const { ctx, sources } = fakeContext();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // One sample fails first; the others are still in flight when Promise.all rejects.
+    const engine = make(ctx, (url) =>
+      url.endsWith('/A0.mp3') ? Promise.reject(new Error('404')) : later(5, () => new ArrayBuffer(8)),
+    );
+    await engine.unlock();
+    await later(20, () => {});
+    expect(engine.getState()).toBe('ready');
+    expect(engine.pianoAvailable()).toBe(false);
+    engine.playNow(60, 'piano');
+    expect(sources).toEqual(['osc']);
+    expect(console.error).toHaveBeenCalled();
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it('retries failed piano samples in the background, without leaving ready', async () => {
+    vi.useFakeTimers();
+    const { ctx } = fakeContext();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let fail = true;
+    const engine = make(ctx, async () => (fail ? Promise.reject(new Error('flaky')) : new ArrayBuffer(8)));
+    await engine.unlock();
+    expect(engine.getState()).toBe('ready');
+    expect(engine.pianoAvailable()).toBe(false);
+    fail = false;
+    const states: string[] = [];
+    engine.subscribe(() => states.push(engine.getState()));
+    await vi.runAllTimersAsync();
+    expect(engine.pianoAvailable()).toBe(true);
+    expect(states).toEqual([]); // the gate never shows "loading" again
+    vi.mocked(console.error).mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('a context suspended while loading ends interrupted, not ready', async () => {
+    const { ctx } = fakeContext();
+    const engine = make(ctx, () => later(5, () => new ArrayBuffer(8)));
+    const done = engine.unlock();
+    await later(1, () => {});
+    expect(engine.getState()).toBe('loading');
+    ctx.setState('interrupted');
+    await done;
+    expect(engine.getState()).toBe('interrupted');
+  });
+
+  it('unlock while interrupted stays interrupted if the context does not resume', async () => {
+    const { ctx } = fakeContext();
+    const engine = make(ctx, async () => new ArrayBuffer(8));
+    await engine.unlock();
+    ctx.setState('suspended');
+    expect(engine.getState()).toBe('interrupted');
+    ctx.resume.mockImplementation(async () => {}); // e.g. a phone call is still active
+    await engine.unlock();
+    expect(engine.getState()).toBe('interrupted');
+    ctx.resume.mockImplementation(async () => void (ctx.state = 'running'));
+    await engine.unlock();
+    expect(engine.getState()).toBe('ready');
+  });
+});
+
+// Records every automation call, so stopAll can be checked without rendering (OfflineAudioContext.suspend
+// races in node-web-audio-api).
+function recordingContext() {
+  const gains: string[][] = [];
+  const stops: number[][] = [];
+  const param = (log: string[]) => ({
+    value: 0,
+    setValueAtTime: (v: number, t: number) => log.push(`set ${v}@${t}`),
+    linearRampToValueAtTime: (v: number, t: number) => log.push(`ramp ${v}@${t}`),
+    setTargetAtTime: (v: number, t: number) => log.push(`target ${v}@${t}`),
+    cancelAndHoldAtTime: (t: number) => log.push(`hold@${t}`),
+  });
+  const source = () => {
+    const s: number[] = [];
+    stops.push(s);
+    return { connect() {}, disconnect() {}, type: '', frequency: param([]), start() {}, stop: (t: number) => s.push(t) };
+  };
+  const ctx = {
+    currentTime: 0,
+    state: 'running',
+    destination: {},
+    addEventListener() {},
+    createGain: () => {
+      const log: string[] = [];
+      gains.push(log);
+      return { connect() {}, disconnect() {}, gain: param(log) };
+    },
+    createOscillator: source,
+  };
+  return { ctx, gains, stops };
+}
+
+describe('audio engine stopAll', () => {
+  it('without cancelAndHoldAtTime (Firefox) holds the current level by hand instead of throwing', () => {
+    const { ctx, gains } = recordingContext();
+    const create = ctx.createGain;
+    ctx.createGain = () => {
+      const g = create();
+      const p = g.gain as unknown as Record<string, unknown>;
+      delete p.cancelAndHoldAtTime;
+      Object.defineProperty(p, 'value', { get: () => 0.2, set() {} }); // the level the envelope has reached
+      p.cancelScheduledValues = (t: number) => gains.at(-1)!.push(`cancel@${t}`);
+      return g;
+    };
+    const engine = createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer: () => Promise.reject(new Error('unused')) });
+    engine.playNow(60, 'synth');
+    ctx.currentTime = 0.25;
+    expect(() => engine.stopAll()).not.toThrow();
+    expect(gains[0]!.slice(-3)).toEqual(['cancel@0.25', 'set 0.2@0.25', 'ramp 0@0.28']);
+  });
+
+  it('stopAll fades every active voice to 0 within ~30 ms, then stops its source', () => {
+    const { ctx, gains, stops } = recordingContext();
+    const engine = createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer: () => Promise.reject(new Error('unused')) });
+    engine.play([{ midi: 60, time: 0, duration: 0.9, velocity: 0.8 }, { midi: 64, time: 0, duration: 0.9, velocity: 0.8 }], 'synth');
+    engine.playNow(67, 'synth');
+    ctx.currentTime = 0.25; // exact in binary, so the expected times compare exactly
+    engine.stopAll();
+    expect(gains).toHaveLength(3);
+    for (const [i, g] of gains.entries()) {
+      expect(g.slice(-2)).toEqual(['hold@0.25', 'ramp 0@0.28']);
+      expect(stops[i]!.at(-1)).toBe(0.28);
+    }
+    // Stopped voices are forgotten: a second stopAll touches nothing.
+    engine.stopAll();
+    expect(gains.every((g) => g.at(-1) === 'ramp 0@0.28')).toBe(true);
+  });
+});

@@ -1,0 +1,40 @@
+import { OpenAPIHono } from '@hono/zod-openapi';
+import { bodyLimit } from 'hono/body-limit';
+import { sql } from 'drizzle-orm';
+import type pino from 'pino';
+import type { Db } from './db/client.js';
+import { attemptsRoutes, type Env } from './routes/attempts.js';
+
+export interface AuthPort {
+  getSession(headers: Headers): Promise<{ user: { id: string } } | null>;
+  handler(req: Request): Promise<Response>;
+}
+
+export function createApp(deps: { db: Db; auth: AuthPort; logger: pino.Logger }): OpenAPIHono<Env> {
+  const { db, auth, logger } = deps;
+  const app = new OpenAPIHono<Env>();
+
+  app.get('/healthz', async (c) => {
+    try {
+      await db.execute(sql`select 1`);
+      return c.json({ ok: true });
+    } catch (err) {
+      logger.error({ err }, 'healthz failed');
+      return c.json({ ok: false }, 503);
+    }
+  });
+
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+
+  // Hono's /* also matches the bare /api/attempts.
+  app.use('/api/attempts/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ error: 'payload too large' }, 413) }));
+  app.use('/api/attempts/*', async (c, next) => {
+    const session = await auth.getSession(c.req.raw.headers);
+    if (!session) return c.json({ error: 'unauthorized' }, 401);
+    c.set('userId', session.user.id);
+    await next();
+  });
+
+  app.route('/', attemptsRoutes(db));
+  return app;
+}

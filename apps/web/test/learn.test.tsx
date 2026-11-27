@@ -1,0 +1,166 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { AttemptRecord } from '@tonic/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
+const stopAll = vi.hoisted(() => vi.fn());
+vi.mock('../src/lib/audio', () => ({
+  audio: { play: () => ({ startsAt: 0, endsAt: 1, stop() {} }), currentTime: () => 0, stopAll },
+  useAudioState: () => 'ready',
+}));
+vi.mock('../src/components/Shell', () => ({
+  useAttemptLog: () => log, // stable identity, like the real one
+}));
+
+import { I18nProvider } from '@lingui/react';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { i18n } from '../src/i18n';
+import { Route as Learn } from '../src/routes/learn';
+import { Route as Lesson } from '../src/routes/lesson';
+import { Route as Today } from '../src/routes/today';
+
+// 20 correct attempts over two keys and both timbres: mastered.
+const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): AttemptRecord[] =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `${skillId}-${String(i).padStart(2, '0')}`,
+    skillIds: [skillId],
+    templateId,
+    key: i % 2 ? 'C:major' : 'G:major',
+    timbre: i % 4 < 2 ? 'piano' : 'synth',
+    correct: true,
+    selfGrade: null,
+    clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
+  })) as unknown as AttemptRecord[];
+
+async function open(path: string, attempts: AttemptRecord[] = []) {
+  vi.stubGlobal('scrollTo', vi.fn());
+  log.attempts = attempts;
+  const root = createRootRoute();
+  const app = createRoute({ getParentRoute: () => root, id: '_app' });
+  const r = (p: string, c: { options: { component?: unknown } }) =>
+    createRoute({ getParentRoute: () => app, path: p, component: c.options.component as never });
+  const router = createRouter({
+    routeTree: root.addChildren([app.addChildren([r('/', Today), r('/learn', Learn), r('/learn/$lessonId', Lesson), createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: () => null })])]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  render(
+    <I18nProvider i18n={i18n}>
+      <RouterProvider router={router as never} />
+    </I18nProvider>,
+  );
+  await act(async () => {});
+  return router;
+}
+
+describe('today', () => {
+  it('with no attempts targets the first lesson and shows no capability', async () => {
+    await open('/');
+    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.queryByText(/You can hear/)).toBeNull();
+  });
+
+  it('after mastering 1 and 5 targets the next lesson and shows the capability', async () => {
+    await open('/', [...mastered('degree.1.major'), ...mastered('degree.5.major')]);
+    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-3-5');
+    expect(screen.getByText('You can hear degrees 1 and 5 in any key.')).toBeInTheDocument();
+  });
+});
+
+describe('learn', () => {
+  it('shows skills mastered per lesson', async () => {
+    await open('/learn', mastered('degree.1.major'));
+    expect(screen.getByText(/^1\/2 skills mastered/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 of 2 skills mastered' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(2);
+  });
+
+  it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
+    await open('/learn', mastered('degree.1.major'));
+    expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
+    expect(screen.getByText('Not started')).toBeInTheDocument(); // home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
+  });
+
+  it('shows no percentage until a skill has 5 answers', async () => {
+    await open('/learn', mastered('degree.1.major', 4));
+    expect(screen.getByText('0/2 skills mastered')).toBeInTheDocument();
+    expect(screen.queryByText(/right recently/)).toBeNull();
+  });
+});
+
+describe('lesson', () => {
+  it('renders pages with a way to practice', async () => {
+    await open('/learn/home-1-vs-5');
+    expect(screen.getByText(/Every piece of tonal music/)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Play' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+  });
+
+  it('unknown lesson links back to Learn', async () => {
+    await open('/learn/nope');
+    expect(screen.getByText("We couldn't find that lesson.")).toBeInTheDocument();
+  });
+});
+
+describe('lesson playback', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    stopAll.mockClear();
+  });
+  const dimmed = () => document.querySelectorAll('.opacity-40').length; // a lit badge dims its siblings
+  const advance = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+  it('lights a badge while its degree sounds, then clears', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    const [, degrees] = screen.getAllByRole('button', { name: 'Play' });
+    fireEvent.click(degrees!);
+    expect(dimmed()).toBe(0);
+    await advance(3_000);
+    expect(dimmed()).toBe(1);
+    await advance(10_000);
+    expect(dimmed()).toBe(0);
+  });
+
+  it('starting another example silences the first one\'s lights', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    const [cadence, degrees] = screen.getAllByRole('button', { name: 'Play' });
+    fireEvent.click(degrees!);
+    await advance(1_000);
+    fireEvent.click(cadence!); // cadence only: no badges
+    await advance(2_000); // the first example's first note would sound now
+    expect(dimmed()).toBe(0);
+  });
+
+  it('a cadence-only example plays without badges', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[0]!);
+    await advance(10_000);
+    expect(dimmed()).toBe(0);
+    expect(screen.getAllByRole('img', { name: /^Degree/ })).toHaveLength(2); // only the degrees example has badges
+  });
+
+  it('unmount stops audio and leaves no timers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    stopAll.mockClear();
+    cleanup();
+    expect(stopAll).toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('navigating to another lesson stops audio and clears lights', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const router = await open('/learn/home-1-vs-5');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    stopAll.mockClear();
+    await act(async () => void (await router.navigate({ to: '/learn/$lessonId', params: { lessonId: 'home-1-3-5' } })));
+    expect(stopAll).toHaveBeenCalled();
+    await advance(10_000);
+    expect(dimmed()).toBe(0);
+  });
+});

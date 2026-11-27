@@ -1,0 +1,42 @@
+import { masteryOf, type Mastery } from '@tonic/engine';
+import { useEffect, useState } from 'react';
+import { useAttemptLog } from '../components/Shell';
+import { content } from '../practice/usePracticeSession';
+
+export interface Progress {
+  mastery: Map<string, Mastery>;
+  /** Exercise templates with at least one attempt: a lesson is started when one of its own exercises is. */
+  practiced: Set<string>;
+}
+
+/** Mastery per skill, recomputed from the device log whenever it changes. */
+export function useMastery(): Progress {
+  const log = useAttemptLog();
+  const [progress, setProgress] = useState<Progress>(() => ({ mastery: new Map(), practiced: new Set() }));
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      void log.all().then(
+        (attempts) =>
+          live &&
+          setProgress({
+            mastery: new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id)])),
+            practiced: new Set(attempts.map((a) => a.templateId)),
+          }),
+        (err: unknown) => console.error('mastery unavailable', err),
+      );
+    load();
+    const off = log.subscribe(load);
+    return () => {
+      live = false;
+      off();
+    };
+  }, [log]);
+  return progress;
+}
+
+export const isMastered = (m: Map<string, Mastery>, skillId: string) => m.get(skillId)?.mastered === true;
+
+/** First lesson with an unmastered skill, else the last lesson. */
+export const nextLessonId = (m: Map<string, Mastery>) =>
+  (content.lessons.find((l) => l.skills.some((s) => !isMastered(m, s))) ?? content.lessons.at(-1)!).id;

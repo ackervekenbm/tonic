@@ -1,0 +1,187 @@
+import { contentVersion, loadContent, type ExerciseTemplate } from '@tonic/content';
+import {
+  generateDegreeId,
+  gradeChoice,
+  keyId,
+  newSeed,
+  resolution,
+  type AudioEngine,
+  type Degree,
+  type DegreeIdQuestion,
+  type NoteEvent,
+} from '@tonic/engine';
+import type { AttemptRecord } from '@tonic/shared';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { v7 } from 'uuid';
+import type { AttemptLog } from '../sync/outbox';
+
+export const content = loadContent();
+const version = contentVersion(content);
+export const findLesson = (id: string) => content.lessons.find((l) => l.id === id);
+
+export type Phase = 'listening' | 'answering' | 'feedback' | 'summary';
+export interface SkillResult {
+  skillId: string;
+  correct: number;
+  total: number;
+}
+
+const MAX_LATENCY_MS = 600_000; // AttemptRecord.latencyMs limit
+const GAP = 0.5; // seconds between "yours" and the correct resolution
+const SETTLE_MS = 400; // next() ignores taps this soon after answer(): the second tap of a double tap
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
+const shift = (es: NoteEvent[], by: number) => es.map((e) => ({ ...e, time: e.time + by }));
+const promptOnly = (q: DegreeIdQuestion) => shift(q.prompt, -q.prompt[0]!.time);
+const degreeOf = (q: DegreeIdQuestion, midi: number) =>
+  String(MAJOR.indexOf((((midi - q.tonicMidi) % 12) + 12) % 12) + 1) as Degree;
+
+// Round-robin across the lesson's templates, each generated `questionCount` times.
+function buildQuestions(lessonId: string, seed: () => number): DegreeIdQuestion[] {
+  const lesson = findLesson(lessonId);
+  if (!lesson) throw new Error(`unknown lesson ${lessonId}`);
+  const templates = lesson.exercises.map((id) => content.templates.find((t) => t.id === id)!) as ExerciseTemplate[];
+  const rounds = Math.max(...templates.map((t) => t.questionCount));
+  const qs: DegreeIdQuestion[] = [];
+  for (let i = 0; i < rounds; i++)
+    for (const t of templates) if (i < t.questionCount) qs.push(generateDegreeId(t.id, t.params, seed()));
+  return qs;
+}
+
+export function usePracticeSession(
+  lessonId: string,
+  { engine, log, now = Date.now, seed = newSeed }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number },
+) {
+  const [questions] = useState(() => buildQuestions(lessonId, seed));
+  const [index, setIndex] = useState(0);
+  const [phase, setPhaseState] = useState<Phase>('listening');
+  // The ref is the guard: two taps in one tick both see the same rendered `phase`.
+  const phaseRef = useRef<Phase>('listening');
+  const setPhase = (p: Phase) => setPhaseState((phaseRef.current = p));
+  const [chosen, setChosen] = useState<Degree | null>(null);
+  const [lit, setLit] = useState<Degree | null>(null);
+  const [answered, setAnswered] = useState<{ skillIds: string[]; correct: boolean }[]>([]);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const promptOnset = useRef(0);
+  const answeredAt = useRef(0);
+  // After an interruption the listener has lost the key, so the next playback includes the cadence.
+  const forceCadence = useRef(false);
+  const lights = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const ready = useSyncExternalStore(engine.subscribe, engine.getState) === 'ready';
+  const q = questions[index]!;
+
+  const clearLights = () => {
+    lights.current.forEach(clearTimeout);
+    lights.current = [];
+    setLit(null);
+  };
+
+  // Lost sound before answering (e.g. the tab went to the background): hear the question again after resume.
+  useEffect(() => {
+    if (ready || (phaseRef.current !== 'answering' && phaseRef.current !== 'listening')) return;
+    forceCadence.current = true;
+    setPhase('listening');
+  }, [ready]);
+
+  // Plays the question when it is waiting to be heard and sound is available. Not keyed on `phase`, so
+  // opening the answer pad at the prompt's onset doesn't cut the prompt off.
+  useEffect(() => {
+    if (!ready || phaseRef.current !== 'listening') return;
+    const prev = questions[index - 1];
+    const cadence = forceCadence.current || !prev || keyId(prev.key) !== keyId(q.key);
+    forceCadence.current = false;
+    const events = cadence ? [...q.context, ...q.prompt] : promptOnly(q);
+    const { startsAt, stop } = engine.play(events, q.timbre);
+    const onset = startsAt + events.at(-1)!.time - engine.currentTime();
+    const timer = setTimeout(() => {
+      promptOnset.current = now();
+      setPhase('answering');
+    }, onset * 1000);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [ready, index]);
+
+  useEffect(
+    () => () => {
+      lights.current.forEach(clearTimeout);
+      engine.stopAll();
+    },
+    [engine],
+  );
+
+  /** `sounding`: the chosen note is already playing (the pad struck it on pointerdown), so don't strike it again. */
+  function answer(d: Degree, sounding = false) {
+    if (phaseRef.current !== 'answering') return;
+    setPhase('feedback');
+    const correct = gradeChoice(q, d);
+    const t = now();
+    answeredAt.current = t;
+    const record: AttemptRecord = {
+      id: v7(),
+      skillIds: q.skillIds,
+      templateId: q.templateId,
+      contentVersion: version,
+      generatorVersion: q.generatorVersion,
+      seed: q.seed,
+      params: { ...q.params },
+      key: keyId(q.key),
+      // The engine plays piano requests on the synth until (or unless) the samples load.
+      timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : q.timbre,
+      answer: d,
+      correct,
+      selfGrade: null,
+      latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
+      clientTs: new Date(t).toISOString(),
+    };
+    log.add(record).catch((err: unknown) => {
+      console.error('attempt not saved', err);
+      setSaveFailed(true);
+    });
+    setChosen(d);
+    setAnswered((a) => [...a, { skillIds: q.skillIds, correct }]);
+
+    const mine = resolution(q, d);
+    const events = correct ? mine : [...mine, ...shift(resolution(q, q.answer), end(mine) + GAP)];
+    const played = sounding ? events.slice(1) : events;
+    const { startsAt } = engine.play(played, q.timbre);
+    const at = (time: number) => (startsAt + time - engine.currentTime()) * 1000;
+    clearLights();
+    if (sounding) setLit(d);
+    lights.current = [
+      ...played.map((e) => setTimeout(() => setLit(degreeOf(q, e.midi)), at(e.time))),
+      setTimeout(() => setLit(null), at(end(events))),
+    ];
+  }
+
+  function next() {
+    if (phaseRef.current !== 'feedback' || now() - answeredAt.current < SETTLE_MS) return;
+    engine.stopAll();
+    clearLights();
+    setChosen(null);
+    if (index + 1 >= questions.length) return setPhase('summary');
+    setIndex(index + 1);
+    setPhase('listening');
+  }
+
+  function replay() {
+    if (phase !== 'answering' && phase !== 'feedback') return;
+    engine.stopAll();
+    clearLights();
+    // With the cadence: a bare prompt carries no key, and for degree 1 it would equal "play tonic".
+    engine.play([...q.context, ...q.prompt], q.timbre);
+  }
+
+  function playTonic() {
+    if (phase !== 'summary') engine.playNow(q.tonicMidi, q.timbre);
+  }
+
+  const lesson = findLesson(lessonId)!;
+  const results: SkillResult[] = lesson.skills.map((skillId) => {
+    const mine = answered.filter((a) => a.skillIds.includes(skillId));
+    return { skillId, correct: mine.filter((a) => a.correct).length, total: mine.length };
+  });
+
+  return { phase, question: q, index, total: questions.length, chosen, lit, saveFailed, replay, playTonic, answer, next, results };
+}

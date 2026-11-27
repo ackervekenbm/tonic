@@ -1,0 +1,26 @@
+{
+  "fonts": [
+    {
+      "name": "Inter",
+      "author": "The Inter Project Authors (Rasmus Andersson)",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "/fonts/Inter-OFL.txt",
+      "source": "https://github.com/rsms/inter",
+      "via": "@fontsource-variable/inter@5.3.0",
+      "files": [
+        "/fonts/inter-latin-wght.woff2",
+        "/fonts/inter-latin-ext-wght.woff2"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "pack": "piano",
+      "name": "Salamander Grand Piano V3",
+      "author": "Alexander Holm",
+      "license": "CC-BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "url": "https://archive.org/details/SalamanderGrandPianoV3"
+    }
+  ]
+}

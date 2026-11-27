@@ -1,0 +1,113 @@
+# tonic
+
+An ear-training app: learn to hear the tonic ("home") and every scale degree
+relative to it, in any key. Lessons teach the idea with playable examples;
+practice plays a cadence to set the key, then a note, and asks which degree it
+was. Runs on the home server for a few invited users, behind Caddy with HTTPS.
+
+A pnpm monorepo (Node 22, TypeScript, ESM):
+
+- `packages/shared` — zod schemas shared by API and web (`AttemptRecord`, the attempts batch).
+- `packages/engine` — music theory, the seeded RNG, exercise generators
+  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`) and the Web Audio
+  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
+- `packages/content` — courses, lessons and exercise templates as data
+  (`courses/*.ts`), validated by `contentSchema`; `contentVersion` hashes it.
+- `apps/api` — Hono server: Better Auth (email + password, **sign-up
+  disabled**; users come from `src/cli.ts create-user`), Drizzle on Postgres
+  or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
+  sync routes, and the built web app (`static.ts`: `index.html` no-cache,
+  assets immutable). Entry `src/server.ts`; env checked by `serverEnvError`.
+- `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
+  extract` after changing UI text), Tailwind tokens. Attempts are written to a
+  per-user IndexedDB log first and synced to the API (`src/sync/`); mastery is
+  computed on the device from that log (`src/progress/useMastery.ts`).
+- `e2e/` — one Playwright test of the whole flow against the built server.
+
+## Build, lint, verify
+
+```bash
+pnpm install --frozen-lockfile
+pnpm typecheck && pnpm lint && pnpm test    # unit tests (vitest projects)
+pnpm build && pnpm e2e                      # e2e needs: pnpm exec playwright install chromium
+```
+
+**Every change runs all of the above.** Tests live in each package's `test/`
+folder. CI (`.github/workflows/ci.yml`) runs `check` (typecheck, lint, test,
+build, e2e) and `api-postgres` (the API suite against a real Postgres) on every
+PR and push. `.github/workflows/docker.yml` runs `smoke` on every PR (build the
+image, boot it, probe `/healthz`, non-root, SPA) and an `arm64` build; after
+`ci` passes on `main` it pushes `ghcr.io/ackervekenbm/tonic:latest` and
+`:sha-<sha7>`. The image is **private**.
+
+## Product rules
+
+- **Teach before testing.** A learner meets a lesson's theory pages before its
+  exercises, and is never dropped into an exercise type nobody explained. New
+  exercise types come with an intro, a guided first question and an unscored
+  warm-up.
+- Every control in the exercise player must make sense to a first-time user
+  (Replay plays the whole question; Play tonic plays home).
+- Progress is described as abilities, never XP or streak pressure.
+
+## Working docs stay out of the repo
+
+Plans, specs, design mockups and screenshots are working documents: write them
+locally (`docs/superpowers/` is git-ignored) or in the issue/PR, never commit
+them. What outlives the work goes into the README, this file or
+`deploy/README.md`.
+
+## README upkeep (MANDATORY)
+
+`README.md` is the project's front page, so it has to match the app. Update it
+in the **same PR** when you add, remove or rename a feature, a control or a
+setting; change a command, port, environment variable or image tag; or change
+what is stored where. Keep its style: title, tagline and badges, short emoji
+highlights, detail in `<details>` sections, plain user-facing wording. If
+nothing in the README is affected, strike it through in the PR checklist.
+AGENTS.md (architecture) and `deploy/README.md` (deployment) follow the same
+rule.
+
+## Issue-first workflow (MANDATORY)
+
+Before starting any new work item, create a GitHub issue:
+
+```bash
+gh issue create --title "<what>" --body "..."   # → gives an issue number
+```
+
+- Name the branch `fix/...`, `feat/...` or `chore/...` (one per issue).
+- Put `Fixes #<n>` on its own line in the PR body so the issue auto-closes on merge.
+- One issue, one PR, branched off the latest `main`. Don't stack PRs by default.
+
+## Git / PR conventions
+
+- Every change lands on `main` via a pull request and a **squash merge** (the
+  only merge method enabled). GitHub auto-deletes the head branch after
+  merging; delete the local one too
+  (`git checkout main && git fetch --prune && git branch -D <branch>`).
+  The repo is private on the free plan, so `main` has no ruleset: wait for
+  `check`, `api-postgres` and `smoke` to be green before merging.
+- **Never merge your own PR.** Ready PRs are handed over to the owner, who
+  merges or asks for the merge.
+- Every PR body follows `.github/pull_request_template.md`, also with
+  `gh pr create --body`: tick what is done, tick and ~~strike through~~ what
+  does not apply, and drop the "After merge" section when there is nothing to do.
+- Commit messages are imperative, single-paragraph (plus context lines), and
+  reference the fix: `Fixes #<n>`.
+
+## Dependencies / Dependabot
+
+- Every `updates:` entry in `.github/dependabot.yml` assigns its PRs to
+  `ackervekenbm`. Keep it on any entry you add.
+- The `typescript` major and Node majors in the Docker image are ignored;
+  everything else, majors included, arrives in the weekly groups.
+- pnpm 10 runs no dependency install scripts, and none are allowed
+  (`onlyBuiltDependencies` is unset). A dependency that needs one must be
+  allowed explicitly in `pnpm-workspace.yaml`.
+
+## Deployment
+
+See `deploy/README.md` (the OMV stack, secrets, backups and restore). The
+homelab wiring (Caddy route, README rows) lives in the private homelab repo;
+never copy its network details here.

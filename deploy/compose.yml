@@ -1,0 +1,83 @@
+# OMV: Services → Compose → Files → tonic. Environment: see .env.example.
+# No host port on purpose: only Caddy (network `proxy`, tonic:8080) may reach the app,
+# because the login rate limiter trusts X-Forwarded-For.
+services:
+  tonic:
+    image: ghcr.io/ackervekenbm/tonic:latest
+    container_name: tonic   # OMV would name it tonic-tonic-1; Caddy still uses the service name
+    environment:
+      DATABASE_URL: postgres://tonic:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Environment}@db:5432/tonic
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in Environment}
+      BASE_URL: https://tonic.ackervekenbm.duckdns.org
+    mem_limit: 256m
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - proxy
+      - default
+    logging: &log
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=20"]
+    environment:
+      POSTGRES_USER: tonic
+      POSTGRES_DB: tonic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Environment}
+    mem_limit: 512m
+    volumes:
+      - CHANGE_TO_COMPOSE_DATA_PATH/tonic/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tonic -d tonic"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *log
+    restart: unless-stopped
+
+  backup:
+    image: postgres:17-alpine
+    container_name: tonic-backup
+    environment:
+      TZ: ${TZ:-Europe/Brussels}
+      PGHOST: db
+      PGUSER: tonic
+      PGDATABASE: tonic
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Environment}
+    mem_limit: 128m
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - CHANGE_TO_COMPOSE_DATA_PATH/tonic/backups:/backups
+    # 03:30 daily in TZ (default Europe/Brussels); keep the newest 14 dumps.
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          now=$$(date +%s); next=$$(date -d "03:30" +%s)
+          [ "$$next" -le "$$now" ] && next=$$((next + 86400))
+          sleep $$((next - now))
+          f=/backups/tonic-$$(date +%Y%m%d).dump
+          # dump to a temp file; only a successful dump replaces or prunes good ones
+          if pg_dump -Fc -f $$f.tmp; then
+            mv $$f.tmp $$f
+            ls -1t /backups/tonic-*.dump | tail -n +15 | xargs -r rm -f
+          else
+            echo "backup failed" >&2
+            rm -f $$f.tmp
+          fi
+        done
+    logging: *log
+    restart: unless-stopped
+
+networks:
+  proxy:
+    external: true

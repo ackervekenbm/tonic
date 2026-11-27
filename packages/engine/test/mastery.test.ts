@@ -1,0 +1,63 @@
+import type { AttemptRecord } from '@tonic/shared';
+import { describe, expect, it } from 'vitest';
+import { masteryOf } from '../src';
+
+const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
+  id: `018f0000-0000-7000-8000-${String(i).padStart(12, '0')}`,
+  skillIds: ['s'],
+  templateId: 't',
+  contentVersion: 'abcdefabcdef',
+  generatorVersion: 1,
+  seed: i,
+  params: {},
+  key: i % 2 ? 'C:major' : 'D:major',
+  timbre: i % 2 ? 'piano' : 'synth',
+  answer: '1',
+  correct: true,
+  selfGrade: null,
+  latencyMs: 1,
+  clientTs: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
+  ...o,
+});
+const run = (n: number, f: (i: number) => Partial<AttemptRecord> = () => ({})) =>
+  Array.from({ length: n }, (_, i) => mk(i, f(i)));
+
+describe('masteryOf', () => {
+  it('20 correct, 2 keys x 2 timbres', () =>
+    expect(masteryOf(run(20), 's')).toMatchObject({ mastered: true, accuracy: 1, trials: 20 }));
+  it('19 attempts not mastered', () => expect(masteryOf(run(19), 's').mastered).toBe(false));
+  it('1 key not mastered', () =>
+    expect(masteryOf(run(20, () => ({ key: 'C:major' })), 's').mastered).toBe(false));
+  it('18/20 mastered', () =>
+    expect(masteryOf(run(20, (i) => ({ correct: i >= 2 })), 's').mastered).toBe(true));
+  it('17/20 not mastered', () =>
+    expect(masteryOf(run(20, (i) => ({ correct: i >= 3 })), 's').mastered).toBe(false));
+  it('only last 20 count', () =>
+    expect(masteryOf(run(30, (i) => ({ correct: i >= 10 })), 's').mastered).toBe(true));
+  it('self-grade close x20 gives 0.5', () =>
+    expect(
+      masteryOf(run(20, () => ({ correct: null, selfGrade: 'close' })), 's').accuracy,
+    ).toBe(0.5));
+  it('orders mixed-precision timestamps by time', () => {
+    // 20 correct then 1 wrong at 00:00:00Z, which is earlier than the .5Z ones
+    const early = mk(100, { correct: false, clientTs: '2026-01-01T00:00:00Z' });
+    const rest = run(20, (i) => ({ clientTs: `2026-01-01T00:00:00.${i % 9 + 1}Z` }));
+    expect(masteryOf([early, ...rest], 's')).toMatchObject({ trials: 20, accuracy: 1 });
+  });
+  it('always answering "1" across mixed degree questions does not master degree.1', () => {
+    // Alternating questions on degrees 1 and 5, answered "1" every time: right on the 1s, wrong on the 5s.
+    const attempts = run(40, (i) => {
+      const d = i % 4 < 2 ? '1' : '5';
+      return { skillIds: [`degree.${d}.major`], templateId: 'deg-1-5-major', answer: '1', correct: d === '1' };
+    });
+    const one = masteryOf(attempts, 'degree.1.major');
+    expect(one).toMatchObject({ trials: 20, accuracy: 0.5, mastered: false });
+    expect(masteryOf(attempts, 'degree.5.major')).toMatchObject({ trials: 20, accuracy: 0, mastered: false });
+  });
+  it('a wrong answer counts only against the chosen degree, not other skills', () => {
+    const wrong = mk(0, { skillIds: ['degree.5.major'], answer: '3', correct: false });
+    expect(masteryOf([wrong], 'degree.3.major')).toMatchObject({ trials: 1, accuracy: 0 });
+    expect(masteryOf([wrong], 'degree.1.major').trials).toBe(0);
+    expect(masteryOf([mk(1, { answer: '3', correct: false })], 'degree.3.major').trials).toBe(0); // not a degree-id attempt
+  });
+});

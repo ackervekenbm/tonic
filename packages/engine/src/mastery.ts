@@ -1,0 +1,42 @@
+import type { AttemptRecord } from '@tonic/shared';
+
+export interface Mastery {
+  trials: number;
+  accuracy: number;
+  keys: number;
+  timbres: number;
+  mastered: boolean;
+}
+
+const SELF_SCORE = { nailed: 1, close: 0.5, missed: 0 } as const;
+const DEGREE_SKILL = /^degree\.[1-7]\.major$/;
+
+// A wrong degree-id answer "d" is also a miss for degree d, so pressing one degree every time can't master it.
+// Derived from the record (skill shape + answer), so no stored field changes.
+const counts = (a: AttemptRecord, skillId: string) =>
+  a.skillIds.includes(skillId) ||
+  (a.correct === false && a.skillIds.some((s) => DEGREE_SKILL.test(s)) && `degree.${a.answer}.major` === skillId);
+
+export function masteryOf(attempts: readonly AttemptRecord[], skillId: string): Mastery {
+  const last = attempts
+    .filter((a) => counts(a, skillId))
+    .sort((a, b) => Date.parse(a.clientTs) - Date.parse(b.clientTs) || (a.id < b.id ? -1 : 1))
+    .slice(-20);
+  let num = 0;
+  let den = 0;
+  for (const a of last) {
+    const w = a.correct === null ? 0.5 : 1;
+    num += w * (a.correct === null ? SELF_SCORE[a.selfGrade!] : a.correct ? 1 : 0);
+    den += w;
+  }
+  const accuracy = den ? num / den : 0;
+  const keys = new Set(last.map((a) => a.key)).size;
+  const timbres = new Set(last.map((a) => a.timbre)).size;
+  return {
+    trials: last.length,
+    accuracy,
+    keys,
+    timbres,
+    mastered: last.length === 20 && accuracy >= 0.9 && keys >= 2 && timbres >= 2,
+  };
+}

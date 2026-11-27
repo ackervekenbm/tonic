@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { contentVersion, loadContent } from '../src';
+
+const SLUG = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
+
+describe('content', () => {
+  const c = loadContent();
+
+  it('loads', () => {
+    expect(c.courses.length).toBeGreaterThan(0);
+  });
+
+  it('ids are unique per kind and slugs', () => {
+    for (const items of [c.courses, c.lessons, c.templates, c.skills]) {
+      const ids = items.map((i) => i.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) expect(id).toMatch(SLUG);
+    }
+  });
+
+  it('references resolve', () => {
+    const has = (items: { id: string }[]) => new Set(items.map((i) => i.id));
+    const lessons = has(c.lessons), templates = has(c.templates), skills = has(c.skills);
+    for (const course of c.courses) for (const l of course.lessons) expect(lessons.has(l)).toBe(true);
+    for (const l of c.lessons) {
+      for (const t of l.exercises) expect(templates.has(t)).toBe(true);
+      for (const s of l.skills) expect(skills.has(s)).toBe(true);
+    }
+  });
+
+  it('lesson skills cover template skills', () => {
+    for (const l of c.lessons) {
+      for (const tid of l.exercises) {
+        const t = c.templates.find((x) => x.id === tid)!;
+        for (const d of t.params.degrees) expect(l.skills).toContain(`degree.${d}.major`);
+      }
+    }
+  });
+
+  it('contentVersion is 12 hex, stable, and sensitive', () => {
+    const v = contentVersion(c);
+    expect(v).toMatch(/^[0-9a-f]{12}$/);
+    expect(contentVersion(loadContent())).toBe(v);
+    const changed = structuredClone(c);
+    changed.lessons[0]!.title += '!';
+    expect(contentVersion(changed)).not.toBe(v);
+  });
+
+  it('rejects invalid params', async () => {
+    const { contentSchema } = await import('../src/schema');
+    const bad = structuredClone(c);
+    bad.templates[0]!.params.register = [60, 65];
+    expect(contentSchema.safeParse(bad).success).toBe(false);
+  });
+});
