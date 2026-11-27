@@ -72,3 +72,35 @@ describe('content', () => {
     }
   });
 });
+
+describe('kind-aware schema', () => {
+  const c = loadContent();
+  const parse = async (x: unknown) => (await import('../src/schema')).contentSchema.safeParse(x);
+
+  it('rejects an unknown template kind', async () => {
+    const bad = structuredClone(c);
+    (bad.templates[0] as { kind: string }).kind = 'nope';
+    expect((await parse(bad)).success).toBe(false);
+  });
+
+  it('accepts a theory-only lesson', async () => {
+    const ok = structuredClone(c);
+    ok.lessons.push({ id: 'theory-only', title: 'T', pages: [{ type: 'figure', figure: 'keyboard' }], exercises: [], skills: [] });
+    expect((await parse(ok)).success).toBe(true);
+  });
+
+  it('rejects a lesson naming a missing template or skill', async () => {
+    const bad = structuredClone(c);
+    bad.lessons[0]!.exercises.push('missing');
+    bad.lessons[0]!.skills.push('missing');
+    const r = await parse(bad);
+    expect(r.success).toBe(false);
+    expect(r.error!.issues.map((i) => i.path.join('.'))).toContain(`lessons.0.exercises.${bad.lessons[0]!.exercises.length - 1}`);
+  });
+
+  it('rejects a template no lesson uses', async () => {
+    const bad = structuredClone(c);
+    bad.templates.push({ ...bad.templates[0]!, id: 'orphan' });
+    expect((await parse(bad)).success).toBe(false);
+  });
+});

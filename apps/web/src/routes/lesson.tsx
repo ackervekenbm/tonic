@@ -113,7 +113,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                 <p key={j}>{t}</p>
               ))}
             </div>
-          ) : (
+          ) : p.type === 'figure' ? null : (
             <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
           ),
         )}
