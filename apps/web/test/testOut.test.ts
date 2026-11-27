@@ -41,6 +41,10 @@ describe('testedOutCourses', () => {
   it('17/20 fails', () => expect(testedOutCourses(run(same(20), 17)).size).toBe(0));
   it('19 attempts fail', () => expect(testedOutCourses(run(same(19), 19)).size).toBe(0));
   it('a run mixing two courses fails', () => expect(testedOutCourses(run([...same(10), ...Array<string>(10).fill(tpl(1))], 20)).size).toBe(0));
+  it('a failed run (15/20) does not start the first lesson: the plan sends it to its page', () => {
+    const plan = todayPlan(content, run(same(20), 15), 0, 0);
+    expect(plan).toEqual({ items: [], newLessonId: c1!.lessons[0] });
+  });
   it('skips tested-out lessons for the next lesson and the plan', () => {
     const out = testedOutCourses(run(same(20), 20));
     expect(content.courses[0]!.lessons).toContain(nextLessonId(new Map(), new Set()));

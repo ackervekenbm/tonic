@@ -50,6 +50,9 @@ const course1 = [
 // A passed test-out run of Notes & keyboard: 20 right, one params.testOut.
 const testedOut = mastered('notes.naturals', 20, 'name-naturals').map((a) => ({ ...a, params: { testOut: 'run-1' } })) as AttemptRecord[];
 
+// A failed run (15 of 20) on the first lesson's template: not a lesson started.
+const failedRun = mastered('notes.naturals', 20, 'name-naturals').map((a, i) => ({ ...a, correct: i < 15, params: { testOut: 'run-2' } })) as AttemptRecord[];
+
 async function open(path: string, attempts: AttemptRecord[] = [], pulled = true) {
   vi.stubGlobal('scrollTo', vi.fn());
   sync.pulled = pulled;
@@ -89,6 +92,15 @@ describe('today', () => {
     cleanup();
     await open('/');
     expect(screen.queryByRole('link', { name: /Test out/ })).toBeNull();
+  });
+
+  it('after a failed test-out the first lesson still starts on its theory page', async () => {
+    await open('/', failedRun);
+    expect(screen.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
+    expect(screen.queryByRole('link', { name: 'Start practice' })).toBeNull();
+    cleanup();
+    await open('/learn', failedRun);
+    expect(screen.getByRole('link', { name: 'Start lesson: The keyboard and note names' })).toHaveAttribute('href', '/learn/nk-keyboard');
   });
 
   it('goes to practice once the lesson is seen', async () => {

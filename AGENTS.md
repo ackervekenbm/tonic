@@ -38,7 +38,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   page first, and warm-up answers are never logged. A course can be skipped by a test-out
   (route `/test-out/$courseId`, linked from Learn, and from Today once the learner practises a later course):
   20 questions whose attempts share one `params.testOut` id; `src/progress/testOut.ts` derives the
-  tested-out courses (90% right) from the attempts log, and their lessons count as done. Today's plan (due reviews plus the next lesson) is
+  tested-out courses (90% right) from the attempts log, and their lessons count as done. Test-out
+  attempts count for mastery but never make a lesson seen or started (`practicedTemplates`). Today's plan (due reviews plus the next lesson) is
   built in `src/practice/plan.ts` and played at the `/session` route. `stageTimbres`
   (also in `plan.ts`) stages sounds per question, from the attempts at session
   start (warm-ups too): a question plays piano only while its asked degree's

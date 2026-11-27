@@ -188,7 +188,7 @@ export function PracticeRun({
   );
 }
 
-/** `coached`: the run has coach lines; `guided`: this question shows them (and lets a choice be heard before Check). */
+/** `coached`: the run has coach lines; `guided`: this question shows them. */
 function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; coached: boolean; guided: boolean }) {
   const q = s.question;
   const feedback = s.phase === 'feedback';
@@ -199,7 +199,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   const coachLines = COACH[q.kind];
   const Answer = ANSWER_UI[q.kind];
   // Warm-up: hear a choice, then Check. Kinds without a preview sound commit on tap.
-  const previews = (warmup || guided) && !!SOUND[q.kind]?.preview;
+  const previews = warmup && !!SOUND[q.kind]?.preview;
   const [live, setLive] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setLive(true));
@@ -210,9 +210,9 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   const coach =
     guided
       ? s.phase === 'listening'
-        ? coachLines.first(q).listening
+        ? coachLines.first(q, previews).listening
         : s.phase === 'answering'
-          ? coachLines.first(q).answering
+          ? coachLines.first(q, previews).answering
           : null
       : null;
   return (

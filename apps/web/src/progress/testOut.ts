@@ -7,6 +7,9 @@ export const TEST_OUT_PASS = 0.9;
 
 const bundled = loadContent();
 
+/** Templates practised for real: a test-out run doesn't start a lesson, so its theory still comes first. */
+export const practicedTemplates = (attempts: AttemptRecord[]) => new Set(attempts.filter((a) => typeof a.params?.testOut !== 'string').map((a) => a.templateId));
+
 /** A course's exercise templates, in lesson order, each once. */
 export const courseTemplates = (courseId: string, content: Content = bundled): string[] => [
   ...new Set(content.courses.find((c) => c.id === courseId)?.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)?.exercises ?? []) ?? []),

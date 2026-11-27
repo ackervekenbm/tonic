@@ -2,7 +2,7 @@ import type { Content } from '@tonic/content';
 import type { ExerciseTemplate } from '@tonic/content';
 import { generate, isDue, KIND_REGISTRY, masteryOf, reviewOf, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
-import { isLessonDone } from '../progress/testOut';
+import { isLessonDone, practicedTemplates } from '../progress/testOut';
 
 /** `pianoOnly`: skills still on piano this session (staging); their questions play on piano only. */
 export type PlanItem = { templateId: string; count: number; pianoOnly?: string[] };
@@ -29,7 +29,7 @@ export function todayPlan(
   testedOut: Set<string> = new Set(),
 ): { items: PlanItem[]; newLessonId: string | null } {
   const mastery = new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)]));
-  const practiced = new Set(attempts.map((a) => a.templateId));
+  const practiced = practicedTemplates(attempts);
   const done = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, testedOut, content);
   // Reviews and the fallback only use lessons learnt for real: a tested-out lesson is skipped, not reviewed.
   const learnt = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, new Set(), content);

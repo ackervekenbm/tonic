@@ -3,11 +3,11 @@ import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useState } from 'react';
 import { useAttemptLog, useFirstPull } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
-import { isLessonDone } from './testOut';
+import { isLessonDone, practicedTemplates } from './testOut';
 
 export interface Progress {
   mastery: Map<string, Mastery>;
-  /** Exercise templates with at least one attempt: a lesson is started when one of its own exercises is. */
+  /** Exercise templates with at least one attempt outside a test-out: a lesson is started when one of its own exercises is. */
   practiced: Set<string>;
   attempts: AttemptRecord[];
   /** False until the log has been read after the first pull: empty sets before then mean "not known yet", not "none". */
@@ -28,7 +28,7 @@ export function useMastery(): Progress {
           live &&
           setProgress({
             mastery: new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)])),
-            practiced: new Set(attempts.map((a) => a.templateId)),
+            practiced: practicedTemplates(attempts),
             attempts,
             loaded: pulled,
           }),

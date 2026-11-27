@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { generateDegreeId, type DegreeIdParams, type NoteEvent } from '@tonic/engine';
 import { AttemptRecord } from '@tonic/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -28,9 +28,10 @@ import { content } from '../src/practice/usePracticeSession';
 import { testedOutCourses } from '../src/progress/testOut';
 import { Route as TestOut } from '../src/routes/testout';
 
-async function open(path: string) {
+async function open(path: string, before: unknown[] = []) {
   vi.stubGlobal('scrollTo', vi.fn());
   records.length = 0;
+  records.push(...before);
   setAudioChecked();
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
@@ -60,16 +61,20 @@ const pin = (want: '1' | '5') => {
   vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => ((a[0] = seed), a)) as never);
 };
 
-// Answers all 20 with Degree 1; the first (guided) question previews, then Check.
+// Answers all 20 with Degree 1. The first is guided, and scored like the rest: a tap commits, no preview.
 async function runThrough() {
   expect(screen.getByText(/^Already know this\? Answer 20 questions from this course\. Get 18 right/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Start' }));
   expect(screen.getByText('1/20')).toBeInTheDocument();
   for (let i = 0; i < 20; i++) {
     await prompt();
-    if (i === 0) expect(screen.getByText(/Tap an answer to hear it, then Check\./)).toBeInTheDocument();
+    if (i === 0) {
+      expect(screen.getByText(/^Is it home \(1\) or the fifth \(5\)\? Tap your answer\./)).toHaveAttribute('aria-live', 'polite');
+      expect(screen.queryByText(/hear it/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Check' })).toBeNull();
+    }
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-    if (i === 0) fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/); // committed on tap
     await settle();
     proceed();
   }
@@ -94,8 +99,9 @@ describe('test out', () => {
     expect(runs.size).toBe(1);
     expect(typeof [...runs][0]).toBe('string');
     expect(AttemptRecord.safeParse(records[0]).success).toBe(true);
-    expect(screen.getByText('Passed: Finding home is done')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Passed: Finding home is done' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveAttribute('href', '/learn');
+    expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveFocus();
     expect(testedOutCourses(records as AttemptRecord[])).toEqual(new Set(['finding-home']));
   });
 
@@ -107,6 +113,19 @@ describe('test out', () => {
     expect(screen.getByText('0 of 20: not quite. The lessons are waiting.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to the first lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
     expect(testedOutCourses(records as AttemptRecord[]).size).toBe(0);
+  });
+
+  it('a course already tested out says so instead of the intro', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    pin('1');
+    await open('/test-out/finding-home');
+    await runThrough();
+    const passed = [...records];
+    cleanup();
+    await open('/test-out/finding-home', passed);
+    expect(screen.getByText('Finding home is already done.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
   it('an unknown course links back to Learn', async () => {

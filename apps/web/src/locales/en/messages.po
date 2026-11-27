@@ -22,11 +22,11 @@ msgstr ""
 msgid "{0}% right recently"
 msgstr "{0}% right recently"
 
-#: src/exercises/registry.tsx:145
+#: src/exercises/registry.tsx:147
 msgid "{a} to {b} is a half step: no key between them."
 msgstr "{a} to {b} is a half step: no key between them."
 
-#: src/exercises/registry.tsx:145
+#: src/exercises/registry.tsx:147
 msgid "{a} to {b} is a whole step: one key between them."
 msgstr "{a} to {b} is a whole step: one key between them."
 
@@ -72,7 +72,11 @@ msgstr "{name}, degree {d}"
 msgid "{right} of {total}: not quite. The lessons are waiting."
 msgstr "{right} of {total}: not quite. The lessons are waiting."
 
-#: src/exercises/registry.tsx:113
+#: src/routes/testout.tsx:74
+msgid "{title} is already done."
+msgstr "{title} is already done."
+
+#: src/exercises/registry.tsx:115
 msgid "1 is home: nothing left to resolve."
 msgstr "1 is home: nothing left to resolve."
 
@@ -84,7 +88,7 @@ msgstr "1–9 answers"
 msgid "10–19 answers"
 msgstr "10–19 answers"
 
-#: src/exercises/registry.tsx:114
+#: src/exercises/registry.tsx:116
 msgid "2 steps down to 1: hear it settle."
 msgstr "2 steps down to 1: hear it settle."
 
@@ -92,43 +96,43 @@ msgstr "2 steps down to 1: hear it settle."
 msgid "20 or more answers"
 msgstr "20 or more answers"
 
-#: src/exercises/registry.tsx:115
+#: src/exercises/registry.tsx:117
 msgid "3 walks down through 2 to home."
 msgstr "3 walks down through 2 to home."
 
-#: src/exercises/registry.tsx:116
+#: src/exercises/registry.tsx:118
 msgid "4 walks down through 3 and 2 to home."
 msgstr "4 walks down through 3 and 2 to home."
 
-#: src/exercises/registry.tsx:117
+#: src/exercises/registry.tsx:119
 msgid "5 climbs through 6 and 7 up to home: hear how it pulls there."
 msgstr "5 climbs through 6 and 7 up to home: hear how it pulls there."
 
-#: src/exercises/registry.tsx:118
+#: src/exercises/registry.tsx:120
 msgid "6 climbs through 7 up to home."
 msgstr "6 climbs through 7 up to home."
 
-#: src/exercises/registry.tsx:119
+#: src/exercises/registry.tsx:121
 msgid "7 leans straight up into home."
 msgstr "7 leans straight up into home."
 
-#: src/exercises/registry.tsx:132
+#: src/exercises/registry.tsx:134
 msgid "A big jump."
 msgstr "A big jump."
 
-#: src/exercises/registry.tsx:147
+#: src/exercises/registry.tsx:149
 msgid "a half step"
 msgstr "a half step"
 
-#: src/exercises/registry.tsx:139
+#: src/exercises/registry.tsx:141
 msgid "A half step is the very next key; a whole step skips one key. Which was it? Replay plays both notes again."
 msgstr "A half step is the very next key; a whole step skips one key. Which was it? Replay plays both notes again."
 
-#: src/exercises/registry.tsx:132
+#: src/exercises/registry.tsx:134
 msgid "A small step."
 msgstr "A small step."
 
-#: src/exercises/registry.tsx:147
+#: src/exercises/registry.tsx:149
 msgid "a whole step"
 msgstr "a whole step"
 
@@ -149,7 +153,7 @@ msgstr "Added {0}"
 msgid "Already know {skipTitle}? Test out"
 msgstr "Already know {skipTitle}? Test out"
 
-#: src/routes/testout.tsx:75
+#: src/routes/testout.tsx:87
 msgid "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 msgstr "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 
@@ -167,6 +171,7 @@ msgstr "Appearance"
 #: src/routes/practice.tsx:355
 #: src/routes/testout.tsx:30
 #: src/routes/testout.tsx:50
+#: src/routes/testout.tsx:77
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
@@ -273,7 +278,7 @@ msgstr "Go to the first lesson"
 msgid "Half step"
 msgstr "Half step"
 
-#: src/exercises/registry.tsx:141
+#: src/exercises/registry.tsx:143
 msgid "Half step or whole step?"
 msgstr "Half step or whole step?"
 
@@ -285,7 +290,7 @@ msgstr "Headphones help you hear small differences."
 msgid "Hear every note for what it is."
 msgstr "Hear every note for what it is."
 
-#: src/exercises/registry.tsx:134
+#: src/exercises/registry.tsx:136
 msgid "higher"
 msgstr "higher"
 
@@ -301,9 +306,13 @@ msgstr "home (1)"
 msgid "How many days a week do you want to practise?"
 msgstr "How many days a week do you want to practise?"
 
-#: src/exercises/registry.tsx:106
+#: src/exercises/registry.tsx:107
 msgid "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
 msgstr "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
+
+#: src/exercises/registry.tsx:108
+msgid "Is it {options}? Tap your answer. Replay plays it all again; Play tonic plays home."
+msgstr "Is it {options}? Tap your answer. Replay plays it all again; Play tonic plays home."
 
 #: src/routes/practice.tsx:265
 msgid "Key: {key} major"
@@ -343,7 +352,7 @@ msgstr "Listen…"
 msgid "Loading sounds…"
 msgstr "Loading sounds…"
 
-#: src/exercises/registry.tsx:134
+#: src/exercises/registry.tsx:136
 msgid "lower"
 msgstr "lower"
 
@@ -394,7 +403,7 @@ msgstr "no answers"
 msgid "No, nothing"
 msgstr "No, nothing"
 
-#: src/routes/testout.tsx:81
+#: src/routes/testout.tsx:93
 msgid "Not now"
 msgstr "Not now"
 
@@ -414,7 +423,7 @@ msgstr "Not started"
 msgid "Note names"
 msgstr "Note names"
 
-#: src/exercises/registry.tsx:151
+#: src/exercises/registry.tsx:153
 msgid "One key on the keyboard has a dot."
 msgstr "One key on the keyboard has a dot."
 
@@ -559,7 +568,7 @@ msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
 #: src/routes/practice.tsx:173
-#: src/routes/testout.tsx:90
+#: src/routes/testout.tsx:102
 msgid "Start"
 msgstr "Start"
 
@@ -597,7 +606,7 @@ msgid "That email or password is incorrect."
 msgstr "That email or password is incorrect."
 
 #. placeholder {0}: displayNoteName(answer)
-#: src/exercises/registry.tsx:155
+#: src/exercises/registry.tsx:157
 msgid "That key is {0}."
 msgstr "That key is {0}."
 
@@ -617,11 +626,11 @@ msgstr "the fourth (4)"
 msgid "the second (2)"
 msgstr "the second (2)"
 
-#: src/exercises/registry.tsx:130
+#: src/exercises/registry.tsx:132
 msgid "The second note was higher."
 msgstr "The second note was higher."
 
-#: src/exercises/registry.tsx:130
+#: src/exercises/registry.tsx:132
 msgid "The second note was lower."
 msgstr "The second note was lower."
 
@@ -679,11 +688,11 @@ msgstr "Turn Silent mode off — or use headphones."
 msgid "Turn the volume up."
 msgstr "Turn the volume up."
 
-#: src/exercises/registry.tsx:138
+#: src/exercises/registry.tsx:140
 msgid "Two neighbouring notes play."
 msgstr "Two neighbouring notes play."
 
-#: src/exercises/registry.tsx:124
+#: src/exercises/registry.tsx:126
 msgid "Two notes play, one after the other."
 msgstr "Two notes play, one after the other."
 
@@ -704,11 +713,11 @@ msgstr "Warm-up · doesn't count"
 msgid "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 msgstr "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 
-#: src/exercises/registry.tsx:125
+#: src/exercises/registry.tsx:127
 msgid "Was the second note higher or lower than the first? Tap Higher or Lower. Replay plays both notes again."
 msgstr "Was the second note higher or lower than the first? Tap Higher or Lower. Replay plays both notes again."
 
-#: src/exercises/registry.tsx:127
+#: src/exercises/registry.tsx:129
 msgid "Was the second note higher or lower?"
 msgstr "Was the second note higher or lower?"
 
@@ -726,15 +735,15 @@ msgstr "We couldn't find that lesson."
 msgid "Week of {0}"
 msgstr "Week of {0}"
 
-#: src/exercises/registry.tsx:109
+#: src/exercises/registry.tsx:111
 msgid "Which degree was it?"
 msgstr "Which degree was it?"
 
-#: src/exercises/registry.tsx:154
+#: src/exercises/registry.tsx:156
 msgid "Which note has the dot?"
 msgstr "Which note has the dot?"
 
-#: src/exercises/registry.tsx:152
+#: src/exercises/registry.tsx:154
 msgid "Which note is the key with the dot? Tap its name; then you hear it."
 msgstr "Which note is the key with the dot? Tap its name; then you hear it."
 

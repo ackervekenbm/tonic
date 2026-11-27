@@ -32,8 +32,8 @@ export interface AnswerProps {
 }
 
 export interface Coach {
-  /** The guided first question's lines, while listening and while answering. */
-  first(q: Question): { listening: string; answering: string };
+  /** The guided first question's lines, while listening and while answering. `preview`: a tap only previews, Check commits. */
+  first(q: Question, preview: boolean): { listening: string; answering: string };
   /** The question asked while answering. */
   ask(q: Question): string;
   /** One line on the right answer, shown with the feedback. */
@@ -90,7 +90,7 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
 // Lines are looked up when called (global i18n), not at import.
 export const COACH: Record<Kind, Coach> = {
   'degree-id': {
-    first(q) {
+    first(q, preview) {
       const names: Record<Degree, string> = {
         1: t`home (1)`,
         2: t`the second (2)`,
@@ -103,7 +103,9 @@ export const COACH: Record<Kind, Coach> = {
       const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as DegreeIdQuestion).choices.map((d) => names[d]));
       return {
         listening: t`These chords set the key. Then one note plays.`,
-        answering: t`Is it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`,
+        answering: preview
+          ? t`Is it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : t`Is it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
       };
     },
     ask: () => t`Which degree was it?`,
