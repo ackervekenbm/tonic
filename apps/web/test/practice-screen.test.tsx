@@ -25,6 +25,7 @@ import { i18n } from '../src/i18n';
 import { generateDegreeId } from '@tonic/engine';
 import { content } from '../src/practice/usePracticeSession';
 import { Route as Practice } from '../src/routes/practice';
+import { Route as Session } from '../src/routes/session';
 
 // A lesson already practised (one earlier attempt), or only read (seen), or neither.
 const earlier = {
@@ -46,9 +47,11 @@ async function open(path: string, history: 'practised' | 'seen' | 'new' = 'pract
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
   const learn = createRoute({ getParentRoute: () => root, path: '/learn', component: () => 'learn page' });
+  const session = createRoute({ getParentRoute: () => app, path: '/session', component: Session.options.component });
   const lesson = createRoute({ getParentRoute: () => root, path: '/learn/$lessonId', component: () => 'lesson page' });
+  const today = createRoute({ getParentRoute: () => root, path: '/', component: () => 'today page' });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([practice]), learn, lesson]),
+    routeTree: root.addChildren([app.addChildren([practice, session]), learn, lesson, today]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
@@ -121,6 +124,19 @@ describe('practice screen', () => {
     const status = await answerWith(answer, tap);
     expect(status).toHaveTextContent(`Not quite: it was ${answer}`);
     expect(status).toHaveTextContent(line[answer]);
+  });
+
+  it('today\'s session with nothing taught yet goes to the first lesson, never an empty player', async () => {
+    const router = await open('/session', 'new');
+    expect(await screen.findByText('lesson page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+  });
+
+  it('today\'s session plays the next lesson and leads back to Today', async () => {
+    await open('/session', 'seen');
+    expect(screen.getByText('1/20')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('href', '/');
   });
 
   it('an unread lesson opened directly goes to the lesson page', async () => {

@@ -8,8 +8,9 @@ export interface Review {
   dueDay: number | null;
 }
 
-const dayOf = (a: AttemptRecord, tzOffsetMin: number) =>
-  Math.floor((Date.parse(a.clientTs) - tzOffsetMin * 60_000) / 86_400_000);
+/** Local day number of a timestamp (tzOffsetMin = Date#getTimezoneOffset). */
+export const localDay = (ms: number, tzOffsetMin: number) => Math.floor((ms - tzOffsetMin * 60_000) / 86_400_000);
+const dayOf = (a: AttemptRecord, tzOffsetMin: number) => localDay(Date.parse(a.clientTs), tzOffsetMin);
 
 /** Spaced-review state of a skill; days are local day numbers (tzOffsetMin = Date#getTimezoneOffset). */
 export function reviewOf(attempts: readonly AttemptRecord[], skillId: string, tzOffsetMin: number): Review {

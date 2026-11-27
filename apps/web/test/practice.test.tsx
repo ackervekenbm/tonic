@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePracticeSession } from '../src/practice/usePracticeSession';
 import type { AttemptLog } from '../src/sync/outbox';
 
-const LESSON = 'home-1-vs-5'; // one template (deg-1-5-major), 20 questions
+const PLAN = [{ templateId: 'deg-1-5-major', count: 20 }];
 const PARAMS: DegreeIdParams = { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth'], register: [48, 76] };
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 
@@ -62,9 +62,9 @@ const seq = (...seeds: number[]) => {
 const q = (seed: number) => generateDegreeId('deg-1-5-major', PARAMS, seed);
 const onset = (seed: number) => q(seed).prompt[0]!.time * 1000; // ms from play() to the prompt note
 
-function setup(seed: () => number, now = () => Date.now(), l = memoryLog(), opts: { warmup?: boolean; count?: number } = {}) {
+function setup(seed: () => number, now = () => Date.now(), l = memoryLog(), opts: { warmup?: boolean } = {}, plan = PLAN) {
   const e = fakeEngine();
-  const hook = renderHook(() => usePracticeSession(LESSON, { engine: e.engine, log: l.log, now, seed, ...opts }));
+  const hook = renderHook(() => usePracticeSession(plan, { engine: e.engine, log: l.log, now, seed, ...opts }));
   return { ...e, ...l, hook };
 }
 const finishPrompt = () => act(() => void vi.advanceTimersByTime(10_000));
@@ -274,7 +274,7 @@ describe('usePracticeSession', () => {
   });
 
   it('warm-up answers are not logged', async () => {
-    const { records, hook } = setup(seq(1, 2, 3, 4, 5), undefined, undefined, { warmup: true, count: 5 });
+    const { records, hook } = setup(seq(1, 2, 3, 4, 5), undefined, undefined, { warmup: true }, [{ templateId: 'deg-1-5-major', count: 5 }]);
     expect(hook.result.current.total).toBe(5);
     for (let i = 0; i < 5; i++) {
       finishPrompt();
@@ -288,7 +288,7 @@ describe('usePracticeSession', () => {
   });
 
   it('warm-up select previews the note without answering', () => {
-    const { engine, hook } = setup(seq(1), undefined, undefined, { warmup: true, count: 5 });
+    const { engine, hook } = setup(seq(1), undefined, undefined, { warmup: true }, [{ templateId: 'deg-1-5-major', count: 5 }]);
     finishPrompt();
     act(() => hook.result.current.select('5'));
     const q1 = q(1);
@@ -297,8 +297,34 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.phase).toBe('answering');
   });
 
-  it('count overrides the number of questions', () => {
-    const { hook } = setup(seq(1), undefined, undefined, { count: 10 });
+  it('the plan sets the number of questions', () => {
+    const { hook } = setup(seq(1), undefined, undefined, {}, [{ templateId: 'deg-1-5-major', count: 10 }]);
     expect(hook.result.current.total).toBe(10);
+  });
+
+  it('a two-item plan alternates templates and reports results for every skill asked', async () => {
+    const plan = [
+      { templateId: 'deg-1-5-major', count: 2 },
+      { templateId: 'deg-1-3-5-major', count: 2 },
+    ];
+    const { records, hook } = setup(seq(1, 2, 3, 4), undefined, undefined, {}, plan);
+    expect(hook.result.current.total).toBe(4);
+    const asked: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      finishPrompt();
+      asked.push(...hook.result.current.question.skillIds);
+      act(() => hook.result.current.answer(hook.result.current.question.answer));
+      settleFeedback();
+      act(() => hook.result.current.next());
+    }
+    await flush();
+    expect(records.map((r) => r.templateId)).toEqual(['deg-1-5-major', 'deg-1-3-5-major', 'deg-1-5-major', 'deg-1-3-5-major']);
+    const skills = ['degree.1.major', 'degree.3.major', 'degree.5.major'].filter((s) => asked.includes(s));
+    expect(hook.result.current.results).toEqual(
+      skills.map((skillId) => {
+        const total = asked.filter((s) => s === skillId).length;
+        return { skillId, correct: total, total };
+      }),
+    );
   });
 });

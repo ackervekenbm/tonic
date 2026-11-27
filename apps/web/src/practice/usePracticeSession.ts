@@ -15,6 +15,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { v7 } from 'uuid';
 import type { AttemptLog } from '../sync/outbox';
+import type { PlanItem } from './plan';
 
 export const content = loadContent();
 const version = contentVersion(content);
@@ -40,35 +41,30 @@ const promptOnly = (q: DegreeIdQuestion) => shift(q.prompt, -q.prompt[0]!.time);
 const degreeOf = (q: DegreeIdQuestion, midi: number) =>
   String(MAJOR.indexOf((((midi - q.tonicMidi) % 12) + 12) % 12) + 1) as Degree;
 
-// Round-robin across the lesson's templates, each generated `questionCount` times, or `count` questions in all.
-function buildQuestions(lessonId: string, seed: () => number, count?: number): DegreeIdQuestion[] {
-  const lesson = findLesson(lessonId);
-  if (!lesson) throw new Error(`unknown lesson ${lessonId}`);
-  const templates = lesson.exercises.map((id) => content.templates.find((t) => t.id === id)!) as ExerciseTemplate[];
-  if (count !== undefined)
-    return Array.from({ length: count }, (_, i) => {
-      const t = templates[i % templates.length]!;
-      return generateDegreeId(t.id, t.params, seed());
-    });
-  const rounds = Math.max(...templates.map((t) => t.questionCount));
+// Round-robin across the plan's templates, each generated `count` times.
+function buildQuestions(plan: PlanItem[], seed: () => number): DegreeIdQuestion[] {
+  const templates = plan.map(({ templateId }) => {
+    const t = content.templates.find((t) => t.id === templateId);
+    if (!t) throw new Error(`unknown template ${templateId}`);
+    return t as ExerciseTemplate;
+  });
   const qs: DegreeIdQuestion[] = [];
-  for (let i = 0; i < rounds; i++)
-    for (const t of templates) if (i < t.questionCount) qs.push(generateDegreeId(t.id, t.params, seed()));
+  for (let i = 0; i < Math.max(0, ...plan.map((p) => p.count)); i++)
+    plan.forEach((p, j) => i < p.count && qs.push(generateDegreeId(templates[j]!.id, templates[j]!.params, seed())));
   return qs;
 }
 
 export function usePracticeSession(
-  lessonId: string,
+  plan: PlanItem[],
   {
     engine,
     log,
     now = Date.now,
     seed = newSeed,
     warmup = false,
-    count,
-  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; count?: number },
+  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean },
 ) {
-  const [questions] = useState(() => buildQuestions(lessonId, seed, count));
+  const [questions] = useState(() => buildQuestions(plan, seed));
   const [index, setIndex] = useState(0);
   const [phase, setPhaseState] = useState<Phase>('listening');
   // The ref is the guard: two taps in one tick both see the same rendered `phase`.
@@ -205,8 +201,8 @@ export function usePracticeSession(
     if (phase !== 'summary') engine.playNow(q.tonicMidi, q.timbre);
   }
 
-  const lesson = findLesson(lessonId)!;
-  const results: SkillResult[] = lesson.skills.map((skillId) => {
+  const asked = content.skills.map((k) => k.id).filter((id) => questions.some((x) => x.skillIds.includes(id)));
+  const results: SkillResult[] = asked.map((skillId) => {
     const mine = answered.filter((a) => a.skillIds.includes(skillId));
     return { skillId, correct: mine.filter((a) => a.correct).length, total: mine.length };
   });

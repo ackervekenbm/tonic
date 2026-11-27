@@ -4,7 +4,7 @@ import { masteryOf, noteName, type Degree, type DegreeIdQuestion, type Mastery }
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
-import { useEffect, useState, type PointerEvent, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
@@ -13,6 +13,7 @@ import { audio } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
 import { useExplain } from '../practice/explain';
+import type { PlanItem } from '../practice/plan';
 import {
   content,
   findLesson,
@@ -44,12 +45,16 @@ const keyName = (q: DegreeIdQuestion) =>
 
 function PracticePage() {
   const { lessonId } = Route.useParams();
+  return <FullScreen>{findLesson(lessonId) ? <Practice key={lessonId} lessonId={lessonId} /> : <NotFound />}</FullScreen>;
+}
+
+export function FullScreen({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-bg pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+1.25rem)] pb-[calc(var(--safe-bottom)+1.25rem)] pl-[calc(var(--safe-left)+1.25rem)]">
           <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-            {findLesson(lessonId) ? <Practice key={lessonId} lessonId={lessonId} /> : <NotFound />}
+            {children}
           </div>
         </div>
       </MotionConfig>
@@ -81,29 +86,34 @@ function Practice({ lessonId }: { lessonId: string }) {
   if (loaded && first === undefined) setFirst(!lesson.exercises.some((t) => practiced.has(t)));
   if (!loaded || first === undefined) return null;
   if (!isLessonSeen(lesson, seenLessons(userId), practiced)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
-  if (!first) return <PracticeRun lessonId={lessonId} />;
+  const plan = (count?: number): PlanItem[] =>
+    lesson.exercises.map((templateId) => ({
+      templateId,
+      count: count ?? content.templates.find((t) => t.id === templateId)!.questionCount,
+    }));
+  if (!first) return <PracticeRun plan={plan()} />;
   return (
     <PracticeRun
       key={String(scored)}
-      lessonId={lessonId}
+      plan={plan(scored ? FIRST_SESSION_COUNT : WARMUP_COUNT)}
       warmup={!scored}
-      count={scored ? FIRST_SESSION_COUNT : WARMUP_COUNT}
       onStart={() => setScored(true)}
     />
   );
 }
 
-function PracticeRun({ lessonId, warmup = false, count, onStart }: { lessonId: string; warmup?: boolean; count?: number; onStart?: () => void }) {
+/** `home`: started from Today (/session), so leaving goes back there rather than to Learn. */
+export function PracticeRun({ plan, warmup = false, onStart, home = false }: { plan: PlanItem[]; warmup?: boolean; onStart?: () => void; home?: boolean }) {
   const { t } = useLingui();
   const log = useAttemptLog();
-  const s = usePracticeSession(lessonId, { engine: audio, log, warmup, count });
+  const s = usePracticeSession(plan, { engine: audio, log, warmup });
   // Attempts before this session, to tell which skills become mastered in it.
   const [before] = useState(() => log.all());
   const done = s.phase === 'summary' ? s.total : s.index + (s.phase === 'feedback' ? 1 : 0);
   return (
     <>
       <header className="flex items-center gap-4">
-        <Link to="/learn" aria-label={t`End practice`} className="-ml-2 grid size-10 place-items-center rounded-full text-muted hover:text-fg">
+        <Link to={home ? '/' : '/learn'} aria-label={t`End practice`} className="-ml-2 grid size-10 place-items-center rounded-full text-muted hover:text-fg">
           <X aria-hidden className="size-5" />
         </Link>
         <div
@@ -144,7 +154,7 @@ function PracticeRun({ lessonId, warmup = false, count, onStart }: { lessonId: s
           </button>
         </section>
       ) : s.phase === 'summary' ? (
-        <Summary results={s.results} before={before} log={log} />
+        <Summary results={s.results} before={before} log={log} home={home} />
       ) : (
         <div className="mt-6 flex flex-1 flex-col">
           <SoundGate>
@@ -286,7 +296,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
 
 type Status = Record<string, { mastery: Mastery; newly: boolean }>;
 
-function Summary({ results, before, log }: { results: SkillResult[]; before: Promise<AttemptRecord[]>; log: AttemptLog }) {
+function Summary({ results, before, log, home }: { results: SkillResult[]; before: Promise<AttemptRecord[]>; log: AttemptLog; home: boolean }) {
   const [status, setStatus] = useState<Status | null>(null);
   useEffect(() => {
     let live = true;
@@ -314,8 +324,8 @@ function Summary({ results, before, log }: { results: SkillResult[]; before: Pro
           <SkillRow key={r.skillId} result={r} status={status?.[r.skillId]} />
         ))}
       </ul>
-      <Link to="/learn" className={`${pill} mt-10 self-center`}>
-        <Trans>Back to Learn</Trans>
+      <Link to={home ? '/' : '/learn'} className={`${pill} mt-10 self-center`}>
+        {home ? <Trans>Back to Today</Trans> : <Trans>Back to Learn</Trans>}
       </Link>
     </section>
   );

@@ -7,7 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/routes/practice.tsx:333
+#: src/routes/practice.tsx:343
 msgid "{correct} of {total} correct this session"
 msgstr "{correct} of {total} correct this session"
 
@@ -55,10 +55,14 @@ msgstr "7 leans straight up into home."
 
 #: src/routes/lesson.tsx:98
 #: src/routes/lesson.tsx:105
-#: src/routes/practice.tsx:67
-#: src/routes/practice.tsx:318
+#: src/routes/practice.tsx:72
+#: src/routes/practice.tsx:328
 msgid "Back to Learn"
 msgstr "Back to Learn"
+
+#: src/routes/practice.tsx:328
+msgid "Back to Today"
+msgstr "Back to Today"
 
 #: src/components/Shell.tsx:42
 msgid "Can't reach Tonic right now."
@@ -68,7 +72,7 @@ msgstr "Can't reach Tonic right now."
 msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
 
-#: src/routes/practice.tsx:278
+#: src/routes/practice.tsx:288
 msgid "Check"
 msgstr "Check"
 
@@ -77,7 +81,7 @@ msgid "Coming in a later update"
 msgstr "Coming in a later update"
 
 #: src/components/AnswerPad.tsx:101
-#: src/routes/practice.tsx:227
+#: src/routes/practice.tsx:237
 msgid "Correct"
 msgstr "Correct"
 
@@ -105,7 +109,7 @@ msgstr "Degree {degree}"
 msgid "Email"
 msgstr "Email"
 
-#: src/routes/practice.tsx:106
+#: src/routes/practice.tsx:116
 msgid "End practice"
 msgstr "End practice"
 
@@ -117,15 +121,15 @@ msgstr "Fixed do"
 msgid "Hear every note for what it is."
 msgstr "Hear every note for what it is."
 
-#: src/routes/practice.tsx:173
+#: src/routes/practice.tsx:183
 msgid "home (1)"
 msgstr "home (1)"
 
-#: src/routes/practice.tsx:189
+#: src/routes/practice.tsx:199
 msgid "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
 msgstr "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
 
-#: src/routes/practice.tsx:238
+#: src/routes/practice.tsx:248
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
 
@@ -147,7 +151,7 @@ msgstr "Learn the next lesson"
 msgid "Letters"
 msgstr "Letters"
 
-#: src/routes/practice.tsx:217
+#: src/routes/practice.tsx:227
 msgid "Listen…"
 msgstr "Listen…"
 
@@ -159,19 +163,19 @@ msgstr "Loading sounds…"
 msgid "Main"
 msgstr "Main"
 
-#: src/routes/practice.tsx:347
+#: src/routes/practice.tsx:357
 msgid "Mastered"
 msgstr "Mastered"
 
-#: src/routes/practice.tsx:352
+#: src/routes/practice.tsx:362
 msgid "Mastery {pct}% of last {trials}"
 msgstr "Mastery {pct}% of last {trials}"
 
-#: src/routes/practice.tsx:310
+#: src/routes/practice.tsx:320
 msgid "New skill mastered!"
 msgstr "New skill mastered!"
 
-#: src/routes/practice.tsx:232
+#: src/routes/practice.tsx:242
 msgid "Not quite: it was {answer}"
 msgstr "Not quite: it was {answer}"
 
@@ -191,7 +195,7 @@ msgstr "Password"
 msgid "Play"
 msgstr "Play"
 
-#: src/routes/practice.tsx:252
+#: src/routes/practice.tsx:262
 msgid "Play tonic"
 msgstr "Play tonic"
 
@@ -204,7 +208,7 @@ msgstr "Practice"
 msgid "Profile"
 msgstr "Profile"
 
-#: src/routes/practice.tsx:111
+#: src/routes/practice.tsx:121
 msgid "Progress"
 msgstr "Progress"
 
@@ -212,7 +216,7 @@ msgstr "Progress"
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
-#: src/routes/practice.tsx:248
+#: src/routes/practice.tsx:258
 msgid "Replay"
 msgstr "Replay"
 
@@ -220,7 +224,7 @@ msgstr "Replay"
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
-#: src/routes/practice.tsx:310
+#: src/routes/practice.tsx:320
 msgid "Session complete"
 msgstr "Session complete"
 
@@ -248,7 +252,7 @@ msgstr "Signing in…"
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/routes/practice.tsx:134
+#: src/routes/practice.tsx:144
 msgid "Some answers couldn't be saved on this device and won't count towards mastery."
 msgstr "Some answers couldn't be saved on this device and won't count towards mastery."
 
@@ -265,7 +269,7 @@ msgstr "Song lab"
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
-#: src/routes/practice.tsx:143
+#: src/routes/practice.tsx:153
 msgid "Start"
 msgstr "Start"
 
@@ -282,7 +286,7 @@ msgstr "Start practice"
 msgid "Start your first lesson"
 msgstr "Start your first lesson"
 
-#: src/routes/practice.tsx:273
+#: src/routes/practice.tsx:283
 msgid "Tap anywhere to continue"
 msgstr "Tap anywhere to continue"
 
@@ -294,31 +298,31 @@ msgstr "Tap to enable sound"
 msgid "That email or password is incorrect."
 msgstr "That email or password is incorrect."
 
-#: src/routes/practice.tsx:177
+#: src/routes/practice.tsx:187
 msgid "the fifth (5)"
 msgstr "the fifth (5)"
 
-#: src/routes/practice.tsx:176
+#: src/routes/practice.tsx:186
 msgid "the fourth (4)"
 msgstr "the fourth (4)"
 
-#: src/routes/practice.tsx:174
+#: src/routes/practice.tsx:184
 msgid "the second (2)"
 msgstr "the second (2)"
 
-#: src/routes/practice.tsx:179
+#: src/routes/practice.tsx:189
 msgid "the seventh (7)"
 msgstr "the seventh (7)"
 
-#: src/routes/practice.tsx:178
+#: src/routes/practice.tsx:188
 msgid "the sixth (6)"
 msgstr "the sixth (6)"
 
-#: src/routes/practice.tsx:175
+#: src/routes/practice.tsx:185
 msgid "the third (3)"
 msgstr "the third (3)"
 
-#: src/routes/practice.tsx:187
+#: src/routes/practice.tsx:197
 msgid "These chords set the key. Then one note plays."
 msgstr "These chords set the key. Then one note plays."
 
@@ -344,20 +348,20 @@ msgstr "Try again"
 msgid "Warm up"
 msgstr "Warm up"
 
-#: src/routes/practice.tsx:124
+#: src/routes/practice.tsx:134
 msgid "Warm-up · doesn't count"
 msgstr "Warm-up · doesn't count"
 
-#: src/routes/practice.tsx:140
+#: src/routes/practice.tsx:150
 msgid "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 msgstr "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 
 #: src/routes/lesson.tsx:95
-#: src/routes/practice.tsx:64
+#: src/routes/practice.tsx:69
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."
 
-#: src/routes/practice.tsx:220
+#: src/routes/practice.tsx:230
 msgid "Which degree was it?"
 msgstr "Which degree was it?"
 
