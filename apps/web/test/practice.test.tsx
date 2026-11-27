@@ -104,6 +104,14 @@ describe('usePracticeSession', () => {
     expect(plays.at(-1)!.events).toEqual([{ ...q2.prompt[0]!, time: 0 }]);
   });
 
+  it('replay plays the whole question (cadence, then prompt), so it never equals play tonic', () => {
+    const { plays, hook, engine } = setup(seq(1, 2));
+    finishPrompt();
+    act(() => hook.result.current.replay());
+    expect(engine.stopAll).toHaveBeenCalled();
+    expect(plays.at(-1)!.events).toEqual([...q(1).context, ...q(1).prompt]);
+  });
+
   it('correct answer records attempt with correct=true', async () => {
     let t = 1_000;
     const { records, hook, plays } = setup(seq(1), () => t);

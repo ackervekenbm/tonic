@@ -168,7 +168,8 @@ export function usePracticeSession(
   function replay() {
     if (phase !== 'answering' && phase !== 'feedback') return;
     engine.stopAll();
-    engine.play(promptOnly(q), q.timbre);
+    // With the cadence: a bare prompt carries no key, and for degree 1 it would equal "play tonic".
+    engine.play([...q.context, ...q.prompt], q.timbre);
   }
 
   function playTonic() {
