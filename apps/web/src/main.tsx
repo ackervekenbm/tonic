@@ -5,8 +5,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { i18n } from './i18n';
 import { createAppRouter } from './router';
+import { applyTheme } from './lib/theme';
 import './styles/tokens.css';
 
+applyTheme();
 const router = createAppRouter();
 const queryClient = new QueryClient();
 

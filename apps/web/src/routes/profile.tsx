@@ -8,6 +8,7 @@ import { authClient, useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
 import { isMastered, useMastery } from '../progress/useMastery';
+import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { getNotation, setNotation, type Notation } from '../lib/notation';
 
 type Credit = { name: string; author: string; license: string; licenseUrl?: string; source?: string; url?: string };
@@ -56,6 +57,44 @@ function NotationSetting() {
       <p className="mt-3 text-sm text-muted">
         <Trans>Scale degrees are always shown as numbers.</Trans>
       </p>
+    </fieldset>
+  );
+}
+
+function ThemeSetting() {
+  const { t } = useLingui();
+  const [value, setValue] = useState(getTheme);
+  const options: { id: Theme; label: string }[] = [
+    { id: 'system', label: t`System` },
+    { id: 'light', label: t`Light` },
+    { id: 'dark', label: t`Dark` },
+  ];
+  return (
+    <fieldset>
+      <legend className="mb-3 font-medium">
+        <Trans>Appearance</Trans>
+      </legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {options.map((o) => (
+          <label
+            key={o.id}
+            className="flex cursor-pointer flex-col gap-1 rounded-xl p-4 ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+          >
+            <input
+              type="radio"
+              name="theme"
+              value={o.id}
+              checked={value === o.id}
+              onChange={() => {
+                setTheme(o.id);
+                setValue(o.id);
+              }}
+              className="sr-only"
+            />
+            <span className="font-medium">{o.label}</span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }
@@ -182,6 +221,9 @@ function Profile() {
       </Section>
       <Section title={<Trans>Settings</Trans>}>
         <NotationSetting />
+        <div className="mt-6">
+          <ThemeSetting />
+        </div>
       </Section>
       <Section title={<Trans>Credits</Trans>}>
         <Credits />

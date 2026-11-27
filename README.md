@@ -25,7 +25,7 @@ invited people.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
 - 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
-- 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently; Profile adds a 12-week practice calendar and weekly accuracy.
+- 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently; Profile adds a 12-week practice calendar and weekly accuracy, plus settings for note names and a System / Light / Dark appearance (saved on this device).
 - 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space and T on a keyboard.
 - 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.
 

@@ -1,6 +1,7 @@
 import { I18nProvider } from '@lingui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +13,7 @@ vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), 
 import { i18n } from '../src/i18n';
 import { content } from '../src/practice/usePracticeSession';
 import { Route } from '../src/routes/profile';
+import { getTheme } from '../src/lib/theme';
 
 const Profile = Route.options.component as () => React.ReactElement;
 const skill = content.skills[0]!.id;
@@ -53,5 +55,22 @@ describe('profile progress', () => {
     const cells = screen.getAllByLabelText(/: (no answers|\d+ answers?)$/).length;
     const future = (7 - ((new Date().getDay() + 6) % 7) - 1);
     expect(cells).toBe(84 - future);
+  });
+});
+
+describe('profile theme', () => {
+  afterEach(() => {
+    localStorage.clear();
+    delete document.documentElement.dataset.theme;
+  });
+
+  it('applies the chosen theme and System removes it', async () => {
+    show([]);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Light' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(getTheme()).toBe('light');
+    await userEvent.click(screen.getByRole('radio', { name: 'System' }));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(getTheme()).toBe('system');
   });
 });
