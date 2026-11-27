@@ -1,0 +1,36 @@
+import type { AttemptRecord } from '@tonic/shared';
+import { byTimeThenId, counts, masteryOf, weightedAccuracy } from './mastery';
+
+export const INTERVALS_DAYS = [1, 3, 7, 14, 30, 60];
+
+export interface Review {
+  level: number;
+  dueDay: number | null;
+}
+
+const dayOf = (a: AttemptRecord, tzOffsetMin: number) =>
+  Math.floor((Date.parse(a.clientTs) - tzOffsetMin * 60_000) / 86_400_000);
+
+/** Spaced-review state of a skill; days are local day numbers (tzOffsetMin = Date#getTimezoneOffset). */
+export function reviewOf(attempts: readonly AttemptRecord[], skillId: string, tzOffsetMin: number): Review {
+  const mine = attempts.filter((a) => counts(a, skillId)).sort(byTimeThenId);
+  const review: Review = { level: 0, dueDay: null };
+  for (let i = 0; i < mine.length; ) {
+    const day = dayOf(mine[i]!, tzOffsetMin);
+    let end = i;
+    while (end < mine.length && dayOf(mine[end]!, tzOffsetMin) === day) end++;
+    const today = mine.slice(i, end);
+    if (review.dueDay === null) {
+      if (masteryOf(mine.slice(0, end), skillId).mastered) review.dueDay = day + 1;
+    } else if (today.length >= 3) {
+      const acc = weightedAccuracy(today);
+      if (acc >= 0.9 && day >= review.dueDay) review.level = Math.min(review.level + 1, 5);
+      else if (acc < 0.8) review.level = 0;
+      review.dueDay = day + INTERVALS_DAYS[review.level]!;
+    }
+    i = end;
+  }
+  return review;
+}
+
+export const isDue = (r: Review, today: number): boolean => r.dueDay !== null && today >= r.dueDay;
