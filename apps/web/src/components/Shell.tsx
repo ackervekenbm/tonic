@@ -98,7 +98,7 @@ function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
   // The server rejected the session: refresh it so the client forgets it too, else /login bounces back here.
   const pulled = useSync({ log, onUnauthorized: () => void refetch().finally(() => navigate({ to: '/login', replace: true })) });
   const value = useMemo(() => ({ log, pulled }), [log, pulled]);
-  const fullScreen = useLocation({ select: (l) => l.pathname.startsWith('/practice/') || l.pathname === '/session' });
+  const fullScreen = useLocation({ select: (l) => l.pathname.startsWith('/practice/') || /^\/session\/?$/.test(l.pathname) });
   return (
     <AttemptLogContext.Provider value={value}>
       {/* The exercise player is full-screen: no chrome behind it to tab into or be announced (WCAG 2.4.3, 2.4.11). */}

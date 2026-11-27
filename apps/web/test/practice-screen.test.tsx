@@ -132,8 +132,14 @@ describe('practice screen', () => {
     expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
   });
 
-  it('today\'s session plays the next lesson and leads back to Today', async () => {
-    await open('/session', 'seen');
+  it('today\'s session sends a lesson read but never practised to its page, for the warm-up', async () => {
+    const router = await open('/session', 'seen');
+    expect(await screen.findByText('lesson page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+  });
+
+  it('today\'s session plays a practised lesson and leads back to Today', async () => {
+    await open('/session');
     expect(screen.getByText('1/20')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
     expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('href', '/');

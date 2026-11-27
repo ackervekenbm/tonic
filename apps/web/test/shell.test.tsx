@@ -134,6 +134,18 @@ describe('app shell', () => {
     expect(screen.getByRole('link', { name: /end practice/i })).toBeInTheDocument();
   });
 
+  it("today's session is full-screen too, with or without a trailing slash", async () => {
+    auth.set(signedIn('ana-session'));
+    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000003', skillIds: ['degree.1.major'], templateId: 'deg-1-5-major' };
+    const fetchFn = async (url: string) =>
+      url.startsWith('/api/attempts?') ? new Response(JSON.stringify({ attempts: [practised], next: null })) : emptyPage();
+    renderAt('/session/', fetchFn);
+    expect(await screen.findByRole('button', { name: /tap to enable sound/i })).toBeInTheDocument();
+    for (const name of [/^today$/i, /^song lab$/i, /^profile$/i, /skip to content/i, /tonic, today/i])
+      expect(screen.queryByRole('link', { name })).toBeNull();
+    expect(screen.getByRole('link', { name: /end practice/i })).toHaveAttribute('href', '/');
+  });
+
   // A returning user on a new device: empty device log, attempts still on the server.
   function pendingPull() {
     let release!: () => void;

@@ -1,7 +1,6 @@
 import type { Content } from '@tonic/content';
 import { isDue, masteryOf, reviewOf } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
-import { isLessonSeen } from '../progress/seen';
 
 export type PlanItem = { templateId: string; count: number };
 
@@ -14,13 +13,12 @@ const split = (templates: string[], total: number): PlanItem[] =>
     .map((templateId, i) => ({ templateId, count: Math.floor(total / templates.length) + (i < total % templates.length ? 1 : 0) }))
     .filter((p) => p.count > 0);
 
-/** Today's session: due reviews, then the next lesson's new material; or, with neither, a review of everything mastered. */
+/** Today's session: due reviews, then the next lesson's new material once it has been practised; or, with neither, a review of everything mastered. */
 export function todayPlan(
   content: Content,
   attempts: AttemptRecord[],
   today: number,
   tzOffsetMin: number,
-  seen: Set<string>,
 ): { items: PlanItem[]; newLessonId: string | null } {
   const mastered = new Set(content.skills.map((s) => s.id).filter((id) => masteryOf(attempts, id).mastered));
   const practiced = new Set(attempts.map((a) => a.templateId));
@@ -37,8 +35,14 @@ export function todayPlan(
   const next = content.lessons.find((l) => !done(l)) ?? content.lessons.at(-1)!;
   let newLessonId: string | null = null;
   if (!done(next)) {
-    if (!isLessonSeen(next, seen, practiced)) newLessonId = next.id;
-    else items.push(...split(next.exercises, SESSION_SIZE - items.reduce((n, i) => n + i.count, 0)));
+    // Only a lesson already practised: a new one starts on its own page, with its warm-up.
+    if (!next.exercises.some((t) => practiced.has(t))) newLessonId = next.id;
+    else
+      for (const add of split(next.exercises, SESSION_SIZE - items.reduce((n, i) => n + i.count, 0))) {
+        const same = items.find((i) => i.templateId === add.templateId);
+        if (same) same.count += add.count; // review and new material from one template: one item
+        else items.push(add);
+      }
   }
 
   // Everything learnt and nothing due: still a useful session.

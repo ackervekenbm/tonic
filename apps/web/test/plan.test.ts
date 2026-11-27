@@ -28,40 +28,40 @@ const master = (templateId: string, skills: string[], day = D) =>
     })),
   );
 const L1 = master('deg-1-5-major', ['degree.1.major', 'degree.5.major']);
+const L2 = master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']);
+const once = (templateId: string, skill: string, day = D) => master(templateId, [skill], day).slice(0, 1); // practised, not mastered
 
 describe('todayPlan', () => {
-  it('fresh user: nothing to practise, sent to the first lesson', () =>
-    expect(todayPlan(content, [], D, 0, new Set())).toEqual({ items: [], newLessonId: 'home-1-vs-5' }));
+  it('nothing practised yet (read or not): sent to the first lesson, for its warm-up', () =>
+    expect(todayPlan(content, [], D, 0)).toEqual({ items: [], newLessonId: 'home-1-vs-5' }));
 
-  it('lesson 1 seen, nothing mastered: lesson 1 for the whole session', () =>
-    expect(todayPlan(content, [], D, 0, new Set(['home-1-vs-5']))).toEqual({
+  it('lesson 1 practised, nothing mastered: lesson 1 for the whole session', () =>
+    expect(todayPlan(content, once('deg-1-5-major', 'degree.1.major'), D, 0)).toEqual({
       items: [{ templateId: 'deg-1-5-major', count: 20 }],
       newLessonId: null,
     }));
 
-  it('degrees 1 and 5 mastered and due, lesson 2 seen: review half, new half', () =>
-    expect(todayPlan(content, L1, D + 1, 0, new Set(['home-1-vs-5', 'home-1-3-5']))).toEqual({
-      items: [
-        { templateId: 'deg-1-5-major', count: 10 },
-        { templateId: 'deg-1-3-5-major', count: 10 },
-      ],
-      newLessonId: null,
-    }));
-
-  it('lesson 2 not seen yet: reviews only, and the learner is sent to lesson 2', () =>
-    expect(todayPlan(content, L1, D + 1, 0, new Set(['home-1-vs-5']))).toEqual({
+  it('degrees 1 and 5 mastered and due, lesson 2 not practised yet: reviews, and the learner is sent to lesson 2', () =>
+    expect(todayPlan(content, L1, D + 1, 0)).toEqual({
       items: [{ templateId: 'deg-1-5-major', count: 10 }],
       newLessonId: 'home-1-3-5',
     }));
 
-  it('everything mastered, nothing due: interleaved review of every mastered lesson', () => {
-    const all = [...L1, ...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major'])];
-    expect(todayPlan(content, all, D, 0, new Set())).toEqual({
+  it('degrees 1 and 5 due, lesson 2 practised: review and new material share its template, as one item', () =>
+    expect(todayPlan(content, [...L1, ...once('deg-1-3-5-major', 'degree.3.major')], D + 1, 0)).toEqual({
+      items: [{ templateId: 'deg-1-3-5-major', count: 20 }],
+      newLessonId: null,
+    }));
+
+  it('lesson 1 mastered, nothing due, lesson 2 waiting: no review session, the learner goes to lesson 2', () =>
+    expect(todayPlan(content, L1, D, 0)).toEqual({ items: [], newLessonId: 'home-1-3-5' }));
+
+  it('everything mastered, nothing due: interleaved review of every mastered lesson', () =>
+    expect(todayPlan(content, [...L1, ...L2], D, 0)).toEqual({
       items: [
         { templateId: 'deg-1-5-major', count: 10 },
         { templateId: 'deg-1-3-5-major', count: 10 },
       ],
       newLessonId: null,
-    });
-  });
+    }));
 });
