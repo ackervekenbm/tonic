@@ -1,19 +1,21 @@
 import { masteryOf, type Mastery } from '@tonic/engine';
 import { useEffect, useState } from 'react';
-import { useAttemptLog } from '../components/Shell';
+import { useAttemptLog, useFirstPull } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
 
 export interface Progress {
   mastery: Map<string, Mastery>;
   /** Exercise templates with at least one attempt: a lesson is started when one of its own exercises is. */
   practiced: Set<string>;
-  /** False until the log has been read once: empty sets before then mean "not known yet", not "none". */
+  /** False until the log has been read after the first pull: empty sets before then mean "not known yet", not "none". */
   loaded: boolean;
 }
 
 /** Mastery per skill, recomputed from the device log whenever it changes. */
 export function useMastery(): Progress {
   const log = useAttemptLog();
+  // A new device's log is empty until the first pull lands; only a read after it counts as loaded.
+  const pulled = useFirstPull();
   const [progress, setProgress] = useState<Progress>(() => ({ mastery: new Map(), practiced: new Set(), loaded: false }));
   useEffect(() => {
     let live = true;
@@ -24,12 +26,12 @@ export function useMastery(): Progress {
           setProgress({
             mastery: new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id)])),
             practiced: new Set(attempts.map((a) => a.templateId)),
-            loaded: true,
+            loaded: pulled,
           }),
         (err: unknown) => {
           console.error('mastery unavailable', err);
           // Unknown progress still lets practice open (as a first visit) rather than wait forever.
-          if (live) setProgress((p) => ({ ...p, loaded: true }));
+          if (live) setProgress((p) => ({ ...p, loaded: pulled }));
         },
       );
     load();
@@ -38,7 +40,7 @@ export function useMastery(): Progress {
       live = false;
       off();
     };
-  }, [log]);
+  }, [log, pulled]);
   return progress;
 }
 

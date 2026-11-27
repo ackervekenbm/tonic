@@ -1,5 +1,5 @@
 import { AttemptListResponse } from '@tonic/shared';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getAttempts, PULL_LIMIT, postAttempts } from '../lib/api';
 import { flushOutbox, type AttemptLog, type FlushStatus } from './outbox';
 
@@ -28,6 +28,7 @@ const DEBOUNCE_MS = 2000;
 /**
  * Keeps the device attempt log in sync with the server for as long as it is mounted.
  * `onUnauthorized` runs once when the server rejects the session; the caller signs the user out.
+ * Returns whether the first pull has settled (ok, offline, rejected or failed alike).
  */
 export function useSync({
   log,
@@ -40,6 +41,7 @@ export function useSync({
 }) {
   const unauthorized = useRef(onUnauthorized);
   unauthorized.current = onUnauthorized;
+  const [pulled, setPulled] = useState(false);
 
   useEffect(() => {
     let running: Promise<unknown> | null = null;
@@ -75,7 +77,10 @@ export function useSync({
       pulling = true;
       void pullAttempts(log, f)
         .then(handle, fail)
-        .finally(() => (pulling = false));
+        .finally(() => {
+          pulling = false;
+          setPulled(true);
+        });
     };
     const sync = () => {
       flush();
@@ -99,4 +104,5 @@ export function useSync({
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [log, f]);
+  return pulled;
 }

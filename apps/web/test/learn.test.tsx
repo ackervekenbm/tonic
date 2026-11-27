@@ -10,8 +10,10 @@ vi.mock('../src/lib/audio', () => ({
   useAudioState: () => 'ready',
 }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
+const sync = vi.hoisted(() => ({ pulled: true }));
 vi.mock('../src/components/Shell', () => ({
   useAttemptLog: () => log, // stable identity, like the real one
+  useFirstPull: () => sync.pulled,
 }));
 
 import { I18nProvider } from '@lingui/react';
@@ -34,8 +36,9 @@ const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): Attemp
     clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
   })) as unknown as AttemptRecord[];
 
-async function open(path: string, attempts: AttemptRecord[] = []) {
+async function open(path: string, attempts: AttemptRecord[] = [], pulled = true) {
   vi.stubGlobal('scrollTo', vi.fn());
+  sync.pulled = pulled;
   log.attempts = attempts;
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
@@ -69,6 +72,12 @@ describe('today', () => {
     expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
   });
 
+  it('shows no start button until progress is known (the first pull from the server included)', async () => {
+    await open('/', [], false);
+    expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^(Start|Learn)/ })).toBeNull();
+  });
+
   it('offers the next unseen lesson as "Learn the next lesson"', async () => {
     await open('/', [...mastered('degree.1.major'), ...mastered('degree.5.major')]);
     expect(screen.getByRole('link', { name: 'Learn the next lesson' })).toHaveAttribute('href', '/learn/home-1-3-5');
@@ -77,11 +86,21 @@ describe('today', () => {
 });
 
 describe('learn', () => {
+  beforeEach(() => localStorage.clear());
+
   it('shows skills mastered per lesson', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText(/^1\/2 skills mastered/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '1 of 2 skills mastered' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(2);
+  });
+
+  it('offers "Practice" for a seen lesson and "Start lesson" (its theory page) for an unread one', async () => {
+    await open('/learn', mastered('degree.1.major')); // home-1-vs-5 practised, home-1-3-5 never opened
+    expect(screen.getByRole('link', { name: 'Practice: Home and the fifth: 1 vs 5' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(1);
+    const start = screen.getByRole('link', { name: /^Start lesson: / });
+    expect(start).toHaveAttribute('href', '/learn/home-1-3-5');
+    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(2);
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
@@ -113,6 +132,12 @@ describe('lesson', () => {
     cleanup();
     await open('/learn/home-1-vs-5', mastered('degree.1.major'));
     expect(screen.getByRole('link', { name: 'Start practice' })).toBeInTheDocument();
+  });
+
+  it('shows no end button until progress is known, so it never flashes "Warm up"', async () => {
+    await open('/learn/home-1-vs-5', mastered('degree.1.major'), false);
+    expect(screen.getByText(/Every piece of tonal music/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^(Warm up|Start practice)$/ })).toBeNull();
   });
 
   it('unknown lesson links back to Learn', async () => {

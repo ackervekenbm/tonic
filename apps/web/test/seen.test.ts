@@ -26,6 +26,8 @@ describe('seen lessons', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    expect(() => markSeen('u1', 'l1')).not.toThrow();
+    expect(() => markSeen('u9', 'l1')).not.toThrow(); // a user no other test marks: the in-memory set outlives a test
+    expect(seenLessons('u9').has('l1')).toBe(true); // kept in memory, so practice doesn't bounce back to the lesson
+    expect(seenLessons('u8').has('l1')).toBe(false);
   });
 });

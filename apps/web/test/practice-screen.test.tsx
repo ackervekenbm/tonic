@@ -16,7 +16,7 @@ const fake = vi.hoisted(() => ({
 const records = vi.hoisted(() => [] as unknown[]);
 vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }));
 const log = vi.hoisted(() => ({ add: async (a: unknown) => void records.push(a), all: async () => records, subscribe: () => () => {} }));
-vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 
 import { I18nProvider } from '@lingui/react';
@@ -133,7 +133,11 @@ describe('practice screen', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/practice/home-1-vs-5', 'seen');
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    expect(screen.getByText('These chords set the key. Then one note plays.')).toHaveAttribute('aria-live', 'polite');
+    // The live region exists empty first: text that arrives with its region is usually not announced.
+    const coach = document.querySelector('[aria-live="polite"]');
+    expect(coach).toBeEmptyDOMElement();
+    await act(async () => void vi.advanceTimersByTime(20));
+    expect(coach).toHaveTextContent('These chords set the key. Then one note plays.');
     for (let i = 0; i < 5; i++) {
       await prompt();
       if (i === 0)

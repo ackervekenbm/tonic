@@ -164,6 +164,11 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
   const right = s.chosen === answer;
   const key = keyName(q);
   const explain = useExplain();
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setLive(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const names: Record<Degree, string> = {
     1: t`home (1)`,
     2: t`the second (2)`,
@@ -200,10 +205,10 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
             </m.div>
           )}
         </div>
-        {/* Always rendered: a live region added together with its text may not be announced. */}
+        {/* Rendered empty first and filled a frame later: a live region added together with its text may not be announced. */}
         {warmup && (
-          <p aria-live="polite" className="text-base text-muted text-balance empty:hidden">
-            {coach}
+          <p aria-live="polite" className="text-base text-muted text-balance">
+            {live && coach}
           </p>
         )}
         <p role="status" className="min-h-16 text-2xl font-semibold tracking-tight text-balance">

@@ -1,14 +1,17 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { MasteryRing } from '../components/MasteryRing';
+import { useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
+import { isLessonSeen, seenLessons } from '../progress/seen';
 import { isMastered, useMastery } from '../progress/useMastery';
 
 const MIN_TRIALS = 5; // fewer answers than this swing the percentage too much to mean anything
 const btn = 'inline-flex h-10 items-center rounded-full px-5 text-sm font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
 
 function Learn() {
-  const { mastery, practiced } = useMastery();
+  const { mastery, practiced, loaded } = useMastery();
+  const seen = seenLessons(useSession().data?.user.id ?? '');
   return (
     <section className="pt-6 lg:pt-0">
       <h1 className="text-4xl font-semibold tracking-tight">
@@ -49,10 +52,19 @@ function Learn() {
                         <Trans>Learn</Trans>
                         <span className="sr-only">: {lesson.title}</span>
                       </Link>
-                      <Link to="/practice/$lessonId" params={{ lessonId: id }} className={`${btn} bg-accent text-on-accent`}>
-                        <Trans>Practice</Trans>
-                        <span className="sr-only">: {lesson.title}</span>
-                      </Link>
+                      {/* An unread lesson starts on its theory page, as from Today. */}
+                      {loaded &&
+                        (isLessonSeen(lesson, seen, practiced) ? (
+                          <Link to="/practice/$lessonId" params={{ lessonId: id }} className={`${btn} bg-accent text-on-accent`}>
+                            <Trans>Practice</Trans>
+                            <span className="sr-only">: {lesson.title}</span>
+                          </Link>
+                        ) : (
+                          <Link to="/learn/$lessonId" params={{ lessonId: id }} className={`${btn} bg-accent text-on-accent`}>
+                            <Trans>Start lesson</Trans>
+                            <span className="sr-only">: {lesson.title}</span>
+                          </Link>
+                        ))}
                     </div>
                   </div>
                 </li>
