@@ -14,7 +14,7 @@ async function login(page: import('@playwright/test').Page) {
 }
 
 test('practice, sync and re-login keep progress', async ({ page }) => {
-  test.setTimeout(60_000); // five warm-up questions plus three scored ones, each with its cadence
+  test.setTimeout(60_000); // five warm-up questions plus three scored ones
   await login(page);
   await page.getByRole('link', { name: 'Start your first lesson' }).click();
   await page.getByRole('link', { name: 'Warm up' }).click();

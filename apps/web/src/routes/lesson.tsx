@@ -125,7 +125,12 @@ function LessonPage({ lessonId }: { lessonId: string }) {
             </div>
           ) : p.type === 'figure' ? (
             // Only the keyboard is drawn so far; the other figures come with their lessons.
-            p.figure === 'keyboard' ? <Keyboard key={i} labels="names" playOnPress lit={p.lit} /> : null
+            // Gated like the examples, so the first tap unlocks audio and loads the piano.
+            p.figure === 'keyboard' ? (
+              <SoundGate key={i} size="compact">
+                <Keyboard labels="names" playOnPress lit={p.lit} />
+              </SoundGate>
+            ) : null
           ) : (
             <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
           ),

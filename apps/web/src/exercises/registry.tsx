@@ -1,5 +1,5 @@
 import { i18n } from '@lingui/core';
-import { plural, t } from '@lingui/core/macro';
+import { t } from '@lingui/core/macro';
 import { degreeToMidi, resolution, type Degree, type DegreeIdQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question } from '@tonic/engine';
 import type { JSX } from 'react';
 import { pitchName } from '../components/Keyboard';
@@ -125,10 +125,12 @@ export const COACH: Record<Kind, Coach> = {
       answering: t`Was the second note higher or lower than the first? Tap Higher or Lower. Replay plays both notes again.`,
     }),
     ask: () => t`Was the second note higher or lower?`,
-    explain: (q, answer) =>
-      answer === 'higher'
-        ? plural(span(q), { one: 'The second note was # half step higher.', other: 'The second note was # half steps higher.' })
-        : plural(span(q), { one: 'The second note was # half step lower.', other: 'The second note was # half steps lower.' }),
+    // How far, without "half steps": this kind comes before the lesson that names them.
+    explain: (q, answer) => {
+      const dir = answer === 'higher' ? t`The second note was higher.` : t`The second note was lower.`;
+      const n = span(q);
+      return n <= 2 ? `${dir} ${t`A small step.`}` : n >= 7 ? `${dir} ${t`A big jump.`}` : dir;
+    },
     name: (answer) => (answer === 'higher' ? t`higher` : t`lower`),
   },
   'step-size': {

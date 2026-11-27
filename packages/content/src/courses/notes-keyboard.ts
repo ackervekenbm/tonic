@@ -100,20 +100,20 @@ export const notesKeyboard: ContentInput = {
           type: 'text',
           paragraphs: [
             'A half step is the smallest move on the keyboard: from one key to the very next key, white or black, with nothing in between.',
-            'A whole step is two half steps: it skips one key. C to D is a whole step, because C# sits between them.',
+            'A whole step is two half steps: it skips one key. C to D is a whole step, because C♯ sits between them.',
           ],
         },
         {
           type: 'text',
           paragraphs: [
-            'Two pairs of white keys have no black key between them: E and F, and B and C. They are only a half step apart. The lit keys below show them.',
+            'Two pairs of white keys have no black key between them: E and F, and B and C. They are only a half step apart. The outlined keys below show them.',
           ],
         },
-        { type: 'figure', figure: 'keyboard', lit: [52, 53, 59, 60, 64, 65, 71] },
+        { type: 'figure', figure: 'keyboard', lit: [52, 53, 59, 60, 64, 65] },
         { type: 'example', label: 'A half step (E to F), then a whole step (F to G)', play: { notes: [64, 65, 65, 67] } },
         {
           type: 'text',
-          paragraphs: ['In the exercise, two neighbouring notes play. A half step sounds very close, almost rubbing; a whole step sounds like a clear step. Say which one you heard.'],
+          paragraphs: ['In the exercise, two neighbouring notes play. A half step sounds very close, almost the same note; a whole step sounds like a clear step. Say which one you heard.'],
         },
       ],
       exercises: ['step-size'],
@@ -123,8 +123,8 @@ export const notesKeyboard: ContentInput = {
   templates: [
     { id: 'name-naturals', kind: 'note-name', params: { set: 'naturals', range: [48, 71] }, questionCount: 20 },
     { id: 'name-accidentals', kind: 'note-name', params: { set: 'accidentals', range: [48, 71] }, questionCount: 20 },
-    { id: 'compare-wide', kind: 'compare', params: { intervals: [3, 12], register: [48, 76], timbres: [...timbres] }, questionCount: 20 },
-    { id: 'compare-close', kind: 'compare', params: { intervals: [1, 4], register: [48, 76], timbres: [...timbres] }, questionCount: 20 },
+    { id: 'compare-wide', kind: 'compare', params: { intervals: [3, 12], register: [48, 76], timbres: [...timbres] }, questionCount: 10 },
+    { id: 'compare-close', kind: 'compare', params: { intervals: [1, 4], register: [48, 76], timbres: [...timbres] }, questionCount: 10 },
     { id: 'step-size', kind: 'step-size', params: { register: [48, 76], timbres: [...timbres] }, questionCount: 20 },
   ],
   skills: [

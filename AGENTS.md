@@ -1,9 +1,10 @@
 # tonic
 
 An ear-training app: learn to hear the tonic ("home") and every scale degree
-relative to it, in any key. Lessons teach the idea with playable examples;
-practice plays a cadence to set the key, then a note, and asks which degree it
-was. Runs on the home server for a few invited users, behind Caddy with HTTPS.
+relative to it, in any key. Lessons teach the idea with playable examples. The
+first course covers notes and the keyboard (note names, higher or lower, half
+and whole steps); then Finding home plays a cadence to set the key, then a
+note, and asks which degree it was. Runs on the home server for a few invited users, behind Caddy with HTTPS.
 
 A pnpm monorepo (Node 22, TypeScript, ESM):
 

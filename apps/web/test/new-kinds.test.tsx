@@ -65,7 +65,10 @@ describe('compare and step-size answers', () => {
 
   it('feedback replays the two notes from 0 and explains the interval', () => {
     expect(SOUND.compare!.feedback(compare, 'lower', false).map((e) => [e.midi, e.time])).toEqual(compare.prompt.map((e, i) => [e.midi, i ? 0.9 : 0]));
-    expect(COACH.compare.explain(compare, compare.answer)).toBe(`The second note was 5 half steps ${compare.answer}.`);
+    expect(COACH.compare.explain(compare, compare.answer)).toBe(`The second note was ${compare.answer}.`);
+    const apart = (n: number) => ({ ...compare, prompt: [{ ...compare.prompt[0]!, midi: 60 }, { ...compare.prompt[1]!, midi: 60 + n }] });
+    expect(COACH.compare.explain(apart(2), 'higher')).toBe('The second note was higher. A small step.');
+    expect(COACH.compare.explain(apart(7), 'higher')).toBe('The second note was higher. A big jump.');
     expect(COACH['step-size'].explain(step, step.answer)).toMatch(/^\S+ to \S+ is a (half step: no key|whole step: one key) between them\.$/);
   });
 });

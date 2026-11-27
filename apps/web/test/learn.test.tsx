@@ -5,9 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
 const stopAll = vi.hoisted(() => vi.fn());
 const play = vi.hoisted(() => vi.fn<(es: { velocity: number }[]) => unknown>(() => ({ startsAt: 0, endsAt: 1, stop() {} })));
+const sound = vi.hoisted(() => ({ state: 'ready', unlock: vi.fn(async () => {}) }));
 vi.mock('../src/lib/audio', () => ({
-  audio: { play, currentTime: () => 0, stopAll },
-  useAudioState: () => 'ready',
+  audio: { play, currentTime: () => 0, stopAll, unlock: sound.unlock },
+  useAudioState: () => sound.state,
 }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 const sync = vi.hoisted(() => ({ pulled: true }));
@@ -197,11 +198,23 @@ describe('lesson', () => {
   it('draws a keyboard figure with its lit keys, and plays a notes example on piano', async () => {
     await open('/learn/nk-steps');
     expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
-    expect(document.querySelectorAll('[data-lit]')).toHaveLength(7);
+    expect(document.querySelectorAll('[data-lit]')).toHaveLength(6);
     play.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(play.mock.calls[0]).toEqual([expect.arrayContaining([expect.objectContaining({ midi: 64 })]), 'piano']);
     expect(play.mock.calls[0]![0]).toHaveLength(4);
+  });
+
+  it('a keyboard figure waits behind the sound gate, so the first tap unlocks audio and loads the piano', async () => {
+    sound.state = 'locked';
+    try {
+      await open('/learn/nk-keyboard');
+      expect(screen.queryByRole('group', { name: 'Keyboard' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Tap to enable sound' }));
+      expect(sound.unlock).toHaveBeenCalled();
+    } finally {
+      sound.state = 'ready';
+    }
   });
 
   it('unknown lesson links back to Learn', async () => {
