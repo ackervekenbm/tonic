@@ -84,6 +84,10 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   };
   // Leaving the page (or switching lesson) silences it and drops its timers.
   useEffect(() => stop, [lessonId]);
+  // A lesson with nothing to practise is seen once opened.
+  useEffect(() => {
+    if (lesson && !lesson.exercises.length) markSeen(userId, lessonId);
+  }, [lesson, userId, lessonId]);
   const start = (page: number, play: Example['play']) => {
     stop();
     timers.current = playExample(play, (lit) => setPlaying({ page, lit }));
@@ -119,7 +123,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
         )}
       </div>
       {/* Rendered once progress is known, so it never flashes "Warm up" for a practised lesson. */}
-      {loaded && (
+      {loaded && lesson.exercises.length > 0 && (
         <Link
           to="/practice/$lessonId"
           params={{ lessonId }}

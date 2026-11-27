@@ -33,6 +33,18 @@ const L2 = master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degre
 const once = (templateId: string, skill: string, day = D) => master(templateId, [skill], day).slice(0, 1); // practised, not mastered
 
 describe('todayPlan', () => {
+  it('theory skills never fall due: no audio review for them', () => {
+    const theory = { ...content, skills: content.skills.map((s) => ({ ...s, mastery: 'theory' as const })) };
+    expect(todayPlan(theory, L1, D + 1, 0)).toEqual({ items: [], newLessonId: 'home-1-3-5' });
+  });
+
+  it('a lesson without skills is next until it is seen', () => {
+    const reading = { id: 'reading', title: 'Reading', pages: [], exercises: [], skills: [] };
+    const withReading = { ...content, lessons: [content.lessons[0]!, reading, ...content.lessons.slice(1)] };
+    expect(todayPlan(withReading, L1, D, 0).newLessonId).toBe('reading');
+    expect(todayPlan(withReading, L1, D, 0, new Set(['reading'])).newLessonId).toBe('home-1-3-5');
+  });
+
   it('nothing practised yet (read or not): sent to the first lesson, for its warm-up', () =>
     expect(todayPlan(content, [], D, 0)).toEqual({ items: [], newLessonId: 'home-1-vs-5' }));
 

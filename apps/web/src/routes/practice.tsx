@@ -1,18 +1,17 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { localDay, masteryOf, noteName, reviewOf, type Degree, type DegreeIdQuestion, type Mastery } from '@tonic/engine';
+import { localDay, masteryOf, noteName, reviewOf, type Mastery, type Question } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useEffect, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { AnswerPad } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
+import { ANSWER_UI, COACH } from '../exercises/registry';
 import { audio } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
-import { useExplain } from '../practice/explain';
 import { stageTimbres, type PlanItem } from '../practice/plan';
 import {
   content,
@@ -40,8 +39,8 @@ const tap = (fn: () => void) => ({
   onClick: (e: MouseEvent) => e.detail === 0 && fn(),
 });
 
-const keyName = (q: DegreeIdQuestion) =>
-  noteName(q.tonicMidi, q.key, getNotation()).replace(/#/g, '♯').replace(/(?<=.)b/g, '♭');
+const keyName = (q: Question) =>
+  q.key && q.tonicMidi !== null ? noteName(q.tonicMidi, q.key, getNotation()).replace(/#/g, '♯').replace(/(?<=.)b/g, '♭') : null;
 
 function PracticePage() {
   const { lessonId } = Route.useParams();
@@ -85,6 +84,8 @@ function Practice({ lessonId }: { lessonId: string }) {
   const [scored, setScored] = useState(false);
   if (loaded && first === undefined) setFirst(!lesson.exercises.some((t) => practiced.has(t)));
   if (!loaded || first === undefined) return null;
+  // Theory only: nothing to practise, the lesson page is the lesson.
+  if (!lesson.exercises.length) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
   if (!isLessonSeen(lesson, seenLessons(userId), practiced)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
   // Staged from the attempts as they are now; the session keeps the plan it started with.
   const plan = (count?: number): PlanItem[] =>
@@ -169,36 +170,26 @@ export function PracticeRun({ plan, warmup = false, onStart, home = false }: { p
 }
 
 function Player({ s, warmup }: { s: Session; warmup: boolean }) {
-  const { t, i18n } = useLingui();
   const q = s.question;
   const feedback = s.phase === 'feedback';
   const answer = q.answer;
-  const right = s.chosen === answer;
+  const right = s.correct === true;
   const key = keyName(q);
-  const explain = useExplain();
+  const coachLines = COACH[q.kind];
+  const Answer = ANSWER_UI[q.kind];
   const [live, setLive] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setLive(true));
     return () => cancelAnimationFrame(id);
   }, []);
-  const names: Record<Degree, string> = {
-    1: t`home (1)`,
-    2: t`the second (2)`,
-    3: t`the third (3)`,
-    4: t`the fourth (4)`,
-    5: t`the fifth (5)`,
-    6: t`the sixth (6)`,
-    7: t`the seventh (7)`,
-  };
-  const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format(q.choices.map((d) => names[d]));
   const check = () => s.selected && s.answer(s.selected);
   // The guided first question: how a question works, said once.
   const coach =
     warmup && s.index === 0
       ? s.phase === 'listening'
-        ? t`These chords set the key. Then one note plays.`
+        ? coachLines.first(q).listening
         : s.phase === 'answering'
-          ? t`Is it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          ? coachLines.first(q).answering
           : null
       : null;
   return (
@@ -206,7 +197,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
     <div className="flex flex-1 flex-col" onPointerDown={() => feedback && s.next()}>
       <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
         <div className="grid h-24 place-items-center">
-          {feedback && (
+          {feedback && q.kind === 'degree-id' && (
             <m.div
               key={s.lit ?? 'rest'}
               initial={{ scale: 0.85, opacity: 0.5 }}
@@ -229,7 +220,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
               <Trans>Listen…</Trans>
             </span>
           )}
-          {s.phase === 'answering' && <Trans>Which degree was it?</Trans>}
+          {s.phase === 'answering' && coachLines.ask(q)}
           {feedback && (
             <span className="flex flex-col items-center gap-1">
               <span className="flex items-center gap-2">
@@ -245,10 +236,12 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
                   </>
                 )}
               </span>
-              <span className="text-base font-normal">{explain(answer)}</span>
-              <span className="text-base font-normal text-muted">
-                <Trans>Key: {key} major</Trans>
-              </span>
+              <span className="text-base font-normal">{coachLines.explain(q, answer)}</span>
+              {key && (
+                <span className="text-base font-normal text-muted">
+                  <Trans>Key: {key} major</Trans>
+                </span>
+              )}
             </span>
           )}
         </p>
@@ -265,18 +258,17 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
         </button>
       </div>
 
-      <AnswerPad
-        choices={q.choices}
-        onAnswer={warmup ? s.select : (d) => s.answer(d, true)}
+      <Answer
+        q={q}
+        phase={s.phase}
+        onAnswer={s.answer}
+        onPreview={warmup ? s.select : undefined}
         onReplay={s.replay}
         onTonic={s.playTonic}
-        disabled={s.phase !== 'answering'}
-        sound={q}
-        correct={feedback ? q.answer : undefined}
-        chosen={s.chosen ?? undefined}
+        selected={s.selected}
+        chosen={s.chosen}
+        correct={s.correct}
         lit={s.lit}
-        selected={warmup ? s.selected : undefined}
-        onCheck={warmup ? check : undefined}
       />
 
       <div className="mt-4 grid h-11 place-items-center">

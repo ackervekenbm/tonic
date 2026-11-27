@@ -46,6 +46,15 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   401 or a signed-out answer still signs out. A sign-out that cannot reach the server sets `tonic.signOutPending`;
   `useSession` then reports signed out (never the fallback user) and retries it once per mount when online.
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
+- Exercise kinds: a template's `kind` picks its generator and grader in the
+  engine registry (`packages/engine/src/exercises/kinds.ts`, `KIND_REGISTRY`)
+  and its answer UI, coach lines and optional feedback sound in the web
+  registry (`apps/web/src/exercises/registry.tsx`: `ANSWER_UI`, `COACH`,
+  `SOUND`). The player, plan and progress only go through these. To add a
+  kind: add it to `Kind`, register its generator, add its template to the
+  content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with
+  `mastery: 'theory'` never fall due for review; a lesson without skills is
+  done once seen.
 - `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`)
   and offline practice through the service worker (`offline.spec.ts`).
 

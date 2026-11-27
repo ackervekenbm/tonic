@@ -16,12 +16,13 @@ function Today() {
   const [, setAsked] = useState(false); // re-render after the goal is chosen
   const { t } = useLingui();
   const userId = useSession().data?.user.id ?? '';
-  const lessonId = nextLessonId(mastery);
+  const seenSet = seenLessons(userId);
+  const lessonId = nextLessonId(mastery, seenSet);
   const tz = new Date().getTimezoneOffset();
   const today = localDay(Date.now(), tz);
-  const plan = useMemo(() => todayPlan(content, attempts, today, tz), [attempts, today, tz]);
+  const plan = useMemo(() => todayPlan(content, attempts, today, tz, seenLessons(userId)), [attempts, today, tz, userId]);
   const target = findLesson(plan.newLessonId ?? lessonId);
-  const seen = !target || isLessonSeen(target, seenLessons(userId), practiced);
+  const seen = !target || isLessonSeen(target, seenSet, practiced);
   const newLesson = plan.newLessonId ? findLesson(plan.newLessonId) : undefined;
   const days = useMemo(() => practiceDays(attempts, tz), [attempts, tz]);
   const week = weekDays(today).map((d) => days.has(d));
@@ -34,7 +35,7 @@ function Today() {
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
   // One line per lesson whose skills are all mastered ("degree.5.major" -> 5).
   const lines = content.lessons
-    .filter((l) => l.skills.every((s) => isMastered(mastery, s)))
+    .filter((l) => l.skills.length && l.skills.every((s) => isMastered(mastery, s)))
     .map((l) => ({ id: l.id, degrees: list.format(l.skills.map((s) => s.split('.')[1]!)), n: l.skills.length }));
   return (
     <section className="pt-6 lg:pt-0">

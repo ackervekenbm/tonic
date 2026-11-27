@@ -26,7 +26,7 @@ export function useMastery(): Progress {
         (attempts) =>
           live &&
           setProgress({
-            mastery: new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id)])),
+            mastery: new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)])),
             practiced: new Set(attempts.map((a) => a.templateId)),
             attempts,
             loaded: pulled,
@@ -49,6 +49,6 @@ export function useMastery(): Progress {
 
 export const isMastered = (m: Map<string, Mastery>, skillId: string) => m.get(skillId)?.mastered === true;
 
-/** First lesson with an unmastered skill, else the last lesson. */
-export const nextLessonId = (m: Map<string, Mastery>) =>
-  (content.lessons.find((l) => l.skills.some((s) => !isMastered(m, s))) ?? content.lessons.at(-1)!).id;
+/** First lesson with an unmastered skill (or, without skills, not yet seen), else the last lesson. */
+export const nextLessonId = (m: Map<string, Mastery>, seen: Set<string>) =>
+  (content.lessons.find((l) => (l.skills.length ? l.skills.some((s) => !isMastered(m, s)) : !seen.has(l.id))) ?? content.lessons.at(-1)!).id;
