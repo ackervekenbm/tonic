@@ -6,7 +6,7 @@ import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 
 function Today() {
-  const mastery = useMastery();
+  const { mastery } = useMastery();
   // One line per lesson whose skills are all mastered ("degree.5.major" -> 5).
   const lines = content.lessons
     .filter((l) => l.skills.every((s) => isMastered(mastery, s)))

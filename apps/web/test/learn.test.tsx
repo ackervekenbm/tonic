@@ -20,10 +20,11 @@ import { Route as Lesson } from '../src/routes/lesson';
 import { Route as Today } from '../src/routes/today';
 
 // 20 correct attempts over two keys and both timbres: mastered.
-const mastered = (skillId: string): AttemptRecord[] =>
-  Array.from({ length: 20 }, (_, i) => ({
+const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): AttemptRecord[] =>
+  Array.from({ length: n }, (_, i) => ({
     id: `${skillId}-${String(i).padStart(2, '0')}`,
     skillIds: [skillId],
+    templateId,
     key: i % 2 ? 'C:major' : 'G:major',
     timbre: i % 4 < 2 ? 'piano' : 'synth',
     correct: true,
@@ -68,9 +69,22 @@ describe('today', () => {
 describe('learn', () => {
   it('shows skills mastered per lesson', async () => {
     await open('/learn', mastered('degree.1.major'));
-    expect(screen.getByText('1/2 skills mastered')).toBeInTheDocument();
+    expect(screen.getByText(/^1\/2 skills mastered/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '1 of 2 skills mastered' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(2);
+  });
+
+  it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
+    await open('/learn', mastered('degree.1.major'));
+    expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
+    expect(screen.getByText('Not started')).toBeInTheDocument(); // home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
+  });
+
+  it('shows no percentage until a skill has 5 answers', async () => {
+    await open('/learn', mastered('degree.1.major', 4));
+    expect(screen.getByText('0/2 skills mastered')).toBeInTheDocument();
+    expect(screen.queryByText(/right recently/)).toBeNull();
   });
 });
 

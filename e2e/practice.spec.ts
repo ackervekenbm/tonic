@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { USER } from './global-setup';
 
-const accuracy = (page: import('@playwright/test').Page) =>
-  page.getByRole('img', { name: /skills mastered/ }).first().locator('..').locator('span[aria-hidden]').last().innerText();
+// The first lesson's status line: "Not started" until its attempts are on this device.
+const status = (page: import('@playwright/test').Page) =>
+  page.getByRole('img', { name: /skills mastered/ }).first().locator('..').locator('p.text-muted').innerText();
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/login');
@@ -32,13 +33,13 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
 
   await page.goto('/learn');
   await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
-  await expect.poll(() => accuracy(page)).not.toBe('–');
-  const before = await accuracy(page);
+  await expect.poll(() => status(page)).not.toBe('Not started');
+  const before = await status(page);
 
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   await login(page);
   await page.goto('/learn');
-  await expect.poll(() => accuracy(page)).toBe(before);
+  await expect.poll(() => status(page)).toBe(before);
 });

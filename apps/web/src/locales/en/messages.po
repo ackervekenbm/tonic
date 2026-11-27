@@ -12,9 +12,14 @@ msgid "{correct} of {total} correct this session"
 msgstr "{correct} of {total} correct this session"
 
 #. placeholder {0}: lesson.skills.length
-#: src/routes/learn.tsx:33
+#: src/routes/learn.tsx:38
 msgid "{done}/{0} skills mastered"
 msgstr "{done}/{0} skills mastered"
+
+#. placeholder {0}: lesson.skills.length
+#: src/routes/learn.tsx:42
+msgid "{done}/{0} skills mastered · {pct}% right recently"
+msgstr "{done}/{0} skills mastered · {pct}% right recently"
 
 #: src/components/MasteryRing.tsx:10
 msgid "{mastered} of {total} skills mastered"
@@ -85,8 +90,8 @@ msgid "Key: {key} major"
 msgstr "Key: {key} major"
 
 #: src/components/TabBar.tsx:10
-#: src/routes/learn.tsx:14
-#: src/routes/learn.tsx:39
+#: src/routes/learn.tsx:15
+#: src/routes/learn.tsx:49
 msgid "Learn"
 msgstr "Learn"
 
@@ -126,6 +131,10 @@ msgstr "New skill mastered!"
 msgid "Not quite: it was {answer}"
 msgstr "Not quite: it was {answer}"
 
+#: src/routes/learn.tsx:36
+msgid "Not started"
+msgstr "Not started"
+
 #: src/routes/profile.tsx:27
 msgid "Note names"
 msgstr "Note names"
@@ -142,7 +151,7 @@ msgstr "Play"
 msgid "Play tonic"
 msgstr "Play tonic"
 
-#: src/routes/learn.tsx:43
+#: src/routes/learn.tsx:53
 msgid "Practice"
 msgstr "Practice"
 

@@ -4,10 +4,11 @@ import { MasteryRing } from '../components/MasteryRing';
 import { content } from '../practice/usePracticeSession';
 import { isMastered, useMastery } from '../progress/useMastery';
 
+const MIN_TRIALS = 5; // fewer answers than this swing the percentage too much to mean anything
 const btn = 'inline-flex h-10 items-center rounded-full px-5 text-sm font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
 
 function Learn() {
-  const mastery = useMastery();
+  const { mastery, practiced } = useMastery();
   return (
     <section className="pt-6 lg:pt-0">
       <h1 className="text-4xl font-semibold tracking-tight">
@@ -22,17 +23,26 @@ function Learn() {
               const lesson = content.lessons.find((l) => l.id === id);
               if (!lesson) return null;
               const done = lesson.skills.filter((s) => isMastered(mastery, s)).length;
-              const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials > 0);
-              const accuracy = trials.length ? trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length : null;
+              const started = lesson.exercises.some((t) => practiced.has(t));
+              const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials >= MIN_TRIALS);
+              const pct = trials.length ? Math.round((trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length) * 100) : null;
               return (
                 <li key={id} className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
-                  <MasteryRing mastered={done} total={lesson.skills.length} accuracy={accuracy} />
+                  <MasteryRing mastered={done} total={lesson.skills.length} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{lesson.title}</p>
                     <p className="text-sm text-muted tabular-nums">
-                      <Trans>
-                        {done}/{lesson.skills.length} skills mastered
-                      </Trans>
+                      {!started ? (
+                        <Trans>Not started</Trans>
+                      ) : pct === null ? (
+                        <Trans>
+                          {done}/{lesson.skills.length} skills mastered
+                        </Trans>
+                      ) : (
+                        <Trans>
+                          {done}/{lesson.skills.length} skills mastered · {pct}% right recently
+                        </Trans>
+                      )}
                     </p>
                     <div className="mt-3 flex gap-2">
                       <Link to="/learn/$lessonId" params={{ lessonId: id }} className={`${btn} bg-raised ring-1 ring-line hover:bg-line`}>
