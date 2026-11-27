@@ -52,4 +52,14 @@ describe('content', () => {
     bad.templates[0]!.params.register = [60, 65];
     expect(contentSchema.safeParse(bad).success).toBe(false);
   });
+
+  it('rejects example keys outside 1-4', async () => {
+    const { contentSchema } = await import('../src/schema');
+    for (const keys of [0, 5, 1.5]) {
+      const bad = structuredClone(c);
+      const ex = bad.lessons[0]!.pages.find((p) => p.type === 'example')!;
+      (ex as { play: unknown }).play = { degrees: ['1'], keys };
+      expect(contentSchema.safeParse(bad).success).toBe(false);
+    }
+  });
 });

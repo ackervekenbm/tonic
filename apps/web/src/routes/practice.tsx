@@ -8,6 +8,7 @@ import { useEffect, useState, type PointerEvent, type MouseEvent } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
+import { useExplain } from '../practice/explain';
 import { SoundGate } from '../components/SoundGate';
 import { audio } from '../lib/audio';
 import { getNotation } from '../lib/notation';
@@ -113,6 +114,7 @@ function Player({ s }: { s: Session }) {
   const answer = q.answer;
   const right = s.chosen === answer;
   const key = keyName(q);
+  const explain = useExplain();
   return (
     // Tap anywhere to continue. Checks the rendered phase, so the tap that answered doesn't also advance.
     <div className="flex flex-1 flex-col" onPointerDown={() => feedback && s.next()}>
@@ -151,6 +153,7 @@ function Player({ s }: { s: Session }) {
                   </>
                 )}
               </span>
+              <span className="text-base font-normal">{explain(answer)}</span>
               <span className="text-base font-normal text-muted">
                 <Trans>Key: {key} major</Trans>
               </span>

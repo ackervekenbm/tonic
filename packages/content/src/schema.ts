@@ -16,7 +16,7 @@ const page = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('example'),
     label: z.string().min(1),
-    play: z.union([z.literal('cadence'), z.object({ degrees: z.array(degree).min(1) })]),
+    play: z.union([z.literal('cadence'), z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional() })]),
   }),
 ]);
 
@@ -30,6 +30,6 @@ export const contentSchema = z.object({
 export type Content = z.infer<typeof contentSchema>;
 export type Skill = Content['skills'][number];
 export type ExerciseTemplate = Omit<Content['templates'][number], 'params'> & { params: DegreeIdParams };
-export type LessonPage = { type: 'text'; paragraphs: string[] } | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[] } };
+export type LessonPage = { type: 'text'; paragraphs: string[] } | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

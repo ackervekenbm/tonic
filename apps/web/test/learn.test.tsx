@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const log = vi.hoisted(() => ({ attempts: [] as unknown[], all: async () => log.attempts, subscribe: () => () => {} }));
 const stopAll = vi.hoisted(() => vi.fn());
+const play = vi.hoisted(() => vi.fn<(es: { velocity: number }[]) => unknown>(() => ({ startsAt: 0, endsAt: 1, stop() {} })));
 vi.mock('../src/lib/audio', () => ({
-  audio: { play: () => ({ startsAt: 0, endsAt: 1, stop() {} }), currentTime: () => 0, stopAll },
+  audio: { play, currentTime: () => 0, stopAll },
   useAudioState: () => 'ready',
 }));
 vi.mock('../src/components/Shell', () => ({
@@ -107,6 +108,7 @@ describe('lesson playback', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     stopAll.mockClear();
+    play.mockClear();
   });
   const dimmed = () => document.querySelectorAll('.opacity-40').length; // a lit badge dims its siblings
   const advance = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
@@ -162,5 +164,14 @@ describe('lesson playback', () => {
     expect(stopAll).toHaveBeenCalled();
     await advance(10_000);
     expect(dimmed()).toBe(0);
+  });
+
+  it('plays a keys:3 example as three cadences in three keys', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/home-1-vs-5');
+    expect(screen.getByText('Degree 1, then degree 5, in three different keys')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls[0]![0].filter((e) => e.velocity === 0.7)).toHaveLength(3 * 16);
   });
 });

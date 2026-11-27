@@ -69,4 +69,22 @@ describe('practice screen', () => {
     expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
     expect(screen.getAllByText(/correct this session/)).toHaveLength(2);
   });
+
+  it('explains the answer after every response, and names the right one when wrong', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-1-vs-5');
+    const line = { 1: '1 is home: nothing left to resolve.', 5: '5 climbs through 6 and 7 up to home: hear how it pulls there.' } as const;
+    for (let i = 0; i < 6; i++) {
+      await act(async () => void vi.advanceTimersByTime(10_000));
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 5' }), { button: 0 });
+      const status = screen.getByRole('status');
+      if (status.textContent!.includes('Correct')) expect(status).toHaveTextContent(line[5]);
+      else {
+        expect(status).toHaveTextContent('Not quite: it was 1');
+        expect(status).toHaveTextContent(line[1]);
+      }
+      await act(async () => void vi.advanceTimersByTime(400));
+      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+    }
+  });
 });
