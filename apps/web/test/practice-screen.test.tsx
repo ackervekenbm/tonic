@@ -199,9 +199,7 @@ describe('practice screen', () => {
   it('the summary says when a mastered skill is next reviewed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHome();
-    // Degree 5 going well too, so the session mixes timbres (staging) and degree 1 can be mastered in it.
-    const five = past(10, 10).map((a) => ({ ...a, skillIds: ['degree.5.major'] }));
-    await open('/practice/home-1-vs-5', 'practised', [...past(20, 20), ...five]);
+    await open('/practice/home-1-vs-5', 'practised', past(20, 20));
     await playAllHome();
     expect(await screen.findByText('Next review in 3 days')).toBeInTheDocument();
     expect(screen.queryByText(/Up from/)).toBeNull();

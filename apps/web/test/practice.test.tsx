@@ -245,8 +245,9 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.index).toBe(1);
   });
 
-  it('a staged plan item: questions use its timbres, and the logged params carry them, so the seed replays the question', async () => {
-    const { records, hook } = setup(seq(1, 2, 3), undefined, undefined, {}, [{ ...PLAN[0]!, timbres: ['piano'] }]);
+  it('a skill still on piano: its question plays on piano, and the logged params carry that, so the seed replays the question', async () => {
+    const asked = generateDegreeId('deg-1-5-major', PARAMS, 1).skillIds[0]!;
+    const { records, hook } = setup(seq(1, 2, 3), undefined, undefined, {}, [{ ...PLAN[0]!, pianoOnly: [asked] }]);
     const q1 = generateDegreeId('deg-1-5-major', { ...PARAMS, timbres: ['piano'] }, 1);
     expect(hook.result.current.question).toEqual(q1);
     act(() => void vi.advanceTimersByTime(onset(1)));

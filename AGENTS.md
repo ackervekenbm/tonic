@@ -30,9 +30,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   per user (localStorage, or already practised); unseen lessons open the lesson
   page first, and warm-up answers are never logged. Today's plan (due reviews plus the next lesson) is
   built in `src/practice/plan.ts` and played at the `/session` route. `stageTimbres`
-  (also in `plan.ts`) stages sounds at session start: a template plays piano only
-  until every one of its skills has 10+ trials at 80%+, then all its timbres
-  (before mastery, which needs two timbres).
+  (also in `plan.ts`) stages sounds per question, from the attempts at session
+  start (warm-ups too): a question plays piano only while its asked degree's
+  skill has under 10 trials or is under 80%, otherwise any of the template's
+  timbres (before mastery, which needs two). A skill that drops under 80% goes
+  back to piano.
   An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
   the service worker precaches the app shell, caches `/samples/` on first play
   and never caches `/api`. `src/lib/persist.ts` asks once per device for

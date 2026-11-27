@@ -124,7 +124,7 @@ export function createAudioEngine(opts: {
       f.connect(g);
       srcs.push(o);
       // Decays to 0 over PLUCK.decay whatever the note length; a shorter note just ends sooner.
-      const peak = 0.15 * velocity;
+      const peak = 0.22 * velocity;
       const end = Math.min(at + PLUCK.decay, rel + PLUCK_RELEASE);
       g.gain.linearRampToValueAtTime(peak, at + PIANO_ATTACK);
       g.gain.linearRampToValueAtTime(0, end);

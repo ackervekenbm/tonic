@@ -7,7 +7,8 @@ const degree = z.enum(['1', '2', '3', '4', '5', '6', '7']);
 const paramsSchema = z.object({
   mode: z.literal('major'),
   degrees: z.array(degree).min(1),
-  timbres: z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).min(1),
+  // Piano is where every skill starts (timbre staging), so each template offers it.
+  timbres: z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts) => ts.includes('piano'), 'timbres must include piano'),
   register: z.tuple([z.number().int(), z.number().int()]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave'),
 });
 

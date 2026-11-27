@@ -1,9 +1,10 @@
 import type { Content } from '@tonic/content';
-import { isDue, masteryOf, reviewOf, type DegreeIdParams, type Mastery, type Timbre } from '@tonic/engine';
+import type { ExerciseTemplate } from '@tonic/content';
+import { generateDegreeId, isDue, masteryOf, reviewOf, type DegreeIdQuestion, type Mastery, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 
-/** `timbres`: the staged sounds for this session, in place of the template's own. */
-export type PlanItem = { templateId: string; count: number; timbres?: Timbre[] };
+/** `pianoOnly`: skills still on piano this session (staging); their questions play on piano only. */
+export type PlanItem = { templateId: string; count: number; pianoOnly?: string[] };
 
 export const SESSION_SIZE = 20;
 export const REVIEW_SHARE = 10;
@@ -56,11 +57,19 @@ export function todayPlan(
 export const stagedTimbres = (m: Mastery | undefined, all: Timbre[]): Timbre[] =>
   m && m.trials >= 10 && m.accuracy >= 0.8 ? all : ['piano'];
 
-/** Each item's timbres from the attempts at session start; a template widens only once every one of its skills qualifies. */
+/** Each item's skills not yet ready for every timbre, from the attempts at session start. */
 export function stageTimbres(content: Content, items: PlanItem[], attempts: AttemptRecord[]): PlanItem[] {
   return items.map((item) => {
-    const { degrees, timbres } = content.templates.find((t) => t.id === item.templateId)!.params as DegreeIdParams;
-    const staged = degrees.map((d) => stagedTimbres(masteryOf(attempts, `degree.${d}.major`), timbres));
-    return { ...item, timbres: timbres.filter((t) => staged.every((s) => s.includes(t))) };
+    const { degrees, timbres } = content.templates.find((t) => t.id === item.templateId)!.params;
+    const skills = degrees.map((d) => `degree.${d}.major`);
+    return { ...item, pianoOnly: skills.filter((s) => stagedTimbres(masteryOf(attempts, s), timbres).length < timbres.length) };
   });
+}
+
+/** One question, staged by the asked degree's own skill: a skill still on piano is asked on piano. */
+export function stagedQuestion(t: ExerciseTemplate, pianoOnly: string[] | undefined, seed: number): DegreeIdQuestion {
+  const q = generateDegreeId(t.id, t.params, seed);
+  if (!pianoOnly?.includes(q.skillIds[0]!) || !t.params.timbres.includes('piano')) return q;
+  // Same key and answer: generateDegreeId makes one rng draw per pick (key, timbre, answer). The question keeps the params used, so it replays from its seed.
+  return generateDegreeId(t.id, { ...t.params, timbres: ['piano'] }, seed);
 }
