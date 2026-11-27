@@ -133,10 +133,11 @@ describe('practice screen', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/practice/home-1-vs-5', 'seen');
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    expect(screen.getByText('These chords set the key. Then one note plays.')).toBeInTheDocument();
+    expect(screen.getByText('These chords set the key. Then one note plays.')).toHaveAttribute('aria-live', 'polite');
     for (let i = 0; i < 5; i++) {
       await prompt();
-      if (i === 0) expect(screen.getByText(/^Is it home \(1\) or the fifth \(5\)\? Tap an answer to hear it, then Check\./)).toBeInTheDocument();
+      if (i === 0)
+        expect(screen.getByText(/^Is it home \(1\) or the fifth \(5\)\? Tap an answer to hear it, then Check\./)).toHaveAttribute('aria-live', 'polite');
       else expect(screen.queryByText(/Tap an answer to hear it/)).toBeNull();
       const one = screen.getByRole('button', { name: 'Degree 1' });
       fireEvent.pointerDown(one, { button: 0 });
@@ -147,11 +148,16 @@ describe('practice screen', () => {
       await settle();
       proceed();
     }
-    expect(screen.getByText('Warm-up done. Next: 10 questions that count.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
     await act(async () => {});
     expect(records).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(screen.getByText('1/10')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
+    // The scored run answers on tap and writes to the log.
+    await prompt();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    await act(async () => {});
+    expect(records).toHaveLength(1);
   });
 });

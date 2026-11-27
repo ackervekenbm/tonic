@@ -136,10 +136,10 @@ function PracticeRun({ lessonId, warmup = false, count, onStart }: { lessonId: s
       )}
       {s.phase === 'summary' && warmup ? (
         <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-          <p className="text-xl font-semibold text-balance">
-            <Trans>Warm-up done. Next: 10 questions that count.</Trans>
+          <p id="warmup-done" className="text-xl font-semibold text-balance">
+            <Trans>Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count.</Trans>
           </p>
-          <button type="button" autoFocus onClick={onStart} className={pill}>
+          <button type="button" autoFocus aria-describedby="warmup-done" onClick={onStart} className={pill}>
             <Trans>Start</Trans>
           </button>
         </section>
@@ -200,7 +200,12 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
             </m.div>
           )}
         </div>
-        {coach && <p className="text-base text-muted text-balance">{coach}</p>}
+        {/* Always rendered: a live region added together with its text may not be announced. */}
+        {warmup && (
+          <p aria-live="polite" className="text-base text-muted text-balance empty:hidden">
+            {coach}
+          </p>
+        )}
         <p role="status" className="min-h-16 text-2xl font-semibold tracking-tight text-balance">
           {s.phase === 'listening' && (
             <span className="font-medium text-muted">
