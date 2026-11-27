@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Lesson } from '@tonic/content';
-import { isLessonSeen, markSeen, seenLessons } from '../src/progress/seen';
+import { _resetSeen, isLessonSeen, markSeen, seenLessons } from '../src/progress/seen';
 
 const lesson = { id: 'l1', exercises: ['t1', 't2'] } as unknown as Lesson;
+
+beforeEach(_resetSeen);
 
 afterEach(() => {
   localStorage.clear();
@@ -26,8 +28,8 @@ describe('seen lessons', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    expect(() => markSeen('u9', 'l1')).not.toThrow(); // a user no other test marks: the in-memory set outlives a test
-    expect(seenLessons('u9').has('l1')).toBe(true); // kept in memory, so practice doesn't bounce back to the lesson
-    expect(seenLessons('u8').has('l1')).toBe(false);
+    expect(() => markSeen('u1', 'l1')).not.toThrow();
+    expect(seenLessons('u1').has('l1')).toBe(true); // kept in memory, so practice doesn't bounce back to the lesson
+    expect(seenLessons('u2').has('l1')).toBe(false);
   });
 });

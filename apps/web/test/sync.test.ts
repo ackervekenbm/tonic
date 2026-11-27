@@ -39,4 +39,17 @@ describe('useSync', () => {
     expect(result.current).toBe(true);
     unmount();
   });
+
+  it('counts a first pull that hangs as settled after 4 s', async () => {
+    vi.useFakeTimers();
+    const log = { unsynced: async () => [], getCursor: async () => null, subscribe: () => () => {} } as unknown as AttemptLog;
+    const f = vi.fn<typeof fetch>(() => new Promise(() => {})); // captive portal, stalled server
+    const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
+    await act(async () => void vi.advanceTimersByTime(3_999));
+    expect(result.current).toBe(false);
+    await act(async () => void vi.advanceTimersByTime(1));
+    expect(result.current).toBe(true);
+    unmount();
+    vi.useRealTimers();
+  });
 });

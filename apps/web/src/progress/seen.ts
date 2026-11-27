@@ -3,6 +3,8 @@ import type { Lesson } from '@tonic/content';
 const key = (userId: string) => `tonic.seen.${userId}`;
 // Seen this page load, per user: a failed save must not send practice back to the lesson page.
 const memory = new Map<string, Set<string>>();
+/** Test-only: forget this page load's seen lessons. */
+export const _resetSeen = () => memory.clear();
 const remembered = (userId: string) => [...(memory.get(userId) ?? [])];
 
 // Storage can throw (private mode, blocked site data); fall back to what this page load has seen.

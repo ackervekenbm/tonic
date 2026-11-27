@@ -93,12 +93,15 @@ export function useSync({
     const onVisible = () => document.visibilityState === 'visible' && sync();
 
     sync();
+    // shortcut: a slow first pull may still briefly show theory to a returning learner; upgrade to an aborted fetch if it matters
+    const cap = setTimeout(() => setPulled(true), 4000);
     const unsubscribe = log.subscribe(debounced);
     window.addEventListener('online', sync);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(cap);
       unsubscribe();
       window.removeEventListener('online', sync);
       document.removeEventListener('visibilitychange', onVisible);

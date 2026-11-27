@@ -22,6 +22,7 @@ import { i18n } from '../src/i18n';
 import { Route as Learn } from '../src/routes/learn';
 import { Route as Lesson } from '../src/routes/lesson';
 import { Route as Today } from '../src/routes/today';
+import { _resetSeen } from '../src/progress/seen';
 
 // 20 correct attempts over two keys and both timbres: mastered.
 const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): AttemptRecord[] =>
@@ -58,7 +59,10 @@ async function open(path: string, attempts: AttemptRecord[] = [], pulled = true)
 }
 
 describe('today', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    _resetSeen();
+  });
 
   it('with no attempts leads into the first lesson and shows no capability', async () => {
     await open('/');
@@ -86,7 +90,10 @@ describe('today', () => {
 });
 
 describe('learn', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    _resetSeen();
+  });
 
   it('shows skills mastered per lesson', async () => {
     await open('/learn', mastered('degree.1.major'));
