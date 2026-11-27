@@ -43,7 +43,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   the running build is gone (`vite:preloadError`). Offline, the
   session check fails, so `useSession` (`src/lib/auth.ts`) falls back to the
   last signed-in user kept in localStorage (id, email, name; never a token); a
-  401 or a signed-out answer still signs out.
+  401 or a signed-out answer still signs out. A sign-out that cannot reach the server sets `tonic.signOutPending`;
+  `useSession` then reports signed out (never the fallback user) and retries it once per mount when online.
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`)
   and offline practice through the service worker (`offline.spec.ts`).

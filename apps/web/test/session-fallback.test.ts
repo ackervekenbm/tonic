@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { forgetLastUser, withOfflineUser } from '../src/lib/auth';
+
+vi.mock('better-auth/react', () => ({ createAuthClient: () => ({ signOut: vi.fn(), useSession: vi.fn() }) }));
+
+import { renderHook, waitFor } from '@testing-library/react';
+import { authClient, forgetLastUser, signOut, useSession, withOfflineUser } from '../src/lib/auth';
 
 type State = Parameters<typeof withOfflineUser>[0];
 const user = { id: 'u1', email: 'a@example.com', name: 'A', image: null };
@@ -8,6 +12,7 @@ const networkDown: State = { data: null, error: new TypeError('Failed to fetch')
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.clearAllMocks();
   localStorage.clear();
 });
 
@@ -65,5 +70,46 @@ describe('withOfflineUser', () => {
     });
     expect(() => withOfflineUser(signedIn)).not.toThrow();
     expect(withOfflineUser(networkDown)).toBe(networkDown);
+  });
+});
+
+describe('sign-out that cannot reach the server', () => {
+  const refetch = vi.fn();
+  const online = (on: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(on);
+  const sessionIs = (v: object) => vi.mocked(authClient.useSession).mockReturnValue({ ...v, refetch } as never);
+
+  it('sets the pending flag when signOut rejects or returns an error', async () => {
+    vi.mocked(authClient.signOut).mockRejectedValue(new TypeError('Failed to fetch'));
+    await signOut();
+    expect(localStorage.getItem('tonic.signOutPending')).toBe('1');
+    localStorage.clear();
+    vi.mocked(authClient.signOut).mockResolvedValue({ data: null, error: { status: 0 } } as never);
+    await signOut();
+    expect(localStorage.getItem('tonic.signOutPending')).toBe('1');
+  });
+
+  it('finishes the sign-out once on the next online mount, then reports signed out', async () => {
+    online(true);
+    localStorage.setItem('tonic.signOutPending', '1');
+    sessionIs(signedIn);
+    const out = vi.mocked(authClient.signOut);
+    out.mockResolvedValue({ data: { success: true }, error: null } as never);
+    const { result } = renderHook(() => useSession());
+    expect(result.current.data).toBeNull();
+    await waitFor(() => expect(localStorage.getItem('tonic.signOutPending')).toBeNull());
+    expect(out).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('offline with the flag set: signed out, never the stored user', () => {
+    online(false);
+    localStorage.setItem('tonic.signOutPending', '1');
+    localStorage.setItem('tonic.lastUser', JSON.stringify({ id: 'u1', email: 'a@example.com', name: 'A' }));
+    sessionIs(networkDown);
+    const out = vi.mocked(authClient.signOut);
+    const { result } = renderHook(() => useSession());
+    expect(result.current.data).toBeNull();
+    expect(result.current.isPending).toBe(false);
+    expect(out).not.toHaveBeenCalled();
   });
 });

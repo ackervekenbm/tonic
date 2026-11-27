@@ -1,5 +1,6 @@
 import { passkeyClient } from '@better-auth/passkey/client';
 import { createAuthClient } from 'better-auth/react';
+import { useEffect } from 'react';
 
 // No baseURL: same origin (the API serves the SPA; Vite proxies /api in dev).
 export const authClient = createAuthClient({ plugins: [passkeyClient()] });
@@ -45,7 +46,52 @@ export function forgetLastUser(): void {
   }
 }
 
-export const useSession = () => withOfflineUser(authClient.useSession());
+const PENDING = 'tonic.signOutPending';
+const signOutPending = () => {
+  try {
+    return localStorage.getItem(PENDING) === '1';
+  } catch {
+    return false;
+  }
+};
+const setPending = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(PENDING, '1');
+    else localStorage.removeItem(PENDING);
+  } catch {
+    /* blocked storage: the device-local sign-out still holds */
+  }
+};
+
+/** Sign out here and on the server. If the server can't be reached, remember it and retry on the next online mount. */
+export async function signOut(): Promise<void> {
+  forgetLastUser();
+  const failed = await authClient.signOut().then(
+    (r) => !!(r as { error?: unknown } | undefined)?.error,
+    () => true,
+  );
+  if (failed) setPending(true);
+}
+
+export const useSession = () => {
+  const s = authClient.useSession();
+  const pending = signOutPending();
+  const { refetch } = s;
+  useEffect(() => {
+    // Once per mount: the cookie is still valid on the server, so finish the sign-out before trusting any session.
+    if (!pending || !navigator.onLine) return;
+    void authClient.signOut().then(
+      (r) => {
+        if ((r as { error?: unknown } | undefined)?.error) return;
+        setPending(false);
+        void refetch();
+      },
+      () => {},
+    );
+  }, []);
+  // Never fall back to `tonic.lastUser` (or a cached session) while a sign-out is owed.
+  return pending ? ({ ...s, data: null, error: null, isPending: false } as typeof s) : withOfflineUser(s);
+};
 
 /** The person closed or dismissed the browser's passkey prompt (WebAuthn NotAllowedError / abort). */
 export const passkeyCancelled = ({ code }: { code?: string; status: number }) =>

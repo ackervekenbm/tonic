@@ -5,7 +5,7 @@ import { createLazyRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { MasteryRing } from '../components/MasteryRing';
-import { authClient, forgetLastUser, passkeyCancelled, useSession } from '../lib/auth';
+import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession } from '../lib/auth';
 import { useAttemptLog } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
@@ -334,10 +334,7 @@ function Profile() {
   const { data } = useSession();
   const navigate = useNavigate();
   const signOut = async () => {
-    forgetLastUser();
-    // Offline or failing: still leave this device. The httpOnly session cookie stays valid, so the next online
-    // visit signs them back in. shortcut: no retried sign-out once online, add a pending flag if that matters.
-    await authClient.signOut().catch((err: unknown) => console.error('sign out failed', err));
+    await signOutEverywhere();
     await navigate({ to: '/login', replace: true });
   };
   return (
