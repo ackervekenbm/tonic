@@ -2,7 +2,7 @@ import type { NoteEvent } from '../events';
 import { createRng } from '../rng';
 import { MAJOR_KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key } from '../theory';
 
-export type Timbre = 'piano' | 'synth';
+export type Timbre = 'piano' | 'synth' | 'organ' | 'pluck';
 export interface DegreeIdParams { mode: 'major'; degrees: Degree[]; timbres: Timbre[]; register: [number, number] }
 export const DEGREE_ID_GENERATOR_VERSION = 1;
 export interface DegreeIdQuestion {

@@ -44,4 +44,12 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(Math.abs(dominantHz(x, 0.06, 4096) - 440) / 440).toBeLessThan(0.03);
     expect(rms(x, 0.9, 1)).toBeLessThan(0.001);
   });
+
+  it.each(['organ', 'pluck'] as const)('%s renders audibly and a C major chord does not clip', async (timbre) => {
+    const notes = [48, 60, 64, 67].map((midi) => ({ midi, time: 0, duration: 0.5, velocity: 1 }));
+    const x = await render((e) => e.play(notes, timbre));
+    expect(rms(x, 0.06, 0.3)).toBeGreaterThan(0.01);
+    expect(Math.max(...x.map(Math.abs))).toBeLessThan(1);
+    expect(rms(x, 0.95, 1)).toBeLessThan(0.001);
+  });
 });

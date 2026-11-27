@@ -22,6 +22,10 @@ const RELEASE = 0.25;
 const FADE = 0.03; // stop()/stopAll()
 const PIANO_ATTACK = 0.005;
 const SYNTH = { attack: 0.01, decay: 0.15, sustain: 0.6 };
+const ORGAN_ATTACK = 0.01;
+const ORGAN_RELEASE = 0.05;
+const PLUCK = { from: 4000, to: 600, sweep: 0.3, decay: 0.6 };
+const PLUCK_RELEASE = 0.05; // a note shorter than the decay is cut over this long
 const NOW_DURATION = 0.6; // playNow() has no note-off
 
 type Voice = { stop(): void };
@@ -78,8 +82,10 @@ export function createAudioEngine(opts: {
     g.gain.value = 0;
     g.connect(c.destination);
     const sample = timbre === 'piano' && piano.size ? nearestSample(PIANO_MANIFEST, midi) : null;
-    let src: AudioScheduledSourceNode;
+    const srcs: AudioScheduledSourceNode[] = [];
+    const hz = 440 * 2 ** ((midi - 69) / 12);
     const rel = at + Math.max(duration, SYNTH.attack);
+    let stopAt = rel + RELEASE;
     g.gain.setValueAtTime(0, at);
     if (sample) {
       const s = c.createBufferSource();
@@ -88,11 +94,45 @@ export function createAudioEngine(opts: {
       const peak = 0.6 * velocity;
       g.gain.linearRampToValueAtTime(peak, at + PIANO_ATTACK);
       g.gain.setValueAtTime(peak, rel);
-      src = s;
+      srcs.push(s);
+      s.connect(g);
+    } else if (timbre === 'organ') {
+      // Partials 1, 2, 3 at 1, 1/2, 1/4, scaled so the sum peaks like the synth.
+      const peak = 0.3 * velocity;
+      for (const [k, amp] of [[1, 1], [2, 0.5], [3, 0.25]] as const) {
+        const o = c.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = hz * k;
+        const pg = c.createGain();
+        pg.gain.value = amp / 1.75;
+        o.connect(pg);
+        pg.connect(g);
+        srcs.push(o);
+      }
+      stopAt = rel + ORGAN_RELEASE;
+      g.gain.linearRampToValueAtTime(peak, at + ORGAN_ATTACK);
+      g.gain.setValueAtTime(peak, rel);
+    } else if (timbre === 'pluck') {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = hz;
+      const f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(PLUCK.from, at);
+      f.frequency.linearRampToValueAtTime(PLUCK.to, at + PLUCK.sweep);
+      o.connect(f);
+      f.connect(g);
+      srcs.push(o);
+      // Decays to 0 over PLUCK.decay whatever the note length; a shorter note just ends sooner.
+      const peak = 0.15 * velocity;
+      const end = Math.min(at + PLUCK.decay, rel + PLUCK_RELEASE);
+      g.gain.linearRampToValueAtTime(peak, at + PIANO_ATTACK);
+      g.gain.linearRampToValueAtTime(0, end);
+      stopAt = end;
     } else {
       const o = c.createOscillator();
       o.type = 'triangle';
-      o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      o.frequency.value = hz;
       const peak = 0.3 * velocity;
       g.gain.linearRampToValueAtTime(peak, at + SYNTH.attack);
       const tau = SYNTH.decay / 3;
@@ -100,13 +140,15 @@ export function createAudioEngine(opts: {
       g.gain.setTargetAtTime(sus, at + SYNTH.attack, tau);
       // Anchor at the level the decay has reached by note-off, so the release starts without a jump.
       g.gain.setValueAtTime(sus + (peak - sus) * Math.exp(-(rel - at - SYNTH.attack) / tau), rel);
-      src = o;
+      srcs.push(o);
+      o.connect(g);
     }
-    // Linear release from the anchor reaches exactly 0 when the source stops.
-    g.gain.linearRampToValueAtTime(0, rel + RELEASE);
-    src.connect(g);
-    src.start(at);
-    src.stop(rel + RELEASE);
+    // Linear release from the anchor reaches exactly 0 when the sources stop.
+    if (timbre !== 'pluck') g.gain.linearRampToValueAtTime(0, stopAt);
+    for (const s of srcs) {
+      s.start(at);
+      s.stop(stopAt);
+    }
     const v: Voice = {
       stop() {
         const now = c.currentTime;
@@ -118,11 +160,11 @@ export function createAudioEngine(opts: {
           g.gain.setValueAtTime(level, now);
         }
         g.gain.linearRampToValueAtTime(0, now + FADE);
-        src.stop(now + FADE);
+        srcs.forEach((s) => s.stop(now + FADE));
         voices.delete(v);
       },
     };
-    src.onended = () => {
+    srcs[0]!.onended = () => {
       voices.delete(v);
       g.disconnect();
     };
