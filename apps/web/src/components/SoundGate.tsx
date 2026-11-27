@@ -16,8 +16,18 @@ const STYLE = {
   compact: ['inline-flex h-11 shrink-0 gap-2 rounded-full bg-raised px-5', 'size-4'],
 } as const;
 
-export function SoundGate({ children, size = 'full' }: { children: ReactNode; size?: keyof typeof STYLE }) {
-  const state = useAudioState();
+export function SoundGate({
+  children,
+  size = 'full',
+  state: forced,
+}: {
+  children: ReactNode;
+  size?: keyof typeof STYLE;
+  /** Overrides the engine state; for the dev widgets page only. */
+  state?: ReturnType<typeof useAudioState>;
+}) {
+  const live = useAudioState();
+  const state = forced ?? live;
   const checked = useAudioChecked();
   if (state === 'ready') {
     if (size === 'compact' || checked) return children;

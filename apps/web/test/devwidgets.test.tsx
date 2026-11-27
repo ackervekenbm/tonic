@@ -1,0 +1,25 @@
+import type React from 'react';
+import { render, screen } from '@testing-library/react';
+import { I18nProvider } from '@lingui/react';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/lib/audio', () => ({
+  audio: { playNow: vi.fn(), play: () => ({ stop: vi.fn() }) },
+  useAudioState: () => 'ready',
+}));
+
+import { i18n } from '../src/i18n';
+import { Route } from '../src/routes/devwidgets';
+
+describe('/dev/widgets', () => {
+  it('renders every widget section', () => {
+    const Page = (Route as unknown as { options: { component: React.FC } }).options.component;
+    render(
+      <I18nProvider i18n={i18n}>
+        <Page />
+      </I18nProvider>,
+    );
+    expect(screen.getByText('AnswerPad')).toBeInTheDocument();
+    expect(screen.getByText('PracticeCalendar')).toBeInTheDocument();
+  });
+});
