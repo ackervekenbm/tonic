@@ -19,6 +19,13 @@ vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }
 const log = vi.hoisted(() => ({ add: async (a: unknown) => void records.push(a), all: async () => [...records], subscribe: () => () => {} }));
 vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
+// The run is told with Finding home's two degree-id lessons, so every question can be answered "Degree 1".
+vi.mock('@tonic/content', async (orig) => {
+  const m = await orig<typeof import('@tonic/content')>();
+  const c = m.loadContent();
+  const courses = c.courses.map((x) => (x.id === 'finding-home' ? { ...x, lessons: x.lessons.slice(0, 2) } : x));
+  return { ...m, loadContent: () => ({ ...c, courses }) };
+});
 
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { KIND_REGISTRY } from '@tonic/engine';
 import { contentVersion, loadContent } from '../src';
 
-const SLUG = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
+const SLUG = /^[a-zA-Z0-9]+(?:[-.][a-zA-Z0-9]+)*$/;
 
 describe('content', () => {
   const c = loadContent();
@@ -10,6 +10,14 @@ describe('content', () => {
   it('loads the courses in order, lessons in course order', () => {
     expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home']);
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
+  });
+
+  it('Finding home has its 8 lessons in order, and the movable-do note', () => {
+    expect(c.courses.find((x) => x.id === 'finding-home')!.lessons).toEqual([
+      'home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-I-IV-V',
+    ]);
+    const scale = c.lessons.find((l) => l.id === 'home-major-scale')!;
+    expect(scale.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : []))).toContain("Some teachers call home 'do' (movable do). In this app, do is always the note C.");
   });
 
   it('every template generates 50 seeds without throwing', () => {
@@ -132,6 +140,8 @@ describe('kind-aware schema', () => {
       { ...ok[3], params: { chords: ['I'], register: [48, 72], timbres: ['piano'] } },
       { ...ok[4], params: { keys: 'some' } },
       { ...ok[5], params: { ...ok[5]!.params, voice: 'tenor' } },
+      { ...ok[5], params: { ...ok[5]!.params, register: [36, 60] } },
+      { ...ok[3], params: { chords: ['I', 'V', 'I'], register: [48, 72], timbres: ['piano'] } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
   });

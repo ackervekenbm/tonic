@@ -17,7 +17,9 @@ const STEP = 0.6; // seconds between melody notes
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
-type Example = { label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } | { notes: number[] } };
+type Example = { label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { notes: number[] } };
+
+const C_MAJOR = [60, 62, 64, 65, 67, 69, 71];
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | null; onPlay: () => void }) {
@@ -52,6 +54,7 @@ function playExample(play: Example['play'], onLit: (d: Degree | null) => void) {
   }
   const rng = createRng(newSeed());
   const degrees = play === 'cadence' ? [] : play.degrees;
+  const bass = play !== 'cadence' && play.voice === 'bass';
   const pool = [...MAJOR_KEYS];
   const events: NoteEvent[] = [];
   const lights: { time: number; duration: number; degree: Degree }[] = [];
@@ -61,12 +64,14 @@ function playExample(play: Example['play'], onLit: (d: Degree | null) => void) {
     const tonic = tonicMidiInRange(key, 48, 76);
     const ctx = cadence(key, tonic);
     const end = Math.max(...ctx.map((e) => e.time + e.duration));
-    const melody = degrees.map((d, i) => ({
-      midi: degreeToMidi(key, d, tonic),
-      time: end + 0.5 + i * STEP,
-      duration: STEP * 0.9,
-      velocity: 0.8,
-    }));
+    // The line only rises (a 1 after 7 is home an octave up); the bass sounds an octave down.
+    let prev = 0;
+    const melody = degrees.map((d, i) => {
+      let midi = degreeToMidi(key, d, bass ? tonic - 12 : tonic);
+      while (midi < prev) midi += 12;
+      prev = midi;
+      return { midi, time: end + 0.5 + i * STEP, duration: STEP * 0.9, velocity: 0.8 };
+    });
     const shift = (e: NoteEvent) => ({ ...e, time: e.time + offset });
     events.push(...ctx.map(shift), ...melody.map(shift));
     melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, degree: degrees[i]! }));
@@ -125,13 +130,20 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               ))}
             </div>
           ) : p.type === 'figure' ? (
-            // The major-scale figure comes with its lesson.
             // Always drawn (naming keys needs no sound); the gate pill shows above it until audio is unlocked.
             p.figure === 'keyboard' ? (
               <div key={i} className="grid justify-items-start gap-3">
                 <SoundGate size="compact">{null}</SoundGate>
                 <Keyboard labels="names" playOnPress lit={p.lit} />
               </div>
+            ) : p.figure === 'major-scale' ? (
+              <figure key={i} aria-labelledby={`scale-${i}`} className="grid justify-items-start gap-3">
+                <SoundGate size="compact">{null}</SoundGate>
+                <Keyboard labels="names" playOnPress lit={C_MAJOR} />
+                <figcaption id={`scale-${i}`} className="text-sm text-muted">
+                  <Trans>C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H).</Trans>
+                </figcaption>
+              </figure>
             ) : p.figure === 'circle-of-fifths' ? (
               <div key={i} className="grid justify-items-center">
                 <CircleOfFifths />

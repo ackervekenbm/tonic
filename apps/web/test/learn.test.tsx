@@ -115,6 +115,11 @@ describe('today', () => {
     expect(screen.queryByRole('link', { name: /^(Start|Learn)/ })).toBeNull();
   });
 
+  it('an owner who tested out of Notes & keyboard and mastered 1, 3 and 5 is sent to the major scale', async () => {
+    await open('/', [...testedOut, ...mastered('degree.1.major'), ...mastered('degree.5.major'), ...mastered('degree.3.major', 20, 'deg-1-3-5-major')]);
+    expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-major-scale');
+  });
+
   it('offers the next unseen lesson as "Learn the next lesson"', async () => {
     await open('/', [...course1, ...mastered('degree.1.major'), ...mastered('degree.5.major')]);
     expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
@@ -166,6 +171,13 @@ describe('learn', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home']);
   });
 
+  it('lists Finding home\'s 8 lessons in order', async () => {
+    await open('/learn');
+    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(4).map((a) => a.getAttribute('href'))).toEqual(
+      ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-I-IV-V'].map((id) => `/learn/${id}`),
+    );
+  });
+
   it('offers "Test out" per course until it is done; a passed run shows "Done by test-out" instead of "Not started"', async () => {
     await open('/learn');
     expect(screen.getByRole('link', { name: 'Test out: Notes & keyboard' })).toHaveAttribute('href', '/test-out/notes-keyboard');
@@ -174,7 +186,7 @@ describe('learn', () => {
     await open('/learn', testedOut);
     expect(screen.getByText('Done by test-out')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
-    expect(screen.getAllByText('Not started')).toHaveLength(2); // only Finding home's lessons
+    expect(screen.getAllByText('Not started')).toHaveLength(8); // only Finding home's lessons
   });
 
   it('shows skills mastered per lesson', async () => {
@@ -189,13 +201,13 @@ describe('learn', () => {
     expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(1);
     const start = screen.getByRole('link', { name: 'Start lesson: The home chord: 1, 3 and 5' });
     expect(start).toHaveAttribute('href', '/learn/home-1-3-5');
-    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(6);
+    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(12);
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
-    expect(screen.getAllByText('Not started')).toHaveLength(5); // Notes & keyboard, and home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.getAllByText('Not started')).toHaveLength(11); // Notes & keyboard, the later Finding home lessons, and home-1-3-5 shares degree.1 but has no attempts of its own
     expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
   });
 
@@ -249,6 +261,29 @@ describe('lesson', () => {
     } finally {
       sound.state = 'ready';
     }
+  });
+
+  it('draws the major scale on the keyboard with its step pattern in words, and plays the scale up to home an octave higher', async () => {
+    await open('/learn/home-major-scale');
+    expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-lit]')).toHaveLength(7);
+    expect(screen.getByRole('figure', { name: /whole, whole, half, whole, whole, whole, half \(W W H W W W H\)/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Warm up' })).toBeNull(); // nothing to practise
+    play.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    const notes = (play.mock.calls[0]![0] as { midi: number; velocity: number }[]).filter((e) => e.velocity === 0.8).map((e) => e.midi);
+    expect(notes).toHaveLength(24);
+    const first = notes.slice(0, 8);
+    expect(first.map((m) => m - first[0]!)).toEqual([0, 2, 4, 5, 7, 9, 11, 12]);
+  });
+
+  it('a bass example plays its degrees an octave below the melody', async () => {
+    await open('/learn/home-bass');
+    play.mockClear();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+    const events = play.mock.calls[0]![0] as { midi: number; velocity: number }[];
+    const cadenceLow = Math.min(...events.filter((e) => e.velocity === 0.7).slice(0, 4).map((e) => e.midi));
+    expect(events.find((e) => e.velocity === 0.8)!.midi).toBe(cadenceLow); // degree 1 = the cadence's lowest note
   });
 
   it('unknown lesson links back to Learn', async () => {

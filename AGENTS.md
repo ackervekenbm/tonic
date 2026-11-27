@@ -17,9 +17,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
-  examples play a cadence, degrees after a cadence, or fixed `notes` (midi, in
-  pairs, on piano); a `keyboard` figure is an explorable on-screen keyboard
-  (`lit` outlines keys).
+  examples play a cadence, degrees after a cadence (a rising line, so a 1 after
+  7 is home an octave up; `voice: 'bass'` an octave lower), or fixed `notes`
+  (midi, in pairs, on piano); a `keyboard` figure is an explorable on-screen
+  keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
+  its W-W-H-W-W-W-H steps as a caption, `circle-of-fifths` the twelve keys.
+  Ids are lower-case slugs; upper case only for Roman numerals (`home-I-IV-V`).
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
   disabled**; users come from `src/cli.ts create-user`; the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,

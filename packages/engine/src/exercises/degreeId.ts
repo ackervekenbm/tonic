@@ -22,6 +22,7 @@ export const degreeSkill = (params: DegreeIdParams, d: Degree) => (isBass(params
 export function promptTonic(q: Pick<DegreeIdQuestion, 'params' | 'tonicMidi'>): number {
   if (!isBass(q.params)) return q.tonicMidi;
   let t = q.tonicMidi - 12;
+  // Intended: a tonic high in the register drops two octaves, so bass prompts stay in a steady low range.
   while (t + 12 > 55) t -= 12;
   while (t < 28) t += 12;
   return t;

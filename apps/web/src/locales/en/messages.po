@@ -190,8 +190,8 @@ msgstr "Answers right, by week"
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/routes/lesson.tsx:109
-#: src/routes/lesson.tsx:116
+#: src/routes/lesson.tsx:114
+#: src/routes/lesson.tsx:121
 #: src/routes/practice.tsx:71
 #: src/routes/practice.tsx:355
 #: src/routes/testout.tsx:32
@@ -207,6 +207,10 @@ msgstr "Back to Today"
 #: src/components/Keyboard.tsx:95
 msgid "Black key"
 msgstr "Black key"
+
+#: src/routes/lesson.tsx:144
+msgid "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
+msgstr "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
 #: src/components/Shell.tsx:42
 msgid "Can't reach Tonic right now."
@@ -496,7 +500,7 @@ msgstr "Passkeys"
 msgid "Password"
 msgstr "Password"
 
-#: src/routes/lesson.tsx:29
+#: src/routes/lesson.tsx:31
 msgid "Play"
 msgstr "Play"
 
@@ -625,7 +629,7 @@ msgstr "Start"
 msgid "Start lesson"
 msgstr "Start lesson"
 
-#: src/routes/lesson.tsx:153
+#: src/routes/lesson.tsx:165
 #: src/routes/today.tsx:59
 msgid "Start practice"
 msgstr "Start practice"
@@ -765,7 +769,7 @@ msgstr "V (built on 5)"
 msgid "V is built on 5: hear its root in the bass."
 msgstr "V is built on 5: hear its root in the bass."
 
-#: src/routes/lesson.tsx:153
+#: src/routes/lesson.tsx:165
 #: src/routes/today.tsx:63
 msgid "Warm up"
 msgstr "Warm up"
@@ -798,7 +802,7 @@ msgstr "Was the second note higher or lower?"
 msgid "We couldn't find that course."
 msgstr "We couldn't find that course."
 
-#: src/routes/lesson.tsx:106
+#: src/routes/lesson.tsx:111
 #: src/routes/practice.tsx:68
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."

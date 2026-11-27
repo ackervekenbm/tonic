@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { stagedQuestion, stagedTimbres, stageTimbres, todayPlan, type PlanItem } from '../src/practice/plan';
 
 const all = loadContent();
-// The rules below are told with Finding home's lessons alone.
-const home = all.courses.find((c) => c.id === 'finding-home')!;
+// The rules below are told with Finding home's first two lessons alone.
+const found = all.courses.find((c) => c.id === 'finding-home')!;
+const home = { ...found, lessons: found.lessons.slice(0, 2) };
 const content = { ...all, courses: [home], lessons: all.lessons.filter((l) => home.lessons.includes(l.id)) };
 const DAY = 86_400_000;
 const D = 20_000; // a local day number (offset 0 = UTC)
