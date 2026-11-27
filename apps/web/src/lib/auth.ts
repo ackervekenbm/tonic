@@ -3,7 +3,49 @@ import { createAuthClient } from 'better-auth/react';
 
 // No baseURL: same origin (the API serves the SPA; Vite proxies /api in dev).
 export const authClient = createAuthClient({ plugins: [passkeyClient()] });
-export const { useSession } = authClient;
+
+const LAST_USER = 'tonic.lastUser';
+type LastUser = { id: string; email: string; name: string };
+type SessionState = { data: { user: LastUser } | null; error: unknown; isPending: boolean };
+
+const storedUser = (): LastUser | null => {
+  const u: unknown = JSON.parse(localStorage.getItem(LAST_USER) ?? 'null');
+  const ok = typeof u === 'object' && u !== null && typeof (u as LastUser).id === 'string' && typeof (u as LastUser).email === 'string';
+  return ok ? (u as LastUser) : null;
+};
+
+/**
+ * Offline, the session check fails, but the device still knows who was signed in: keep using the
+ * last user (id, email, name only, never a token). A 401 or a signed-out answer is final.
+ */
+export function withOfflineUser<S extends SessionState>(s: S): S {
+  try {
+    if (s.data) {
+      const { id, email, name } = s.data.user;
+      const value = JSON.stringify({ id, email, name } satisfies LastUser);
+      if (localStorage.getItem(LAST_USER) !== value) localStorage.setItem(LAST_USER, value);
+    } else if (!s.isPending && !s.error) localStorage.removeItem(LAST_USER);
+    else if (s.error && (s.error as { status?: number }).status !== 401) {
+      const user = storedUser();
+      // No `session` in the fallback: nothing in the app reads it.
+      if (user) return { ...s, data: { user } as S['data'], error: null };
+    }
+  } catch {
+    /* blocked storage or a corrupt value: no fallback */
+  }
+  return s;
+}
+
+/** Every sign-out calls this first, so an offline (failed) sign-out can't fall back to this user. */
+export function forgetLastUser(): void {
+  try {
+    localStorage.removeItem(LAST_USER);
+  } catch {
+    /* blocked storage: nothing stored */
+  }
+}
+
+export const useSession = () => withOfflineUser(authClient.useSession());
 
 /** The person closed or dismissed the browser's passkey prompt (WebAuthn NotAllowedError / abort). */
 export const passkeyCancelled = ({ code }: { code?: string; status: number }) =>

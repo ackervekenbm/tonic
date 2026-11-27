@@ -13,8 +13,11 @@ import {
 import { AttemptRecord } from '@tonic/shared';
 import { setAudioChecked } from '../src/lib/audioCheck';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { requestPersistence } from '../src/lib/persist';
 import { usePracticeSession } from '../src/practice/usePracticeSession';
 import type { AttemptLog } from '../src/sync/outbox';
+
+vi.mock('../src/lib/persist', () => ({ requestPersistence: vi.fn(async () => false) }));
 
 const PLAN = [{ templateId: 'deg-1-5-major', count: 20 }];
 const PARAMS: DegreeIdParams = { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth'], register: [48, 76] };
@@ -76,6 +79,7 @@ describe('usePracticeSession', () => {
   beforeEach(() => {
     setAudioChecked();
     vi.useFakeTimers();
+    vi.mocked(requestPersistence).mockClear();
   });
   afterEach(() => void vi.useRealTimers());
 
@@ -152,6 +156,7 @@ describe('usePracticeSession', () => {
       clientTs: new Date(t).toISOString(),
     });
     expect(rec.contentVersion).toMatch(/^[0-9a-f]{12}$/);
+    expect(requestPersistence).not.toHaveBeenCalled(); // not mid-session: Firefox prompts
     expect(hook.result.current.phase).toBe('feedback');
     expect(plays.at(-1)!.events).toEqual(resolution(q1, q1.answer));
   });
@@ -265,10 +270,12 @@ describe('usePracticeSession', () => {
       finishPrompt();
       act(() => hook.result.current.answer('1'));
       settleFeedback();
+      if (i === 19) expect(requestPersistence).not.toHaveBeenCalled();
       act(() => hook.result.current.next());
     }
     await flush();
     expect(hook.result.current.phase).toBe('summary');
+    expect(requestPersistence).toHaveBeenCalledTimes(1); // at the summary, not mid-question
     expect(records).toHaveLength(20);
     const ones = seeds.filter((s) => q(s).answer === '1').length;
     expect(hook.result.current.results).toEqual([
@@ -289,6 +296,7 @@ describe('usePracticeSession', () => {
     await flush();
     expect(hook.result.current.phase).toBe('summary');
     expect(records).toHaveLength(0);
+    expect(requestPersistence).not.toHaveBeenCalled();
   });
 
   it('warm-up select previews the note without answering', () => {

@@ -15,6 +15,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { v7 } from 'uuid';
 import { useAudioChecked } from '../lib/audioCheck';
+import { requestPersistence } from '../lib/persist';
 import type { AttemptLog } from '../sync/outbox';
 import type { PlanItem } from './plan';
 
@@ -187,7 +188,11 @@ export function usePracticeSession(
     clearLights();
     setChosen(null);
     setSelected(null);
-    if (index + 1 >= questions.length) return setPhase('summary');
+    if (index + 1 >= questions.length) {
+      // The device now holds progress worth keeping. Asked here, once per device, because Firefox shows a prompt.
+      if (!warmup) void requestPersistence();
+      return setPhase('summary');
+    }
     setIndex(index + 1);
     setPhase('listening');
   }

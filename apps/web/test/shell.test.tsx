@@ -24,7 +24,7 @@ const auth = vi.hoisted(() => {
 vi.mock('../src/lib/auth', async () => {
   const { useSyncExternalStore } = await import('react');
   const useSession = () => ({ ...useSyncExternalStore(auth.subscribe, auth.get), refetch: auth.refetch });
-  return { useSession, authClient: { useSession, signIn: { email: vi.fn() }, signOut: vi.fn() } };
+  return { useSession, forgetLastUser: vi.fn(), authClient: { useSession, signIn: { email: vi.fn() }, signOut: vi.fn() } };
 });
 
 // Lets a test make opening the device log fail; otherwise the real IndexedDB-backed log.

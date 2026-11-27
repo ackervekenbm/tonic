@@ -10,6 +10,7 @@ function setup() {
   mkdirSync(join(dir, 'assets'));
   writeFileSync(join(dir, 'index.html'), '<html>idx</html>');
   writeFileSync(join(dir, 'assets', 'a.js'), 'a');
+  for (const f of ['sw.js', 'registerSW.js', 'manifest.webmanifest', 'theme-init.js']) writeFileSync(join(dir, f), f);
   const app = new Hono();
   app.get('/api/x', (c) => c.json({ ok: true }));
   mountStatic(app, relative(process.cwd(), dir));
@@ -27,6 +28,11 @@ describe('static', () => {
     expect(res.status).toBe(404);
     expect(res.headers.get('cache-control') ?? '').not.toContain('immutable');
   });
+  it('missing sample is 404, not the SPA page', async () => {
+    const res = await setup().request('/samples/piano/C9.mp3');
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain('idx');
+  });
   it('SPA fallback serves index.html no-cache; api paths untouched', async () => {
     const app = setup();
     const res = await app.request('/some/route');
@@ -43,5 +49,18 @@ describe('static', () => {
       expect(await res.text()).toBe('<html>idx</html>');
       expect(res.headers.get('cache-control')).toBe('no-cache');
     }
+  });
+  it('service worker, its registration, the manifest and theme-init are served no-cache', async () => {
+    const app = setup();
+    for (const f of ['sw.js', 'registerSW.js', 'manifest.webmanifest', 'theme-init.js']) {
+      const res = await app.request(`/${f}`);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe(f);
+      expect(res.headers.get('cache-control')).toBe('no-cache');
+    }
+  });
+  it('manifest is served with the web manifest content type', async () => {
+    const res = await setup().request('/manifest.webmanifest');
+    expect(res.headers.get('content-type')).toContain('application/manifest+json');
   });
 });
