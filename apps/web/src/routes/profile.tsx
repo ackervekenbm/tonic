@@ -2,7 +2,13 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { createLazyRoute, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
+import { PracticeCalendar } from '../components/PracticeCalendar';
+import { MasteryRing } from '../components/MasteryRing';
 import { authClient, useSession } from '../lib/auth';
+import { content } from '../practice/usePracticeSession';
+import { weeklyAccuracy } from '../progress/history';
+import { isMastered, useMastery } from '../progress/useMastery';
+import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { getNotation, setNotation, type Notation } from '../lib/notation';
 
 type Credit = { name: string; author: string; license: string; licenseUrl?: string; source?: string; url?: string };
@@ -55,6 +61,44 @@ function NotationSetting() {
   );
 }
 
+function ThemeSetting() {
+  const { t } = useLingui();
+  const [value, setValue] = useState(getTheme);
+  const options: { id: Theme; label: string }[] = [
+    { id: 'system', label: t`System` },
+    { id: 'light', label: t`Light` },
+    { id: 'dark', label: t`Dark` },
+  ];
+  return (
+    <fieldset>
+      <legend className="mb-3 font-medium">
+        <Trans>Appearance</Trans>
+      </legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {options.map((o) => (
+          <label
+            key={o.id}
+            className="flex cursor-pointer flex-col gap-1 rounded-xl p-4 ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+          >
+            <input
+              type="radio"
+              name="theme"
+              value={o.id}
+              checked={value === o.id}
+              onChange={() => {
+                setTheme(o.id);
+                setValue(o.id);
+              }}
+              className="sr-only"
+            />
+            <span className="font-medium">{o.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function Credits() {
   const { data, isError } = useQuery({
     queryKey: ['credits'],
@@ -97,6 +141,77 @@ export function Credits() {
   );
 }
 
+const MIN_TRIALS = 5; // as on Learn: fewer answers swing the percentage too much to mean anything
+
+function Progress() {
+  const { mastery, attempts, loaded } = useMastery();
+  const { i18n, t } = useLingui();
+  if (!loaded) return null;
+  if (!attempts.length)
+    return (
+      <p className="text-muted">
+        <Trans>Your progress shows up here once you've practised.</Trans>
+      </p>
+    );
+  const tz = new Date().getTimezoneOffset();
+  const accuracy = weeklyAccuracy(attempts, tz);
+  const week = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return (
+    <div className="grid gap-8">
+      <ul className="grid gap-3">
+        {content.skills.map((s) => {
+          const m = mastery.get(s.id);
+          const done = isMastered(mastery, s.id);
+          return (
+            <li key={s.id} className="flex items-center gap-4">
+              <div aria-hidden>
+                <MasteryRing mastered={done ? 1 : 0} total={1} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{s.title}</p>
+                {m && m.trials >= MIN_TRIALS && (
+                  <p className="text-sm text-muted">
+                    <Trans>{Math.round(m.accuracy * 100)}% right recently</Trans>
+                  </p>
+                )}
+              </div>
+              {done && (
+                <span className="rounded-full px-3 py-1 text-sm font-medium ring-1 ring-line">
+                  <Trans>Mastered</Trans>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div>
+        <h3 id="practice-days" className="mb-3 font-medium">
+          <Trans>Practice days</Trans>
+        </h3>
+        <PracticeCalendar attempts={attempts} tzOffsetMin={tz} />
+      </div>
+      {accuracy.length > 0 && (
+      <div>
+        <h3 className="mb-3 font-medium">
+          <Trans>Answers right, by week</Trans>
+        </h3>
+        <ul className="grid gap-2">
+          {accuracy.map((w) => (
+            <li key={w.monday} className="flex items-center gap-3 text-sm">
+              <span className="w-28 shrink-0 text-muted">{t`Week of ${week.format(w.monday * 86_400_000)}`}</span>
+              <span className="h-3 flex-1 rounded-sm bg-line">
+                <span className="block h-full rounded-sm bg-accent" style={{ width: `${w.pct}%` }} />
+              </span>
+              <span className="w-10 shrink-0 text-right font-medium">{w.pct}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      )}
+    </div>
+  );
+}
+
 function Profile() {
   const { data } = useSession();
   const navigate = useNavigate();
@@ -106,8 +221,14 @@ function Profile() {
         <Trans>Profile</Trans>
       </h1>
       <p className="mt-2 text-muted">{data?.user.email}</p>
+      <Section title={<Trans>Progress</Trans>}>
+        <Progress />
+      </Section>
       <Section title={<Trans>Settings</Trans>}>
         <NotationSetting />
+        <div className="mt-6">
+          <ThemeSetting />
+        </div>
       </Section>
       <Section title={<Trans>Credits</Trans>}>
         <Credits />
