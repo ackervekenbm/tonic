@@ -17,9 +17,13 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
-  examples play a cadence, degrees after a cadence, or fixed `notes` (midi, in
-  pairs, on piano); a `keyboard` figure is an explorable on-screen keyboard
-  (`lit` outlines keys).
+  examples play a cadence, degrees after a cadence (a rising line, so a 1 after
+  7 is home an octave up; `voice: 'bass'` an octave lower), `chords` (I, IV, V
+  each on its own after a cadence, its numeral lit), or fixed `notes`
+  (midi, in pairs, on piano); a `keyboard` figure is an explorable on-screen
+  keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
+  its W-W-H-W-W-W-H steps as a caption, `circle-of-fifths` the twelve keys.
+  Ids are lower-case slugs, numerals too (`chord.iv.major`, `home-i-iv-v`).
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
   disabled**; users come from `src/cli.ts create-user`; the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
@@ -62,8 +66,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   engine registry (`packages/engine/src/exercises/kinds.ts`, `KIND_REGISTRY`)
   and its answer UI, coach lines and optional feedback sound in the web
   registry (`apps/web/src/exercises/registry.tsx`: `ANSWER_UI`, `COACH`,
-  `SOUND`). Kinds: `degree-id`, `compare` (higher/lower), `step-size`
-  (half/whole) and `note-name` (name the marked key; silent, theory). The player, plan and progress only go through these. To add a
+  `SOUND`). Kinds: `degree-id` (`voice: 'bass'` plays the note under the
+  cadence, skills `bass.<d>.major`), `compare` (higher/lower), `step-size`
+  (half/whole), `note-name` (name the marked key; silent, theory), `chord-id`
+  (I, IV or V after the cadence) and `key-signature` (name the major key of a
+  signature; silent, theory). `components/CircleOfFifths.tsx` draws the
+  `circle-of-fifths` lesson figure. The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with
   `mastery: 'theory'` never fall due for review; a lesson without skills is

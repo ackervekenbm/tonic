@@ -22,5 +22,8 @@ describe('/dev/widgets', () => {
     expect(screen.getByText('AnswerPad')).toBeInTheDocument();
     expect(screen.getByText('PracticeCalendar')).toBeInTheDocument();
     expect(screen.getByText('note-name, wrong answer')).toBeInTheDocument();
+    expect(screen.getByText('key-signature, wrong answer')).toBeInTheDocument();
+    expect(screen.getByText('chord-id, warm-up with IV selected')).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /^Circle of fifths/ })).toHaveLength(2);
   });
 });

@@ -1,6 +1,10 @@
 import type { AttemptRecord } from '@tonic/shared';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { generate, KIND_REGISTRY, masteryOf, PC_NAMES, type CompareParams, type NoteNameParams, type StepSizeParams } from '../src';
+import {
+  cadence, DEGREE_ID_GENERATOR_VERSION, fifthsOrder, generate, generateDegreeId, KEY_SPELLING, keySignature, KIND_REGISTRY, masteryOf, PC_NAMES, resolution, triad,
+  type ChordIdParams, type CompareParams, type DegreeIdParams, type KeySignatureParams, type NoteNameParams, type StepSizeParams,
+} from '../src';
 
 const seeds = Array.from({ length: 200 }, (_, i) => i);
 
@@ -74,5 +78,83 @@ describe('skills()', () => {
     expect(KIND_REGISTRY['degree-id'].skills({ degrees: ['1', '5'] })).toEqual(['degree.1.major', 'degree.5.major']);
     expect(KIND_REGISTRY['step-size'].skills({})).toEqual(['step.half', 'step.whole']);
     expect(KIND_REGISTRY['note-name'].skills({ set: 'accidentals' })).toEqual(['notes.accidentals']);
+    expect(KIND_REGISTRY['degree-id'].skills({ degrees: ['1', '5'], voice: 'bass' })).toEqual(['bass.1.major', 'bass.5.major']);
+    expect(KIND_REGISTRY['chord-id'].skills({ chords: ['I', 'V'] })).toEqual(['chord.i.major', 'chord.v.major']);
+    expect(KIND_REGISTRY['key-signature'].skills({ keys: 'all' })).toEqual(['theory.key-signatures']);
+  });
+});
+
+describe('chord-id', () => {
+  const params: ChordIdParams = { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano', 'synth'] };
+  const gen = (seed: number, p: ChordIdParams = params) => generate({ id: 'chords', kind: 'chord-id', params: p }, seed);
+  it('the cadence, then the answer\'s triad held 1.2 s; answers spread over `chords`', () => {
+    const many = Array.from({ length: 300 }, (_, s) => gen(s));
+    for (const q of many) {
+      if (q.kind !== 'chord-id') throw new Error('kind');
+      expect(q.context).toEqual(cadence(q.key, q.tonicMidi));
+      expect(q.prompt.map((e) => e.midi)).toEqual(triad(q.key, q.answer, q.tonicMidi));
+      expect(new Set(q.prompt.map((e) => e.time)).size).toBe(1);
+      expect(q.prompt[0]!.duration).toBe(1.2);
+      expect(q.skillIds).toEqual([`chord.${q.answer.toLowerCase()}.major`]);
+      expect(q.choices).toEqual(['I', 'IV', 'V']);
+    }
+    expect(new Set(many.map((q) => q.answer))).toEqual(new Set(['I', 'IV', 'V']));
+    expect(new Set(Array.from({ length: 50 }, (_, s) => gen(s, { ...params, chords: ['I', 'V'] }).answer))).toEqual(new Set(['I', 'V']));
+  });
+  it('a wrong answer also counts against the chosen chord', () => {
+    const q = gen(3);
+    const wrong = q.answer === 'I' ? 'V' : 'I';
+    const a = { skillIds: q.skillIds, params: { ...q.params }, answer: wrong, correct: false } as unknown as AttemptRecord;
+    expect(masteryOf([{ ...a, key: 'C:major', timbre: 'piano', clientTs: '2026-01-01T00:00:00Z', id: 'x' }], `chord.${wrong.toLowerCase()}.major`).trials).toBe(1);
+    expect(KIND_REGISTRY['chord-id'].grade(q, q.answer)).toBe(true);
+    expect(KIND_REGISTRY['chord-id'].grade(q, wrong)).toBe(false);
+  });
+});
+
+describe('key-signature', () => {
+  const gen = (seed: number) => generate({ id: 'sigs', kind: 'key-signature', params: { keys: 'all' } satisfies KeySignatureParams }, seed);
+  it('a signature and four distinct keys, one of them its key; every key appears', () => {
+    const many = Array.from({ length: 200 }, (_, s) => gen(s));
+    for (const q of many) {
+      if (q.kind !== 'key-signature') throw new Error('kind');
+      const tonic = Number(Object.entries(KEY_SPELLING).find(([, n]) => n === q.answer)![0]) as 0;
+      expect({ sharps: q.sharps, flats: q.flats }).toEqual(keySignature({ tonic, mode: 'major' }));
+      expect(new Set(q.choices).size).toBe(4);
+      expect(q.choices).toContain(q.answer);
+      for (const c of q.choices) expect(fifthsOrder).toContain(c);
+      expect(q).toMatchObject({ key: null, timbre: null, tonicMidi: null, prompt: [], context: [], skillIds: ['theory.key-signatures'] });
+    }
+    expect(new Set(many.map((q) => q.answer)).size).toBe(12);
+  });
+});
+
+describe('degree-id voice', () => {
+  const base: DegreeIdParams = { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 72] };
+  it('without a voice, the output is the stored v1 output', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/degree-id-v1.json', import.meta.url), 'utf8')) as unknown[];
+    expect(DEGREE_ID_GENERATOR_VERSION).toBe(1);
+    expect(stored.map((_, s) => generateDegreeId('deg-all', base, s))).toEqual(stored);
+    expect(stored.map((_, s) => ({ ...generateDegreeId('deg-all', { ...base, voice: 'melody' }, s), params: base }))).toEqual(stored);
+  });
+  it('bass: the same question with the note below the tonic, in [28, 55], resolving there; bass skills', () => {
+    for (let s = 0; s < 100; s++) {
+      const q = generateDegreeId('deg-bass', { ...base, voice: 'bass' }, s);
+      const melody = generateDegreeId('deg-all', base, s);
+      const midi = q.prompt[0]!.midi;
+      expect(midi).toBeLessThan(q.tonicMidi);
+      expect(midi >= 28 && midi <= 55).toBe(true);
+      expect((melody.prompt[0]!.midi - midi) % 12).toBe(0);
+      expect({ answer: q.answer, key: q.key, context: q.context }).toEqual({ answer: melody.answer, key: melody.key, context: melody.context });
+      expect(q.skillIds).toEqual([`bass.${q.answer}.major`]);
+      expect(resolution(q, q.answer)[0]!.midi).toBe(midi);
+      for (const e of resolution(q, '7')) expect(e.midi >= 28 && e.midi <= 55).toBe(true);
+    }
+  });
+  it('bass: a wrong answer also counts against the chosen bass degree, not the melody one', () => {
+    const q = generateDegreeId('deg-bass', { ...base, voice: 'bass' }, 4);
+    const wrong = q.answer === '1' ? '5' : '1';
+    const a = { skillIds: q.skillIds, params: { ...q.params }, answer: wrong, correct: false, key: 'C:major', timbre: 'piano', clientTs: '2026-01-01T00:00:00Z', id: 'x' } as unknown as AttemptRecord;
+    expect(masteryOf([a], `bass.${wrong}.major`).trials).toBe(1);
+    expect(masteryOf([a], `degree.${wrong}.major`).trials).toBe(0);
   });
 });

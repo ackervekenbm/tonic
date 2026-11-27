@@ -7,7 +7,8 @@ const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.clo
 
 /**
  * Big answer buttons that commit on tap. Keys: 1–n answer; with two choices ←/→ too; Space replays (`replay`).
- * After answering, the right one is marked Correct and a wrong pick Your answer.
+ * After answering, the right one is marked Correct and a wrong pick Your answer. With `selected` (warm-up preview) a tap
+ * only selects, and the selected one is outlined.
  */
 export function Choices({
   choices,
@@ -17,7 +18,13 @@ export function Choices({
   chosen,
   answer,
   replay = true,
-}: Pick<AnswerProps, 'phase' | 'onAnswer' | 'onReplay' | 'chosen'> & { choices: { id: string; label: string }[]; answer: string; replay?: boolean }) {
+  selected,
+}: Pick<AnswerProps, 'phase' | 'onAnswer' | 'onReplay' | 'chosen'> & {
+  choices: { id: string; label: string }[];
+  answer: string;
+  replay?: boolean;
+  selected?: string | null;
+}) {
   const disabled = phase !== 'answering';
   const press = (id: string) => !disabled && onAnswer(id);
   // Latest props for the window listener, which is attached once.
@@ -42,7 +49,7 @@ export function Choices({
 
   const feedback = phase === 'feedback';
   return (
-    <div className={`grid gap-3 ${choices.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+    <div className={`grid gap-3 ${choices.length === 2 ? 'grid-cols-2' : choices.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
       {choices.map(({ id, label }) => {
         const isCorrect = feedback && answer === id;
         const isWrong = feedback && chosen === id && !isCorrect;
@@ -51,12 +58,13 @@ export function Choices({
             key={id}
             type="button"
             aria-disabled={disabled}
+            aria-pressed={selected === undefined ? undefined : selected === id}
             onPointerDown={(e) => e.button === 0 && press(id)}
             // Keyboard activation only (detail 0); taps already answered on pointerdown.
             onClick={(e) => e.detail === 0 && press(id)}
             className={`flex h-24 flex-col items-center justify-center gap-1 rounded-3xl bg-raised px-2 text-2xl font-semibold ring-1 ring-line transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 ${
               feedback && !isCorrect && !isWrong ? 'opacity-30' : disabled && !feedback ? 'opacity-60' : ''
-            } ${isCorrect || isWrong ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
+            } ${isCorrect || isWrong ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : selected === id ? 'ring-4 ring-accent' : ''}`}
             style={{ touchAction: 'manipulation' }}
           >
             <span>{label}</span>

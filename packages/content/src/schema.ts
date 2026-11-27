@@ -8,7 +8,9 @@ const degree = z.enum(['1', '2', '3', '4', '5', '6', '7']);
 const timbres = z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts) => ts.includes('piano'), 'timbres must include piano');
 const midi = z.number().int().min(0).max(127);
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
-const paramsSchema = z.object({ mode: z.literal('major'), degrees: z.array(degree).min(1), timbres, register });
+const paramsSchema = z
+  .object({ mode: z.literal('major'), degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional() })
+  .refine((p) => p.voice !== 'bass' || p.register[0] >= 40, 'a bass template needs register[0] >= 40');
 
 const page = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), paragraphs: z.array(z.string().min(1)).min(1) }),
@@ -17,7 +19,10 @@ const page = z.discriminatedUnion('type', [
     label: z.string().min(1),
     play: z.union([
       z.literal('cadence'),
-      z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional() }),
+      // Degrees after a cadence; the line only rises, so a 1 after 7 is home an octave up. `bass`: an octave lower.
+      z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional() }),
+      // Each chord on its own after a cadence.
+      z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
       z.object({ notes: z.array(midi).min(1) }),
     ]),
@@ -38,8 +43,13 @@ const noteNameTemplate = z.object({
   // The Keyboard lays black keys out from the white ones, so it starts on a white key.
   params: z.object({ set: z.enum(['naturals', 'accidentals']), range: register.refine(([lo]) => ![1, 3, 6, 8, 10].includes(lo % 12), 'range must start on a white key') }),
 });
+const chordIdTemplate = z.object({
+  id, kind: z.literal('chord-id'), questionCount,
+  params: z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(2).refine((cs) => new Set(cs).size === cs.length, 'chords must be unique'), register, timbres }),
+});
+const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all') }) });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
@@ -70,6 +80,6 @@ export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
-  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } | { notes: number[] } };
+  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

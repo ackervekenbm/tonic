@@ -4,6 +4,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import type { ReactNode } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { AudioCheck } from '../components/AudioCheck';
+import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
 import { MasteryRing } from '../components/MasteryRing';
@@ -34,6 +35,8 @@ const kinds = [
   { id: 'compare', kind: 'compare', params: { intervals: [2, 5], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'higher' ? 'lower' : 'higher') },
   { id: 'step-size', kind: 'step-size', params: { register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'half' ? 'whole' : 'half') },
   { id: 'note-name', kind: 'note-name', params: { set: 'accidentals', range: [48, 71] }, wrong: (a: string) => (a === 'C#/Db' ? 'D#/Eb' : 'C#/Db') },
+  { id: 'chord-id', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'I' ? 'V' : 'I') },
+  { id: 'key-signature', kind: 'key-signature', params: { keys: 'all' }, wrong: (a: string) => (a === 'C' ? 'G' : 'C') },
 ] as const;
 const answers = kinds.map(({ wrong, ...t }) => {
   const q = generate(t, 7);
@@ -45,6 +48,14 @@ const answers = kinds.map(({ wrong, ...t }) => {
     </div>
   );
 });
+// A warm-up chord-id: a tap previewed IV, waiting for Check.
+const ChordAnswer = ANSWER_UI['chord-id'];
+answers.push(
+  <div key="chord-id-preview" className="w-full">
+    <p className="mb-2 text-sm text-muted">chord-id, warm-up with IV selected</p>
+    <ChordAnswer q={generate(kinds[3], 7)} phase="answering" onAnswer={noop} onPreview={noop} onReplay={noop} onTonic={noop} selected="IV" chosen={null} correct={null} lit={null} />
+  </div>,
+);
 
 // ~12 weeks of mixed counts (0 to 12 a day) so every shade shows.
 const day = 86_400_000;
@@ -98,6 +109,10 @@ function DevWidgets() {
         <Keyboard labels="none" marked={60} />
       </Section>
       <Section title="Answers">{answers}</Section>
+      <Section title="CircleOfFifths">
+        <CircleOfFifths />
+        <CircleOfFifths highlight="Eb" />
+      </Section>
       <Section title="MasteryRing">
         <MasteryRing mastered={0} total={2} />
         <MasteryRing mastered={1} total={2} />

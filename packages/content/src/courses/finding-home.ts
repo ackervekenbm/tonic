@@ -1,12 +1,14 @@
 import type { ContentInput } from '../schema';
 
+const timbres = ['piano', 'synth', 'organ', 'pluck'] as const;
+
 export const findingHome: ContentInput = {
   courses: [
     {
       id: 'finding-home',
       title: 'Finding home',
-      summary: 'Learn to hear where "home" is, and tell the home note from the notes around it.',
-      lessons: ['home-1-vs-5', 'home-1-3-5'],
+      summary: 'Learn to hear where "home" is, then every degree of the major scale around it, the bass and the chords I, IV and V.',
+      lessons: ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'],
     },
   ],
   lessons: [
@@ -71,14 +73,187 @@ export const findingHome: ContentInput = {
       exercises: ['deg-1-3-5-major'],
       skills: ['degree.1.major', 'degree.3.major', 'degree.5.major'],
     },
+    {
+      id: 'home-major-scale',
+      title: 'The major scale and keys',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'The degrees 1 to 7 come from the major scale: seven notes climbing from home, and then home again an octave higher.',
+            'What makes it major is the size of each step: whole, whole, half, whole, whole, whole, half. Start on C and play only white keys up to the next C, and you get exactly that pattern.',
+          ],
+        },
+        { type: 'figure', figure: 'major-scale' },
+        {
+          type: 'text',
+          paragraphs: [
+            'Start the same pattern on any other key and you get that key\'s major scale. From G, the seventh step needs F♯ instead of F to keep the pattern. A key is just that: a home note and the major scale built on it.',
+            'Because every key uses the same pattern, the degrees sound the same in every key. That is why this app changes key between questions: degree 2 always sounds like degree 2.',
+          ],
+        },
+        { type: 'example', label: 'The major scale, in three different keys', play: { degrees: ['1', '2', '3', '4', '5', '6', '7', '1'], keys: 3 } },
+        {
+          type: 'text',
+          paragraphs: ["Some teachers call home 'do' (movable do). In this app, do is always the note C."],
+        },
+      ],
+      exercises: [],
+      skills: [],
+    },
+    {
+      id: 'home-2-and-4',
+      title: 'Degrees 2 and 4',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Degree 2 is one step above home. It sounds unfinished, as if the tune stopped in the middle of a word. It wants to step down to 1.',
+            'Degree 4 sits just below 5. It sounds heavy and leaning, and it wants to walk down through 3 and 2 to home.',
+          ],
+        },
+        { type: 'example', label: 'Degrees 1 to 5, one after another', play: { degrees: ['1', '2', '3', '4', '5'], keys: 2 } },
+        {
+          type: 'text',
+          paragraphs: [
+            'In the exercise, the answer can be any of degrees 1 to 5. Listen to where the note wants to go: 2, 3 and 4 lean down towards home, 5 sounds open.',
+            'After each answer you hear the note find its way home. Let that path tell you which degree it was.',
+          ],
+        },
+      ],
+      exercises: ['deg-1-to-5-major'],
+      skills: ['degree.1.major', 'degree.2.major', 'degree.3.major', 'degree.4.major', 'degree.5.major'],
+    },
+    {
+      id: 'home-6-and-7',
+      title: 'Degrees 6 and 7',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Above 5 come the last two degrees. From there, home is closer going up, to the 1 an octave higher.',
+            'Degree 6 sounds soft and a little wistful. It climbs through 7 up to home.',
+            'Degree 7 is one half step below home, and it pulls the hardest of all. It leans straight up into home.',
+          ],
+        },
+        { type: 'example', label: 'Degrees 5, 6 and 7, and up to home', play: { degrees: ['5', '6', '7', '1'], keys: 2 } },
+        {
+          type: 'text',
+          paragraphs: [
+            'Now the answer can be any of the seven degrees. 2 to 4 walk down to home, 5 to 7 climb up to it.',
+            'If you are unsure, sing the note and let it move: does it fall to home, or rise to it, and how many steps does it take?',
+          ],
+        },
+      ],
+      exercises: ['deg-all-major'],
+      skills: ['degree.1.major', 'degree.2.major', 'degree.3.major', 'degree.4.major', 'degree.5.major', 'degree.6.major', 'degree.7.major'],
+    },
+    {
+      id: 'home-key-signatures',
+      title: 'Key signatures and the circle of fifths',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Each major key uses its own sharps or flats to keep the major scale pattern. That set is the key\'s signature. C major has none, G major has one sharp (F♯), F major has one flat (B♭).',
+            'Music writes the signature once, at the start, so you know the key before you play a note.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: [
+            'The circle of fifths puts the twelve major keys in order. Each step clockwise goes up a fifth and adds a sharp: C, G, D, A, E, B, F♯.',
+            'Each step the other way from C goes down a fifth and adds a flat: F, B♭, E♭, A♭, D♭. The number under each key is how many sharps or flats it has.',
+          ],
+        },
+        { type: 'figure', figure: 'circle-of-fifths' },
+        {
+          type: 'text',
+          paragraphs: ['In the exercise there is nothing to hear. You see how many sharps or flats a key has; tap the major key that has them. The circle above is your map.'],
+        },
+      ],
+      exercises: ['key-sig-all'],
+      skills: ['theory.key-signatures'],
+    },
+    {
+      id: 'home-bass',
+      title: 'Listen to the bass',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'The bass is the lowest note you hear. In a band it is the bass guitar; on a piano, the left hand. It is the floor the music stands on.',
+            'The bass tells your ear which chord is playing and where home is, so learning to hear it pays off everywhere.',
+          ],
+        },
+        { type: 'example', label: 'The chords that set the key: listen only to the lowest notes', play: 'cadence' },
+        {
+          type: 'text',
+          paragraphs: [
+            'Those lowest notes were degrees 1, 4, 5 and 1. In the exercise, one low note plays after the chords: is it 1, 4 or 5?',
+            'Low notes are harder to place. Hum along, and listen for the same feelings as before: 1 at rest, 4 heavy and leaning, 5 open.',
+            'In the exercise the low note may sound an octave lower than in the example below; it is still the same degree.',
+          ],
+        },
+        { type: 'example', label: 'Degrees 1, 4 and 5 in the bass', play: { degrees: ['1', '4', '5'], keys: 2, voice: 'bass' } },
+      ],
+      exercises: ['bass-1-4-5'],
+      skills: ['bass.1.major', 'bass.4.major', 'bass.5.major'],
+    },
+    {
+      id: 'home-i-iv-v',
+      title: 'Three chords: I, IV and V',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'A chord can be built on any degree. Built on 1 it is the home chord, called I. Built on 4 it is IV, and built on 5 it is V. The Roman numeral names the degree the chord stands on.',
+            'These three chords carry a huge number of songs, and they are the chords you hear before every question: I, IV, V and back to I.',
+          ],
+        },
+        { type: 'example', label: 'I, IV, V and I again: the chords that set the key', play: 'cadence' },
+        {
+          type: 'text',
+          paragraphs: [
+            'I sounds settled, like home. IV lifts away from home and sounds open and warm. V sounds tense: it wants to go back to I.',
+            'Now hear each chord on its own, after the key is set.',
+          ],
+        },
+        { type: 'example', label: 'I, then IV, then V, in two keys', play: { chords: ['I', 'IV', 'V'], keys: 2 } },
+        {
+          type: 'text',
+          paragraphs: [
+            'In the exercise, one of the three chords plays again after the key is set. Listen to its bass, the degree it is built on, and to how much it wants to move.',
+          ],
+        },
+      ],
+      exercises: ['chord-i-iv-v'],
+      skills: ['chord.i.major', 'chord.iv.major', 'chord.v.major'],
+    },
   ],
   templates: [
     { id: 'deg-1-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
     { id: 'deg-1-3-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '3', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
+    { id: 'deg-1-to-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '2', '3', '4', '5'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
+    { id: 'deg-all-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
+    { id: 'key-sig-all', kind: 'key-signature', params: { keys: 'all' }, questionCount: 20 },
+    { id: 'bass-1-4-5', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '4', '5'], timbres: [...timbres], register: [48, 72], voice: 'bass' }, questionCount: 20 },
+    { id: 'chord-i-iv-v', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
   ],
   skills: [
     { id: 'degree.1.major', title: 'Hear degree 1 (home) in a major key' },
     { id: 'degree.3.major', title: 'Hear degree 3 in a major key' },
     { id: 'degree.5.major', title: 'Hear degree 5 in a major key' },
+    { id: 'degree.2.major', title: 'Hear degree 2 in a major key' },
+    { id: 'degree.4.major', title: 'Hear degree 4 in a major key' },
+    { id: 'degree.6.major', title: 'Hear degree 6 in a major key' },
+    { id: 'degree.7.major', title: 'Hear degree 7 in a major key' },
+    { id: 'theory.key-signatures', title: 'Name a major key from its sharps or flats', mastery: 'theory' },
+    { id: 'bass.1.major', title: 'Hear degree 1 in the bass' },
+    { id: 'bass.4.major', title: 'Hear degree 4 in the bass' },
+    { id: 'bass.5.major', title: 'Hear degree 5 in the bass' },
+    { id: 'chord.i.major', title: 'Hear the I chord' },
+    { id: 'chord.iv.major', title: 'Hear the IV chord' },
+    { id: 'chord.v.major', title: 'Hear the V chord' },
   ],
 };

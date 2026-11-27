@@ -180,7 +180,7 @@ export function PracticeRun({
       ) : (
         <div className="mt-6 flex flex-1 flex-col">
           <SoundGate>
-            <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={warmup ? s.index === 0 : !!testOut && s.firstOfKind} />
+            <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={warmup ? s.index === 0 : !!testOut && s.firstOfTemplate} />
           </SoundGate>
         </div>
       )}

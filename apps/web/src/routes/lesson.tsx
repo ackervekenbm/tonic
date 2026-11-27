@@ -1,8 +1,9 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { cadence, degreeToMidi, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, type Degree, type NoteEvent } from '@tonic/engine';
+import { cadence, degreeToMidi, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
 import { SoundGate } from '../components/SoundGate';
@@ -16,10 +17,17 @@ const STEP = 0.6; // seconds between melody notes
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
-type Example = { label: string; play: 'cadence' | { degrees: Degree[]; keys?: number } | { notes: number[] } };
+type Example = {
+  label: string;
+  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { chords: Roman[]; keys?: number } | { notes: number[] };
+};
+
+// C3 to C4, so all seven steps show, the last half step B to C included.
+const C_MAJOR = [48, 50, 52, 53, 55, 57, 59, 60];
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
-function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | null; onPlay: () => void }) {
+function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | null; onPlay: () => void }) {
+  const dim = (x: string) => `transition-opacity duration-[var(--dur-fast)] ${lit === x ? '' : lit ? 'opacity-40' : 'opacity-90'}`;
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
       <SoundGate size="compact">
@@ -32,8 +40,17 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | nul
       {play !== 'cadence' && 'degrees' in play && (
         <div className="flex gap-1.5">
           {[...new Set(play.degrees)].map((d) => (
-            <span key={d} className={`transition-opacity duration-[var(--dur-fast)] ${lit === d ? '' : lit ? 'opacity-40' : 'opacity-90'}`}>
+            <span key={d} className={dim(d)}>
               <DegreeBadge degree={Number(d) as 1} size="md" />
+            </span>
+          ))}
+        </div>
+      )}
+      {play !== 'cadence' && 'chords' in play && (
+        <div className="flex gap-1.5">
+          {[...new Set(play.chords)].map((c) => (
+            <span key={c} className={`${dim(c)} grid h-9 min-w-9 place-content-center rounded-full bg-raised px-2 font-semibold ring-1 ring-line`}>
+              {c}
             </span>
           ))}
         </div>
@@ -42,45 +59,53 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: Degree | nul
   );
 }
 
-/** Plays a cadence (then the melody, if any) in `keys` distinct random keys, back to back; `onLit` follows the sounding degree. */
-function playExample(play: Example['play'], onLit: (d: Degree | null) => void) {
+/** Plays a cadence (then the degrees or chords, if any) in `keys` distinct random keys, back to back; `onLit` follows the sounding degree or chord. */
+function playExample(play: Example['play'], onLit: (d: string | null) => void) {
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it.
     audio.play(play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 })), 'piano');
     return [];
   }
   const rng = createRng(newSeed());
-  const degrees = play === 'cadence' ? [] : play.degrees;
+  const degrees = play !== 'cadence' && 'degrees' in play ? play.degrees : [];
+  const chords = play !== 'cadence' && 'chords' in play ? play.chords : [];
+  const bass = play !== 'cadence' && 'voice' in play && play.voice === 'bass';
   const pool = [...MAJOR_KEYS];
   const events: NoteEvent[] = [];
-  const lights: { time: number; duration: number; degree: Degree }[] = [];
+  const lights: { time: number; duration: number; label: string }[] = [];
   let offset = 0;
   for (let n = play === 'cadence' ? 1 : (play.keys ?? 1); n > 0; n--) {
     const key = pool.splice(pool.indexOf(rng.pick(pool)), 1)[0]!;
     const tonic = tonicMidiInRange(key, 48, 76);
     const ctx = cadence(key, tonic);
     const end = Math.max(...ctx.map((e) => e.time + e.duration));
-    const melody = degrees.map((d, i) => ({
-      midi: degreeToMidi(key, d, tonic),
-      time: end + 0.5 + i * STEP,
-      duration: STEP * 0.9,
-      velocity: 0.8,
-    }));
+    // The line only rises (a 1 after 7 is home an octave up); the bass sounds an octave down.
+    let prev = 0;
+    const melody = degrees.map((d, i) => {
+      let midi = degreeToMidi(key, d, bass ? tonic - 12 : tonic);
+      while (midi < prev) midi += 12;
+      prev = midi;
+      return { midi, time: end + 0.5 + i * STEP, duration: STEP * 0.9, velocity: 0.8 };
+    });
+    // Each chord on its own, held, with a breath between them.
+    const held = chords.map((c, i) => ({ label: c, time: end + 0.5 + i * 1.6, duration: 1.2, midis: triad(key, c, tonic) }));
     const shift = (e: NoteEvent) => ({ ...e, time: e.time + offset });
     events.push(...ctx.map(shift), ...melody.map(shift));
-    melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, degree: degrees[i]! }));
+    for (const h of held) events.push(...h.midis.map((midi) => shift({ midi, time: h.time, duration: h.duration, velocity: 0.8 })));
+    melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, label: degrees[i]! }));
+    held.forEach((h) => lights.push({ time: h.time + offset, duration: h.duration, label: h.label }));
     offset = Math.max(...events.map((e) => e.time + e.duration)) + 0.8;
   }
   const { startsAt } = audio.play(events, 'piano');
   const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
-  return lights.flatMap((l) => [setTimeout(() => onLit(l.degree), at(l.time)), setTimeout(() => onLit(null), at(l.time + l.duration))]);
+  return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + l.duration))]);
 }
 
 function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = findLesson(lessonId);
   const userId = useSession().data?.user.id ?? '';
   const { practiced, loaded } = useMastery();
-  const [playing, setPlaying] = useState<{ page: number; lit: Degree | null } | null>(null);
+  const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stop = () => {
     timers.current.forEach(clearTimeout);
@@ -124,12 +149,23 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               ))}
             </div>
           ) : p.type === 'figure' ? (
-            // Only the keyboard is drawn so far; the other figures come with their lessons.
             // Always drawn (naming keys needs no sound); the gate pill shows above it until audio is unlocked.
             p.figure === 'keyboard' ? (
               <div key={i} className="grid justify-items-start gap-3">
                 <SoundGate size="compact">{null}</SoundGate>
                 <Keyboard labels="names" playOnPress lit={p.lit} />
+              </div>
+            ) : p.figure === 'major-scale' ? (
+              <figure key={i} aria-labelledby={`scale-${i}`} className="grid justify-items-start gap-3">
+                <SoundGate size="compact">{null}</SoundGate>
+                <Keyboard labels="names" playOnPress lit={C_MAJOR} />
+                <figcaption id={`scale-${i}`} className="text-sm text-muted">
+                  <Trans>C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H).</Trans>
+                </figcaption>
+              </figure>
+            ) : p.figure === 'circle-of-fifths' ? (
+              <div key={i} className="grid justify-items-center">
+                <CircleOfFifths />
               </div>
             ) : null
           ) : (
