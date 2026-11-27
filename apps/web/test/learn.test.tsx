@@ -47,6 +47,9 @@ const course1 = [
   ...mastered('step.whole', 20, 'step-size'),
 ];
 
+// A passed test-out run of Notes & keyboard: 20 right, one params.testOut.
+const testedOut = mastered('notes.naturals', 20, 'name-naturals').map((a) => ({ ...a, params: { testOut: 'run-1' } })) as AttemptRecord[];
+
 async function open(path: string, attempts: AttemptRecord[] = [], pulled = true) {
   vi.stubGlobal('scrollTo', vi.fn());
   sync.pulled = pulled;
@@ -78,6 +81,14 @@ describe('today', () => {
     await open('/');
     expect(screen.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
     expect(screen.queryByText(/You can hear/)).toBeNull();
+  });
+
+  it('a learner with only Finding home attempts is offered to test out of Notes & keyboard; a new user is not', async () => {
+    await open('/', mastered('degree.1.major'));
+    expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Test out' })).toHaveAttribute('href', '/test-out/notes-keyboard');
+    cleanup();
+    await open('/');
+    expect(screen.queryByRole('link', { name: /Test out/ })).toBeNull();
   });
 
   it('goes to practice once the lesson is seen', async () => {
@@ -141,6 +152,17 @@ describe('learn', () => {
   it('shows the courses in order, Notes & keyboard first', async () => {
     await open('/learn');
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home']);
+  });
+
+  it('offers "Test out" per course until it is done; a passed run shows "Done by test-out" instead of "Not started"', async () => {
+    await open('/learn');
+    expect(screen.getByRole('link', { name: 'Test out: Notes & keyboard' })).toHaveAttribute('href', '/test-out/notes-keyboard');
+    expect(screen.getByRole('link', { name: 'Test out: Finding home' })).toBeInTheDocument();
+    cleanup();
+    await open('/learn', testedOut);
+    expect(screen.getByText('Done by test-out')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
+    expect(screen.getAllByText('Not started')).toHaveLength(2); // only Finding home's lessons
   });
 
   it('shows skills mastered per lesson', async () => {

@@ -105,11 +105,28 @@ function Practice({ lessonId }: { lessonId: string }) {
   );
 }
 
-/** `home`: started from Today (/session), so leaving goes back there rather than to Learn. */
-export function PracticeRun({ plan, warmup = false, onStart, home = false }: { plan: PlanItem[]; warmup?: boolean; onStart?: () => void; home?: boolean }) {
+/**
+ * `home`: started from Today (/session), so leaving goes back there rather than to Learn.
+ * `testOut`: the run id stamped on its attempts; each kind's first question is guided and `summary` replaces the usual one.
+ */
+export function PracticeRun({
+  plan,
+  warmup = false,
+  onStart,
+  home = false,
+  testOut,
+  summary,
+}: {
+  plan: PlanItem[];
+  warmup?: boolean;
+  onStart?: () => void;
+  home?: boolean;
+  testOut?: string;
+  summary?: (right: number, total: number) => ReactNode;
+}) {
   const { t } = useLingui();
   const log = useAttemptLog();
-  const s = usePracticeSession(plan, { engine: audio, log, warmup });
+  const s = usePracticeSession(plan, { engine: audio, log, warmup, testOut });
   // Attempts before this session, to tell which skills become mastered in it.
   const [before] = useState(() => log.all());
   const done = s.phase === 'summary' ? s.total : s.index + (s.phase === 'feedback' ? 1 : 0);
@@ -156,12 +173,14 @@ export function PracticeRun({ plan, warmup = false, onStart, home = false }: { p
             <Trans>Start</Trans>
           </button>
         </section>
+      ) : s.phase === 'summary' && summary ? (
+        summary(s.right, s.total)
       ) : s.phase === 'summary' ? (
         <Summary results={s.results} before={before} log={log} home={home} />
       ) : (
         <div className="mt-6 flex flex-1 flex-col">
           <SoundGate>
-            <Player s={s} warmup={warmup} />
+            <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={warmup ? s.index === 0 : !!testOut && s.firstOfKind} />
           </SoundGate>
         </div>
       )}
@@ -169,7 +188,8 @@ export function PracticeRun({ plan, warmup = false, onStart, home = false }: { p
   );
 }
 
-function Player({ s, warmup }: { s: Session; warmup: boolean }) {
+/** `coached`: the run has coach lines; `guided`: this question shows them (and lets a choice be heard before Check). */
+function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; coached: boolean; guided: boolean }) {
   const q = s.question;
   const feedback = s.phase === 'feedback';
   const answer = q.answer;
@@ -179,7 +199,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
   const coachLines = COACH[q.kind];
   const Answer = ANSWER_UI[q.kind];
   // Warm-up: hear a choice, then Check. Kinds without a preview sound commit on tap.
-  const previews = warmup && !!SOUND[q.kind]?.preview;
+  const previews = (warmup || guided) && !!SOUND[q.kind]?.preview;
   const [live, setLive] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setLive(true));
@@ -188,7 +208,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
   const check = () => s.selected && s.answer(s.selected);
   // The guided first question: how a question works, said once.
   const coach =
-    warmup && s.index === 0
+    guided
       ? s.phase === 'listening'
         ? coachLines.first(q).listening
         : s.phase === 'answering'
@@ -212,7 +232,7 @@ function Player({ s, warmup }: { s: Session; warmup: boolean }) {
           )}
         </div>
         {/* Rendered empty first and filled a frame later: a live region added together with its text may not be announced. */}
-        {warmup && (
+        {coached && (
           <p aria-live="polite" className="text-base text-muted text-balance">
             {live && coach}
           </p>

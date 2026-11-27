@@ -7,6 +7,11 @@ export const TEST_OUT_PASS = 0.9;
 
 const bundled = loadContent();
 
+/** A course's exercise templates, in lesson order, each once. */
+export const courseTemplates = (courseId: string, content: Content = bundled): string[] => [
+  ...new Set(content.courses.find((c) => c.id === courseId)?.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)?.exercises ?? []) ?? []),
+];
+
 /** Courses passed by a test-out run: attempts sharing one `params.testOut`, all on one course's templates. */
 export function testedOutCourses(attempts: AttemptRecord[], content: Content = bundled): Set<string> {
   const courseOf = new Map(content.courses.flatMap((c) => c.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)?.exercises.map((t) => [t, c.id] as const) ?? [])));

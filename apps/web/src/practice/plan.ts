@@ -11,7 +11,7 @@ export const SESSION_SIZE = 20;
 export const REVIEW_SHARE = 10;
 
 // `total` questions over `templates`, as evenly as possible (earlier templates take the remainder).
-const split = (templates: string[], total: number): PlanItem[] =>
+export const split = (templates: string[], total: number): PlanItem[] =>
   templates
     .map((templateId, i) => ({ templateId, count: Math.floor(total / templates.length) + (i < total % templates.length ? 1 : 0) }))
     .filter((p) => p.count > 0);

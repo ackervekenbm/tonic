@@ -7,7 +7,7 @@ import { content, findLesson } from '../practice/usePracticeSession';
 import { todayPlan } from '../practice/plan';
 import { getWeeklyGoal, hasWeeklyGoal, setWeeklyGoal } from '../progress/goal';
 import { isLessonSeen, seenLessons } from '../progress/seen';
-import { testedOutCourses } from '../progress/testOut';
+import { courseTemplates, testedOutCourses } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
@@ -34,6 +34,12 @@ function Today() {
   const nextSkill = findLesson(lessonId)?.skills.find((s) => !isMastered(mastery, s));
   const nextDegree = nextSkill?.split('.')[1];
   const nextTrials = Math.min(20, mastery.get(nextSkill ?? '')?.trials ?? 0);
+  // Review Focus 1: someone already practising a later course likely knows the one the next lesson is in.
+  const courseAt = content.courses.findIndex((c) => c.lessons.includes(lessonId));
+  const skipCourse = content.courses[courseAt];
+  const offerTestOut =
+    !!skipCourse && courseTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
+  const skipTitle = skipCourse?.title;
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
   // One line per lesson whose skills are all mastered ("degree.5.major" -> 5).
   const lines = content.lessons
@@ -61,6 +67,13 @@ function Today() {
         <p className="mt-4">
           <Link to="/learn/$lessonId" params={{ lessonId: newLesson.id }} className="text-muted underline">
             <Trans>Next lesson: {newLesson.title}</Trans>
+          </Link>
+        </p>
+      )}
+      {loaded && offerTestOut && (
+        <p className="mt-4">
+          <Link to="/test-out/$courseId" params={{ courseId: skipCourse.id }} className="text-muted underline">
+            <Trans>Already know {skipTitle}? Test out</Trans>
           </Link>
         </p>
       )}
