@@ -190,8 +190,8 @@ msgstr "Answers right, by week"
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/routes/lesson.tsx:132
-#: src/routes/lesson.tsx:139
+#: src/routes/lesson.tsx:133
+#: src/routes/lesson.tsx:140
 #: src/routes/practice.tsx:71
 #: src/routes/practice.tsx:355
 #: src/routes/testout.tsx:32
@@ -209,8 +209,12 @@ msgid "Black key"
 msgstr "Black key"
 
 #: src/routes/lesson.tsx:162
-msgid "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
-msgstr "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
+#~ msgid "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
+#~ msgstr "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
+
+#: src/routes/lesson.tsx:163
+msgid "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
+msgstr "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
 #: src/components/Shell.tsx:42
 msgid "Can't reach Tonic right now."
@@ -500,7 +504,7 @@ msgstr "Passkeys"
 msgid "Password"
 msgstr "Password"
 
-#: src/routes/lesson.tsx:35
+#: src/routes/lesson.tsx:36
 msgid "Play"
 msgstr "Play"
 
@@ -629,7 +633,7 @@ msgstr "Start"
 msgid "Start lesson"
 msgstr "Start lesson"
 
-#: src/routes/lesson.tsx:183
+#: src/routes/lesson.tsx:184
 #: src/routes/today.tsx:59
 msgid "Start practice"
 msgstr "Start practice"
@@ -769,7 +773,7 @@ msgstr "V (built on 5)"
 msgid "V is built on 5: hear its root in the bass."
 msgstr "V is built on 5: hear its root in the bass."
 
-#: src/routes/lesson.tsx:183
+#: src/routes/lesson.tsx:184
 #: src/routes/today.tsx:63
 msgid "Warm up"
 msgstr "Warm up"
@@ -802,7 +806,7 @@ msgstr "Was the second note higher or lower?"
 msgid "We couldn't find that course."
 msgstr "We couldn't find that course."
 
-#: src/routes/lesson.tsx:129
+#: src/routes/lesson.tsx:130
 #: src/routes/practice.tsx:68
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."

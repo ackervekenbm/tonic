@@ -192,6 +192,7 @@ export const findingHome: ContentInput = {
           paragraphs: [
             'Those lowest notes were degrees 1, 4, 5 and 1. In the exercise, one low note plays after the chords: is it 1, 4 or 5?',
             'Low notes are harder to place. Hum along, and listen for the same feelings as before: 1 at rest, 4 heavy and leaning, 5 open.',
+            'In the exercise the low note may sound an octave lower than in the example below; it is still the same degree.',
           ],
         },
         { type: 'example', label: 'Degrees 1, 4 and 5 in the bass', play: { degrees: ['1', '4', '5'], keys: 2, voice: 'bass' } },

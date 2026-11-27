@@ -85,6 +85,17 @@ describe('todayPlan', () => {
     }));
 });
 
+describe('the full Finding home course', () => {
+  const full = { ...all, courses: [found], lessons: all.lessons.filter((l) => found.lessons.includes(l.id)) };
+  const degrees = ['1', '2', '3', '4', '5', '6', '7'].map((d) => `degree.${d}.major`);
+
+  it('once degrees 6 and 7 are learnt, due degree reviews come from the all-degrees template; the next lesson is key signatures', () =>
+    expect(todayPlan(full, master('deg-all-major', degrees), D + 1, 0, new Set(['home-major-scale']))).toEqual({
+      items: [{ templateId: 'deg-all-major', count: 10 }],
+      newLessonId: 'home-key-signatures',
+    }));
+});
+
 describe('theory templates', () => {
   // Lesson 1 also names its keys: a theory template beside its ear one.
   const names = { id: 'names', kind: 'note-name' as const, params: { set: 'naturals' as const, range: [48, 71] as [number, number] }, questionCount: 5 };

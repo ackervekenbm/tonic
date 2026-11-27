@@ -22,7 +22,8 @@ type Example = {
   play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { chords: Roman[]; keys?: number } | { notes: number[] };
 };
 
-const C_MAJOR = [60, 62, 64, 65, 67, 69, 71];
+// C3 to C4, so all seven steps show, the last half step B to C included.
+const C_MAJOR = [48, 50, 52, 53, 55, 57, 59, 60];
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | null; onPlay: () => void }) {
@@ -159,7 +160,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                 <SoundGate size="compact">{null}</SoundGate>
                 <Keyboard labels="names" playOnPress lit={C_MAJOR} />
                 <figcaption id={`scale-${i}`} className="text-sm text-muted">
-                  <Trans>C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H).</Trans>
+                  <Trans>C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H).</Trans>
                 </figcaption>
               </figure>
             ) : p.figure === 'circle-of-fifths' ? (

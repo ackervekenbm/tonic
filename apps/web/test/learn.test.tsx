@@ -266,7 +266,7 @@ describe('lesson', () => {
   it('draws the major scale on the keyboard with its step pattern in words, and plays the scale up to home an octave higher', async () => {
     await open('/learn/home-major-scale');
     expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
-    expect(document.querySelectorAll('[data-lit]')).toHaveLength(7);
+    expect(document.querySelectorAll('[data-lit]')).toHaveLength(8); // C3 to C4: all seven steps
     expect(screen.getByRole('figure', { name: /whole, whole, half, whole, whole, whole, half \(W W H W W W H\)/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Warm up' })).toBeNull(); // nothing to practise
     play.mockClear();

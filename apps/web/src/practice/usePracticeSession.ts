@@ -218,9 +218,9 @@ export function usePracticeSession(
     return { skillId, correct: mine.filter((a) => a.correct).length, total: mine.length };
   });
 
-  // This question is its kind's first in the run: a test-out guides it.
-  const firstOfKind = questions.findIndex((x) => x.kind === q.kind) === index;
+  // This question is its template's first in the run: a test-out guides it (a bass degree-id differs from a melody one).
+  const firstOfTemplate = questions.findIndex((x) => x.templateId === q.templateId) === index;
   const right = answered.filter((a) => a.correct).length;
 
-  return { phase, question: q, index, total: questions.length, firstOfKind, right, chosen, correct, selected, lit, saveFailed, replay, playTonic, select, answer, next, results };
+  return { phase, question: q, index, total: questions.length, firstOfTemplate, right, chosen, correct, selected, lit, saveFailed, replay, playTonic, select, answer, next, results };
 }
