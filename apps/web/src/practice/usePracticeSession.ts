@@ -1,5 +1,6 @@
 import { contentVersion, loadContent, type ExerciseTemplate } from '@tonic/content';
 import {
+  degreeToMidi,
   generateDegreeId,
   gradeChoice,
   keyId,
@@ -19,6 +20,9 @@ export const content = loadContent();
 const version = contentVersion(content);
 export const findLesson = (id: string) => content.lessons.find((l) => l.id === id);
 
+export const WARMUP_COUNT = 5;
+export const FIRST_SESSION_COUNT = 10;
+
 export type Phase = 'listening' | 'answering' | 'feedback' | 'summary';
 export interface SkillResult {
   skillId: string;
@@ -36,11 +40,16 @@ const promptOnly = (q: DegreeIdQuestion) => shift(q.prompt, -q.prompt[0]!.time);
 const degreeOf = (q: DegreeIdQuestion, midi: number) =>
   String(MAJOR.indexOf((((midi - q.tonicMidi) % 12) + 12) % 12) + 1) as Degree;
 
-// Round-robin across the lesson's templates, each generated `questionCount` times.
-function buildQuestions(lessonId: string, seed: () => number): DegreeIdQuestion[] {
+// Round-robin across the lesson's templates, each generated `questionCount` times, or `count` questions in all.
+function buildQuestions(lessonId: string, seed: () => number, count?: number): DegreeIdQuestion[] {
   const lesson = findLesson(lessonId);
   if (!lesson) throw new Error(`unknown lesson ${lessonId}`);
   const templates = lesson.exercises.map((id) => content.templates.find((t) => t.id === id)!) as ExerciseTemplate[];
+  if (count !== undefined)
+    return Array.from({ length: count }, (_, i) => {
+      const t = templates[i % templates.length]!;
+      return generateDegreeId(t.id, t.params, seed());
+    });
   const rounds = Math.max(...templates.map((t) => t.questionCount));
   const qs: DegreeIdQuestion[] = [];
   for (let i = 0; i < rounds; i++)
@@ -50,15 +59,23 @@ function buildQuestions(lessonId: string, seed: () => number): DegreeIdQuestion[
 
 export function usePracticeSession(
   lessonId: string,
-  { engine, log, now = Date.now, seed = newSeed }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number },
+  {
+    engine,
+    log,
+    now = Date.now,
+    seed = newSeed,
+    warmup = false,
+    count,
+  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; count?: number },
 ) {
-  const [questions] = useState(() => buildQuestions(lessonId, seed));
+  const [questions] = useState(() => buildQuestions(lessonId, seed, count));
   const [index, setIndex] = useState(0);
   const [phase, setPhaseState] = useState<Phase>('listening');
   // The ref is the guard: two taps in one tick both see the same rendered `phase`.
   const phaseRef = useRef<Phase>('listening');
   const setPhase = (p: Phase) => setPhaseState((phaseRef.current = p));
   const [chosen, setChosen] = useState<Degree | null>(null);
+  const [selected, setSelected] = useState<Degree | null>(null);
   const [lit, setLit] = useState<Degree | null>(null);
   const [answered, setAnswered] = useState<{ skillIds: string[]; correct: boolean }[]>([]);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -118,27 +135,30 @@ export function usePracticeSession(
     const correct = gradeChoice(q, d);
     const t = now();
     answeredAt.current = t;
-    const record: AttemptRecord = {
-      id: v7(),
-      skillIds: q.skillIds,
-      templateId: q.templateId,
-      contentVersion: version,
-      generatorVersion: q.generatorVersion,
-      seed: q.seed,
-      params: { ...q.params },
-      key: keyId(q.key),
-      // The engine plays piano requests on the synth until (or unless) the samples load.
-      timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : q.timbre,
-      answer: d,
-      correct,
-      selfGrade: null,
-      latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
-      clientTs: new Date(t).toISOString(),
-    };
-    log.add(record).catch((err: unknown) => {
-      console.error('attempt not saved', err);
-      setSaveFailed(true);
-    });
+    // Warm-up answers never reach the log, so they don't count towards mastery.
+    if (!warmup) {
+      const record: AttemptRecord = {
+        id: v7(),
+        skillIds: q.skillIds,
+        templateId: q.templateId,
+        contentVersion: version,
+        generatorVersion: q.generatorVersion,
+        seed: q.seed,
+        params: { ...q.params },
+        key: keyId(q.key),
+        // The engine plays piano requests on the synth until (or unless) the samples load.
+        timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : q.timbre,
+        answer: d,
+        correct,
+        selfGrade: null,
+        latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
+        clientTs: new Date(t).toISOString(),
+      };
+      log.add(record).catch((err: unknown) => {
+        console.error('attempt not saved', err);
+        setSaveFailed(true);
+      });
+    }
     setChosen(d);
     setAnswered((a) => [...a, { skillIds: q.skillIds, correct }]);
 
@@ -155,11 +175,19 @@ export function usePracticeSession(
     ];
   }
 
+  /** Warm-up: hear a choice before committing to it with `answer`. */
+  function select(d: Degree) {
+    if (phaseRef.current !== 'answering') return;
+    engine.playNow(degreeToMidi(q.key, d, q.tonicMidi), q.timbre);
+    setSelected(d);
+  }
+
   function next() {
     if (phaseRef.current !== 'feedback' || now() - answeredAt.current < SETTLE_MS) return;
     engine.stopAll();
     clearLights();
     setChosen(null);
+    setSelected(null);
     if (index + 1 >= questions.length) return setPhase('summary');
     setIndex(index + 1);
     setPhase('listening');
@@ -183,5 +211,5 @@ export function usePracticeSession(
     return { skillId, correct: mine.filter((a) => a.correct).length, total: mine.length };
   });
 
-  return { phase, question: q, index, total: questions.length, chosen, lit, saveFailed, replay, playTonic, answer, next, results };
+  return { phase, question: q, index, total: questions.length, chosen, selected, lit, saveFailed, replay, playTonic, select, answer, next, results };
 }

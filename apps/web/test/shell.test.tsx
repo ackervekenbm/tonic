@@ -126,6 +126,7 @@ describe('app shell', () => {
 
   it('the practice player hides the shell chrome (no tabs, header or skip link behind it)', async () => {
     auth.set(signedIn('ana'));
+    localStorage.setItem('tonic.seen.ana', '["home-1-vs-5"]'); // read the lesson, so practice opens
     renderAt('/practice/home-1-vs-5', emptyPage);
     expect(await screen.findByRole('button', { name: /tap to enable sound/i })).toBeInTheDocument();
     for (const name of [/^today$/i, /^song lab$/i, /^profile$/i, /skip to content/i, /tonic, today/i])

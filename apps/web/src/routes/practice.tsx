@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createLazyRoute, Link } from '@tanstack/react-router';
-import { masteryOf, noteName, type DegreeIdQuestion, type Mastery } from '@tonic/engine';
+import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
+import { masteryOf, noteName, type Degree, type DegreeIdQuestion, type Mastery } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -10,9 +10,19 @@ import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
 import { audio } from '../lib/audio';
+import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
 import { useExplain } from '../practice/explain';
-import { content, findLesson, usePracticeSession, type SkillResult } from '../practice/usePracticeSession';
+import {
+  content,
+  findLesson,
+  FIRST_SESSION_COUNT,
+  usePracticeSession,
+  WARMUP_COUNT,
+  type SkillResult,
+} from '../practice/usePracticeSession';
+import { isLessonSeen, seenLessons } from '../progress/seen';
+import { useMastery } from '../progress/useMastery';
 import type { AttemptLog } from '../sync/outbox';
 
 type Session = ReturnType<typeof usePracticeSession>;
@@ -60,10 +70,33 @@ function NotFound() {
   );
 }
 
+/** Unread lesson → its page. First time (no attempts) → unscored warm-up, then a short scored session. */
 function Practice({ lessonId }: { lessonId: string }) {
+  const userId = useSession().data?.user.id ?? '';
+  const { practiced, loaded } = useMastery();
+  const lesson = findLesson(lessonId)!;
+  // Decided once, when the log is read: this session's own attempts don't turn it into a non-first visit.
+  const [first, setFirst] = useState<boolean>();
+  const [scored, setScored] = useState(false);
+  if (loaded && first === undefined) setFirst(!lesson.exercises.some((t) => practiced.has(t)));
+  if (!loaded || first === undefined) return null;
+  if (!isLessonSeen(lesson, seenLessons(userId), practiced)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
+  if (!first) return <PracticeRun lessonId={lessonId} />;
+  return (
+    <PracticeRun
+      key={String(scored)}
+      lessonId={lessonId}
+      warmup={!scored}
+      count={scored ? FIRST_SESSION_COUNT : WARMUP_COUNT}
+      onStart={() => setScored(true)}
+    />
+  );
+}
+
+function PracticeRun({ lessonId, warmup = false, count, onStart }: { lessonId: string; warmup?: boolean; count?: number; onStart?: () => void }) {
   const { t } = useLingui();
   const log = useAttemptLog();
-  const s = usePracticeSession(lessonId, { engine: audio, log });
+  const s = usePracticeSession(lessonId, { engine: audio, log, warmup, count });
   // Attempts before this session, to tell which skills become mastered in it.
   const [before] = useState(() => log.all());
   const done = s.phase === 'summary' ? s.total : s.index + (s.phase === 'feedback' ? 1 : 0);
@@ -86,21 +119,36 @@ function Practice({ lessonId }: { lessonId: string }) {
             style={{ transform: `scaleX(${done / s.total})` }}
           />
         </div>
-        <span aria-hidden className="w-12 text-right text-sm text-muted tabular-nums">
-          {Math.min(s.index + 1, s.total)}/{s.total}
-        </span>
+        {warmup ? (
+          <span className="text-sm text-muted">
+            <Trans>Warm-up · doesn't count</Trans>
+          </span>
+        ) : (
+          <span aria-hidden className="w-12 text-right text-sm text-muted tabular-nums">
+            {Math.min(s.index + 1, s.total)}/{s.total}
+          </span>
+        )}
       </header>
       {s.saveFailed && (
         <p role="alert" className="mt-3 text-center text-sm text-danger">
           <Trans>Some answers couldn't be saved on this device and won't count towards mastery.</Trans>
         </p>
       )}
-      {s.phase === 'summary' ? (
+      {s.phase === 'summary' && warmup ? (
+        <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
+          <p className="text-xl font-semibold text-balance">
+            <Trans>Warm-up done. Next: 10 questions that count.</Trans>
+          </p>
+          <button type="button" autoFocus onClick={onStart} className={pill}>
+            <Trans>Start</Trans>
+          </button>
+        </section>
+      ) : s.phase === 'summary' ? (
         <Summary results={s.results} before={before} log={log} />
       ) : (
         <div className="mt-6 flex flex-1 flex-col">
           <SoundGate>
-            <Player s={s} />
+            <Player s={s} warmup={warmup} />
           </SoundGate>
         </div>
       )}
@@ -108,13 +156,34 @@ function Practice({ lessonId }: { lessonId: string }) {
   );
 }
 
-function Player({ s }: { s: Session }) {
+function Player({ s, warmup }: { s: Session; warmup: boolean }) {
+  const { t, i18n } = useLingui();
   const q = s.question;
   const feedback = s.phase === 'feedback';
   const answer = q.answer;
   const right = s.chosen === answer;
   const key = keyName(q);
   const explain = useExplain();
+  const names: Record<Degree, string> = {
+    1: t`home (1)`,
+    2: t`the second (2)`,
+    3: t`the third (3)`,
+    4: t`the fourth (4)`,
+    5: t`the fifth (5)`,
+    6: t`the sixth (6)`,
+    7: t`the seventh (7)`,
+  };
+  const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format(q.choices.map((d) => names[d]));
+  const check = () => s.selected && s.answer(s.selected);
+  // The guided first question: how a question works, said once.
+  const coach =
+    warmup && s.index === 0
+      ? s.phase === 'listening'
+        ? t`These chords set the key. Then one note plays.`
+        : s.phase === 'answering'
+          ? t`Is it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : null
+      : null;
   return (
     // Tap anywhere to continue. Checks the rendered phase, so the tap that answered doesn't also advance.
     <div className="flex flex-1 flex-col" onPointerDown={() => feedback && s.next()}>
@@ -131,6 +200,7 @@ function Player({ s }: { s: Session }) {
             </m.div>
           )}
         </div>
+        {coach && <p className="text-base text-muted text-balance">{coach}</p>}
         <p role="status" className="min-h-16 text-2xl font-semibold tracking-tight text-balance">
           {s.phase === 'listening' && (
             <span className="font-medium text-muted">
@@ -175,7 +245,7 @@ function Player({ s }: { s: Session }) {
 
       <AnswerPad
         choices={q.choices}
-        onAnswer={(d) => s.answer(d, true)}
+        onAnswer={warmup ? s.select : (d) => s.answer(d, true)}
         onReplay={s.replay}
         onTonic={s.playTonic}
         disabled={s.phase !== 'answering'}
@@ -183,13 +253,21 @@ function Player({ s }: { s: Session }) {
         correct={feedback ? q.answer : undefined}
         chosen={s.chosen ?? undefined}
         lit={s.lit}
+        selected={warmup ? s.selected : undefined}
+        onCheck={warmup ? check : undefined}
       />
 
       <div className="mt-4 grid h-11 place-items-center">
-        {feedback && (
+        {feedback ? (
           <button type="button" autoFocus onClick={s.next} className="text-sm font-medium text-muted">
             <Trans>Tap anywhere to continue</Trans>
           </button>
+        ) : (
+          warmup && (
+            <button type="button" className={pill} disabled={s.phase !== 'answering' || !s.selected} onClick={check}>
+              <Trans>Check</Trans>
+            </button>
+          )
         )}
       </div>
     </div>

@@ -15,9 +15,9 @@ const fake = vi.hoisted(() => ({
 }));
 const records = vi.hoisted(() => [] as unknown[]);
 vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }));
-vi.mock('../src/components/Shell', () => ({
-  useAttemptLog: () => ({ add: async (a: unknown) => void records.push(a), all: async () => records }),
-}));
+const log = vi.hoisted(() => ({ add: async (a: unknown) => void records.push(a), all: async () => records, subscribe: () => () => {} }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log }));
+vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -26,14 +26,29 @@ import { generateDegreeId } from '@tonic/engine';
 import { content } from '../src/practice/usePracticeSession';
 import { Route as Practice } from '../src/routes/practice';
 
-async function open(path: string) {
+// A lesson already practised (one earlier attempt), or only read (seen), or neither.
+const earlier = {
+  templateId: 'deg-1-5-major',
+  skillIds: ['degree.1.major'],
+  key: 'C:major',
+  timbre: 'piano',
+  correct: true,
+  selfGrade: null,
+  clientTs: new Date(1_700_000_000_000).toISOString(),
+};
+async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised') {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
+  records.length = 0;
+  if (history === 'practised') records.push(earlier);
+  localStorage.clear();
+  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['home-1-vs-5']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
   const learn = createRoute({ getParentRoute: () => root, path: '/learn', component: () => 'learn page' });
+  const lesson = createRoute({ getParentRoute: () => root, path: '/learn/$lessonId', component: () => 'lesson page' });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([practice]), learn]),
+    routeTree: root.addChildren([app.addChildren([practice]), learn, lesson]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
@@ -42,7 +57,11 @@ async function open(path: string) {
     </I18nProvider>,
   );
   await act(async () => {});
+  return router;
 }
+const prompt = () => act(async () => void vi.advanceTimersByTime(10_000));
+const settle = () => act(async () => void vi.advanceTimersByTime(400)); // taps right after answering are ignored
+const proceed = () => fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
 
 describe('practice screen', () => {
   afterEach(() => {
@@ -60,15 +79,17 @@ describe('practice screen', () => {
   it('plays a whole session through to the summary', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/practice/home-1-vs-5');
+    expect(screen.getByText('1/20')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
     for (let i = 0; i < 20; i++) {
-      await act(async () => void vi.advanceTimersByTime(10_000)); // prompt finishes
+      await prompt();
       fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
       expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
-      await act(async () => void vi.advanceTimersByTime(400)); // taps right after answering are ignored
-      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+      await settle();
+      proceed();
     }
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
-    expect(records).toHaveLength(20);
+    expect(records).toHaveLength(21); // the earlier attempt and this session's 20
     expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
     expect(screen.getAllByText(/correct this session/)).toHaveLength(2);
   });
@@ -100,5 +121,37 @@ describe('practice screen', () => {
     const status = await answerWith(answer, tap);
     expect(status).toHaveTextContent(`Not quite: it was ${answer}`);
     expect(status).toHaveTextContent(line[answer]);
+  });
+
+  it('an unread lesson opened directly goes to the lesson page', async () => {
+    const router = await open('/practice/home-1-vs-5', 'new');
+    expect(await screen.findByText('lesson page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+  });
+
+  it('a first visit warms up (unscored), then plays a short scored session', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-1-vs-5', 'seen');
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(screen.getByText('These chords set the key. Then one note plays.')).toBeInTheDocument();
+    for (let i = 0; i < 5; i++) {
+      await prompt();
+      if (i === 0) expect(screen.getByText(/^Is it home \(1\) or the fifth \(5\)\? Tap an answer to hear it, then Check\./)).toBeInTheDocument();
+      else expect(screen.queryByText(/Tap an answer to hear it/)).toBeNull();
+      const one = screen.getByRole('button', { name: 'Degree 1' });
+      fireEvent.pointerDown(one, { button: 0 });
+      expect(one).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('status')).toHaveTextContent('Which degree was it?'); // a tap only previews
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+      expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
+      await settle();
+      proceed();
+    }
+    expect(screen.getByText('Warm-up done. Next: 10 questions that count.')).toBeInTheDocument();
+    await act(async () => {});
+    expect(records).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
   });
 });

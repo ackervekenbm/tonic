@@ -57,4 +57,24 @@ describe('AnswerPad', () => {
     renderPad(['1', '5']);
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Degree 1', 'Degree 5']);
   });
+
+  it('with onCheck a tap only selects (no strike of its own) and Enter checks, but not over another control', () => {
+    const onSelect = vi.fn();
+    const onCheck = vi.fn();
+    calls.length = 0;
+    render(
+      <I18nProvider i18n={i18n}>
+        <button type="button">Replay</button>
+        <AnswerPad choices={['1', '5']} onAnswer={onSelect} onReplay={vi.fn()} onTonic={vi.fn()} disabled={false} sound={sound} selected="5" onCheck={onCheck} />
+      </I18nProvider>,
+    );
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    expect(onSelect).toHaveBeenCalledWith('1');
+    expect(calls).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Degree 5' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Degree 1' }), { key: 'Enter' });
+    expect(onCheck).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Replay' }), { key: 'Enter' });
+    expect(onCheck).toHaveBeenCalledTimes(1);
+  });
 });

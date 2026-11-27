@@ -7,7 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/routes/practice.tsx:245
+#: src/routes/practice.tsx:323
 msgid "{correct} of {total} correct this session"
 msgstr "{correct} of {total} correct this session"
 
@@ -55,8 +55,8 @@ msgstr "7 leans straight up into home."
 
 #: src/routes/lesson.tsx:93
 #: src/routes/lesson.tsx:100
-#: src/routes/practice.tsx:57
-#: src/routes/practice.tsx:230
+#: src/routes/practice.tsx:67
+#: src/routes/practice.tsx:308
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
@@ -68,12 +68,16 @@ msgstr "Can't reach Tonic right now."
 msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
 
+#: src/routes/practice.tsx:268
+msgid "Check"
+msgstr "Check"
+
 #: src/routes/songlab.tsx:15
 msgid "Coming in a later update"
 msgstr "Coming in a later update"
 
-#: src/components/AnswerPad.tsx:88
-#: src/routes/practice.tsx:147
+#: src/components/AnswerPad.tsx:101
+#: src/routes/practice.tsx:217
 msgid "Correct"
 msgstr "Correct"
 
@@ -89,7 +93,7 @@ msgstr "Credits"
 msgid "Credits could not be loaded."
 msgstr "Credits could not be loaded."
 
-#: src/components/AnswerPad.tsx:73
+#: src/components/AnswerPad.tsx:85
 msgid "Degree {d}"
 msgstr "Degree {d}"
 
@@ -101,7 +105,7 @@ msgstr "Degree {degree}"
 msgid "Email"
 msgstr "Email"
 
-#: src/routes/practice.tsx:73
+#: src/routes/practice.tsx:106
 msgid "End practice"
 msgstr "End practice"
 
@@ -113,7 +117,15 @@ msgstr "Fixed do"
 msgid "Hear every note for what it is."
 msgstr "Hear every note for what it is."
 
-#: src/routes/practice.tsx:158
+#: src/routes/practice.tsx:168
+msgid "home (1)"
+msgstr "home (1)"
+
+#: src/routes/practice.tsx:184
+msgid "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
+msgstr "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
+
+#: src/routes/practice.tsx:228
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
 
@@ -131,7 +143,7 @@ msgstr "Learn"
 msgid "Letters"
 msgstr "Letters"
 
-#: src/routes/practice.tsx:137
+#: src/routes/practice.tsx:207
 msgid "Listen…"
 msgstr "Listen…"
 
@@ -143,19 +155,19 @@ msgstr "Loading sounds…"
 msgid "Main"
 msgstr "Main"
 
-#: src/routes/practice.tsx:259
+#: src/routes/practice.tsx:337
 msgid "Mastered"
 msgstr "Mastered"
 
-#: src/routes/practice.tsx:264
+#: src/routes/practice.tsx:342
 msgid "Mastery {pct}% of last {trials}"
 msgstr "Mastery {pct}% of last {trials}"
 
-#: src/routes/practice.tsx:222
+#: src/routes/practice.tsx:300
 msgid "New skill mastered!"
 msgstr "New skill mastered!"
 
-#: src/routes/practice.tsx:152
+#: src/routes/practice.tsx:222
 msgid "Not quite: it was {answer}"
 msgstr "Not quite: it was {answer}"
 
@@ -175,7 +187,7 @@ msgstr "Password"
 msgid "Play"
 msgstr "Play"
 
-#: src/routes/practice.tsx:172
+#: src/routes/practice.tsx:242
 msgid "Play tonic"
 msgstr "Play tonic"
 
@@ -188,7 +200,7 @@ msgstr "Practice"
 msgid "Profile"
 msgstr "Profile"
 
-#: src/routes/practice.tsx:78
+#: src/routes/practice.tsx:111
 msgid "Progress"
 msgstr "Progress"
 
@@ -196,7 +208,7 @@ msgstr "Progress"
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
-#: src/routes/practice.tsx:168
+#: src/routes/practice.tsx:238
 msgid "Replay"
 msgstr "Replay"
 
@@ -204,7 +216,7 @@ msgstr "Replay"
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
-#: src/routes/practice.tsx:222
+#: src/routes/practice.tsx:300
 msgid "Session complete"
 msgstr "Session complete"
 
@@ -232,7 +244,7 @@ msgstr "Signing in…"
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/routes/practice.tsx:95
+#: src/routes/practice.tsx:134
 msgid "Some answers couldn't be saved on this device and won't count towards mastery."
 msgstr "Some answers couldn't be saved on this device and won't count towards mastery."
 
@@ -249,12 +261,16 @@ msgstr "Song lab"
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
+#: src/routes/practice.tsx:143
+msgid "Start"
+msgstr "Start"
+
 #: src/routes/lesson.tsx:121
 #: src/routes/today.tsx:27
 msgid "Start practice"
 msgstr "Start practice"
 
-#: src/routes/practice.tsx:191
+#: src/routes/practice.tsx:263
 msgid "Tap anywhere to continue"
 msgstr "Tap anywhere to continue"
 
@@ -265,6 +281,34 @@ msgstr "Tap to enable sound"
 #: src/routes/login.tsx:24
 msgid "That email or password is incorrect."
 msgstr "That email or password is incorrect."
+
+#: src/routes/practice.tsx:172
+msgid "the fifth (5)"
+msgstr "the fifth (5)"
+
+#: src/routes/practice.tsx:171
+msgid "the fourth (4)"
+msgstr "the fourth (4)"
+
+#: src/routes/practice.tsx:169
+msgid "the second (2)"
+msgstr "the second (2)"
+
+#: src/routes/practice.tsx:174
+msgid "the seventh (7)"
+msgstr "the seventh (7)"
+
+#: src/routes/practice.tsx:173
+msgid "the sixth (6)"
+msgstr "the sixth (6)"
+
+#: src/routes/practice.tsx:170
+msgid "the third (3)"
+msgstr "the third (3)"
+
+#: src/routes/practice.tsx:182
+msgid "These chords set the key. Then one note plays."
+msgstr "These chords set the key. Then one note plays."
 
 #: src/components/TabBar.tsx:9
 #: src/routes/today.tsx:17
@@ -284,12 +328,20 @@ msgstr "Too many attempts. Wait a minute and try again."
 msgid "Try again"
 msgstr "Try again"
 
+#: src/routes/practice.tsx:124
+msgid "Warm-up · doesn't count"
+msgstr "Warm-up · doesn't count"
+
+#: src/routes/practice.tsx:140
+msgid "Warm-up done. Next: 10 questions that count."
+msgstr "Warm-up done. Next: 10 questions that count."
+
 #: src/routes/lesson.tsx:90
-#: src/routes/practice.tsx:54
+#: src/routes/practice.tsx:64
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."
 
-#: src/routes/practice.tsx:140
+#: src/routes/practice.tsx:210
 msgid "Which degree was it?"
 msgstr "Which degree was it?"
 
@@ -298,6 +350,6 @@ msgstr "Which degree was it?"
 msgid "You can hear degrees {0} in any key."
 msgstr "You can hear degrees {0} in any key."
 
-#: src/components/AnswerPad.tsx:94
+#: src/components/AnswerPad.tsx:107
 msgid "Your answer"
 msgstr "Your answer"
