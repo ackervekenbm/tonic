@@ -31,27 +31,27 @@ describe('Keyboard', () => {
 
   it('names black keys with both spellings, in either notation', () => {
     const { unmount } = render(ui());
-    expect(screen.getAllByRole('button', { name: 'C♯ / D♭' })[0]!).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'C♯3 / D♭3' })).toBeInTheDocument();
     unmount();
     localStorage.setItem('tonic.notation', 'fixed-do');
     render(ui());
-    expect(screen.getAllByRole('button', { name: 'do♯ / re♭' })[0]!).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'do♯3 / re♭3' })).toBeInTheDocument();
   });
 
   it('plays on pointerdown before onKey, and arrows move focus', () => {
     const onKey = vi.fn(() => calls.push('key'));
     render(ui({ playOnPress: true, onKey }));
-    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'C♯ / D♭' })[1]!, { button: 0 });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'C♯4 / D♭4' }), { button: 0 });
     expect(calls).toEqual(['playNow:61:piano', 'key']);
     const c = screen.getAllByRole('button')[0]!;
     c.focus();
     fireEvent.keyDown(c, { key: 'ArrowRight' });
-    expect(screen.getAllByRole('button', { name: 'C♯ / D♭' })[0]!).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'C♯3 / D♭3' })).toHaveFocus();
   });
 
   it('marks lit keys with aria-current and names degrees', () => {
     render(ui({ labels: 'degrees', keyRef: { tonic: 0, mode: 'major' }, tonicMidi: 60, lit: [64] }));
-    const e = screen.getAllByRole('button', { name: 'E, degree 3' }).find((b) => b.hasAttribute('aria-current'))!;
+    const e = screen.getByRole('button', { name: 'E4, degree 3' });
     expect(e).toHaveAttribute('aria-current', 'true');
     expect(e.className).toContain('ring-4');
   });

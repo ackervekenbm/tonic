@@ -8,6 +8,8 @@ const BLACK = new Set([1, 3, 6, 8, 10]);
 const MAJOR_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
 const C_MAJOR: Key = { tonic: 0, mode: 'major' };
 const glyphs = (s: string) => s.replace('#', '♯').replace('b', '♭');
+// Scientific pitch (60 = C4), for the accessible name only.
+const withOctave = (name: string, m: number) => name.replace(/^([A-Za-z]+[♯♭]?)/, `$1${Math.floor(m / 12) - 1}`);
 
 /**
  * An on-screen piano, C3–B4 by default. Keys are buttons (arrows move focus, Enter/Space press); with `playOnPress`
@@ -69,7 +71,10 @@ export function Keyboard({
   const key = (m: number, black: boolean) => {
     const d = degreeOf(m);
     const isLit = lit.includes(m);
-    const name = nameOf(m);
+    const name = nameOf(m)
+      .split(' / ')
+      .map((n) => withOctave(n, m))
+      .join(' / ');
     const label = labels === 'degrees' && d ? t`${name}, degree ${d}` : name;
     const wi = whites.filter((w) => w < m).length; // white keys to the left
     return (
@@ -82,7 +87,7 @@ export function Keyboard({
         type="button"
         aria-label={marked === m ? t`${label} (marked)` : label}
         aria-current={isLit || undefined}
-        tabIndex={focus === m ? 0 : -1}
+        tabIndex={Math.min(Math.max(focus, from), to) === m ? 0 : -1}
         onFocus={() => setFocus(m)}
         onPointerDown={(e) => e.button === 0 && press(m)}
         // Keyboard activation only (detail 0); pointer presses already fired on pointerdown.
@@ -97,8 +102,8 @@ export function Keyboard({
         className={`flex flex-col items-center justify-end gap-1 pb-2 text-xs font-medium select-none ${
           black
             ? 'absolute top-0 z-10 h-3/5 rounded-b-md bg-fg text-bg'
-            : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-surface text-fg ring-1 ring-line'
-        } ${isLit ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : ''} ${isLit && d ? 'text-on-degree' : ''}`}
+            : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-surface text-fg'
+        } ${isLit ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : black ? '' : 'ring-1 ring-line'} ${isLit && d ? 'text-on-degree' : ''}`}
         style={{
           touchAction: 'manipulation',
           ...(black ? { left: `calc(${(wi / whites.length) * 100}% - 0.9rem)`, width: '1.8rem' } : {}),
@@ -115,8 +120,7 @@ export function Keyboard({
   return (
     <div className="w-full overflow-x-auto">
       <div role="group" aria-label={t`Keyboard`} className="relative flex h-40 min-w-[34rem]">
-        {whites.map((m) => key(m, false))}
-        {midis.filter((m) => BLACK.has(m % 12)).map((m) => key(m, true))}
+        {midis.map((m) => key(m, BLACK.has(m % 12)))}
       </div>
     </div>
   );

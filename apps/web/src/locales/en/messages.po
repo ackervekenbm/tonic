@@ -30,7 +30,7 @@ msgstr "{done}/{0} skills mastered"
 msgid "{done}/{0} skills mastered · {pct}% right recently"
 msgstr "{done}/{0} skills mastered · {pct}% right recently"
 
-#: src/components/Keyboard.tsx:83
+#: src/components/Keyboard.tsx:88
 msgid "{label} (marked)"
 msgstr "{label} (marked)"
 
@@ -46,7 +46,7 @@ msgstr "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn'
 msgid "{n, plural, one {# answer} other {# answers}}"
 msgstr "{n, plural, one {# answer} other {# answers}}"
 
-#: src/components/Keyboard.tsx:73
+#: src/components/Keyboard.tsx:78
 msgid "{name}, degree {d}"
 msgstr "{name}, degree {d}"
 
@@ -228,7 +228,7 @@ msgstr "Is it {options}? Tap an answer to hear it, then Check. Replay plays it a
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
 
-#: src/components/Keyboard.tsx:117
+#: src/components/Keyboard.tsx:122
 msgid "Keyboard"
 msgstr "Keyboard"
 
