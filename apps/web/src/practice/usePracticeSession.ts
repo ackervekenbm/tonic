@@ -14,6 +14,7 @@ import {
 import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { v7 } from 'uuid';
+import { useAudioChecked } from '../lib/audioCheck';
 import type { AttemptLog } from '../sync/outbox';
 import type { PlanItem } from './plan';
 
@@ -80,7 +81,9 @@ export function usePracticeSession(
   // After an interruption the listener has lost the key, so the next playback includes the cadence.
   const forceCadence = useRef(false);
   const lights = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const ready = useSyncExternalStore(engine.subscribe, engine.getState) === 'ready';
+  // Sound counts as available only once the learner has confirmed they can hear it (the audio check).
+  const checked = useAudioChecked();
+  const ready = useSyncExternalStore(engine.subscribe, engine.getState) === 'ready' && checked;
   const q = questions[index]!;
 
   const clearLights = () => {

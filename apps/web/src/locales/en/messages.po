@@ -142,7 +142,7 @@ msgstr "Degree {d}"
 msgid "Degree {degree}"
 msgstr "Degree {degree}"
 
-#: src/components/AudioCheck.tsx:25
+#: src/components/AudioCheck.tsx:37
 msgid "Did you hear a chord?"
 msgstr "Did you hear a chord?"
 
@@ -163,10 +163,10 @@ msgid "Fixed do"
 msgstr "Fixed do"
 
 #: src/components/AudioCheck.tsx:31
-msgid "Flip the silent switch off — or use headphones."
-msgstr "Flip the silent switch off — or use headphones."
+#~ msgid "Flip the silent switch off — or use headphones."
+#~ msgstr "Flip the silent switch off — or use headphones."
 
-#: src/components/AudioCheck.tsx:33
+#: src/components/AudioCheck.tsx:45
 msgid "Headphones help you hear small differences."
 msgstr "Headphones help you hear small differences."
 
@@ -255,7 +255,7 @@ msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 msgid "no answers"
 msgstr "no answers"
 
-#: src/components/AudioCheck.tsx:42
+#: src/components/AudioCheck.tsx:54
 msgid "No, nothing"
 msgstr "No, nothing"
 
@@ -279,7 +279,7 @@ msgstr "Password"
 msgid "Play"
 msgstr "Play"
 
-#: src/components/AudioCheck.tsx:46
+#: src/components/AudioCheck.tsx:58
 msgid "Play again"
 msgstr "Play again"
 
@@ -453,7 +453,11 @@ msgstr "Too many attempts. Wait a minute and try again."
 msgid "Try again"
 msgstr "Try again"
 
-#: src/components/AudioCheck.tsx:29
+#: src/components/AudioCheck.tsx:43
+msgid "Turn Silent mode off — or use headphones."
+msgstr "Turn Silent mode off — or use headphones."
+
+#: src/components/AudioCheck.tsx:41
 msgid "Turn the volume up."
 msgstr "Turn the volume up."
 
@@ -488,11 +492,11 @@ msgstr "Week of {0}"
 msgid "Which degree was it?"
 msgstr "Which degree was it?"
 
-#: src/components/AudioCheck.tsx:38
+#: src/components/AudioCheck.tsx:50
 msgid "Yes"
 msgstr "Yes"
 
-#: src/components/AudioCheck.tsx:38
+#: src/components/AudioCheck.tsx:50
 msgid "Yes, I hear it now"
 msgstr "Yes, I hear it now"
 
