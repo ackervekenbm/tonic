@@ -1,18 +1,37 @@
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
+import { localDay, practiceDays, weekDays } from '@tonic/engine';
+import { useMemo, useState } from 'react';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
+import { todayPlan } from '../practice/plan';
+import { getWeeklyGoal, hasWeeklyGoal, setWeeklyGoal } from '../progress/goal';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 
 function Today() {
-  const { mastery, practiced, loaded } = useMastery();
+  const { mastery, practiced, attempts, loaded } = useMastery();
+  const [, setAsked] = useState(false); // re-render after the goal is chosen
+  const { t } = useLingui();
   const userId = useSession().data?.user.id ?? '';
   const lessonId = nextLessonId(mastery);
-  const lesson = findLesson(lessonId);
-  const seen = !lesson || isLessonSeen(lesson, seenLessons(userId), practiced);
+  const tz = new Date().getTimezoneOffset();
+  const today = localDay(Date.now(), tz);
+  const plan = useMemo(() => todayPlan(content, attempts, today, tz), [attempts, today, tz]);
+  const target = findLesson(plan.newLessonId ?? lessonId);
+  const seen = !target || isLessonSeen(target, seenLessons(userId), practiced);
+  const newLesson = plan.newLessonId ? findLesson(plan.newLessonId) : undefined;
+  const days = useMemo(() => practiceDays(attempts, tz), [attempts, tz]);
+  const week = weekDays(today).map((d) => days.has(d));
+  const done = week.filter(Boolean).length;
+  const goal = getWeeklyGoal(userId);
+  const askGoal = attempts.length > 0 && !hasWeeklyGoal(userId);
+  const nextSkill = findLesson(lessonId)?.skills.find((s) => !isMastered(mastery, s));
+  const nextDegree = nextSkill?.split('.')[1];
+  const nextTrials = Math.min(20, mastery.get(nextSkill ?? '')?.trials ?? 0);
+  const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
   // One line per lesson whose skills are all mastered ("degree.5.major" -> 5).
   const lines = content.lessons
     .filter((l) => l.skills.every((s) => isMastered(mastery, s)))
@@ -25,14 +44,61 @@ function Today() {
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance lg:text-5xl">
         <Trans>Ready when you are.</Trans>
       </h1>
+      {loaded &&
+        (plan.items.length > 0 ? (
+          <Link to="/session" className={btn}>
+            <Trans>Start practice</Trans>
+          </Link>
+        ) : (
+          <Link to={seen ? '/practice/$lessonId' : '/learn/$lessonId'} params={{ lessonId: target?.id ?? lessonId }} className={btn}>
+            {seen ? <Trans>Warm up</Trans> : practiced.size === 0 ? <Trans>Start your first lesson</Trans> : <Trans>Learn the next lesson</Trans>}
+          </Link>
+        ))}
+      {loaded && plan.items.length > 0 && newLesson && (
+        <p className="mt-4">
+          <Link to="/learn/$lessonId" params={{ lessonId: newLesson.id }} className="text-muted underline">
+            <Trans>Next lesson: {newLesson.title}</Trans>
+          </Link>
+        </p>
+      )}
+      {loaded && askGoal && (
+        <div className="mt-10 rounded-2xl border border-line p-4">
+          <p id="goal-q" className="font-medium">
+            <Trans>How many days a week do you want to practise?</Trans>
+          </p>
+          <div role="group" aria-labelledby="goal-q" className="mt-3 flex gap-2">
+            {[3, 4, 5, 7].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => {
+                  setWeeklyGoal(userId, n);
+                  setAsked(true);
+                }}
+                className="h-11 w-11 rounded-full border border-line font-semibold"
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {loaded && (
-        <Link
-          to={seen ? '/practice/$lessonId' : '/learn/$lessonId'}
-          params={{ lessonId }}
-          className="mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]"
-        >
-          {seen ? <Trans>Start practice</Trans> : practiced.size === 0 ? <Trans>Start your first lesson</Trans> : <Trans>Learn the next lesson</Trans>}
-        </Link>
+        <div className="mt-10">
+          <p className="font-medium">
+            <Trans>{done} of {goal} days this week</Trans>
+          </p>
+          <div role="img" aria-label={t`Practised ${done} of 7 days this week`} className="mt-2 flex gap-2">
+            {week.map((on, i) => (
+              <span key={i} aria-hidden="true" className={`size-4 rounded-full border border-accent ${on ? 'bg-accent' : ''}`} />
+            ))}
+          </div>
+        </div>
+      )}
+      {loaded && nextSkill && (
+        <p className="mt-6 text-muted">
+          <Trans>Next: master degree {nextDegree} — {nextTrials} of 20 answers</Trans>
+        </p>
       )}
       {lines.length > 0 && (
         <ul className="mt-10 grid gap-2 text-muted">

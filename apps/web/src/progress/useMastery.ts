@@ -1,4 +1,5 @@
 import { masteryOf, type Mastery } from '@tonic/engine';
+import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useState } from 'react';
 import { useAttemptLog, useFirstPull } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
@@ -7,6 +8,7 @@ export interface Progress {
   mastery: Map<string, Mastery>;
   /** Exercise templates with at least one attempt: a lesson is started when one of its own exercises is. */
   practiced: Set<string>;
+  attempts: AttemptRecord[];
   /** False until the log has been read after the first pull: empty sets before then mean "not known yet", not "none". */
   loaded: boolean;
 }
@@ -16,7 +18,7 @@ export function useMastery(): Progress {
   const log = useAttemptLog();
   // A new device's log is empty until the first pull lands; only a read after it counts as loaded.
   const pulled = useFirstPull();
-  const [progress, setProgress] = useState<Progress>(() => ({ mastery: new Map(), practiced: new Set(), loaded: false }));
+  const [progress, setProgress] = useState<Progress>(() => ({ mastery: new Map(), practiced: new Set(), attempts: [], loaded: false }));
   useEffect(() => {
     let live = true;
     const load = () =>
@@ -26,6 +28,7 @@ export function useMastery(): Progress {
           setProgress({
             mastery: new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id)])),
             practiced: new Set(attempts.map((a) => a.templateId)),
+            attempts,
             loaded: pulled,
           }),
         (err: unknown) => {

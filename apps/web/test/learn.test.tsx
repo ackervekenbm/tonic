@@ -73,7 +73,7 @@ describe('today', () => {
   it('goes to practice once the lesson is seen', async () => {
     localStorage.setItem('tonic.seen.u1', '["home-1-vs-5"]');
     await open('/');
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/home-1-vs-5');
+    expect(screen.getByRole('link', { name: 'Warm up' })).toHaveAttribute('href', '/practice/home-1-vs-5');
   });
 
   it('shows no start button until progress is known (the first pull from the server included)', async () => {
@@ -84,8 +84,41 @@ describe('today', () => {
 
   it('offers the next unseen lesson as "Learn the next lesson"', async () => {
     await open('/', [...mastered('degree.1.major'), ...mastered('degree.5.major')]);
-    expect(screen.getByRole('link', { name: 'Learn the next lesson' })).toHaveAttribute('href', '/learn/home-1-3-5');
+    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
+    expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-1-3-5');
     expect(screen.getByText('You can hear degrees 1 and 5 in any key.')).toBeInTheDocument();
+  });
+});
+
+describe('today weekly goal', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    _resetSeen();
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-27T12:00:00') }); // a Friday, local time
+  });
+  afterEach(() => vi.useRealTimers());
+  const onDay = (d: number, i: number): AttemptRecord =>
+    ({ ...mastered('degree.1.major', 1)[0]!, id: `d${d}-${i}`, clientTs: new Date(2026, 10, d, 9).toISOString() }) as AttemptRecord;
+
+  it('counts practised days this week against the goal, with a text alternative for the dots', async () => {
+    localStorage.setItem('tonic.goal.u1', '5');
+    await open('/', [onDay(23, 0), onDay(23, 1), onDay(25, 0), onDay(27, 0), onDay(20, 0)]);
+    expect(screen.getByText('3 of 5 days this week')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Practised 3 of 7 days this week' })).toBeInTheDocument();
+    expect(screen.getByText(/^Next: master degree 1 — 5 of 20 answers/)).toBeInTheDocument();
+  });
+
+  it('asks for a goal once, after the first attempts, and stops asking after a choice', async () => {
+    await open('/');
+    expect(screen.queryByText('How many days a week do you want to practise?')).toBeNull();
+    cleanup();
+    await open('/', [onDay(27, 0)]);
+    expect(screen.getByText('How many days a week do you want to practise?')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'How many days a week do you want to practise?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '3' }));
+    expect(localStorage.getItem('tonic.goal.u1')).toBe('3');
+    expect(screen.queryByText('How many days a week do you want to practise?')).toBeNull();
+    expect(screen.getByText('1 of 3 days this week')).toBeInTheDocument();
   });
 });
 

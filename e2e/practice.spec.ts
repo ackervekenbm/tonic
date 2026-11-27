@@ -39,6 +39,10 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
     await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
   }
 
+  // Today now offers the daily session.
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
+
   // The outbox flushes on a debounce; reload also triggers a flush on load.
   await page.reload();
   const attempts = () => page.request.get('/api/attempts?limit=100').then((r) => r.json() as Promise<{ attempts: unknown[] }>);

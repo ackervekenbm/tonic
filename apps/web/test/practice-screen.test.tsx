@@ -15,7 +15,7 @@ const fake = vi.hoisted(() => ({
 }));
 const records = vi.hoisted(() => [] as unknown[]);
 vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }));
-const log = vi.hoisted(() => ({ add: async (a: unknown) => void records.push(a), all: async () => records, subscribe: () => () => {} }));
+const log = vi.hoisted(() => ({ add: async (a: unknown) => void records.push(a), all: async () => [...records], subscribe: () => () => {} }));
 vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 
@@ -25,6 +25,7 @@ import { i18n } from '../src/i18n';
 import { generateDegreeId } from '@tonic/engine';
 import { content } from '../src/practice/usePracticeSession';
 import { Route as Practice } from '../src/routes/practice';
+import { Route as Session } from '../src/routes/session';
 
 // A lesson already practised (one earlier attempt), or only read (seen), or neither.
 const earlier = {
@@ -36,19 +37,22 @@ const earlier = {
   selfGrade: null,
   clientTs: new Date(1_700_000_000_000).toISOString(),
 };
-async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised') {
+async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = []) {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
   records.length = 0;
   if (history === 'practised') records.push(earlier);
+  records.push(...before);
   localStorage.clear();
   if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['home-1-vs-5']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
   const learn = createRoute({ getParentRoute: () => root, path: '/learn', component: () => 'learn page' });
+  const session = createRoute({ getParentRoute: () => app, path: '/session', component: Session.options.component });
   const lesson = createRoute({ getParentRoute: () => root, path: '/learn/$lessonId', component: () => 'lesson page' });
+  const today = createRoute({ getParentRoute: () => root, path: '/', component: () => 'today page' });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([practice]), learn, lesson]),
+    routeTree: root.addChildren([app.addChildren([practice, session]), learn, lesson, today]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
@@ -121,6 +125,70 @@ describe('practice screen', () => {
     const status = await answerWith(answer, tap);
     expect(status).toHaveTextContent(`Not quite: it was ${answer}`);
     expect(status).toHaveTextContent(line[answer]);
+  });
+
+  it('today\'s session with nothing taught yet goes to the first lesson, never an empty player', async () => {
+    const router = await open('/session', 'new');
+    expect(await screen.findByText('lesson page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+  });
+
+  it('today\'s session sends a lesson read but never practised to its page, for the warm-up', async () => {
+    const router = await open('/session', 'seen');
+    expect(await screen.findByText('lesson page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
+  });
+
+  it('today\'s session plays a practised lesson and leads back to Today', async () => {
+    await open('/session');
+    expect(screen.getByText('1/20')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('href', '/');
+  });
+
+  // Earlier attempts at degree 1: `n` of them, the last `right` correct, over two keys and two timbres.
+  const past = (n: number, right: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      ...earlier,
+      key: i % 2 ? 'C:major' : 'G:major',
+      timbre: i % 4 < 2 ? 'piano' : 'synth',
+      correct: i >= n - right,
+      clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
+    }));
+  // Every question is degree 1, each from a different seed (so keys and timbres vary).
+  const onlyHome = () => {
+    const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
+    let seed = 0;
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => {
+      while (generateDegreeId(t.id, t.params, ++seed).answer !== '1');
+      return ((a[0] = seed), a);
+    }) as never);
+  };
+  const playAllHome = async () => {
+    for (let i = 0; i < 20; i++) {
+      await prompt();
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+      await settle();
+      proceed();
+    }
+  };
+
+  it('the summary says how much a skill improved', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHome();
+    await open('/practice/home-1-vs-5', 'practised', past(10, 3));
+    await playAllHome();
+    expect(await screen.findByText(/Up from \d+% to \d+%/)).toBeInTheDocument();
+  });
+
+  it('the summary says when a mastered skill is next reviewed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHome();
+    await open('/practice/home-1-vs-5', 'practised', past(20, 20));
+    await playAllHome();
+    expect(await screen.findByText('Next review in 3 days')).toBeInTheDocument();
+    expect(screen.queryByText(/Up from/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
   });
 
   it('an unread lesson opened directly goes to the lesson page', async () => {
