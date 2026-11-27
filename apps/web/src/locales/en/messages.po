@@ -30,6 +30,10 @@ msgstr "{done}/{0} skills mastered"
 msgid "{done}/{0} skills mastered · {pct}% right recently"
 msgstr "{done}/{0} skills mastered · {pct}% right recently"
 
+#: src/components/Keyboard.tsx:83
+msgid "{label} (marked)"
+msgstr "{label} (marked)"
+
 #: src/components/MasteryRing.tsx:10
 msgid "{mastered} of {total} skills mastered"
 msgstr "{mastered} of {total} skills mastered"
@@ -41,6 +45,10 @@ msgstr "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn'
 #: src/components/PracticeCalendar.tsx:16
 msgid "{n, plural, one {# answer} other {# answers}}"
 msgstr "{n, plural, one {# answer} other {# answers}}"
+
+#: src/components/Keyboard.tsx:73
+msgid "{name}, degree {d}"
+msgstr "{name}, degree {d}"
 
 #: src/exercises/registry.tsx:88
 msgid "1 is home: nothing left to resolve."
@@ -82,7 +90,7 @@ msgstr "6 climbs through 7 up to home."
 msgid "7 leans straight up into home."
 msgstr "7 leans straight up into home."
 
-#: src/routes/profile.tsx:358
+#: src/routes/profile.tsx:355
 msgid "Account"
 msgstr "Account"
 
@@ -118,8 +126,8 @@ msgstr "Back to Today"
 msgid "Can't reach Tonic right now."
 msgstr "Can't reach Tonic right now."
 
-#: src/routes/login.tsx:26
-#: src/routes/login.tsx:40
+#: src/routes/login.tsx:29
+#: src/routes/login.tsx:46
 msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
 
@@ -152,7 +160,7 @@ msgstr "Couldn't open your practice data on this device."
 msgid "Couldn't remove the passkey. Try again."
 msgstr "Couldn't remove the passkey. Try again."
 
-#: src/routes/profile.tsx:362
+#: src/routes/profile.tsx:359
 msgid "Credits"
 msgstr "Credits"
 
@@ -180,7 +188,7 @@ msgstr "Did you hear a chord?"
 msgid "Each square is a day, oldest week first."
 msgstr "Each square is a day, oldest week first."
 
-#: src/routes/login.tsx:49
+#: src/routes/login.tsx:55
 msgid "Email"
 msgstr "Email"
 
@@ -200,7 +208,7 @@ msgstr "Fixed do"
 msgid "Headphones help you hear small differences."
 msgstr "Headphones help you hear small differences."
 
-#: src/routes/login.tsx:96
+#: src/routes/login.tsx:102
 msgid "Hear every note for what it is."
 msgstr "Hear every note for what it is."
 
@@ -219,6 +227,10 @@ msgstr "Is it {options}? Tap an answer to hear it, then Check. Replay plays it a
 #: src/routes/practice.tsx:242
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
+
+#: src/components/Keyboard.tsx:117
+msgid "Keyboard"
+msgstr "Keyboard"
 
 #: src/components/TabBar.tsx:10
 #: src/routes/learn.tsx:18
@@ -313,7 +325,7 @@ msgstr "Passkey not added."
 msgid "Passkeys"
 msgstr "Passkeys"
 
-#: src/routes/login.tsx:53
+#: src/routes/login.tsx:59
 msgid "Password"
 msgstr "Password"
 
@@ -342,12 +354,12 @@ msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
 #: src/components/Shell.tsx:136
-#: src/routes/profile.tsx:346
+#: src/routes/profile.tsx:343
 msgid "Profile"
 msgstr "Profile"
 
 #: src/routes/practice.tsx:124
-#: src/routes/profile.tsx:349
+#: src/routes/profile.tsx:346
 msgid "Progress"
 msgstr "Progress"
 
@@ -387,19 +399,19 @@ msgstr "Scale degrees are always shown as numbers."
 msgid "Session complete"
 msgstr "Session complete"
 
-#: src/routes/profile.tsx:352
+#: src/routes/profile.tsx:349
 msgid "Settings"
 msgstr "Settings"
 
-#: src/routes/login.tsx:64
+#: src/routes/login.tsx:70
 msgid "Sign in"
 msgstr "Sign in"
 
-#: src/routes/login.tsx:99
+#: src/routes/login.tsx:105
 msgid "Sign in to pick up where you left off. Accounts are created by invitation."
 msgstr "Sign in to pick up where you left off. Accounts are created by invitation."
 
-#: src/routes/login.tsx:73
+#: src/routes/login.tsx:79
 msgid "Sign in with a passkey"
 msgstr "Sign in with a passkey"
 
@@ -408,11 +420,11 @@ msgid "Sign in with your fingerprint, face or device PIN instead of your passwor
 msgstr "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
 
 #: src/routes/profile.tsx:310
-#: src/routes/profile.tsx:370
+#: src/routes/profile.tsx:367
 msgid "Sign out"
 msgstr "Sign out"
 
-#: src/routes/login.tsx:64
+#: src/routes/login.tsx:70
 msgid "Signing in…"
 msgstr "Signing in…"
 
@@ -466,11 +478,11 @@ msgstr "Tap anywhere to continue"
 msgid "Tap to enable sound"
 msgstr "Tap to enable sound"
 
-#: src/routes/login.tsx:24
+#: src/routes/login.tsx:27
 msgid "That email or password is incorrect."
 msgstr "That email or password is incorrect."
 
-#: src/routes/login.tsx:38
+#: src/routes/login.tsx:44
 msgid "That passkey didn't work. Use your password instead."
 msgstr "That passkey didn't work. Use your password instead."
 
@@ -523,7 +535,7 @@ msgstr "Today"
 msgid "Tonic, today"
 msgstr "Tonic, today"
 
-#: src/routes/login.tsx:24
+#: src/routes/login.tsx:27
 msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 

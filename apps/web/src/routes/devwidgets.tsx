@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { AudioCheck } from '../components/AudioCheck';
 import { DegreeBadge } from '../components/DegreeBadge';
+import { Keyboard } from '../components/Keyboard';
 import { MasteryRing } from '../components/MasteryRing';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { SoundGate } from '../components/SoundGate';
@@ -71,6 +72,12 @@ function DevWidgets() {
         {pad('correct', { chosen: '3', correct: '3', disabled: true })}
         {pad('wrong', { chosen: '2', correct: '5', disabled: true })}
         {pad('lit', { lit: '4', disabled: true })}
+      </Section>
+      <Section title="Keyboard">
+        <Keyboard labels="none" />
+        <Keyboard labels="names" keyRef={sound.key} />
+        <Keyboard labels="degrees" keyRef={sound.key} tonicMidi={60} lit={[60, 64, 67]} />
+        <Keyboard labels="none" marked={60} />
       </Section>
       <Section title="MasteryRing">
         <MasteryRing mastered={0} total={2} />

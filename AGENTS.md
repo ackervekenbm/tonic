@@ -45,6 +45,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   last signed-in user kept in localStorage (id, email, name; never a token); a
   401 or a signed-out answer still signs out. A sign-out that cannot reach the server sets `tonic.signOutPending`;
   `useSession` then reports signed out (never the fallback user) and retries it once per mount when online.
+  `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - Exercise kinds: a template's `kind` picks its generator and grader in the
   engine registry (`packages/engine/src/exercises/kinds.ts`, `KIND_REGISTRY`)
