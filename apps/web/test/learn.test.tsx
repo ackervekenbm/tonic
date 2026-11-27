@@ -205,11 +205,11 @@ describe('lesson', () => {
     expect(play.mock.calls[0]![0]).toHaveLength(4);
   });
 
-  it('a keyboard figure waits behind the sound gate, so the first tap unlocks audio and loads the piano', async () => {
+  it('a keyboard figure stays visible with sound locked, with a pill that unlocks audio and loads the piano', async () => {
     sound.state = 'locked';
     try {
       await open('/learn/nk-keyboard');
-      expect(screen.queryByRole('group', { name: 'Keyboard' })).toBeNull();
+      expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Tap to enable sound' }));
       expect(sound.unlock).toHaveBeenCalled();
     } finally {

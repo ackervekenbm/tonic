@@ -536,7 +536,7 @@ msgstr "Start"
 msgid "Start lesson"
 msgstr "Start lesson"
 
-#: src/routes/lesson.tsx:147
+#: src/routes/lesson.tsx:148
 #: src/routes/today.tsx:51
 msgid "Start practice"
 msgstr "Start practice"
@@ -656,7 +656,7 @@ msgstr "Two notes play, one after the other."
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 
-#: src/routes/lesson.tsx:147
+#: src/routes/lesson.tsx:148
 #: src/routes/today.tsx:55
 msgid "Warm up"
 msgstr "Warm up"
