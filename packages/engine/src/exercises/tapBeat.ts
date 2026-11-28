@@ -1,3 +1,4 @@
+import { arrangement } from '../arrangement';
 import type { NoteEvent } from '../events';
 import { beatGrid, scoreTaps } from '../rhythm';
 import { createRng } from '../rng';
@@ -6,9 +7,14 @@ import type { Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';
 
 export type TapTarget = 'beat' | 'downbeat' | 'phrase-end';
-/** `bars`: the whole groove, the first bar a count-in of clicks only. */
-export type TapBeatParams = { target: TapTarget; bpm: [number, number]; bars: number; register: [number, number]; timbres: Timbre[] };
+/**
+ * `bars`: the whole groove, the first bar a count-in of clicks only. `groove` (none: `click`): `arrangement` plays the
+ * engine's pop I–V–vi–IV band loop after the count-in instead of the kick, clicks and melody (no melody, so no phrase ends).
+ */
+export type TapBeatParams = { target: TapTarget; bpm: [number, number]; bars: number; register: [number, number]; timbres: Timbre[]; groove?: 'click' | 'arrangement' };
 export const TAP_BEAT_GENERATOR_VERSION = 1;
+/** `rhythm.<target>`; over the band its own skill (`rhythm.downbeat-band`), so it never shares mastery with the click groove's. */
+export const tapSkill = (p: Pick<TapBeatParams, 'target' | 'groove'>) => `rhythm.${p.target}${p.groove === 'arrangement' ? '-band' : ''}`;
 /**
  * A groove: a click on every beat, a kick on beats 1 and 3 from bar 2, and a melody in two-bar phrases (one note a beat,
  * the last on beat 1 or 3 of the phrase's second bar, then a rest). `groove` plays it all (percussion by `voice`, the melody
@@ -50,15 +56,22 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
   const beats = beatGrid(bpm, params.bars, BEATS);
   const beat = 60 / bpm;
   const groove: NoteEvent[] = beats.map((time, i) => ({ midi: 0, time, duration: 0.03, velocity: i % BEATS ? 0.5 : 0.8, voice: 'click' }));
-  beats.forEach((time, i) => i >= BEATS && i % 2 === 0 && groove.push({ midi: 0, time, duration: 0.12, velocity: 0.9, voice: 'kick' }));
   const ends: number[] = [];
-  for (let bar = 1; bar + PHRASE_BARS <= params.bars; bar += PHRASE_BARS) {
-    const n = rng.pick([5, 7]); // the last note on beat 1 or 3 of the second bar
-    const start = bar * BEATS;
-    phraseDegrees(rng, n).forEach((d, i) =>
-      groove.push({ midi: degreeToMidi(key, d, tonicMidi), time: beats[start + i]!, duration: beat * (i === n - 1 ? 1.8 : 0.8), velocity: 0.8 }),
-    );
-    ends.push(beats[start + n - 1]!);
+  if (params.groove === 'arrangement') {
+    // The count-in's clicks, then the band from bar 2.
+    groove.splice(BEATS);
+    const band = arrangement({ key, progression: ['I', 'V', 'vi', 'IV'], bpm, bars: params.bars - 1, style: 'pop', seed, tonicMidi, timbres: { chords: timbre } });
+    groove.push(...band.map((e) => ({ ...e, time: e.time + BEATS * beat })));
+  } else {
+    beats.forEach((time, i) => i >= BEATS && i % 2 === 0 && groove.push({ midi: 0, time, duration: 0.12, velocity: 0.9, voice: 'kick' }));
+    for (let bar = 1; bar + PHRASE_BARS <= params.bars; bar += PHRASE_BARS) {
+      const n = rng.pick([5, 7]); // the last note on beat 1 or 3 of the second bar
+      const start = bar * BEATS;
+      phraseDegrees(rng, n).forEach((d, i) =>
+        groove.push({ midi: degreeToMidi(key, d, tonicMidi), time: beats[start + i]!, duration: beat * (i === n - 1 ? 1.8 : 0.8), velocity: 0.8 }),
+      );
+      ends.push(beats[start + n - 1]!);
+    }
   }
   groove.sort((a, b) => a.time - b.time);
   const targets = params.target === 'beat' ? beats.slice(BEATS) : params.target === 'downbeat' ? beats.filter((_, i) => i >= BEATS && i % BEATS === 0) : ends;
@@ -67,7 +80,7 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
     key, tonicMidi, timbre, context: [], prompt: [],
     bpm, groove, targets,
     answer: tapAnswer({ hits: targets.length, extra: 0, medianErrorMs: 0 }, targets.length),
-    skillIds: [`rhythm.${params.target}`],
+    skillIds: [tapSkill(params)],
   };
 }
 

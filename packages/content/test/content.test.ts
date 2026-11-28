@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KIND_REGISTRY } from '@tonic/engine';
+import { KIND_REGISTRY, PROGRESSIONS } from '@tonic/engine';
 import { contentVersion, loadContent } from '../src';
 
 const SLUG = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
@@ -8,7 +8,7 @@ describe('content', () => {
   const c = loadContent();
 
   it('loads the courses in order, lessons in course order', () => {
-    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody', 'minor-modes']);
+    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody', 'minor-modes', 'chords']);
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
@@ -42,11 +42,11 @@ describe('content', () => {
     expect(c.skills.find((s) => s.id === 'anchor.recall')!.mastery).toBe('theory');
   });
 
-  it('"Try it on your music" pages end two Finding home lessons, two Melody ones and Minor & modes\' song lesson', () => {
+  it('"Try it on your music" pages end two Finding home lessons, two Melody ones and the song lessons of Minor & modes and Chords', () => {
     const tasks = c.lessons.flatMap((l) => l.pages.flatMap((p) => (p.type === 'song-lab' ? [[l.id, p.task, l.pages.at(-1) === p]] : [])));
     expect(tasks).toEqual([
       ['home-1-vs-5', 'find-home', true], ['home-major-scale', 'find-home', true], ['mel-first-phrases', 'find-notes', true], ['mel-longer', 'find-notes', true],
-      ['minor-song-lab', 'major-or-minor', true],
+      ['minor-song-lab', 'major-or-minor', true], ['chords-song-lab', 'which-loop', true],
     ]);
   });
 
@@ -58,10 +58,10 @@ describe('content', () => {
     expect(lessons['rhythm-phrase-ends']).toMatchObject({ title: 'Where phrases end', exercises: ['tap-phrase-end'], skills: ['rhythm.phrase-end'] });
     const tap = c.templates.filter((t) => t.kind === 'tap-beat');
     expect(tap.map((t) => [t.id, t.params.target, t.questionCount])).toEqual([
-      ['tap-beat-70-110', 'beat', 10], ['tap-downbeat', 'downbeat', 10], ['tap-phrase-end', 'phrase-end', 10],
+      ['tap-beat-70-110', 'beat', 10], ['tap-downbeat', 'downbeat', 10], ['tap-phrase-end', 'phrase-end', 10], ['tap-downbeat-band', 'downbeat', 10],
     ]);
     expect(tap[0]!.params.bpm).toEqual([70, 110]);
-    expect(tap.map((t) => t.params.bars)).toEqual([5, 9, 9]);
+    expect(tap.map((t) => t.params.bars)).toEqual([5, 9, 9, 9]);
     const phrase = lessons['rhythm-phrase-ends']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
     expect(phrase).toContain('always on home or on 5');
     for (const id of ['rhythm.beat', 'rhythm.downbeat', 'rhythm.phrase-end']) expect(c.skills.find((s) => s.id === id)!.mastery).toBe('ear');
@@ -174,6 +174,58 @@ describe('content', () => {
     expect(skills['degree.6.dorian']!.title).toBe('Hear degree 6 (the bright 6) in Dorian');
   });
 
+  it('Chords & progressions: its lessons in order, chord skills of their own, every template generating 300 seeds', () => {
+    const course = c.courses.find((x) => x.id === 'chords')!;
+    expect(course.title).toBe('Chords & progressions');
+    expect(course.lessons).toEqual(['chords-quality', 'chords-diatonic', 'chords-loops', 'chords-cadences', 'chords-borrowed', 'chords-rhythm', 'chords-song-lab']);
+    const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
+    const templates = Object.fromEntries(c.templates.map((t) => [t.id, t]));
+    expect(course.lessons.map((id) => [id, lessons[id]!.exercises])).toEqual([
+      ['chords-quality', ['triad-major-minor', 'triad-all']], ['chords-diatonic', ['chord-i-iv-v-vi', 'chord-diatonic']],
+      ['chords-loops', ['prog-loops-3', 'prog-loops-all']], ['chords-cadences', ['prog-cadences']], ['chords-borrowed', ['chord-borrowed', 'prog-borrowed']],
+      ['chords-rhythm', ['tap-downbeat-band']], ['chords-song-lab', []],
+    ]);
+    expect(lessons['chords-diatonic']!.pages.some((p) => p.type === 'figure' && p.figure === 'diatonic-chords')).toBe(true);
+    expect(templates['tap-downbeat-band']!.params).toMatchObject({ target: 'downbeat', groove: 'arrangement', bars: 9 });
+    const skills = Object.fromEntries(c.skills.map((s) => [s.id, s]));
+    for (const id of course.lessons.flatMap((l) => lessons[l]!.exercises)) {
+      const t = templates[id]!;
+      for (let seed = 0; seed < 300; seed++) {
+        const q = KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed);
+        for (const s of q.skillIds) expect(skills[s]?.mastery).toBe('ear');
+      }
+    }
+    // Teach before testing: every chord, quality and progression asked is played on the lesson's pages first.
+    const plays = (id: string) => lessons[id]!.pages.flatMap((p) => (p.type === 'example' && p.play !== 'cadence' ? [p.play] : []));
+    for (const l of course.lessons.map((id) => lessons[id]!)) {
+      const played = plays(l.id);
+      for (const t of l.exercises.map((id) => templates[id]!)) {
+        if (t.kind === 'triad-quality')
+          for (const q of t.params.qualities) expect(played.some((p) => 'triad' in p && p.triad.quality === q)).toBe(true);
+        if (t.kind === 'chord-id') for (const ch of t.params.chords) expect(played.some((p) => 'chords' in p && p.chords.includes(ch))).toBe(true);
+        if (t.kind === 'progression-id')
+          for (const id of t.params.choices) expect(played.some((p) => 'arrangement' in p && p.arrangement.progression.join() === PROGRESSIONS[t.params.set][id]!.join() && p.arrangement.bpm >= 80)).toBe(true);
+        if (t.kind === 'tap-beat') expect(played.some((p) => 'groove' in p && p.groove.arrangement)).toBe(true);
+      }
+    }
+    expect(skills['chord.bvii.major']!.title).toBe('Hear the borrowed ♭VII chord');
+    expect(skills['triad.diminished']!.title).toBe('Hear diminished chords');
+  });
+
+  it('a tap-beat groove: click by default, an arrangement only for the beat or beat 1, at 60–140 bpm', async () => {
+    const { contentSchema } = await import('../src/schema');
+    const withT = (params: object) => {
+      const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
+      x.templates.push({ id: 'tap-x', kind: 'tap-beat', questionCount: 5, params: { target: 'downbeat', bpm: [80, 110], bars: 9, register: [48, 76], timbres: ['piano'], ...params } });
+      x.lessons[0]!.exercises.push('tap-x');
+      return contentSchema.safeParse(x).success;
+    };
+    expect(withT({})).toBe(true);
+    expect(withT({ groove: 'click', target: 'phrase-end' })).toBe(true);
+    expect(withT({ groove: 'arrangement', target: 'beat' })).toBe(true);
+    for (const bad of [{ groove: 'arrangement', target: 'phrase-end' }, { groove: 'arrangement', bpm: [50, 100] }, { groove: 'band' }]) expect(withT(bad)).toBe(false);
+  });
+
   it('every template generates 50 seeds without throwing', () => {
     for (const t of c.templates)
       for (let seed = 0; seed < 50; seed++) expect(() => KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed)).not.toThrow();
@@ -243,7 +295,7 @@ describe('content', () => {
     }
   });
 
-  it('an arrangement example: I/IV/V, 60–140 bpm, 1–8 bars, pop or ballad', async () => {
+  it('an arrangement example: any numeral (`ROMANS`), 60–140 bpm, 1–8 bars, pop or ballad', async () => {
     const { contentSchema } = await import('../src/schema');
     const withPlay = (play: unknown) => {
       const x = structuredClone(c);
@@ -253,7 +305,8 @@ describe('content', () => {
     const ok = { progression: ['I', 'IV', 'V', 'I'], bpm: 90, bars: 4, style: 'pop' };
     expect(withPlay({ arrangement: ok })).toBe(true);
     expect(withPlay({ arrangement: { ...ok, style: 'ballad', keys: 2, mode: 'minor' } })).toBe(true);
-    for (const bad of [{ ...ok, bpm: 150 }, { ...ok, bpm: 50 }, { ...ok, bars: 0 }, { ...ok, style: 'rock' }, { ...ok, progression: ['ii'] }, { ...ok, keys: 5 }])
+    expect(withPlay({ arrangement: { ...ok, progression: ['I', 'bVII', 'IV', 'I'], mode: 'mixolydian' } })).toBe(true);
+    for (const bad of [{ ...ok, bpm: 150 }, { ...ok, bpm: 50 }, { ...ok, bars: 0 }, { ...ok, style: 'rock' }, { ...ok, progression: ['II'] }, { ...ok, keys: 5 }, { ...ok, progression: ['I', 'ii'], mode: 'minor' }])
       expect(withPlay({ arrangement: bad })).toBe(false);
   });
 
@@ -334,8 +387,14 @@ describe('kind-aware schema', () => {
       { id: 'sigs', kind: 'key-signature', questionCount: 5, params: { keys: 'all' } },
       { id: 'sigs-minor', kind: 'key-signature', questionCount: 5, params: { keys: 'all', mode: 'minor' } },
       { id: 'bass', kind: 'degree-id', questionCount: 5, params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano'], register: [48, 72], voice: 'bass' } },
+      { id: 'chords-all', kind: 'chord-id', questionCount: 5, params: { chords: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI'], register: [48, 72], timbres: ['piano'] } },
+      { id: 'chords-minor', kind: 'chord-id', questionCount: 5, params: { chords: ['i', 'iv', 'V', 'bVI', 'bVII'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
+      { id: 'triads', kind: 'triad-quality', questionCount: 5, params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] } },
+      { id: 'loops', kind: 'progression-id', questionCount: 5, params: { set: 'loops', choices: ['axis', 'doo-wop'], bpm: [70, 110], style: 'pop', timbres: ['piano'] } },
     ];
-    expect((await parse(withKinds(ok))).success).toBe(true);
+    const withExample = withKinds(ok) as unknown as { lessons: { pages: unknown[] }[] };
+    withExample.lessons[0]!.pages.push({ type: 'example', label: 'Borrowed chords', play: { chords: ['I', 'bVII', 'iv', 'bVI', 'vii°'] } });
+    expect((await parse(withExample)).success).toBe(true);
     for (const bad of [
       { ...ok[0], params: { intervals: [3, 2], register: [48, 72], timbres: ['piano'] } },
       { ...ok[0], params: { intervals: [0, 2], register: [48, 72], timbres: ['piano'] } },
@@ -350,6 +409,21 @@ describe('kind-aware schema', () => {
       { ...ok[6], params: { ...ok[6]!.params, voice: 'tenor' } },
       { ...ok[6], params: { ...ok[6]!.params, register: [36, 60] } },
       { ...ok[3], params: { chords: ['I', 'V', 'I'], register: [48, 72], timbres: ['piano'] } },
+      // Minor's I is its i: the same chord twice.
+      { ...ok[8], params: { chords: ['I', 'i', 'V'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
+      // ii in A minor would play B minor, not a chord of the key.
+      { ...ok[8], params: { chords: ['ii', 'V'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
+      { ...ok[8], params: { chords: ['I', 'iii'], mode: 'mixolydian', register: [48, 72], timbres: ['piano'] } },
+      { ...ok[9], params: { qualities: ['major'], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[9], params: { qualities: ['major', 'sus4'], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[9], params: { qualities: ['major', 'major'], register: [48, 72], timbres: ['piano'] } },
+      // A cadence among loops, one choice, twice the same, out of the arrangement tempo range, an unknown style.
+      { ...ok[10], params: { ...ok[10]!.params, choices: ['axis', 'authentic'] } },
+      { ...ok[10], params: { ...ok[10]!.params, choices: ['axis'] } },
+      { ...ok[10], params: { ...ok[10]!.params, choices: ['axis', 'axis'] } },
+      { ...ok[10], params: { ...ok[10]!.params, bpm: [50, 110] } },
+      { ...ok[10], params: { ...ok[10]!.params, bpm: [110, 70] } },
+      { ...ok[10], params: { ...ok[10]!.params, style: 'rock' } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
   });

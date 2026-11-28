@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/lib/audio', () => ({ audio: { playNow: () => {} } }));
 
 import { I18nProvider } from '@lingui/react';
-import { fifthsOrder, generate, minorFifthsOrder, type CompareParams, type NoteNameParams, type Question } from '@tonic/engine';
+import { fifthsOrder, generate, minorFifthsOrder, progressionMaterial, type CompareParams, type ProgressionIdQuestion, type NoteNameParams, type Question } from '@tonic/engine';
 import { keyLabel } from '../src/components/CircleOfFifths';
 import { ANSWER_UI, COACH, SOUND, type AnswerProps } from '../src/exercises/registry';
 import { i18n } from '../src/i18n';
@@ -133,13 +133,70 @@ describe('chord-id answer', () => {
     expect(both).toHaveLength(8);
     expect(at(both)).toEqual([0, 1.7]);
     expect(both.slice(4).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
-    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3)).toBe(wrong);
-    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7)).toBe(q.answer);
+    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3, wrong)).toBe(wrong);
+    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7, wrong)).toBe(q.answer);
     expect(SOUND['chord-id']!.preview!(q, 'IV')).toHaveLength(4);
     expect(COACH['chord-id'].explain(q, 'IV')).toBe('IV is built on 4: hear its root in the bass.');
     expect(COACH['chord-id'].first(q, true).answering).toBe(
       'Was it I (built on home), IV (built on 4), or V (built on 5)? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.',
     );
+  });
+});
+
+describe('chord-id in a mode, every numeral', () => {
+  const minor = (seed = 1) => generate({ id: 'chm', kind: 'chord-id', params: { chords: ['i', 'iv', 'V', 'bVI', 'bVII'], mode: 'minor', register: [48, 72], timbres: ['piano'] } }, seed);
+  it('buttons show the numerals with real glyphs; feedback lights the chord by its fifth; every numeral has a line', () => {
+    const q = minor();
+    if (q.kind !== 'chord-id') throw new Error('kind');
+    ui(q);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['V', '♭VII', 'iv', '♭VI', 'i']);
+    const wrong = q.answer === 'bVII' ? 'bVI' : 'bVII';
+    const both = SOUND['chord-id']!.feedback(q, wrong, false);
+    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3, wrong)).toBe(wrong);
+    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7, wrong)).toBe(q.answer);
+    expect(COACH['chord-id'].explain(q, 'bVII')).toBe('♭VII is built on ♭7, a whole step below home: a major chord.');
+    expect(COACH['chord-id'].name!('bVI', q)).toBe('♭VI');
+    expect(COACH['chord-id'].first(q, false).answering).toContain('♭VII (built on ♭7)');
+    const all = generate({ id: 'cha', kind: 'chord-id', params: { chords: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI'], register: [48, 72], timbres: ['piano'] } }, 1);
+    for (const r of ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI', 'i']) expect(COACH['chord-id'].explain(all, r)).toMatch(/built on/);
+    expect(COACH['chord-id'].explain(all, 'vii°')).toBe('vii° is built on 7: a diminished chord, tense, leaning home.');
+  });
+});
+
+describe('chord-id lights by place, not pitch', () => {
+  it('answer iv, chosen IV: the feedback lights IV for its four notes, then iv', () => {
+    let seed = 0;
+    let q = generate({ id: 'chiv', kind: 'chord-id', params: { chords: ['IV', 'iv'], register: [48, 72], timbres: ['piano'] } }, seed);
+    while (q.answer !== 'iv') q = generate({ id: 'chiv', kind: 'chord-id', params: { chords: ['IV', 'iv'], register: [48, 72], timbres: ['piano'] } }, ++seed);
+    const notes = SOUND['chord-id']!.feedback(q, 'IV', false);
+    expect(notes).toHaveLength(8);
+    expect(notes.map((e, i) => SOUND['chord-id']!.lit(q, e.midi, i, 'IV'))).toEqual(['IV', 'IV', 'IV', 'IV', 'iv', 'iv', 'iv', 'iv']);
+  });
+});
+
+describe('triad-quality answer', () => {
+  const triads = (seed = 1) => generate({ id: 'tq', kind: 'triad-quality', params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] } }, seed);
+  it('four buttons, by tap, 1–4 or M/N/D/A', () => {
+    const { onAnswer } = ui(triads());
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Major', 'Minor', 'Diminished', 'Augmented']);
+    expect(screen.getByRole('button', { name: 'Diminished' })).toHaveAttribute('aria-keyshortcuts', 'D');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Minor' }), { button: 0 });
+    for (const key of ['m', 'N', 'd', 'a', '4']) fireEvent.keyDown(window, { key });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['minor', 'major', 'minor', 'diminished', 'augmented', 'augmented']);
+  });
+  it('feedback plays the chosen quality, then the right one, on the same root; coach lines explain the sound', () => {
+    const q = triads();
+    if (q.kind !== 'triad-quality') throw new Error('kind');
+    const wrong = q.answer === 'minor' ? 'major' : 'minor';
+    expect(SOUND['triad-quality']!.feedback(q, q.answer, true)).toEqual(q.prompt);
+    const both = SOUND['triad-quality']!.feedback(q, wrong, false);
+    expect(both).toHaveLength(14);
+    expect(both.slice(0, 7).map((e) => e.midi)[0]).toBe(q.root);
+    expect(both.slice(7).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
+    expect(both[7]!.time).toBeGreaterThan(Math.max(...both.slice(0, 7).map((e) => e.time + e.duration)));
+    expect(COACH['triad-quality'].explain(q, 'minor')).toBe('Minor: the middle note is a half step lower than major.');
+    expect(COACH['triad-quality'].name!('augmented', q)).toBe('augmented');
+    expect(COACH['triad-quality'].first(q, false).answering).toBe('Was it major, minor, diminished, or augmented? Tap your answer. Replay plays it again.');
   });
 });
 
@@ -265,5 +322,57 @@ describe('mode-id answer', () => {
     expect(both.slice(n).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
     expect(both.slice(0, n).map((e) => e.midi)).not.toEqual(q.prompt.map((e) => e.midi));
     expect(both[n]!.time).toBeGreaterThan(Math.max(...both.slice(0, n).map((e) => e.time + e.duration)));
+  });
+});
+
+describe('progression-id answer', () => {
+  const loops = (seed = 1) => generate({ id: 'pl', kind: 'progression-id', params: { set: 'loops', choices: ['axis', 'axis-vi', 'doo-wop', 'fifties-ii', 'three-chord'], bpm: [80, 100], style: 'pop', timbres: ['piano'] } }, seed);
+  const cadences = (seed = 1) => generate({ id: 'pc', kind: 'progression-id', params: { set: 'cadences', choices: ['authentic', 'plagal', 'half', 'deceptive'], bpm: [80, 100], style: 'ballad', timbres: ['piano'] } }, seed);
+  it('one button per progression: numerals with en dashes and a name; 1–n answer; "Play" only with a warm-up preview', () => {
+    const { onAnswer } = ui(loops());
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['I–V–vi–IVAxis', 'vi–IV–I–VAxis from vi', 'I–vi–IV–VDoo-wop', 'I–vi–ii–VFifties with ii', 'I–IV–V–IVThree-chord']);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Doo-wop/ }), { button: 0 });
+    fireEvent.keyDown(window, { key: '5' });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['doo-wop', 'three-chord']);
+    expect(screen.queryByText('Play')).toBeNull();
+    // Bar 3 tells doo-wop from fifties-ii.
+    expect(COACH['progression-id'].explain(loops(), 'doo-wop')).toBe('Doo-wop: vi goes to IV, a major chord, then V.');
+  });
+  it('accessible names: the name, then the chords with flats said "flat"; the Play hint is not read', () => {
+    const borrowed = generate({ id: 'pb', kind: 'progression-id', params: { set: 'borrowed', choices: ['mixo-vamp', 'minor-iv', 'aeolian-climb'], bpm: [80, 100], style: 'pop', timbres: ['piano'] } }, 1);
+    ui(borrowed, { onPreview: vi.fn() });
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Mixolydian vamp: I, flat VII, IV, I', 'Minor iv: I, IV, iv, I', 'Aeolian climb: I, flat VI, flat VII, I']);
+    for (const hint of screen.getAllByText('Play')) expect(hint).toHaveAttribute('aria-hidden', 'true');
+  });
+  it('warm-up: a tap previews (Play), not answers; the preview is that progression in the question\'s key', () => {
+    const q = cadences();
+    const onPreview = vi.fn();
+    const { onAnswer } = ui(q, { onPreview });
+    expect(screen.getAllByText('Play')).toHaveLength(4);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Plagal/ }), { button: 0 });
+    expect(onPreview).toHaveBeenCalledWith('plagal');
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)[0]).toBe('I–IV–V–IAuthenticPlay');
+    expect(SOUND['progression-id']!.preview!(q, 'plagal')).toEqual(progressionMaterial(q as ProgressionIdQuestion, 'plagal'));
+  });
+  it('feedback: chosen then right, same key and tempo, lit bar by bar by place; coach lines', () => {
+    const q = cadences(3) as ProgressionIdQuestion;
+    const wrong = q.answer === 'deceptive' ? 'authentic' : 'deceptive';
+    expect(SOUND['progression-id']!.feedback(q, q.answer, true)).toEqual(q.prompt);
+    const both = SOUND['progression-id']!.feedback(q, wrong, false);
+    const n = progressionMaterial(q, wrong).length;
+    const lits = both.map((e, i) => SOUND['progression-id']!.lit(q, e.midi, i, wrong));
+    expect([...new Set(lits)]).toEqual([0, 1, 2, 3].map((b) => `${wrong}:${b}`).concat([0, 1, 2, 3].map((b) => `${q.answer}:${b}`)));
+    expect(lits[n]).toBe(`${q.answer}:0`);
+    ui(q, { phase: 'feedback', chosen: wrong, correct: false, lit: `${wrong}:2` });
+    const lit = [...document.querySelectorAll('.bg-accent')];
+    expect(lit.map((e) => e.textContent)).toEqual(['V']); // the third chord of the chosen one, bar 2
+    expect(screen.getByRole('button', { name: new RegExp(wrong === 'deceptive' ? 'Deceptive' : 'Authentic') })).toContainElement(lit[0] as HTMLElement);
+    expect(COACH['progression-id'].explain(q, 'deceptive')).toBe('Deceptive: V goes to vi instead of home.');
+    expect(COACH['progression-id'].name!('deceptive', q)).toBe('Deceptive (I–IV–V–vi)');
+    expect(COACH['progression-id'].ask(q, false)).toBe('Which ending was it?');
+    expect(COACH['progression-id'].first(loops(), false).listening).toBe('A band plays a chord loop, twice. No cadence first: the chords set the key themselves.');
+    for (const id of ['axis', 'axis-vi', 'doo-wop', 'fifties-ii', 'three-chord', 'authentic', 'plagal', 'half', 'deceptive', 'mixo-vamp', 'minor-iv', 'aeolian-climb'])
+      expect(COACH['progression-id'].explain(q, id)).not.toBe('');
   });
 });

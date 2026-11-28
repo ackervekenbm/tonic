@@ -182,11 +182,13 @@ export function usePracticeSession(
     if (!sound) return;
     const events = sound.feedback(q, d, !!correct);
     const played = sounding ? events.slice(1) : events;
+    // A preview or Replay still running would play out of time with the feedback; a note the pad just struck rings on.
+    if (!sounding) engine.stopAll();
     const { startsAt } = engine.play(played, q.timbre ?? 'piano');
     const at = (time: number) => (startsAt + time - engine.currentTime()) * 1000;
     if (sounding) setLit(d);
     lights.current = [
-      ...played.map((e, i) => setTimeout(() => setLit(sound.lit(q, e.midi, i + (sounding ? 1 : 0))), at(e.time))),
+      ...played.map((e, i) => setTimeout(() => setLit(sound.lit(q, e.midi, i + (sounding ? 1 : 0), d)), at(e.time))),
       setTimeout(() => setLit(null), at(end(events))),
     ];
   }
@@ -197,7 +199,11 @@ export function usePracticeSession(
     const sound = SOUND[q.kind];
     const preview = sound?.preview?.(q, d);
     if (typeof preview === 'number') engine.playNow(preview, q.timbre ?? 'piano');
-    else if (preview) engine.play(preview, q.timbre ?? 'piano');
+    // A longer preview (a chord loop) mustn't overlap the one before it.
+    else if (preview) {
+      engine.stopAll();
+      engine.play(preview, q.timbre ?? 'piano');
+    }
     setSelected(d);
   }
 

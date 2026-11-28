@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
-  modeMaterial, type Mode, type ModeIdQuestion,
-  type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
+  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
+  modeMaterial, type Mode, type ModeIdQuestion, progressionMaterial, type ProgressionIdQuestion,
+  type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Quality, type Roman, type TriadQualityQuestion,
 } from '@tonic/engine';
 import type { JSX } from 'react';
 import { keyLabel, relativeMajorLabel, signatureText } from '../components/CircleOfFifths';
@@ -21,6 +21,8 @@ import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
 import { TapAnswer } from './tap-beat/TapAnswer';
 import { TonicNameAnswer } from './tonic-name/TonicNameAnswer';
+import { numerals, ProgressionAnswer, progressionName } from './progression-id/ProgressionAnswer';
+import { QualityAnswer } from './triad-quality/QualityAnswer';
 
 /**
  * The web side of an exercise kind. To add a kind: register its generator and grader in the engine
@@ -60,8 +62,8 @@ export interface Coach {
 export interface Sound {
   /** Played after an answer, e.g. how the chosen note resolves home. */
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
-  /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note). */
-  lit(q: Question, midi: number, index: number): string;
+  /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note); `chosen`: the learner's answer. */
+  lit(q: Question, midi: number, index: number, chosen: string): string;
   /** The note (or notes, e.g. a chord) a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
   preview?(q: Question, answer: string): number | NoteEvent[];
 }
@@ -78,6 +80,8 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'tonic-name': TonicNameAnswer,
   'tap-beat': TapAnswer,
   'mode-id': ModeAnswer,
+  'triad-quality': QualityAnswer,
+  'progression-id': ProgressionAnswer,
 };
 
 const GAP = 0.5; // seconds between "yours" and the correct resolution
@@ -94,6 +98,10 @@ const spelled = (midi: number, up: boolean) => {
   const [sharp, flat] = pitchName(midi, getNotation()).split(' / ');
   return (up ? sharp : flat) ?? sharp!;
 };
+
+// The degree a numeral stands on, in major terms (`ROMAN_ROOT`).
+const BUILT_ON: Record<Roman, string> = { I: '1', i: '1', ii: '2', iii: '3', IV: '4', iv: '4', V: '5', vi: '6', 'vii°': '7', bVII: '♭7', bVI: '♭6' };
+const qualityName = (x: Quality) => ({ major: t`major`, minor: t`minor`, diminished: t`diminished`, augmented: t`augmented` })[x];
 
 // Modes as a sentence names them.
 const modeName = (m: Mode) => ({ major: t`major`, minor: t`minor`, mixolydian: t`Mixolydian`, dorian: t`Dorian` })[m];
@@ -120,9 +128,19 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       const mine = chord(q, answer as Roman);
       return correct ? mine : [...mine, ...chord(q, q.answer as Roman, end(mine) + GAP)];
     },
-    // A chord's notes start together, so its last one (the fifth) lights it; I, IV, V each own their fifth first.
-    lit: (q, midi) => ROMANS.find((r) => triad(q.key!, r, q.tonicMidi!).includes(midi))!,
+    // By place, as chords share notes (IV and iv, ♭VII and vii°): the chosen chord's four notes, then the right one's.
+    lit: (q, _midi, index, chosen) => (index < 4 ? chosen : q.answer),
     preview: (q, answer) => chord(q, answer as Roman),
+  },
+  // The chosen quality on the same root; when wrong, then the right one.
+  'triad-quality': {
+    feedback(q, answer, correct) {
+      const root = (q as TriadQualityQuestion).root;
+      const mine = triadNotes(root, answer as Quality);
+      return correct ? mine : [...mine, ...triadNotes(root, q.answer as Quality).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
+    },
+    lit: (q) => q.answer,
+    preview: (q, answer) => triadNotes((q as TriadQualityQuestion).root, answer as Quality),
   },
   compare: twoNotes,
   'step-size': twoNotes,
@@ -143,6 +161,21 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       return correct ? mine : [...mine, ...modeMaterial(q as ModeIdQuestion, q.answer as Mode).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
     },
     lit: (q) => q.answer,
+  },
+  // The chosen progression once, then (when wrong) the right one, same key, tempo and band.
+  'progression-id': {
+    feedback(q, answer, correct) {
+      const mine = progressionMaterial(q as ProgressionIdQuestion, answer);
+      return correct ? mine : [...mine, ...progressionMaterial(q as ProgressionIdQuestion, q.answer).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
+    },
+    // By place: "<id>:<bar>" for the bar an event sounds in, the chosen progression's then the right one's.
+    lit: (q, _midi, index, chosen) => {
+      const p = q as ProgressionIdQuestion;
+      const mine = progressionMaterial(p, chosen);
+      const [id, e] = index < mine.length ? [chosen, mine[index]!] : [q.answer, progressionMaterial(p, q.answer)[index - mine.length]!];
+      return `${id}:${Math.floor((e.time * p.bpm) / 240 + 1e-9)}`;
+    },
+    preview: (q, answer) => progressionMaterial(q as ProgressionIdQuestion, answer),
   },
   // Yours, then the phrase; right, the phrase once.
   dictation: {
@@ -238,22 +271,57 @@ export const COACH: Record<Kind, Coach> = {
   },
   'chord-id': {
     first(q, preview) {
-      const names: Record<Roman, string> = { I: t`I (built on home)`, IV: t`IV (built on 4)`, V: t`V (built on 5)` };
-      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as ChordIdQuestion).choices.map((r) => names[r]));
+      const names = (q as ChordIdQuestion).choices.map((r) => {
+        const label = romanLabel(r, q.key!.mode), on = BUILT_ON[r];
+        return on === '1' ? t`${label} (built on home)` : t`${label} (built on ${on})`;
+      });
+      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format(names);
       return {
-        listening: t`These chords set the key. Then one of them plays again.`,
+        listening: t`These chords set the key. Then one chord plays.`,
         answering: preview
           ? t`Was it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
           : t`Was it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
       };
     },
     ask: () => t`Which chord was it?`,
+    explain: (q, answer) => {
+      const label = romanLabel(answer as Roman, q.key!.mode);
+      return ({
+        I: t`${label} is built on 1: hear home in the bass.`,
+        i: t`${label} is built on 1: hear home in the bass.`,
+        ii: t`${label} is built on 2: a minor chord a step above home.`,
+        iii: t`${label} is built on 3: a minor chord that shares two notes with I.`,
+        IV: t`${label} is built on 4: hear its root in the bass.`,
+        iv: t`${label} is built on 4 with a ♭6 in it: the minor four.`,
+        V: t`${label} is built on 5: hear its root in the bass.`,
+        vi: t`${label} is built on 6: a minor chord, the relative minor's home.`,
+        'vii°': t`${label} is built on 7: a diminished chord, tense, leaning home.`,
+        bVII: t`${label} is built on ♭7, a whole step below home: a major chord.`,
+        bVI: t`${label} is built on ♭6: a major chord a half step above 5.`,
+      })[answer as Roman];
+    },
+    name: (answer, q) => romanLabel(answer as Roman, q.key!.mode),
+  },
+  'triad-quality': {
+    first(q, preview) {
+      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as TriadQualityQuestion).choices.map(qualityName));
+      return {
+        listening: t`One chord plays, note by note, then all together.`,
+        answering: preview
+          ? t`Was it ${options}? Tap an answer to hear it, then Check. Replay plays it again.`
+          : t`Was it ${options}? Tap your answer. Replay plays it again.`,
+      };
+    },
+    ask: () => t`Which kind of chord was it?`,
+    // How the answer's notes differ from major's: the third, then the fifth.
     explain: (_q, answer) =>
       ({
-        I: t`I is built on 1: hear home in the bass.`,
-        IV: t`IV is built on 4: hear its root in the bass.`,
-        V: t`V is built on 5: hear its root in the bass.`,
-      })[answer as Roman],
+        major: t`Major: bright and settled, the middle note a big third above the root.`,
+        minor: t`Minor: the middle note is a half step lower than major.`,
+        diminished: t`Diminished: minor with the top note a half step lower too, tense.`,
+        augmented: t`Augmented: major with the top note a half step higher, unsettled.`,
+      })[answer as Quality],
+    name: (answer) => qualityName(answer as Quality),
   },
   'key-signature': {
     first: (q) =>
@@ -420,5 +488,38 @@ export const COACH: Record<Kind, Coach> = {
       })[cue as Mode];
     },
     name: (answer) => modeName(answer as Mode),
+  },
+  'progression-id': {
+    first(q, preview) {
+      const set = (q as ProgressionIdQuestion).params.set;
+      return {
+        listening: {
+          loops: t`A band plays a chord loop, twice. No cadence first: the chords set the key themselves.`,
+          cadences: t`A band plays I and IV, then an ending. No cadence first: the chords set the key themselves.`,
+          borrowed: t`A band plays four chords, one borrowed from minor. No cadence first: the chords set the key themselves.`,
+        }[set],
+        answering: preview
+          ? t`Which one was it? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : t`Which one was it? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+      };
+    },
+    ask: (q) => ({ loops: t`Which loop was it?`, cadences: t`Which ending was it?`, borrowed: t`Which progression was it?` })[(q as ProgressionIdQuestion).params.set],
+    // What sets the right one apart: the ending for cadences, the first chord or the chord after V for loops.
+    explain: (_q, answer) =>
+      ({
+        axis: t`Axis: home first, and V goes to vi.`,
+        'axis-vi': t`Axis from vi: it starts on vi, the minor chord, not on home.`,
+        'doo-wop': t`Doo-wop: vi goes to IV, a major chord, then V.`,
+        'fifties-ii': t`Fifties with ii: vi goes to ii, a minor chord, then V.`,
+        'three-chord': t`Three-chord: only I, IV and V; V goes back to IV.`,
+        authentic: t`Authentic: V goes home to I, the strongest ending.`,
+        plagal: t`Plagal: IV goes straight home to I, the soft "amen" ending.`,
+        half: t`Half: it stops on V, still waiting to go home.`,
+        deceptive: t`Deceptive: V goes to vi instead of home.`,
+        'mixo-vamp': t`Mixolydian vamp: ♭VII, a whole step below home, comes right after I.`,
+        'minor-iv': t`Minor iv: IV turns minor before home, a darker pull.`,
+        'aeolian-climb': t`Aeolian climb: ♭VI then ♭VII climb back up to home.`,
+      })[answer] ?? '',
+    name: (answer, q) => `${progressionName(answer)} (${numerals((q as ProgressionIdQuestion).params.set, answer)})`,
   },
 };

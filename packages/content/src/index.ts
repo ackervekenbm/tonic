@@ -1,13 +1,14 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { contentSchema, type Content } from './schema';
+import { chords } from './courses/chords';
 import { findingHome } from './courses/finding-home';
 import { melody } from './courses/melody';
 import { minorModes } from './courses/minor-modes';
 import { notesKeyboard } from './courses/notes-keyboard';
 
 // Course order is the order learners meet them.
-const COURSES = [notesKeyboard, findingHome, melody, minorModes];
+const COURSES = [notesKeyboard, findingHome, melody, minorModes, chords];
 
 export * from './schema';
 

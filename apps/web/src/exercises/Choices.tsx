@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { Check, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { AnswerProps } from './registry';
 
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
@@ -20,7 +20,8 @@ export function Choices({
   replay = true,
   selected,
 }: Pick<AnswerProps, 'phase' | 'onAnswer' | 'onReplay' | 'chosen'> & {
-  choices: { id: string; label: string; key?: string }[];
+  /** `name`: the accessible name, when `label` doesn't read well aloud. */
+  choices: { id: string; label: ReactNode; key?: string; name?: string }[];
   answer: string;
   replay?: boolean;
   selected?: string | null;
@@ -51,7 +52,7 @@ export function Choices({
   const feedback = phase === 'feedback';
   return (
     <div className={`grid gap-3 ${choices.length === 2 ? 'grid-cols-2' : choices.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
-      {choices.map(({ id, label, key }) => {
+      {choices.map(({ id, label, key, name }) => {
         const isCorrect = feedback && answer === id;
         const isWrong = feedback && chosen === id && !isCorrect;
         return (
@@ -61,6 +62,7 @@ export function Choices({
             aria-disabled={disabled}
             aria-pressed={selected === undefined ? undefined : selected === id}
             aria-keyshortcuts={key?.toUpperCase()}
+            aria-label={name}
             onPointerDown={(e) => e.button === 0 && press(id)}
             // Keyboard activation only (detail 0); taps already answered on pointerdown.
             onClick={(e) => e.detail === 0 && press(id)}

@@ -102,18 +102,53 @@ export function keySignature(key: Key): { sharps: number; flats: number } {
 /** Major keys around the circle of fifths, spelled as `KEY_SPELLING`. */
 export const fifthsOrder = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'] as const;
 
-/** The chord numerals `triad` knows; content validates against this list. */
-export const ROMANS = ['I', 'IV', 'V'] as const;
+/**
+ * The chord numerals `triad` knows; content validates against this list. Each is an absolute shape, a root above home in
+ * major terms (ii on 2 semitones, ♭VII on 10) and a quality: the key's own chords in major plus ♭VII, iv, ♭VI and i
+ * borrowed from minor. Only I, IV and V follow the mode (`triad`), so minor's I is its i and its IV is iv.
+ */
+export const ROMANS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI', 'i'] as const;
 export type Roman = (typeof ROMANS)[number];
-const ROMAN_INDEX: Record<Roman, number> = { I: 0, IV: 3, V: 4 };
-/** The key's triad on that degree, its quality from the mode's scale (minor's V is major, harmonic minor). */
+export type Quality = 'major' | 'minor' | 'diminished' | 'augmented';
+export const QUALITIES: readonly Quality[] = ['major', 'minor', 'diminished', 'augmented'];
+/** Third and fifth above the root: major 4+3, minor 3+4, diminished 3+3, augmented 4+4. */
+export const QUALITY_INTERVALS: Record<Quality, [number, number]> = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8] };
+export const ROMAN_ROOT: Record<Roman, number> = { I: 0, ii: 2, iii: 4, IV: 5, V: 7, vi: 9, 'vii°': 11, bVII: 10, iv: 5, bVI: 8, i: 0 };
+export const ROMAN_QUALITY: Record<Roman, Quality> = {
+  I: 'major', ii: 'minor', iii: 'minor', IV: 'major', V: 'major', vi: 'minor', 'vii°': 'diminished', bVII: 'major', iv: 'minor', bVI: 'major', i: 'minor',
+};
+/**
+ * The numerals that are true chords in each mode: its own (I, IV and V always, as `triad` builds them from the mode)
+ * plus the borrowed ones taught. Major: all of them (♭VII, iv, ♭VI and i borrowed from minor). Minor: vii° with the
+ * harmonic V's raised 7th, ♭VI, ♭VII. Mixolydian: ii, vi, ♭VII, with iv and i borrowed (not iii or vii°: its 7th is
+ * ♭7). Dorian: ii, ♭VII (not iv: Dorian's 6 is natural, so its IV is major).
+ */
+export const CHORD_ROMANS: Record<Mode, readonly Roman[]> = {
+  major: ROMANS,
+  minor: ['I', 'IV', 'V', 'vii°', 'bVII', 'iv', 'bVI', 'i'],
+  mixolydian: ['I', 'ii', 'IV', 'V', 'vi', 'bVII', 'iv', 'i'],
+  dorian: ['I', 'ii', 'IV', 'V', 'bVII', 'i'],
+};
+const MODAL_INDEX: Partial<Record<Roman, number>> = { I: 0, IV: 3, V: 4 };
+/**
+ * The chord in root position as the cadence voices it. I, IV and V take their quality from the mode's scale (minor's V
+ * is major, harmonic minor); every other numeral is its fixed shape (`ROMAN_ROOT`, `ROMAN_QUALITY`) whatever the mode.
+ */
 export function triad(key: Key, roman: Roman, tonicMidi: number): number[] {
-  const s = MODE_OFFSETS[key.mode], i = ROMAN_INDEX[roman];
+  const i = MODAL_INDEX[roman];
+  if (i === undefined) return chord(tonicMidi, ROMAN_ROOT[roman], ...QUALITY_INTERVALS[ROMAN_QUALITY[roman]]);
+  const s = MODE_OFFSETS[key.mode];
   const third = key.mode === 'minor' && roman === 'V' ? 4 : (s[(i + 2) % 7]! - s[i]! + 12) % 12;
   return chord(tonicMidi, s[i]!, third);
 }
+/** A numeral as shown, with ♭ and its case as it sounds in the mode (minor's I is i, its V stays V): ♭VII, vii°. */
+export function romanLabel(r: Roman, mode: Mode = 'major'): string {
+  const [, root, third] = triad({ tonic: 0, mode }, r, 60);
+  const label = r.replace('b', '♭');
+  return third! - root! === 3 ? label.toLowerCase() : label;
+}
 /** A root-position triad as the cadence voices it: the root an octave below the tonic, then root, third and fifth above it. */
-const chord = (tonicMidi: number, root: number, third: number) => {
+const chord = (tonicMidi: number, root: number, third: number, fifth = 7) => {
   const bass = tonicMidi - 12 + root;
-  return [bass, bass + 12, bass + 12 + third, bass + 19];
+  return [bass, bass + 12, bass + 12 + third, bass + 12 + fifth];
 };

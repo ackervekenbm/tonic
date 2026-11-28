@@ -120,3 +120,24 @@ describe('test out of Minor & modes', () => {
     expect(typeof a!.params?.testOut).toBe('string');
   });
 });
+
+describe('test out of Chords & progressions', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('starts with the triad template, guided, and logs its answer with the run id', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/test-out/chords');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await prompt();
+    expect(screen.getByText(/^Was it major or minor\? Tap your answer\./)).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Major' }), { button: 0 });
+    await settle();
+    const [a] = records as AttemptRecord[];
+    expect(a).toMatchObject({ templateId: 'triad-major-minor' });
+    expect(a!.skillIds[0]).toMatch(/^triad\.(major|minor)$/);
+    expect(typeof a!.params?.testOut).toBe('string');
+  });
+});

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROMANS, type Degree, type Mode, type Roman } from '@tonic/engine';
+import { CHORD_ROMANS, PROGRESSIONS, QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type Quality, type Roman } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
@@ -9,6 +9,7 @@ const timbres = z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts
 const midi = z.number().int().min(0).max(127);
 // No `mode` is major.
 const mode = z.enum(['major', 'minor', 'mixolydian', 'dorian']).optional();
+const inMode = (r: Roman, m: Mode | undefined) => CHORD_ROMANS[m ?? 'major'].includes(r);
 const tonic = z.number().int().min(0).max(11).optional();
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
 const paramsSchema = z
@@ -34,26 +35,32 @@ const page = z.discriminatedUnion('type', [
       z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic, drone: z.literal(true).optional() }),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(ROMANS)).min(1), keys: z.number().int().min(1).max(4).optional() }),
+      // A triad on `root` as triad-quality plays it (root, third and fifth one by one, then held), no key.
+      z.object({ triad: z.object({ root: midi, quality: z.enum(QUALITIES as [Quality, ...Quality[]]) }) }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees. `chord`: held under them all.
       z.object({ notes: z.array(midi).min(1), chord: z.array(midi).min(1).optional() }),
       // A tap-beat groove on piano (a count-in bar of clicks, then kick, clicks and a melody), to listen to before tapping.
-      z.object({ groove: z.object({ bpm: z.number().int().min(40).max(200), bars: z.number().int().min(2).max(9) }) }),
+      // `arrangement`: the band groove instead (tap-beat's `groove: 'arrangement'`, so 60–140 bpm).
+      z.object({
+        groove: z.object({ bpm: z.number().int().min(40).max(200), bars: z.number().int().min(2).max(9), arrangement: z.literal(true).optional() })
+          .refine((g) => !g.arrangement || (g.bpm >= 60 && g.bpm <= 140), 'an arrangement groove plays 60–140 bpm'),
+      }),
       // A full-band loop (engine `arrangement`), one chord a bar, in `keys` random keys of `mode` or in `tonic`'s key.
       z.object({
         arrangement: z.object({
           progression: z.array(z.enum(ROMANS)).min(1), bpm: z.number().int().min(60).max(140), bars: z.number().int().min(1).max(8),
           style: z.enum(['pop', 'ballad']), keys: z.number().int().min(1).max(4).optional(), mode, tonic,
-        }),
+        }).refine(({ progression, mode }) => progression.every((r) => inMode(r, mode)), 'progression: only chords true in the mode (CHORD_ROMANS)'),
       }),
     ]),
   }),
-  z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale', 'minor-scale']), lit: z.array(midi).optional() }),
+  z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale', 'minor-scale', 'diatonic-chords']), lit: z.array(midi).optional() }),
   // Choose (and hear) the learner's anchor note.
   z.object({ type: z.literal('anchor-picker') }),
   // Calibrate this device's tap timing (or see it, and recalibrate).
   z.object({ type: z.literal('tap-calibration') }),
   // A card sending the learner to the Song lab with a task (not scored).
-  z.object({ type: z.literal('song-lab'), task: z.enum(['find-home', 'find-notes', 'major-or-minor']) }),
+  z.object({ type: z.literal('song-lab'), task: z.enum(['find-home', 'find-notes', 'major-or-minor', 'which-loop']) }),
 ]);
 
 const questionCount = z.number().int().positive();
@@ -71,7 +78,15 @@ const noteNameTemplate = z.object({
 });
 const chordIdTemplate = z.object({
   id, kind: z.literal('chord-id'), questionCount,
-  params: z.object({ chords: z.array(z.enum(ROMANS)).min(2).refine((cs) => new Set(cs).size === cs.length, 'chords must be unique'), register, timbres }),
+  // Unique by skill: in minor and Dorian I and i are the same chord.
+  params: z
+    .object({ chords: z.array(z.enum(ROMANS)).min(2), mode, register, timbres })
+    .refine(({ chords, mode }) => new Set(chords.map((c) => chordSkill(c, mode))).size === chords.length, 'chords must be unique')
+    .refine(({ chords, mode }) => chords.every((c) => inMode(c, mode)), 'chords: only chords true in the mode (CHORD_ROMANS)'),
+});
+const triadQualityTemplate = z.object({
+  id, kind: z.literal('triad-quality'), questionCount,
+  params: z.object({ qualities: z.array(z.enum(QUALITIES as [string, ...string[]])).min(2).refine((qs) => new Set(qs).size === qs.length, 'qualities must be unique'), register, timbres }),
 });
 const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all'), mode: z.enum(['major', 'minor']).optional() }) });
 // `anchor`: hum the learner's anchor note (no key, piano only).
@@ -80,7 +95,8 @@ const humTemplate = z.object({
   params: z.union([z.object({ degrees: z.array(degree).min(1), register, timbres, mode }), z.object({ anchor: z.literal(true) })]),
 });
 const tonicNameTemplate = z.object({ id, kind: z.literal('tonic-name'), questionCount, params: z.object({ register, timbres }) });
-// `bars`: the whole groove, bar 1 a count-in; at least one two-bar phrase after it.
+// `bars`: the whole groove, bar 1 a count-in; at least one two-bar phrase after it. `groove: 'arrangement'`: the band
+// instead, which has no melody (so no phrase ends) and plays only 60–140 bpm.
 const tapBeatTemplate = z.object({
   id, kind: z.literal('tap-beat'), questionCount,
   params: z.object({
@@ -88,7 +104,23 @@ const tapBeatTemplate = z.object({
     bpm: z.tuple([z.number().int().min(40), z.number().int().max(200)]).refine(([a, b]) => a <= b, 'bpm: min ≤ max'),
     bars: z.number().int().min(3).max(9),
     register, timbres,
-  }),
+    groove: z.enum(['click', 'arrangement']).optional(),
+  })
+    .refine((p) => p.groove !== 'arrangement' || p.target !== 'phrase-end', 'an arrangement groove has no phrase ends')
+    .refine((p) => p.groove !== 'arrangement' || (p.bpm[0] >= 60 && p.bpm[1] <= 140), 'an arrangement groove plays 60–140 bpm'),
+});
+// Choices from one set (so all the same length), unique; arrangements only play 60–140 bpm.
+const progressionIdTemplate = z.object({
+  id, kind: z.literal('progression-id'), questionCount,
+  params: z
+    .object({
+      set: z.enum(['loops', 'cadences', 'borrowed']),
+      choices: z.array(z.string()).min(2).refine((cs) => new Set(cs).size === cs.length, 'choices must be unique'),
+      bpm: z.tuple([z.number().int().min(60), z.number().int().max(140)]).refine(([a, b]) => a <= b, 'bpm: min ≤ max'),
+      style: z.enum(['pop', 'ballad']),
+      timbres,
+    })
+    .refine(({ set, choices }) => choices.every((c) => c in PROGRESSIONS[set]), 'choices must be progressions of the set'),
 });
 const modeIdTemplate = z.object({
   id, kind: z.literal('mode-id'), questionCount,
@@ -118,7 +150,7 @@ const dictationTemplate = z.object({
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate, triadQualityTemplate, progressionIdTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
@@ -148,10 +180,10 @@ export type Skill = Content['skills'][number];
 export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
-  | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale' | 'minor-scale'; lit?: number[] }
+  | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale' | 'minor-scale' | 'diatonic-chords'; lit?: number[] }
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
-  | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' }
-  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } } | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: 'pop' | 'ballad'; keys?: number; mode?: Mode; tonic?: number } } };
+  | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' | 'which-loop' }
+  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } } | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: 'pop' | 'ballad'; keys?: number; mode?: Mode; tonic?: number } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

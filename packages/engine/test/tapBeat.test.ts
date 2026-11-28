@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { generate, KIND_REGISTRY, parseTapAnswer, scoreTake, type TapBeatParams, type TapBeatQuestion } from '../src';
+import { arrangement, generate, KIND_REGISTRY, parseTapAnswer, scoreTake, type TapBeatParams, type TapBeatQuestion } from '../src';
 
 const params = (target: TapBeatParams['target'], timbres: TapBeatParams['timbres'] = ['piano', 'synth', 'organ', 'pluck']): TapBeatParams =>
   ({ target, bpm: [70, 110], bars: 5, register: [48, 76], timbres });
@@ -59,7 +60,33 @@ describe('tap-beat groove', () => {
     expect(q.targets.map((t) => Math.round(t / (60 / q.bpm)))).toEqual([4, 8, 12, 16]);
     expect(q.skillIds).toEqual(['rhythm.downbeat']);
     expect(KIND_REGISTRY['tap-beat'].skills(params('phrase-end'))).toEqual(['rhythm.phrase-end']);
+    expect(KIND_REGISTRY['tap-beat'].skills({ ...params('downbeat'), groove: 'arrangement' })).toEqual(['rhythm.downbeat-band']);
     expect(KIND_REGISTRY['tap-beat'].testOut).toBe(false);
+  });
+
+  it('the click groove is unchanged: the stored v1 questions regenerate, with or without `groove: \'click\'`', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/tap-beat-v1.json', import.meta.url), 'utf8')) as TapBeatQuestion[];
+    for (const q of stored) {
+      expect(generate({ id: q.templateId, kind: 'tap-beat', params: q.params }, q.seed)).toEqual(q);
+      expect({ ...tap(q.params.target, q.seed, { ...q.params, groove: 'click' }), params: 0, templateId: 0 }).toEqual({ ...q, params: 0, templateId: 0 });
+    }
+  });
+
+  it('the arrangement groove: count-in clicks, then the pop I–V–vi–IV band in the key, with the click groove\'s downbeats', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const p = { ...params('downbeat'), bars: 9 };
+      const q = tap('downbeat', seed, { ...p, groove: 'arrangement' });
+      const click = tap('downbeat', seed, p);
+      const bar = (4 * 60) / q.bpm;
+      expect([q.key, q.bpm, q.tonicMidi, q.timbre]).toEqual([click.key, click.bpm, click.tonicMidi, click.timbre]);
+      expect(q.targets).toEqual(click.targets);
+      const countIn = q.groove.filter((e) => e.time < bar - 1e-9);
+      expect(countIn.map((e) => e.voice)).toEqual(['click', 'click', 'click', 'click']);
+      const band = arrangement({ key: q.key, progression: ['I', 'V', 'vi', 'IV'], bpm: q.bpm, bars: 8, style: 'pop', seed, tonicMidi: q.tonicMidi, timbres: { chords: q.timbre } });
+      expect(q.groove.slice(4)).toEqual(band.map((e) => ({ ...e, time: e.time + bar })));
+      expect(q.groove.some((e) => e.part === 'melody')).toBe(false);
+      expect(q.skillIds).toEqual(['rhythm.downbeat-band']);
+    }
   });
 
   it('staged on piano it is the same groove', () => {

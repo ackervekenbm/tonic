@@ -46,13 +46,16 @@ function Today() {
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
   // One line per lesson whose skills are all mastered: its degrees ("degree.5.major" -> 5, "degree.3.minor" -> ♭3), or
   // other skills by their titles ("Tell major from minor" -> "You can tell major from minor.").
+  // Abilities an earlier lesson's line already gave (shared chord skills) are not said again.
+  const said = new Set<string>();
   const lines = content.lessons
     .filter((l) => l.skills.length && l.skills.every((s) => isMastered(mastery, s)))
     .map((l) => {
       // A mode lesson has degrees and a pair skill: "hear degrees … in Mixolydian, and tell major from Mixolydian".
       const degreeSkills = l.skills.filter((s) => skillDegree(s) !== null);
       const ability = (s: string) => titleOf(s).replace(/^./, (c) => c.toLowerCase());
-      const others = l.skills.filter((s) => skillDegree(s) === null);
+      const others = l.skills.filter((s) => skillDegree(s) === null && !said.has(s));
+      others.forEach((s) => said.add(s));
       return {
         id: l.id,
         skills: [...l.skills].sort().join(),
@@ -61,8 +64,8 @@ function Today() {
         abilities: list.format(others.map(ability)),
       };
     })
-    // Lessons sharing their skills (two major-or-minor lessons, 1-3-5 and its hum) say it once.
-    .filter((l, i, ls) => ls.findIndex((m) => m.skills === l.skills) === i);
+    // Lessons sharing their skills (two major-or-minor lessons, 1-3-5 and its hum) say it once; nothing new, no line.
+    .filter((l, i, ls) => ls.findIndex((m) => m.skills === l.skills) === i && (l.degrees || l.abilities));
   return (
     <section className="pt-6 lg:pt-0">
       <p className="text-sm font-medium tracking-wide text-muted uppercase">

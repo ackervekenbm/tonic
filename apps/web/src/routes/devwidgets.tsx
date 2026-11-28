@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { AudioCheck } from '../components/AudioCheck';
 import { CircleOfFifths } from '../components/CircleOfFifths';
+import { DiatonicChords } from '../components/DiatonicChords';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
 import { MasteryRing } from '../components/MasteryRing';
@@ -40,6 +41,8 @@ const kinds = [
   { id: 'key-signature', kind: 'key-signature', params: { keys: 'all' }, wrong: (a: string) => (a === 'C' ? 'G' : 'C') },
   { id: 'tonic-name', kind: 'tonic-name', params: { register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'C' ? 'D' : 'C') },
   { id: 'mode-id', kind: 'mode-id', params: { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
+  { id: 'triad-quality', kind: 'triad-quality', params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
+  { id: 'progression-id', kind: 'progression-id', params: { set: 'cadences', choices: ['authentic', 'plagal', 'half', 'deceptive'], bpm: [80, 100], style: 'pop', timbres: ['piano'] }, wrong: (a: string) => (a === 'deceptive' ? 'authentic' : 'deceptive') },
 ] as const;
 const answers = kinds.map(({ wrong, ...t }) => {
   const q = generate(t, 7);
@@ -154,6 +157,9 @@ function DevWidgets() {
       <Section title="CircleOfFifths">
         <CircleOfFifths />
         <CircleOfFifths highlight="Eb" />
+      </Section>
+      <Section title="DiatonicChords">
+        <DiatonicChords />
       </Section>
       <Section title="MasteryRing">
         <MasteryRing mastered={0} total={2} />
