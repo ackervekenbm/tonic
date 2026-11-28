@@ -12,6 +12,7 @@ import type { Phase } from '../practice/usePracticeSession';
 import { ChordAnswer } from './chord-id/ChordAnswer';
 import { CompareAnswer } from './compare/CompareAnswer';
 import { DegreeAnswer } from './degree-id/DegreeAnswer';
+import { HumAnswer } from './hum/HumAnswer';
 import { KeySignatureAnswer } from './key-signature/KeySignatureAnswer';
 import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
@@ -35,13 +36,16 @@ export interface AnswerProps {
   correct: boolean | null;
   /** The answer currently sounding in the feedback, lit in sync with the audio. */
   lit: string | null;
+  /** Self-graded kinds: play the target; then `revealed` and the grade buttons. */
+  onReveal?(): void;
+  revealed?: boolean;
 }
 
 export interface Coach {
   /** The guided first question's lines, while listening and while answering. `preview`: a tap only previews, Check commits. */
   first(q: Question, preview: boolean): { listening: string; answering: string };
-  /** The question asked while answering. */
-  ask(q: Question): string;
+  /** The question asked while answering (`revealed`: a self-graded kind's target has played). */
+  ask(q: Question, revealed: boolean): string;
   /** One line on the right answer, shown with the feedback. */
   explain(q: Question, answer: string): string;
   /** The answer as the feedback names it ("Not quite: it was …"); the answer string itself without this. */
@@ -64,6 +68,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'note-name': NoteNameAnswer,
   'chord-id': ChordAnswer,
   'key-signature': KeySignatureAnswer,
+  hum: HumAnswer,
 };
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -204,5 +209,25 @@ export const COACH: Record<Kind, Coach> = {
     ask: () => t`Which major key is it?`,
     explain: (q, answer) => t`${signatureText(q as KeySignatureQuestion)} is ${keyLabel(answer)} major.`,
     name: (answer) => t`${keyLabel(answer)} major`,
+  },
+  hum: {
+    first: () => ({
+      listening: t`These chords set the key. Then nothing plays: it's your turn.`,
+      answering: t`Hum the degree, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap where you think it is. No microphone listens: grade yourself honestly, Nailed it, Close or Missed.`,
+    }),
+    ask: (q, revealed) => {
+      const d = q.answer;
+      return revealed ? t`How close were you to degree ${d}?` : t`Hum degree ${d}, then reveal`;
+    },
+    explain: (_q, answer) =>
+      ({
+        '1': t`Degree 1 is home itself: next time, hum the note the chords came to rest on.`,
+        '2': t`Degree 2 sits one step above home: next time, hum up from 1.`,
+        '3': t`Degree 3 sits a third above home: next time, hum up from 1.`,
+        '4': t`Degree 4 sits a fourth above home: next time, hum up from 1.`,
+        '5': t`Degree 5 sits a fifth above home: next time, hum up from 1.`,
+        '6': t`Degree 6 sits a step above 5: next time, hum up from 1 through 5.`,
+        '7': t`Degree 7 sits a half step below the next home up: next time, hum down from the high 1.`,
+      })[answer as Degree],
   },
 };

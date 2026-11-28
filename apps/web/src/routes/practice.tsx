@@ -220,7 +220,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     <div className="flex flex-1 flex-col" onPointerDown={() => feedback && s.next()}>
       <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
         <div className="grid h-24 place-items-center">
-          {feedback && q.kind === 'degree-id' && (
+          {feedback && (q.kind === 'degree-id' || q.kind === 'hum') && (
             <m.div
               key={s.lit ?? 'rest'}
               initial={{ scale: 0.85, opacity: 0.5 }}
@@ -243,11 +243,13 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
               <Trans>Listen…</Trans>
             </span>
           )}
-          {s.phase === 'answering' && coachLines.ask(q)}
+          {s.phase === 'answering' && coachLines.ask(q, s.revealed)}
           {feedback && (
             <span className="flex flex-col items-center gap-1">
               <span className="flex items-center gap-2">
-                {right ? (
+                {s.correct === null ? (
+                  <Trans>It was degree {answer}</Trans>
+                ) : right ? (
                   <>
                     <Check aria-hidden className="size-6 text-accent" strokeWidth={3} />
                     <Trans>Correct</Trans>
@@ -297,6 +299,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
         chosen={s.chosen}
         correct={s.correct}
         lit={s.lit}
+        onReveal={s.reveal}
+        revealed={s.revealed}
       />
 
       <div className="mt-4 grid h-11 place-items-center">
@@ -358,7 +362,7 @@ function Summary({ results, before, log, home }: { results: SkillResult[]; befor
   );
 }
 
-function SkillRow({ result: { skillId, correct, total }, status }: { result: SkillResult; status?: Status[string] }) {
+function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, status }: { result: SkillResult; status?: Status[string] }) {
   const title = content.skills.find((k) => k.id === skillId)?.title ?? skillId;
   const pct = Math.round((status?.mastery.accuracy ?? 0) * 100);
   const trials = status?.mastery.trials ?? 0;
@@ -369,11 +373,20 @@ function SkillRow({ result: { skillId, correct, total }, status }: { result: Ski
     <li className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>
-        <p className="text-sm text-muted tabular-nums">
-          <Trans>
-            {correct} of {total} correct this session
-          </Trans>
-        </p>
+        {total > 0 && (
+          <p className="text-sm text-muted tabular-nums">
+            <Trans>
+              {correct} of {total} correct this session
+            </Trans>
+          </p>
+        )}
+        {hummed > 0 && (
+          <p className="text-sm text-muted tabular-nums">
+            <Trans>
+              Hummed {hummed}: {nailed} nailed, {close} close
+            </Trans>
+          </p>
+        )}
         {improved && (
           <p className="text-sm text-muted tabular-nums">
             <Trans>

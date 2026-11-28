@@ -12,12 +12,22 @@ describe('content', () => {
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
-  it('Finding home has its 8 lessons in order, and the movable-do note', () => {
+  it('Finding home has its 9 lessons in order, and the movable-do note', () => {
     expect(c.courses.find((x) => x.id === 'finding-home')!.lessons).toEqual([
-      'home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v',
+      'home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v',
     ]);
     const scale = c.lessons.find((l) => l.id === 'home-major-scale')!;
     expect(scale.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : []))).toContain("Some teachers call home 'do' (movable do). In this app, do is always the note C.");
+  });
+
+  it('hum: its own lesson after 1, 3 and 5, and a second exercise for all seven degrees', () => {
+    const hum = c.lessons.find((l) => l.id === 'home-hum')!;
+    expect(hum.exercises).toEqual(['hum-1-3-5']);
+    const text = hum.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
+    expect(text).toContain('you judge yourself, honestly');
+    expect(text).toContain('Use the keyboard instead');
+    expect(c.lessons.find((l) => l.id === 'home-6-and-7')!.exercises).toEqual(['deg-all-major', 'hum-all-major']);
+    for (const id of ['hum-1-3-5', 'hum-all-major']) expect(c.templates.find((t) => t.id === id)).toMatchObject({ kind: 'hum', questionCount: 10 });
   });
 
   it('every template generates 50 seeds without throwing', () => {

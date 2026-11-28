@@ -312,8 +312,8 @@ describe('usePracticeSession', () => {
     expect(records).toHaveLength(20);
     const ones = seeds.filter((s) => q(s).answer === '1').length;
     expect(hook.result.current.results).toEqual([
-      { skillId: 'degree.1.major', correct: ones, total: ones },
-      { skillId: 'degree.5.major', correct: 0, total: 20 - ones },
+      { skillId: 'degree.1.major', correct: ones, total: ones, hummed: 0, nailed: 0, close: 0 },
+      { skillId: 'degree.5.major', correct: 0, total: 20 - ones, hummed: 0, nailed: 0, close: 0 },
     ]);
   });
 
@@ -368,7 +368,7 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.results).toEqual(
       skills.map((skillId) => {
         const total = asked.filter((s) => s === skillId).length;
-        return { skillId, correct: total, total };
+        return { skillId, correct: total, total, hummed: 0, nailed: 0, close: 0 };
       }),
     );
   });

@@ -54,8 +54,10 @@ const settle = () => act(async () => void vi.advanceTimersByTime(400));
 const proceed = () => fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
 
 // The whole Finding home course, every kind mixed: one seed for every question, chosen so each degree-id template asks 1.
+// Self-graded kinds (hum) can't pass a test-out, so the run leaves them out.
+const graded = () => courseTemplates('finding-home').filter((id) => !KIND_REGISTRY[content.templates.find((x) => x.id === id)!.kind].selfGraded);
 function pin() {
-  const ts = courseTemplates('finding-home').map((id) => content.templates.find((x) => x.id === id)!);
+  const ts = graded().map((id) => content.templates.find((x) => x.id === id)!);
   const ask = (seed: number) => ts.map((t) => KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed));
   let seed = 1;
   while (ask(seed).some((q) => q.kind === 'degree-id' && q.answer !== '1')) seed++;
@@ -91,7 +93,8 @@ describe('test out of the full Finding home course', () => {
     await act(async () => {});
     expect(bassGuided).toBe(true);
     const templates = new Set((records as AttemptRecord[]).map((a) => a.templateId));
-    expect(templates).toEqual(new Set(courseTemplates('finding-home')));
+    expect(templates).toEqual(new Set(graded()));
+    expect(courseTemplates('finding-home')).toContain('hum-1-3-5');
     expect((records as AttemptRecord[]).every((a) => a.correct)).toBe(true);
     expect(screen.getByRole('heading', { level: 1, name: 'Passed: Finding home is done' })).toBeInTheDocument();
     expect(testedOutCourses(records as AttemptRecord[])).toEqual(new Set(['finding-home']));

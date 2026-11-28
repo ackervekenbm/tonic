@@ -48,8 +48,9 @@ const chordIdTemplate = z.object({
   params: z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(2).refine((cs) => new Set(cs).size === cs.length, 'chords must be unique'), register, timbres }),
 });
 const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all') }) });
+const humTemplate = z.object({ id, kind: z.literal('hum'), questionCount, params: z.object({ degrees: z.array(degree).min(1), register, timbres }) });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),

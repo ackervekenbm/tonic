@@ -8,7 +8,7 @@ export const findingHome: ContentInput = {
       id: 'finding-home',
       title: 'Finding home',
       summary: 'Learn to hear where "home" is, then every degree of the major scale around it, the bass and the chords I, IV and V.',
-      lessons: ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'],
+      lessons: ['home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'],
     },
   ],
   lessons: [
@@ -71,6 +71,36 @@ export const findingHome: ContentInput = {
         { type: 'example', label: 'Degrees 1, 3 and 5 in turn', play: { degrees: ['1', '3', '5'], keys: 3 } },
       ],
       exercises: ['deg-1-3-5-major'],
+      skills: ['degree.1.major', 'degree.3.major', 'degree.5.major'],
+    },
+    {
+      id: 'home-hum',
+      title: 'Hum it, then reveal',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Hearing a degree is one half of the skill. The other half is finding it yourself: after the chords, can you sing degree 5 before you hear it?',
+            'Singing is a core step, not an extra. When your voice has to find a note, your ear has to know where it is, and that sticks far better than only listening.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: [
+            'In this exercise the chords set the key, then nothing plays. You hum the degree you are asked for, out loud or quietly. Then tap Reveal: the note plays and lights up on a keyboard.',
+            'Not in a place to hum? Tap "Use the keyboard instead" and look for the note on the keys first. Home is marked 1.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: [
+            'There is no microphone: you judge yourself, honestly. Nailed it if you were on the note, Close if you were near, Missed if you were somewhere else.',
+            'An honest Missed teaches you more than a hopeful Nailed it. Your self-grades count towards the same skills as the listening exercises, at half the weight.',
+          ],
+        },
+        { type: 'example', label: 'The chords, then degrees 1, 3 and 5: hum along', play: { degrees: ['1', '3', '5'], keys: 2 } },
+      ],
+      exercises: ['hum-1-3-5'],
       skills: ['degree.1.major', 'degree.3.major', 'degree.5.major'],
     },
     {
@@ -145,7 +175,7 @@ export const findingHome: ContentInput = {
           ],
         },
       ],
-      exercises: ['deg-all-major'],
+      exercises: ['deg-all-major', 'hum-all-major'],
       skills: ['degree.1.major', 'degree.2.major', 'degree.3.major', 'degree.4.major', 'degree.5.major', 'degree.6.major', 'degree.7.major'],
     },
     {
@@ -236,6 +266,8 @@ export const findingHome: ContentInput = {
     { id: 'deg-1-3-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '3', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
     { id: 'deg-1-to-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '2', '3', '4', '5'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
     { id: 'deg-all-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
+    { id: 'hum-1-3-5', kind: 'hum', params: { degrees: ['1', '3', '5'], timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
+    { id: 'hum-all-major', kind: 'hum', params: { degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
     { id: 'key-sig-all', kind: 'key-signature', params: { keys: 'all' }, questionCount: 20 },
     { id: 'bass-1-4-5', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '4', '5'], timbres: [...timbres], register: [48, 72], voice: 'bass' }, questionCount: 20 },
     { id: 'chord-i-iv-v', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },

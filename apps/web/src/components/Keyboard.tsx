@@ -36,7 +36,8 @@ export function Keyboard({
 }: {
   from?: number;
   to?: number;
-  labels: 'none' | 'names' | 'degrees';
+  /** 'tonic': only home is labelled ("1"; needs `keyRef` and `tonicMidi`). */
+  labels: 'none' | 'names' | 'degrees' | 'tonic';
   keyRef?: Key;
   tonicMidi?: number;
   lit?: number[];
@@ -82,7 +83,7 @@ export function Keyboard({
       .split(' / ')
       .map((n) => withOctave(n, m))
       .join(' / ');
-    const label = labels === 'degrees' && d ? t`${name}, degree ${d}` : name;
+    const label = (labels === 'degrees' || (labels === 'tonic' && d === 1)) && d ? t`${name}, degree ${d}` : name;
     const wi = whites.filter((w) => w < m).length; // white keys to the left
     return (
       <button
@@ -120,7 +121,7 @@ export function Keyboard({
       >
         {marked === m && <span aria-hidden className="size-2 rounded-full bg-fg ring-2 ring-bg" />}
         {labels === 'names' && <span aria-hidden>{black ? '' : nameOf(m)}</span>}
-        {labels === 'degrees' && d && <span aria-hidden>{d}</span>}
+        {(labels === 'degrees' || (labels === 'tonic' && d === 1)) && d && <span aria-hidden>{d}</span>}
       </button>
     );
   };
