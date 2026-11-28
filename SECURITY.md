@@ -30,7 +30,7 @@ Keep that in mind when judging impact:
   environment, never from the repo, the database or logs.
 - **The database** (Postgres) holds accounts, sessions and practice attempts.
   Every attempts route is scoped to the signed-in user.
-- **Audio files** (song lab, later) are decoded in the browser and never uploaded.
+- **Audio files** (Song lab) are decoded in the browser and never uploaded; only a song's title and verified key sync.
 
 Reports about one user reading or writing another user's attempts, about
 signing in without an account, or about secrets leaking are very welcome.

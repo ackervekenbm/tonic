@@ -18,6 +18,12 @@ updates:
       - dependency-name: 'typescript'
         update-types:
           - 'version-update:semver-major'
+      # 2.3 links libpipewire-0.3.so.0, which CI runners don't have, so the
+      # engine render test can't load it. Revisit when a release drops that or
+      # CI installs it.
+      - dependency-name: 'node-web-audio-api'
+        versions:
+          - '>=2.3.0'
   - package-ecosystem: github-actions
     directory: /
     assignees:
