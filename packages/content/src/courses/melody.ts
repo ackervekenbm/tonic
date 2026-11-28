@@ -10,7 +10,7 @@ export const melody: ContentInput = {
       id: 'melody',
       title: 'Melody',
       summary: 'Write down phrases by ear, degree by degree: from three notes around home to whole sixteen-note tunes.',
-      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-anchors', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long'],
+      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'mel-anchors'],
     },
   ],
   lessons: [
@@ -89,43 +89,6 @@ export const melody: ContentInput = {
       skills: ['melody.short'],
     },
     {
-      id: 'mel-anchors',
-      title: 'Pitch anchors',
-      pages: [
-        {
-          type: 'text',
-          paragraphs: [
-            'Some people can name any note they hear with nothing to compare it with. That is called perfect pitch. Most who have it learnt music very young; adults rarely gain it, however much they practise.',
-            'You do not need it. Instead, memorise one or two reference notes: your anchors. With an anchor in your head you can name the letter of home in any key, without an instrument.',
-          ],
-        },
-        {
-          type: 'text',
-          paragraphs: [
-            'Choose a note you already know well. A is the tuning note an orchestra plays before a concert. The low E string is the deepest note of a guitar. Middle C sits in the middle of a piano. Or take the first note of a song you know by heart, the way you always hear it.',
-            'Play your anchor a few times and hum along. You can change it later in Profile.',
-          ],
-        },
-        { type: 'anchor-picker' },
-        {
-          type: 'text',
-          paragraphs: [
-            'To use it: hum your anchor. Then compare it with home: is home higher or lower? Count the half steps between them, as you did on the keyboard. Home two half steps above A is B.',
-          ],
-        },
-        { type: 'example', label: 'The chords, then home, then your anchor', play: { degrees: ['1'], anchor: true } },
-        {
-          type: 'text',
-          paragraphs: [
-            'There are two exercises. In the first, nothing plays: hum your anchor from memory, then tap Reveal to hear it, and grade yourself honestly.',
-            'In the second, chords set a key. Tap the letter of home on the keyboard; the keys make no sound until you answer. Then you hear home, then your anchor, so you can count the distance.',
-          ],
-        },
-      ],
-      exercises: ['anchor-hum', 'tonic-name-all'],
-      skills: ['anchor.recall', 'anchor.tonic-name'],
-    },
-    {
       id: 'mel-pentatonic',
       title: 'The pentatonic scale',
       pages: [
@@ -197,6 +160,43 @@ export const melody: ContentInput = {
       ],
       exercises: ['dict-12-16'],
       skills: ['melody.long'],
+    },
+    {
+      id: 'mel-anchors',
+      title: 'Pitch anchors',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Some people can name any note they hear with nothing to compare it with. That is called perfect pitch. Most who have it learnt music very young; adults rarely gain it, however much they practise.',
+            'You do not need it. Instead, memorise one or two reference notes: your anchors. With an anchor in your head you can name the letter of home in any key, without an instrument.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: [
+            'Choose a note you already know well. A is the tuning note an orchestra plays before a concert. The low E string is the deepest note of a guitar. Middle C sits in the middle of a piano. Or take the first note of a song you know by heart, the way you always hear it.',
+            'Play your anchor a few times and hum along. You can change it later in Profile.',
+          ],
+        },
+        { type: 'anchor-picker' },
+        {
+          type: 'text',
+          paragraphs: [
+            'To use it: hum your anchor. Then compare it with home: is home higher or lower? Count the half steps between them, as you did on the keyboard. Home two half steps above A is B.',
+          ],
+        },
+        { type: 'example', label: 'The chords, then home, then your anchor', play: { degrees: ['1'], anchor: true } },
+        {
+          type: 'text',
+          paragraphs: [
+            'There are two exercises. In the first, nothing plays: hum your anchor from memory, then tap Reveal to hear it, and grade yourself honestly.',
+            'In the second, chords set a key. Tap the letter of home on the keyboard; the keys make no sound until you answer. Then you hear home, then your anchor, so you can count the distance.',
+          ],
+        },
+      ],
+      exercises: ['anchor-hum', 'tonic-name-all'],
+      skills: ['anchor.recall', 'anchor.tonic-name'],
     },
   ],
   templates: [

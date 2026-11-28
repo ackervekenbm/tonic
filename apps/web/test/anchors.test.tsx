@@ -37,6 +37,9 @@ describe('anchor store', () => {
     expect(getAnchor('u2').midi).toBe(69);
     localStorage.setItem('tonic.anchor.u3', '{"midi":"no"}');
     expect(getAnchor('u3').midi).toBe(69);
+    setAnchor('', { midi: 40, label: 'E' });
+    expect(localStorage.getItem('tonic.anchor.')).toBeNull();
+    expect(getAnchor('').midi).toBe(69);
   });
 });
 
@@ -55,8 +58,17 @@ describe('tonic-name', () => {
     expect(COACH['tonic-name'].explain(tonicName(1, 60), 'D')).toBe('Home was D: two half steps above C.');
     expect(COACH['tonic-name'].explain(tonicName(1, 69), 'F')).toBe('Home was F: four half steps below A.');
     expect(COACH['tonic-name'].explain(tonicName(1, 40), 'E')).toBe('Home was E: your anchor itself.');
-    const q = tonicName(1, 40);
-    expect(SOUND['tonic-name']!.feedback(q, q.answer, true).map((e) => e.midi)).toEqual([q.tonicMidi, 40]);
+  });
+
+  it('the feedback plays home at the distance the explanation names, then the anchor at its own pitch', () => {
+    const withHome = (home: string, anchorMidi: number) => {
+      let seed = 0;
+      while (tonicName(seed, anchorMidi).answer !== home) seed++;
+      const q = tonicName(seed, anchorMidi);
+      return SOUND['tonic-name']!.feedback(q, q.answer, true).map((e) => e.midi);
+    };
+    expect(withHome('B', 69)).toEqual([71, 69]);
+    expect(withHome('C', 40)).toEqual([36, 40]);
   });
 });
 

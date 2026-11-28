@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cadence, DEFAULT_ANCHOR_MIDI, generate, KIND_REGISTRY, PC_NAMES, type TonicNameParams } from '../src';
+import { cadence, DEFAULT_ANCHOR_MIDI, fromAnchor, generate, KIND_REGISTRY, PC_NAMES, type TonicNameParams } from '../src';
 
 const params: TonicNameParams = { timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] };
 const tonicName = (seed: number, p = params) => generate({ id: 'tonic-name-all', kind: 'tonic-name', params: p }, seed);
@@ -26,6 +26,17 @@ describe('tonic-name', () => {
     expect(KIND_REGISTRY['tonic-name'].selfGraded).toBeUndefined();
     for (let seed = 0; seed < 50; seed++)
       expect({ ...tonicName(seed, { ...params, timbres: ['piano'] }), timbre: 0, params: 0 }).toEqual({ ...tonicName(seed), timbre: 0, params: 0 });
+  });
+});
+
+describe('fromAnchor', () => {
+  it('up to six half steps above, else below; any octave of the pitch class', () => {
+    expect(fromAnchor(11, 69)).toBe(2);
+    expect(fromAnchor(0, 40)).toBe(-4);
+    expect(fromAnchor(48, 40)).toBe(-4);
+    expect(fromAnchor(3, 69)).toBe(6);
+    expect(fromAnchor(4, 69)).toBe(-5);
+    expect(fromAnchor(9, 69)).toBe(0);
   });
 });
 

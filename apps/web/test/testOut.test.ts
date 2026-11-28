@@ -2,7 +2,7 @@ import { loadContent } from '@tonic/content';
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
 import { todayPlan } from '../src/practice/plan';
-import { testedOutCourses } from '../src/progress/testOut';
+import { courseTemplates, testedOutCourses, testOutTemplates } from '../src/progress/testOut';
 import { nextLessonId } from '../src/progress/useMastery';
 
 const content = loadContent();
@@ -29,6 +29,16 @@ const same = (n: number) => Array<string>(n).fill(tpl(0));
 
 const mastered = (templateId: string, skills: string[]): AttemptRecord[] =>
   skills.flatMap((sk) => run(Array<string>(20).fill(templateId), 20, 'm').map((a, i) => ({ ...a, id: `${a.id}${sk}`, skillIds: [sk], params: {}, key: i % 2 ? 'C:major' : 'D:major', timbre: i % 2 ? 'piano' : 'synth' })));
+
+describe('testOutTemplates', () => {
+  it("Melody's test-out never asks the anchor kinds (tonic-name, anchor hum)", () => {
+    expect(courseTemplates('melody')).toEqual(expect.arrayContaining(['anchor-hum', 'tonic-name-all']));
+    const asked = testOutTemplates('melody');
+    expect(asked).not.toContain('anchor-hum');
+    expect(asked).not.toContain('tonic-name-all');
+    expect(asked.length).toBeGreaterThan(0);
+  });
+});
 
 describe('testedOutCourses', () => {
   it('an unknown-course run is ignored', () => expect(testedOutCourses(run(Array<string>(20).fill('nope'), 20)).size).toBe(0));

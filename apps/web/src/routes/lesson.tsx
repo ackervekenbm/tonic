@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { cadence, degreeToMidi, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman } from '@tonic/engine';
+import { cadence, degreeToMidi, fromAnchor, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -96,8 +96,11 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     // Each chord on its own, held, with a breath between them.
     const held = chords.map((c, i) => ({ label: c, time: end + 0.5 + i * 1.6, duration: 1.2, midis: triad(key, c, tonic) }));
     const shift = (e: NoteEvent) => ({ ...e, time: e.time + offset });
-    events.push(...ctx.map(shift), ...melody.map(shift));
-    if (play !== 'cadence' && 'anchor' in play) events.push(shift({ midi: anchorMidi, time: end + 0.5 + degrees.length * STEP + 0.4, duration: 1.2, velocity: 0.8 }));
+    // With the anchor: the line moves by octaves so home sits at anchor + the counted distance, then the anchor sounds.
+    const anchored = play !== 'cadence' && 'anchor' in play;
+    const octaves = anchored ? anchorMidi + fromAnchor(tonic, anchorMidi) - tonic : 0;
+    events.push(...ctx.map(shift), ...melody.map((e) => shift({ ...e, midi: e.midi + octaves })));
+    if (anchored) events.push(shift({ midi: anchorMidi, time: end + 0.5 + degrees.length * STEP + 0.4, duration: 1.2, velocity: 0.8 }));
     for (const h of held) events.push(...h.midis.map((midi) => shift({ midi, time: h.time, duration: h.duration, velocity: 0.8 })));
     melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, label: degrees[i]! }));
     held.forEach((h) => lights.push({ time: h.time + offset, duration: h.duration, label: h.label }));

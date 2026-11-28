@@ -178,7 +178,7 @@ describe('learn', () => {
   it('lists Finding home\'s 9 lessons, then Melody\'s 7, in order', async () => {
     await open('/learn');
     expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(13).map((a) => a.getAttribute('href'))).toEqual(
-      ['mel-first-phrases', 'mel-intervals', 'mel-anchors', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long'].map((id) => `/learn/${id}`),
+      ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'mel-anchors'].map((id) => `/learn/${id}`),
     );
     expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(4, 13).map((a) => a.getAttribute('href'))).toEqual(
       ['home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'].map((id) => `/learn/${id}`),

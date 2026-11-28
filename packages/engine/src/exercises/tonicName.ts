@@ -11,6 +11,12 @@ export interface TonicNameQuestion extends BaseQuestion {
   kind: 'tonic-name'; params: TonicNameParams; key: Key; tonicMidi: number; timbre: Timbre;
 }
 
+/** Half steps from the anchor to the nearest note of pitch class `pc`: up to six above, else below (−5…+6). */
+export function fromAnchor(pc: number, anchorMidi: number): number {
+  const up = (((pc - anchorMidi) % 12) + 12) % 12;
+  return up <= 6 ? up : up - 12;
+}
+
 /** A cadence in a random major key, then home once; the answer is home's pitch-class name ('C', 'C#/Db', …). */
 export function generateTonicName(templateId: string, params: TonicNameParams, seed: number): TonicNameQuestion {
   const rng = createRng(seed);

@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import {
   degreeToMidi,
   generate,
+  fromAnchor,
   generateDegreeId,
   keyId,
   resolution,
@@ -298,7 +299,7 @@ describe('usePracticeSession', () => {
     act(() => hook.result.current.answer(q.answer));
     await flush();
     expect(records[0]).toMatchObject({ params: { anchorMidi: 60 }, correct: true, skillIds: ['anchor.tonic-name'] });
-    expect(plays.at(-1)!.events.map((e) => e.midi)).toEqual([q.tonicMidi, 60]);
+    expect(plays.at(-1)!.events.map((e) => e.midi)).toEqual([60 + fromAnchor(q.tonicMidi!, 60), 60]);
   });
 
   it('records the timbre actually played: synth when the piano is unavailable', async () => {

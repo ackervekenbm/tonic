@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core';
-import { plural, t } from '@lingui/core/macro';
+import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, degreeToMidi, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
+  compare, DEFAULT_ANCHOR_MIDI, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
@@ -117,10 +117,10 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
   'step-size': twoNotes,
   // The marked key, heard once.
   'note-name': { feedback: (q) => [{ midi: (q as NoteNameQuestion).midi, time: 0, duration: 1, velocity: 0.8 }], lit: (q) => q.answer },
-  // Home, then the anchor: hear the distance between them.
+  // Home, then the anchor: home in the octave the explanation counts from (anchor + distance), so the steps can be heard.
   'tonic-name': {
     feedback: (q) => [
-      { midi: q.tonicMidi!, time: 0, duration: 1, velocity: 0.8 },
+      { midi: anchorOf(q) + fromAnchor(q.tonicMidi!, anchorOf(q)), time: 0, duration: 1, velocity: 0.8 },
       { midi: anchorOf(q), time: 1.2, duration: 1.2, velocity: 0.8 },
     ],
     lit: (_q, midi) => PC_NAMES[midi % 12]!,
@@ -299,19 +299,18 @@ export const COACH: Record<Kind, Coach> = {
       answering: t`Hum your anchor and compare it with home: how many half steps apart are they? Tap home's letter on the keyboard; the keys stay silent until you answer. Replay plays it all again; Play tonic plays home.`,
     }),
     ask: () => t`Which letter is home?`,
-    // From the anchor's pitch class: up to six half steps above, else below.
+    // From the anchor's pitch class: up to six half steps above, else below (as the feedback plays it).
     explain(q, answer) {
       const home = displayNoteName(answer);
       const anchor = pcName(anchorOf(q));
-      const up = (PC_NAMES.indexOf(answer as (typeof PC_NAMES)[number]) - anchorOf(q) + 120) % 12;
-      const above = [
-        t`one half step above`, t`two half steps above`, t`three half steps above`,
-        t`four half steps above`, t`five half steps above`, t`six half steps above`,
-      ];
-      const below = [t`one half step below`, t`two half steps below`, t`three half steps below`, t`four half steps below`, t`five half steps below`];
-      if (up === 0) return t`Home was ${home}: your anchor itself.`;
-      const steps = up <= 6 ? above[up - 1]! : below[12 - up - 1]!;
-      return t`Home was ${home}: ${steps} ${anchor}.`;
+      const d = fromAnchor(PC_NAMES.indexOf(answer as (typeof PC_NAMES)[number]), anchorOf(q));
+      const dir = d > 0 ? 'above' : d < 0 ? 'below' : 'same';
+      const n = Math.abs(d);
+      return t`Home was ${home}: ${select(dir, {
+        above: plural(n, { 1: 'one half step above', 2: 'two half steps above', 3: 'three half steps above', 4: 'four half steps above', 5: 'five half steps above', 6: 'six half steps above', other: '# half steps above' }),
+        below: plural(n, { 1: 'one half step below', 2: 'two half steps below', 3: 'three half steps below', 4: 'four half steps below', 5: 'five half steps below', other: '# half steps below' }),
+        other: 'your anchor itself',
+      })}${select(dir, { same: '', other: ` ${anchor}` })}.`;
     },
     name: displayNoteName,
   },

@@ -30,6 +30,8 @@ export const KIND_REGISTRY: {
     skills(params: unknown): string[];
     /** The learner grades themselves (`grade` is null): never in a test-out, and the prompt waits for Reveal. */
     selfGraded?: true;
+    /** false: never asked in a test-out (it needs something the course itself teaches first, e.g. the learner's anchor). */
+    testOut?: false;
   };
 } = {
   'degree-id': {
@@ -89,6 +91,7 @@ export const KIND_REGISTRY: {
     generate: (id, params, seed) => generateTonicName(id, params as TonicNameParams, seed),
     grade: (q, answer) => answer === q.answer,
     skills: () => ['anchor.tonic-name'],
+    testOut: false,
   },
 };
 

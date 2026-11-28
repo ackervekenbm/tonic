@@ -1,5 +1,5 @@
 import { loadContent, type Content } from '@tonic/content';
-import type { Mastery } from '@tonic/engine';
+import { KIND_REGISTRY, type Mastery } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 
 export const TEST_OUT_SIZE = 20;
@@ -14,6 +14,13 @@ export const practicedTemplates = (attempts: AttemptRecord[]) => new Set(attempt
 export const courseTemplates = (courseId: string, content: Content = bundled): string[] => [
   ...new Set(content.courses.find((c) => c.id === courseId)?.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)?.exercises ?? []) ?? []),
 ];
+
+/** The templates a course's test-out asks: a pass needs graded answers, so self-graded kinds (hum) and `testOut: false` ones stay out. */
+export const testOutTemplates = (courseId: string, content: Content = bundled): string[] =>
+  courseTemplates(courseId, content).filter((id) => {
+    const k = KIND_REGISTRY[content.templates.find((t) => t.id === id)!.kind];
+    return !k.selfGraded && k.testOut !== false;
+  });
 
 /** Courses passed by a test-out run: attempts sharing one `params.testOut`, all on one course's templates. */
 export function testedOutCourses(attempts: AttemptRecord[], content: Content = bundled): Set<string> {

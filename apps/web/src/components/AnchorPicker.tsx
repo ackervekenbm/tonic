@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Play } from 'lucide-react';
+import { Check, Play } from 'lucide-react';
 import { useState } from 'react';
 import { ANCHOR_LABEL_MAX, getAnchor, setAnchor, type Anchor } from '../lib/anchor';
 import { audio } from '../lib/audio';
@@ -38,7 +38,7 @@ export function AnchorPicker({ userId }: { userId: string }) {
           return (
             <label
               key={id}
-              className="flex cursor-pointer rounded-xl p-4 ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+              className="flex cursor-pointer items-center gap-2 rounded-xl p-4 ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
             >
               <input
                 type="radio"
@@ -53,6 +53,7 @@ export function AnchorPicker({ userId }: { userId: string }) {
                 className="sr-only"
               />
               <span className="font-medium">{label}</span>
+              {choice === id && <Check aria-hidden className="ml-auto size-5 shrink-0 text-accent" strokeWidth={3} />}
             </label>
           );
         })}

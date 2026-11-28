@@ -84,8 +84,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   and the schema checks its length band and that every degree is within
   `maxLeap` of the next) and `tonic-name` (name home's letter after a
   cadence in a random key, on a silent one-octave keyboard; the answer is the
-  pitch class `C`/`C#/Db`…; feedback plays home, then the learner's anchor;
-  skill `anchor.tonic-name`). A `hum` template with `anchor: true` hums the
+  pitch class `C`/`C#/Db`…; feedback plays home at the anchor plus the counted distance (`fromAnchor`, −5…+6), then the anchor;
+  skill `anchor.tonic-name`; `testOut: false` keeps it out of test-outs,
+  which ask `testOutTemplates` in `src/progress/testOut.ts`; `mel-anchors` is
+  Melody's last lesson so it blocks nothing). A `hum` template with `anchor: true` hums the
   anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory).
   The learner's anchor is `src/lib/anchor.ts` (per user `tonic.anchor.<userId>`,
   `{ midi, label }`, default A4 = 69), chosen on the `anchor-picker` lesson page
