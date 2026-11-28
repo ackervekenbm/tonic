@@ -247,3 +247,57 @@ describe('audio engine attachMedia', () => {
     expect(links).toEqual(['media->gain', 'gain->out', 'media off', 'gain off']);
   });
 });
+
+describe('audio engine drone', () => {
+  // Gains in creation order: out, then per pair its gain followed by six partial gains.
+  function setup() {
+    const rec = recordingContext();
+    const freqs: number[] = [];
+    const create = rec.ctx.createOscillator;
+    rec.ctx.createOscillator = () => {
+      const o = create();
+      Object.defineProperty(o.frequency, 'value', { set: (v: number) => void freqs.push(v) });
+      return o;
+    };
+    const engine = createAudioEngine({ contextFactory: () => rec.ctx as unknown as BaseAudioContext, fetchBuffer: () => Promise.reject(new Error('unused')) });
+    const drone = engine.drone(0, { gain: 1 });
+    return { ...rec, engine, drone, freqs };
+  }
+  const FADED = ['hold@0.25', 'ramp 0@0.28'];
+
+  it('set() crossfades over 30 ms: the old pair ramps to 0, the new one up to 1, on G3 + D4', () => {
+    const { ctx, gains, stops, drone, freqs } = setup();
+    freqs.length = 0;
+    ctx.currentTime = 0.25;
+    drone.set(7);
+    expect(gains[1]!.slice(-2)).toEqual(FADED);
+    expect(stops.slice(0, 6).every((s) => s.at(-1) === 0.28)).toBe(true);
+    expect(gains[8]!).toEqual(['set 0@0.25', 'ramp 1@0.28']);
+    expect(freqs.filter((_, i) => i % 3 === 0).map((f) => Math.round(f * 100) / 100)).toEqual([196, 293.66]);
+  });
+
+  it.each([
+    ['stop()', (d: ReturnType<typeof setup>) => d.drone.stop()],
+    ['stopAll()', (d: ReturnType<typeof setup>) => d.engine.stopAll()],
+  ] as const)('%s fades the drone to 0, stops its oscillators and marks it stopped', (_, end) => {
+    const s = setup();
+    s.ctx.currentTime = 0.25;
+    end(s);
+    expect(s.drone.stopped).toBe(true);
+    expect(s.gains[0]!.slice(-2)).toEqual(FADED);
+    expect(s.gains[1]!.slice(-2)).toEqual(FADED);
+    expect(s.stops).toHaveLength(6);
+    expect(s.stops.every((x) => x.at(-1) === 0.28)).toBe(true);
+    s.drone.set(7); // ignored once stopped
+    s.drone.setGain(0.5);
+    expect(s.gains).toHaveLength(8);
+    expect(s.gains[0]!.at(-1)).toBe('ramp 0@0.28');
+  });
+
+  it('setGain ramps the drone\'s gain to the new level over 30 ms', () => {
+    const { ctx, gains, drone } = setup();
+    ctx.currentTime = 0.25;
+    drone.setGain(0.2);
+    expect(gains[0]!.slice(-2)).toEqual(['hold@0.25', 'ramp 0.2@0.28']);
+  });
+});
