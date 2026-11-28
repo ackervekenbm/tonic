@@ -280,7 +280,7 @@ export const minorModes: ContentInput = {
         },
       ],
       exercises: ['deg-1-5-7-mixolydian', 'mode-major-mixolydian'],
-      skills: ['degree.1.mixolydian', 'degree.5.mixolydian', 'degree.7.mixolydian', 'mode.modal'],
+      skills: ['degree.1.mixolydian', 'degree.5.mixolydian', 'degree.7.mixolydian', 'mode.mixolydian'],
     },
     {
       id: 'modes-dorian',
@@ -302,7 +302,7 @@ export const minorModes: ContentInput = {
           type: 'text',
           paragraphs: ['Now the same home, D, in minor and then in Dorian. Listen to the note after 5: a heavy ♭6, or a bright 6.'],
         },
-        { type: 'example', label: 'D minor: 5, ♭6, ♭7, 1', play: { degrees: ['5', '6', '7', '1'], tonic: 2, mode: 'minor' } },
+        { type: 'example', label: 'D minor: 5, ♭6, ♭7, 1', play: { degrees: ['5', '6', '7', '1'], tonic: 2, mode: 'minor', natural: true } },
         { type: 'example', label: 'D Dorian: 5, 6, ♭7, 1', play: { degrees: ['5', '6', '7', '1'], tonic: 2, mode: 'dorian' } },
         {
           type: 'text',
@@ -319,7 +319,7 @@ export const minorModes: ContentInput = {
         },
       ],
       exercises: ['deg-1-3-6-dorian', 'mode-minor-dorian'],
-      skills: ['degree.1.dorian', 'degree.3.dorian', 'degree.6.dorian', 'mode.modal'],
+      skills: ['degree.1.dorian', 'degree.3.dorian', 'degree.6.dorian', 'mode.dorian'],
     },
     {
       id: 'modes-which',
@@ -397,6 +397,8 @@ export const minorModes: ContentInput = {
     { id: 'degree.1.dorian', title: 'Hear degree 1 (home) in Dorian' },
     { id: 'degree.3.dorian', title: 'Hear degree ♭3 in Dorian' },
     { id: 'degree.6.dorian', title: 'Hear degree 6 (the bright 6) in Dorian' },
+    { id: 'mode.mixolydian', title: 'Tell major from Mixolydian', mastery: 'ear' },
+    { id: 'mode.dorian', title: 'Tell minor from Dorian', mastery: 'ear' },
     { id: 'mode.modal', title: 'Tell the modes apart', mastery: 'ear' },
   ],
 };

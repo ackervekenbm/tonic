@@ -121,7 +121,7 @@ describe('content', () => {
       for (let seed = 0; seed < 300; seed++) {
         const q = KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed);
         // A mode's answers count for that mode's skills only, never the major ones.
-        for (const s of q.skillIds) expect(s).toMatch(t.kind === 'mode-id' ? /^mode\.(major-minor|modal)$/ : new RegExp(`\\.${mode}$`));
+        for (const s of q.skillIds) expect(s).toMatch(t.kind === 'mode-id' ? /^mode\.(major-minor|mixolydian|dorian|modal)$/ : new RegExp(`\\.${mode}$`));
         if (q.key) expect(q.key.mode).toBe(t.kind === 'mode-id' ? q.answer : mode);
       }
     }
@@ -147,11 +147,11 @@ describe('content', () => {
     expect(plays('modes-aeolian')).toContainEqual({ cadence: true, mode: 'minor', natural: true });
     expect(lessons['modes-mixolydian']).toMatchObject({
       title: 'Mixolydian: major with a ♭7', exercises: ['deg-1-5-7-mixolydian', 'mode-major-mixolydian'],
-      skills: ['degree.1.mixolydian', 'degree.5.mixolydian', 'degree.7.mixolydian', 'mode.modal'],
+      skills: ['degree.1.mixolydian', 'degree.5.mixolydian', 'degree.7.mixolydian', 'mode.mixolydian'],
     });
     expect(lessons['modes-dorian']).toMatchObject({
       title: 'Dorian: minor with a bright 6', exercises: ['deg-1-3-6-dorian', 'mode-minor-dorian'],
-      skills: ['degree.1.dorian', 'degree.3.dorian', 'degree.6.dorian', 'mode.modal'],
+      skills: ['degree.1.dorian', 'degree.3.dorian', 'degree.6.dorian', 'mode.dorian'],
     });
     expect(lessons['modes-which']).toMatchObject({ title: 'Which mode?', exercises: ['mode-which'], skills: ['mode.modal'] });
     // Each mode's own cadence, its defining degree on a fixed home next to the parent's, and both over a drone.
@@ -159,6 +159,8 @@ describe('content', () => {
       const p = plays(id);
       expect(p).toContainEqual({ cadence: true, mode });
       expect(p.filter((x) => 'degrees' in x && x.tonic === tonic).map((x) => (x as { mode?: string }).mode)).toEqual([parent, mode]);
+      // D minor against D Dorian: natural minor, so ♭6 meets 6 without the borrowed C♯.
+      if (parent) expect(p.find((x) => 'degrees' in x && x.tonic === tonic)).toMatchObject({ natural: true });
       expect(p.filter((x) => 'drone' in x).map((x) => (x as { mode?: string }).mode)).toEqual([parent, mode]);
     }
     expect(templates['mode-major-mixolydian']!.params).toMatchObject({ modes: ['major', 'mixolydian'], material: 'phrase' });
@@ -166,6 +168,8 @@ describe('content', () => {
     expect(templates['mode-which']!.params).toMatchObject({ modes: ['major', 'minor', 'mixolydian', 'dorian'], material: 'phrase' });
     const skills = Object.fromEntries(c.skills.map((s) => [s.id, s]));
     expect(skills['mode.modal']).toMatchObject({ title: 'Tell the modes apart', mastery: 'ear' });
+    expect(skills['mode.mixolydian']).toMatchObject({ title: 'Tell major from Mixolydian', mastery: 'ear' });
+    expect(skills['mode.dorian']).toMatchObject({ title: 'Tell minor from Dorian', mastery: 'ear' });
     expect(skills['degree.7.mixolydian']!.title).toBe('Hear degree ♭7 in Mixolydian');
     expect(skills['degree.6.dorian']!.title).toBe('Hear degree 6 (the bright 6) in Dorian');
   });

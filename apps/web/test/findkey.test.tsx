@@ -187,6 +187,12 @@ describe('Find the key', () => {
     expect(modeButtons()).toHaveLength(2);
     expect(screen.queryByText(/They come in Course 4/)).toBeNull();
     cleanup();
+    // A pair lesson alone (major vs Mixolydian, minor vs Dorian) is not Which mode? yet.
+    attempts.push({ skillIds: ['mode.mixolydian'] } as unknown as AttemptRecord, { skillIds: ['mode.dorian'] } as unknown as AttemptRecord);
+    show(done(key()));
+    await act(async () => {});
+    expect(modeButtons()).toHaveLength(0);
+    cleanup();
     attempts.push({ skillIds: ['mode.modal'] } as unknown as AttemptRecord);
     show(done(key()));
     await waitFor(() => expect(modeButtons()).toHaveLength(2));

@@ -9,8 +9,13 @@ import type { BaseQuestion } from './kinds';
 export type ModeIdParams = { modes: Mode[]; material: 'cadence' | 'phrase'; register: [number, number]; timbres: Timbre[] };
 export const MODE_ID_GENERATOR_VERSION = 1;
 export const MODE_ORDER: Mode[] = ['major', 'minor', 'mixolydian', 'dorian'];
+const isPair = (modes: Mode[], a: Mode, b: Mode) => modes.length === 2 && modes.includes(a) && modes.includes(b);
+/** One skill per pair taught on its own (major/minor, major/Mixolydian, minor/Dorian); any other set is `mode.modal`. */
 export const modeSkill = (modes: Mode[]) =>
-  modes.length === 2 && modes.includes('major') && modes.includes('minor') ? 'mode.major-minor' : 'mode.modal';
+  isPair(modes, 'major', 'minor') ? 'mode.major-minor'
+    : isPair(modes, 'major', 'mixolydian') ? 'mode.mixolydian'
+      : isPair(modes, 'minor', 'dorian') ? 'mode.dorian'
+        : 'mode.modal';
 /** The answer is the mode; `phrase` (phrase material only, scale steps from home) is kept so feedback can play the same tune in another mode. */
 export interface ModeIdQuestion extends BaseQuestion {
   kind: 'mode-id'; params: ModeIdParams; key: Key; tonicMidi: number; timbre: Timbre;

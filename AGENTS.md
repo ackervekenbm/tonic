@@ -53,8 +53,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `cadence(key, tonic, true)`), `modes-mixolydian` and `modes-dorian` (degree-id
   1 5 ♭7 / 1 ♭3 6 in the mode, skills `degree.<d>.mixolydian|dorian`, and a
   phrase mode-id against the parent), `modes-which` (phrase mode-id with all four)
-  — all three mode-ids share `mode.modal` — and last the song-lab card. Today
-  names a lesson's degrees only ("in Mixolydian"), so `mode.modal` reads once.
+  and last the song-lab card. `modeSkill` gives one skill per taught pair:
+  `mode.major-minor`, `mode.mixolydian` (major vs Mixolydian), `mode.dorian`
+  (minor vs Dorian), any other set `mode.modal`. Today reads a mode lesson as
+  "hear degrees 1, 5, and ♭7 in Mixolydian, and tell major from Mixolydian".
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
@@ -137,7 +139,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   other id. "Find the key" (`songs/FindKey.tsx`) asks home (a C4–B4 keyboard,
   played on press; the pick moves a running drone) and Major / Minor / Not
   sure (plus Mixolydian / Dorian once `modes-which` is seen, any `mode.modal`
-  attempt is logged or the verified key is modal) before showing anything from the analyser; after Check it says "Likely
+  attempt (Which mode? or a test-out; not the pair skills) is logged, or the verified key is modal) before showing anything from the analyser; after Check it says "Likely
   A minor; could be C major" (runner-up from 0.15) or "No clear key", with the
   timeline as a strip plus a text list, and waits ("Still listening…",
   progress indeterminate until the worker reports) if it isn't done. The

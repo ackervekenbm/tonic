@@ -160,16 +160,23 @@ describe('today names skills that are not degrees by their titles', () => {
     expect(screen.queryByText(/major-minor/)).toBeNull();
   });
 
-  it('mode lessons name their degrees in the mode; telling the modes apart reads once, as a skill', async () => {
-    const modal = mastered('mode.modal', 20, 'mode-which');
+  it('mode lessons name their degrees in the mode and their pair; telling the modes apart reads as a skill', async () => {
     await open('/', [
       ...['1', '5', '7'].flatMap((d) => mastered(`degree.${d}.mixolydian`, 20, 'deg-1-5-7-mixolydian')),
+      ...mastered('mode.mixolydian', 20, 'mode-major-mixolydian'),
       ...['1', '3', '6'].flatMap((d) => mastered(`degree.${d}.dorian`, 20, 'deg-1-3-6-dorian')),
-      ...modal,
+      ...mastered('mode.dorian', 20, 'mode-minor-dorian'),
+      ...mastered('mode.modal', 20, 'mode-which'),
     ]);
-    expect(screen.getByText('You can hear degrees 1, 5, and ♭7 in Mixolydian.')).toBeInTheDocument();
-    expect(screen.getByText('You can hear degrees 1, ♭3, and 6 in Dorian.')).toBeInTheDocument();
+    expect(screen.getByText('You can hear degrees 1, 5, and ♭7 in Mixolydian, and tell major from Mixolydian.')).toBeInTheDocument();
+    expect(screen.getByText('You can hear degrees 1, ♭3, and 6 in Dorian, and tell minor from Dorian.')).toBeInTheDocument();
     expect(screen.getAllByText('You can tell the modes apart.')).toHaveLength(1);
+  });
+
+  it('bass and non-degree lessons read as before', async () => {
+    await open('/', [...['1', '4', '5'].flatMap((d) => mastered(`bass.${d}.major`, 20, 'bass-1-4-5')), ...mastered('mode.major-minor', 20, 'mode-major-minor-cadence')]);
+    expect(screen.getByText('You can hear degrees 1, 4, and 5 in any key.')).toBeInTheDocument();
+    expect(screen.getByText('You can tell major from minor.')).toBeInTheDocument();
   });
 });
 
