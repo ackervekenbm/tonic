@@ -51,7 +51,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
   and only a signed-in user can add one), Drizzle on Postgres
   or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
-  sync routes, and the built web app (`static.ts`: `index.html` no-cache,
+  sync routes, the songs routes (`routes/songs.ts`, table `songs`: per user and
+  fingerprint only `title`, `verified_key` and `updated_at`; `GET /api/songs`,
+  `PUT /api/songs/:fingerprint` with a strict `SongPut` body ≤ 1 KB that keeps
+  the newer `updatedAt` and returns the stored row, a stamp over 5 min ahead
+  pulled back to now; `DELETE /api/songs/:fingerprint`), and the built web app (`static.ts`: `index.html` no-cache,
   assets immutable; everything else, `sw.js` included, no-cache). Entry `src/server.ts`; env checked by `serverEnvError`
   (`BASE_URL` must be https unless its host is `localhost`/`127.0.0.1`).
   Passkeys check the `BASE_URL` origin, so to try them in dev use the built
@@ -129,6 +133,17 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`components/DronePicker.tsx`: engine `drone(pc, { gain })`, root in octave 3
   plus the fifth, 30 ms crossfade on `set`, stopped by its handle, `stopAll`
   and leaving the page).
+  Song sync (`src/sync/songs.ts`) sends only `title`, `verifiedKey` and
+  `updatedAt` (set on rename and verify/clear; a newly opened file has
+  `NEVER`, the epoch, so it never overwrites another device's title or key).
+  `pushSong` PUTs a record whose `updatedAt` is past its `syncedAt` after each
+  change; `syncSongs` on Song lab open pushes every such record, then GETs the
+  list: a newer server row wins (title and key together), rows without a file
+  here go to the `remote` store and show as "On another device: open the file
+  here to use it" ("Forget this song" deletes it on the server), and opening
+  that file takes its title and key. The list's Delete keeps the server row;
+  the song page's "Delete everywhere" deletes both. Offline, pushes wait for
+  the next open; a 401 fires `tonic:unauthorized`, which the shell signs out on.
   `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - Exercise kinds: a template's `kind` picks its generator and grader in the

@@ -6,17 +6,19 @@ import { formatTime } from '../components/Waveform';
 import { useSession } from '../lib/auth';
 import { decodeSong, MAX_BYTES, peaks, SongError, type SongErrorCode } from '../songs/decode';
 import { fingerprint } from '../songs/fingerprint';
-import { deleteSong, getSong, listSongs, putSong, TITLE_MAX, type SongMeta } from '../songs/store';
+import { deleteSong, getSong, listRemote, listSongs, putSong, TITLE_MAX, type RemoteSong, type SongMeta } from '../songs/store';
+import { deleteEverywhere, pushSong, syncSongs } from '../sync/songs';
 
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
-type Problem = SongErrorCode | 'no-space' | 'delete-failed';
+type Problem = SongErrorCode | 'no-space' | 'delete-failed' | 'forget-failed';
 
 function SongLab() {
   const { t } = useLingui();
   const userId = useSession().data?.user.id;
   const [songs, setSongs] = useState<SongMeta[]>([]);
+  const [elsewhere, setElsewhere] = useState<RemoteSong[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Problem | null>(null);
   const alive = useRef(true); // a song still opening when the page is left is dropped, not stored
@@ -28,9 +30,21 @@ function SongLab() {
   const picker = useRef<HTMLInputElement>(null);
   const focusAt = useRef<number | null>(null); // after a delete: the next row's link, else "Open a song"
   const reload = useCallback(async () => {
-    if (userId) setSongs(await listSongs(userId));
+    if (!userId) return;
+    const [here, there] = await Promise.all([listSongs(userId), listRemote(userId)]);
+    if (!alive.current) return;
+    setSongs(here);
+    setElsewhere(there);
   }, [userId]);
-  useEffect(() => void reload().catch((err: unknown) => console.error('song list failed', err)), [reload]);
+  useEffect(() => {
+    if (!userId) return;
+    const failed = (err: unknown) => console.error('song list failed', err);
+    // Offline or signed out, the list stays as this device last knew it; changes are pushed next time.
+    void reload()
+      .then(() => syncSongs(userId))
+      .then(reload)
+      .catch(failed);
+  }, [reload, userId]);
   useEffect(() => {
     if (focusAt.current === null) return;
     (list.current?.querySelectorAll('a')[focusAt.current] ?? picker.current)?.focus();
@@ -43,6 +57,7 @@ function SongLab() {
     unreadable: t`Couldn't read this file. Try an MP3, M4A, WAV or FLAC.`,
     'no-space': t`Not enough space on this device for this song.`,
     'delete-failed': t`Couldn't delete this song. Try again.`,
+    'forget-failed': t`Couldn't reach Tonic to forget this song. Try again when you're online.`,
   };
 
   async function open(file: File) {
@@ -58,6 +73,9 @@ function SongLab() {
         if (!alive.current) return;
         const title = (file.name.replace(/\.[^.]+$/, '').trim() || file.name).slice(0, TITLE_MAX);
         await putSong(userId, { fingerprint: fp, title, addedAt: Date.now(), durationSec, peaks: peaks(samples) }, file);
+        void pushSong(userId, fp)
+          .then(reload)
+          .catch((err: unknown) => console.error('song sync failed', err));
       }
       if (alive.current) await reload();
     } catch (err) {
@@ -83,6 +101,18 @@ function SongLab() {
     }
   }
 
+  async function forget(song: RemoteSong) {
+    if (!userId || !window.confirm(t`Delete ${song.title} from all your devices? Your verified key for it goes too.`)) return;
+    setError(null);
+    try {
+      await deleteEverywhere(userId, song.fingerprint);
+      await reload();
+    } catch (err) {
+      console.error('forgetting a song failed', err);
+      setError('forget-failed');
+    }
+  }
+
   return (
     <section className="mx-auto grid max-w-2xl gap-6">
       <header className="grid gap-2">
@@ -90,7 +120,7 @@ function SongLab() {
           <Trans>Song lab</Trans>
         </h1>
         <p className="text-muted">
-          <Trans>Open a song you own. It stays on this device: nothing is uploaded.</Trans>
+          <Trans>Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices.</Trans>
         </p>
       </header>
       <div className="flex flex-wrap items-center gap-4">
@@ -144,6 +174,34 @@ function SongLab() {
                 className="grid size-11 place-items-center rounded-full text-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Trash2 aria-hidden className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {elsewhere.length > 0 && (
+        <ul aria-label={t`On your other devices`} className="grid gap-2">
+          {elsewhere.map((song) => (
+            <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-3 pl-5">
+              <div className="grid min-w-0 flex-1 gap-1">
+                <p className="flex items-baseline gap-3">
+                  <span className="truncate font-medium">{song.title}</span>
+                  {song.verifiedKey && (
+                    <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs text-muted ring-1 ring-line">
+                      <Trans>Key verified</Trans>
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm text-muted">
+                  <Trans>On another device: open the file here to use it</Trans>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void forget(song)}
+                aria-label={t`Forget this song: ${song.title}`}
+                className="h-11 shrink-0 rounded-full px-4 text-sm text-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-ring">
+                <Trans>Forget this song</Trans>
               </button>
             </li>
           ))}

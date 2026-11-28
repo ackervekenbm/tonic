@@ -1,8 +1,9 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { forgetLastUser, useSession } from '../lib/auth';
 import { openUserLog, type AttemptLog } from '../sync/outbox';
+import { UNAUTHORIZED } from '../sync/songs';
 import { useSync } from '../sync/useSync';
 import { TabBar } from './TabBar';
 
@@ -96,13 +97,18 @@ function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
   const { refetch } = useSession();
   const navigate = useNavigate();
   // The server rejected the session: refresh it so the client forgets it too, else /login bounces back here.
-  const pulled = useSync({
-    log,
-    onUnauthorized: () => {
-      forgetLastUser();
-      void refetch().finally(() => navigate({ to: '/login', replace: true }));
-    },
-  });
+  const onUnauthorized = () => {
+    forgetLastUser();
+    void refetch().finally(() => navigate({ to: '/login', replace: true }));
+  };
+  const pulled = useSync({ log, onUnauthorized });
+  const rejected = useRef(onUnauthorized);
+  rejected.current = onUnauthorized;
+  useEffect(() => {
+    const on = () => rejected.current();
+    window.addEventListener(UNAUTHORIZED, on); // from song sync
+    return () => window.removeEventListener(UNAUTHORIZED, on);
+  }, []);
   const value = useMemo(() => ({ log, pulled }), [log, pulled]);
   const fullScreen = useLocation({ select: (l) => l.pathname.startsWith('/practice/') || /^\/session\/?$/.test(l.pathname) });
   return (

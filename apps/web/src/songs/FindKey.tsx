@@ -6,6 +6,7 @@ import { useAttemptLog } from '../components/Shell';
 import { formatTime } from '../components/Waveform';
 import { getNotation } from '../lib/notation';
 import { gradeSong, keyString, parseKey, songAttempt, spell, type AnswerMode, type SongKey } from './songAttempt';
+import { pushSong } from '../sync/songs';
 import { updateSong, type SongMeta } from './store';
 import type { Analysis } from './useAnalysis';
 
@@ -70,7 +71,9 @@ export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; us
   };
   const setVerified = (k: string | null) => {
     setVerifiedKey(k);
-    updateSong(userId, song.fingerprint, { verifiedKey: k }).catch((err: unknown) => console.error('saving the verified key failed', err));
+    updateSong(userId, song.fingerprint, { verifiedKey: k })
+      .then(() => pushSong(userId, song.fingerprint))
+      .catch((err: unknown) => console.error('saving the verified key failed', err));
   };
 
   const modes: [AnswerMode, string][] = [

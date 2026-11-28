@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createLazyRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft, Pause, Play } from 'lucide-react';
+import { createLazyRoute, Link, useNavigate } from '@tanstack/react-router';
+import { ArrowLeft, Pause, Play, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PitchClass } from '@tonic/engine';
 import { DronePicker } from '../components/DronePicker';
@@ -9,7 +9,8 @@ import { formatTime, Waveform, type LoopEdge } from '../components/Waveform';
 import { useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { FindKey } from '../songs/FindKey';
-import { getSong, renameSong, TITLE_MAX, type SongMeta } from '../songs/store';
+import { deleteSong, getSong, renameSong, TITLE_MAX, type SongMeta } from '../songs/store';
+import { deleteEverywhere, pushSong } from '../sync/songs';
 import { useAnalysis } from '../songs/useAnalysis';
 import { useSongPlayer } from '../songs/useSongPlayer';
 
@@ -108,13 +109,30 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
     const next = typed.current.trim();
     if (!next || next === saved.current) return false;
     saved.current = next;
-    renameSong(userId, song.fingerprint, next).catch((err: unknown) => console.error('rename failed', err));
+    renameSong(userId, song.fingerprint, next)
+      .then(() => pushSong(userId, song.fingerprint))
+      .catch((err: unknown) => console.error('rename failed', err));
     return true;
   }, [userId, song.fingerprint]);
   useEffect(() => () => void save(), [save]);
   const saveTitle = () => {
     save();
     setTitle(saved.current);
+  };
+  const navigate = useNavigate();
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const removeEverywhere = async () => {
+    if (!window.confirm(t`Delete ${saved.current} from all your devices? Your verified key for it goes too.`)) return;
+    setDeleteFailed(false);
+    try {
+      await deleteEverywhere(userId, song.fingerprint);
+      await deleteSong(userId, song.fingerprint);
+      saved.current = typed.current = ''; // nothing left to save on the way out
+      void navigate({ to: '/song-lab' });
+    } catch (err) {
+      console.error('deleting a song everywhere failed', err);
+      setDeleteFailed(true);
+    }
   };
 
   return (
@@ -232,6 +250,20 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           <FindKey song={song} userId={userId} analysis={analysis} onHome={(pc) => setHome({ pc })} />
         </SoundGate>
       </section>
+      <div className="grid gap-2 border-t border-line pt-6">
+        <button type="button" onClick={() => void removeEverywhere()} className={`${pill} justify-self-start`}>
+          <Trash2 aria-hidden className="size-4" />
+          <Trans>Delete everywhere</Trans>
+        </button>
+        <p className="text-sm text-muted">
+          <Trans>Removes it from all your devices, with its title and verified key.</Trans>
+        </p>
+        {deleteFailed && (
+          <p role="alert" className="text-danger">
+            <Trans>Couldn't reach Tonic to delete this song everywhere. Try again when you're online.</Trans>
+          </p>
+        )}
+      </div>
     </section>
   );
 }

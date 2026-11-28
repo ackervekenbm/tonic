@@ -93,7 +93,7 @@ describe('app shell', () => {
   it('shows the tabs and profile avatar when signed in', async () => {
     auth.set(signedIn('ana'));
     renderAt('/song-lab', emptyPage);
-    expect(await screen.findByText(/nothing is uploaded/i)).toBeInTheDocument();
+    expect(await screen.findByText(/The audio stays on this device/)).toBeInTheDocument();
     for (const name of [/^today$/i, /^learn$/i, /^song lab$/i]) expect(screen.getByRole('link', { name })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^profile$/i })).toHaveAttribute('href', '/profile');
   });
@@ -120,7 +120,7 @@ describe('app shell', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/couldn't open/i);
     expect(err).toHaveBeenCalled();
     act(() => retry.click());
-    expect(await screen.findByText(/nothing is uploaded/i)).toBeInTheDocument();
+    expect(await screen.findByText(/The audio stays on this device/)).toBeInTheDocument();
     err.mockRestore();
   });
 

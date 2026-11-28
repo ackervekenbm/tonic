@@ -28,7 +28,7 @@ const key = (over: Partial<KeyAnalysis> = {}): KeyAnalysis => ({
   ...over,
 });
 const done = (k: KeyAnalysis | null): Analysis => ({ status: 'done', beats: null, keyStatus: k ? 'done' : 'failed', key: k, progress: 1 });
-const song: SongMeta = { fingerprint: 'f'.repeat(64), title: 'Tune', addedAt: 1, durationSec: 200, peaks: new Float32Array(2) };
+const song: SongMeta = { fingerprint: 'f'.repeat(64), title: 'Tune', addedAt: 1, durationSec: 200, peaks: new Float32Array(2), updatedAt: new Date(0).toISOString() };
 let user = 0;
 
 function show(analysis: Analysis, s: Partial<SongMeta> = {}) {

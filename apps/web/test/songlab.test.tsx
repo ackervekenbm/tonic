@@ -37,7 +37,9 @@ import { Route as Song } from '../src/routes/song';
 import { Route as SongLab } from '../src/routes/songlab';
 import { useSongPlayer } from '../src/songs/useSongPlayer';
 import { getSong, listSongs, putSong } from '../src/songs/store';
+import { fingerprint } from '../src/songs/fingerprint';
 import { stubDecoder } from './songs-fakes';
+import { fakeSongsServer } from './songs-fakes-server';
 
 // jsdom's media elements can't play: play()/pause() flip `paused` and fire the events, like a browser.
 const els: HTMLAudioElement[] = [];
@@ -125,7 +127,7 @@ describe('song lab', () => {
   it('says songs stay on the device; opening a file adds a row titled by its name', async () => {
     stubDecoder({ duration: 225 });
     await open('/song-lab');
-    expect(screen.getByText('Open a song you own. It stays on this device: nothing is uploaded.')).toBeInTheDocument();
+    expect(screen.getByText('Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices.')).toBeInTheDocument();
     await choose(file('My song.mp3'));
     expect(await screen.findByRole('link', { name: /My song\s*3:45/ })).toBeInTheDocument();
     expect(await listSongs(session.id)).toHaveLength(1);
@@ -195,6 +197,47 @@ describe('song lab', () => {
     await waitFor(() => expect(screen.getByLabelText('Open a song')).toHaveFocus());
     expect(await listSongs(session.id)).toEqual([]);
   });
+
+  it('a song from another device shows as one to open here; opening its file links it up with its title and key', async () => {
+    stubDecoder({ duration: 225 });
+    const fp = await fingerprint(file('x'));
+    const server = fakeSongsServer();
+    server.rows.set(fp, { fingerprint: fp, title: 'From my phone', verifiedKey: 'A:minor', updatedAt: '2026-01-01T00:00:00.000Z' });
+    await open('/song-lab');
+    const row = screen.getByText('From my phone').closest('li')!;
+    expect(row).toHaveTextContent('On another device: open the file here to use it');
+    expect(within(row).getByText('Key verified')).toBeInTheDocument();
+    expect(row).not.toHaveTextContent('A minor'); // the key itself would give an answer away
+    expect(within(row).queryByRole('link')).toBeNull();
+    await choose(file('track01.mp3'));
+    expect(await screen.findByRole('link', { name: /From my phone\s*3:45\s*Key verified/ })).toBeInTheDocument();
+    expect(screen.queryByText('On another device: open the file here to use it')).toBeNull();
+    expect(await getSong(session.id, fp)).toMatchObject({ verifiedKey: 'A:minor' });
+  });
+
+  it('changes made here are pushed when the Song lab opens', async () => {
+    const server = fakeSongsServer();
+    await putSong(session.id, meta('d'.repeat(64), 'Offline add'), file('a'));
+    await open('/song-lab');
+    await waitFor(() => expect(server.rows.get('d'.repeat(64))).toMatchObject({ title: 'Offline add' }));
+  });
+
+  it('Forget this song asks, then deletes it from the server; offline it says so', async () => {
+    const fp = 'e'.repeat(64);
+    const server = fakeSongsServer();
+    server.rows.set(fp, { fingerprint: fp, title: 'Old', verifiedKey: null, updatedAt: '2026-01-01T00:00:00.000Z' });
+    await open('/song-lab');
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    server.state.down = true;
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Forget this song: Old' })));
+    expect(confirm).toHaveBeenCalledWith('Delete Old from all your devices? Your verified key for it goes too.');
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't reach Tonic to forget this song.");
+    server.state.down = false;
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Forget this song: Old' })));
+    await waitFor(() => expect(screen.queryByText('Old')).toBeNull());
+    expect(server.rows.size).toBe(0);
+  });
 });
 
 describe('song page', () => {
@@ -250,6 +293,27 @@ describe('song page', () => {
     await act(async () => void fireEvent.keyDown(document.body, { key: ' ', code: 'Space' }));
     expect(el.pause).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+  });
+
+  it('Delete everywhere asks, deletes the server row and the file here, and goes back to the list', async () => {
+    const server = fakeSongsServer();
+    server.rows.set('fp', { fingerprint: 'fp', title: 'Tune', verifiedKey: null, updatedAt: '2026-01-01T00:00:00.000Z' });
+    const router = await open('/song-lab/fp');
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete everywhere' })));
+    expect(confirm).toHaveBeenCalledWith('Delete Tune from all your devices? Your verified key for it goes too.');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/song-lab'));
+    expect(server.calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/songs/fp' });
+    expect(await getSong(session.id, 'fp')).toBeNull();
+  });
+
+  it('a renamed title is pushed to the server', async () => {
+    const server = fakeSongsServer();
+    await open('/song-lab/fp');
+    const title = screen.getByRole('textbox', { name: 'Title' });
+    fireEvent.change(title, { target: { value: 'Renamed' } });
+    fireEvent.blur(title);
+    await waitFor(() => expect(server.calls.at(-1)).toMatchObject({ method: 'PUT', url: '/api/songs/fp', body: { title: 'Renamed' } }));
   });
 
   it('a title being typed is saved on leaving the page', async () => {

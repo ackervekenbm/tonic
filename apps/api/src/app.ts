@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import type pino from 'pino';
 import type { Db } from './db/client.js';
 import { attemptsRoutes, type Env } from './routes/attempts.js';
+import { songsRoutes } from './routes/songs.js';
 
 export interface AuthPort {
   getSession(headers: Headers): Promise<{ user: { id: string } } | null>;
@@ -28,13 +29,17 @@ export function createApp(deps: { db: Db; auth: AuthPort; logger: pino.Logger })
 
   // Hono's /* also matches the bare /api/attempts.
   app.use('/api/attempts/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ error: 'payload too large' }, 413) }));
-  app.use('/api/attempts/*', async (c, next) => {
-    const session = await auth.getSession(c.req.raw.headers);
-    if (!session) return c.json({ error: 'unauthorized' }, 401);
-    c.set('userId', session.user.id);
-    await next();
-  });
+  // A song is three short fields: anything bigger is not one.
+  app.use('/api/songs/*', bodyLimit({ maxSize: 1024, onError: (c) => c.json({ error: 'payload too large' }, 413) }));
+  for (const path of ['/api/attempts/*', '/api/songs/*'])
+    app.use(path, async (c, next) => {
+      const session = await auth.getSession(c.req.raw.headers);
+      if (!session) return c.json({ error: 'unauthorized' }, 401);
+      c.set('userId', session.user.id);
+      await next();
+    });
 
   app.route('/', attemptsRoutes(db));
+  app.route('/', songsRoutes(db));
   return app;
 }
