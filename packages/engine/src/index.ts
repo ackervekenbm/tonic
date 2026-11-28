@@ -14,6 +14,7 @@ export * from './exercises/tonicName';
 export * from './exercises/tapBeat';
 export * from './exercises/modeId';
 export * from './exercises/triadQuality';
+export * from './exercises/progressionId';
 export * from './exercises/kinds';
 export * from './mastery';
 export * from './audio/samples';

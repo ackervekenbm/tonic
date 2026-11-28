@@ -11,9 +11,10 @@ import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, typ
 import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, type TonicNameQuestion } from './tonicName';
 import { generateTapBeat, gradeTap, TAP_BEAT_GENERATOR_VERSION, type TapBeatParams, type TapBeatQuestion } from './tapBeat';
 import { TRIAD_QUALITY_GENERATOR_VERSION, generateTriadQuality, triadSkill, type TriadQualityParams, type TriadQualityQuestion } from './triadQuality';
+import { PROGRESSION_ID_GENERATOR_VERSION, generateProgressionId, progressionSkill, type ProgressionIdParams, type ProgressionIdQuestion } from './progressionId';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat' | 'mode-id' | 'triad-quality';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat' | 'mode-id' | 'triad-quality' | 'progression-id';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -21,7 +22,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion | ModeIdQuestion | TriadQualityQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion | ModeIdQuestion | TriadQualityQuestion | ProgressionIdQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -115,6 +116,12 @@ export const KIND_REGISTRY: {
     generate: (id, params, seed) => generateTriadQuality(id, params as TriadQualityParams, seed),
     grade: (q, answer) => answer === q.answer,
     skills: (params) => (params as TriadQualityParams).qualities.map(triadSkill),
+  },
+  'progression-id': {
+    version: PROGRESSION_ID_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateProgressionId(id, params as ProgressionIdParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: (params) => (params as ProgressionIdParams).choices.map((c) => progressionSkill((params as ProgressionIdParams).set, c)),
   },
 };
 

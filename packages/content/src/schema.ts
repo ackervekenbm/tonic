@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CHORD_ROMANS, QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type Roman } from '@tonic/engine';
+import { CHORD_ROMANS, PROGRESSIONS, QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type Roman } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
@@ -99,6 +99,19 @@ const tapBeatTemplate = z.object({
     register, timbres,
   }),
 });
+// Choices from one set (so all the same length), unique; arrangements only play 60–140 bpm.
+const progressionIdTemplate = z.object({
+  id, kind: z.literal('progression-id'), questionCount,
+  params: z
+    .object({
+      set: z.enum(['loops', 'cadences', 'borrowed']),
+      choices: z.array(z.string()).min(2).refine((cs) => new Set(cs).size === cs.length, 'choices must be unique'),
+      bpm: z.tuple([z.number().int().min(60), z.number().int().max(140)]).refine(([a, b]) => a <= b, 'bpm: min ≤ max'),
+      style: z.enum(['pop', 'ballad']),
+      timbres,
+    })
+    .refine(({ set, choices }) => choices.every((c) => c in PROGRESSIONS[set]), 'choices must be progressions of the set'),
+});
 const modeIdTemplate = z.object({
   id, kind: z.literal('mode-id'), questionCount,
   params: z.object({
@@ -127,7 +140,7 @@ const dictationTemplate = z.object({
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate, triadQualityTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate, triadQualityTemplate, progressionIdTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),

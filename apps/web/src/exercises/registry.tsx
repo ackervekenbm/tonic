@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
   compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
-  modeMaterial, type Mode, type ModeIdQuestion,
+  modeMaterial, type Mode, type ModeIdQuestion, progressionMaterial, type ProgressionIdQuestion,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Quality, type Roman, type TriadQualityQuestion,
 } from '@tonic/engine';
 import type { JSX } from 'react';
@@ -21,6 +21,7 @@ import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
 import { TapAnswer } from './tap-beat/TapAnswer';
 import { TonicNameAnswer } from './tonic-name/TonicNameAnswer';
+import { numerals, ProgressionAnswer, progressionName } from './progression-id/ProgressionAnswer';
 import { QualityAnswer } from './triad-quality/QualityAnswer';
 
 /**
@@ -80,6 +81,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'tap-beat': TapAnswer,
   'mode-id': ModeAnswer,
   'triad-quality': QualityAnswer,
+  'progression-id': ProgressionAnswer,
 };
 
 const GAP = 0.5; // seconds between "yours" and the correct resolution
@@ -159,6 +161,21 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       return correct ? mine : [...mine, ...modeMaterial(q as ModeIdQuestion, q.answer as Mode).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
     },
     lit: (q) => q.answer,
+  },
+  // The chosen progression once, then (when wrong) the right one, same key, tempo and band.
+  'progression-id': {
+    feedback(q, answer, correct) {
+      const mine = progressionMaterial(q as ProgressionIdQuestion, answer);
+      return correct ? mine : [...mine, ...progressionMaterial(q as ProgressionIdQuestion, q.answer).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
+    },
+    // By place: "<id>:<bar>" for the bar an event sounds in, the chosen progression's then the right one's.
+    lit: (q, _midi, index, chosen) => {
+      const p = q as ProgressionIdQuestion;
+      const mine = progressionMaterial(p, chosen);
+      const [id, e] = index < mine.length ? [chosen, mine[index]!] : [q.answer, progressionMaterial(p, q.answer)[index - mine.length]!];
+      return `${id}:${Math.floor((e.time * p.bpm) / 240 + 1e-9)}`;
+    },
+    preview: (q, answer) => progressionMaterial(q as ProgressionIdQuestion, answer),
   },
   // Yours, then the phrase; right, the phrase once.
   dictation: {
@@ -471,5 +488,38 @@ export const COACH: Record<Kind, Coach> = {
       })[cue as Mode];
     },
     name: (answer) => modeName(answer as Mode),
+  },
+  'progression-id': {
+    first(q, preview) {
+      const set = (q as ProgressionIdQuestion).params.set;
+      return {
+        listening: {
+          loops: t`A band plays a chord loop, twice. No cadence first: the chords set the key themselves.`,
+          cadences: t`A band plays I and IV, then an ending. No cadence first: the chords set the key themselves.`,
+          borrowed: t`A band plays four chords, one borrowed from minor. No cadence first: the chords set the key themselves.`,
+        }[set],
+        answering: preview
+          ? t`Which one was it? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : t`Which one was it? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+      };
+    },
+    ask: (q) => ({ loops: t`Which loop was it?`, cadences: t`Which ending was it?`, borrowed: t`Which progression was it?` })[(q as ProgressionIdQuestion).params.set],
+    // What sets the right one apart: the ending for cadences, the first chord or the chord after V for loops.
+    explain: (_q, answer) =>
+      ({
+        axis: t`Axis: home first, and V goes to vi.`,
+        'axis-vi': t`Axis from vi: it starts on vi, the minor chord, not on home.`,
+        'doo-wop': t`Doo-wop: home goes to vi, and V comes last.`,
+        'fifties-ii': t`Fifties with ii: vi goes to ii, a minor chord, then V.`,
+        'three-chord': t`Three-chord: only I, IV and V; V goes back to IV.`,
+        authentic: t`Authentic: V goes home to I, the strongest ending.`,
+        plagal: t`Plagal: IV goes straight home to I, the soft "amen" ending.`,
+        half: t`Half: it stops on V, still waiting to go home.`,
+        deceptive: t`Deceptive: V goes to vi instead of home.`,
+        'mixo-vamp': t`Mixolydian vamp: ♭VII, a whole step below home, comes right after I.`,
+        'minor-iv': t`Minor iv: IV turns minor before home, a darker pull.`,
+        'aeolian-climb': t`Aeolian climb: ♭VI then ♭VII climb back up to home.`,
+      })[answer] ?? '',
+    name: (answer, q) => `${progressionName(answer)} (${numerals((q as ProgressionIdQuestion).params.set, answer)})`,
   },
 };

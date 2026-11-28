@@ -1,0 +1,56 @@
+import { t } from '@lingui/core/macro';
+import { Trans } from '@lingui/react/macro';
+import { PROGRESSIONS, romanLabel, type ProgressionIdQuestion, type ProgressionSet } from '@tonic/engine';
+import { Choices } from '../Choices';
+import type { AnswerProps } from '../registry';
+
+/** A progression's name, as the buttons and feedback show it. */
+export const progressionName = (id: string) =>
+  ({
+    axis: t`Axis`, 'axis-vi': t`Axis from vi`, 'doo-wop': t`Doo-wop`, 'fifties-ii': t`Fifties with ii`, 'three-chord': t`Three-chord`,
+    authentic: t`Authentic`, plagal: t`Plagal`, half: t`Half`, deceptive: t`Deceptive`,
+    'mixo-vamp': t`Mixolydian vamp`, 'minor-iv': t`Minor iv`, 'aeolian-climb': t`Aeolian climb`,
+  })[id] ?? id;
+/** Its numerals as they read, joined by en dashes: "I–V–vi–IV". */
+export const numerals = (set: ProgressionSet, id: string) => PROGRESSIONS[set][id]!.map((r) => romanLabel(r)).join('–');
+
+/**
+ * One button per progression: its numerals ("I–V–vi–IV") and its name; keys 1–n. Feedback lights each numeral as its
+ * bar sounds (`lit` is "<id>:<bar>"). With `onPreview` (warm-up) a tap plays that progression in the key and selects
+ * it; Check commits.
+ */
+export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, selected, chosen, lit }: AnswerProps) {
+  const p = q as ProgressionIdQuestion;
+  const choices = p.choices.map((id) => ({
+    id,
+    label: (
+      <span className="flex flex-col items-center gap-1">
+        <span className="text-xl">
+          {PROGRESSIONS[p.params.set][id]!.map((r, i) => (
+            <span key={i}>
+              {i > 0 && '–'}
+              <span className={lit === `${id}:${i}` ? 'rounded bg-accent px-0.5 text-bg' : undefined}>{romanLabel(r)}</span>
+            </span>
+          ))}
+        </span>
+        <span className="text-sm font-normal text-muted">{progressionName(id)}</span>
+        {onPreview && (
+          <span className="text-xs font-normal text-muted">
+            <Trans>Play</Trans>
+          </span>
+        )}
+      </span>
+    ),
+  }));
+  return (
+    <Choices
+      choices={choices}
+      answer={q.answer}
+      phase={phase}
+      onAnswer={onPreview ?? onAnswer}
+      onReplay={onReplay}
+      chosen={chosen}
+      selected={onPreview ? selected : undefined}
+    />
+  );
+}

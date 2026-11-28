@@ -338,6 +338,7 @@ describe('kind-aware schema', () => {
       { id: 'chords-all', kind: 'chord-id', questionCount: 5, params: { chords: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI'], register: [48, 72], timbres: ['piano'] } },
       { id: 'chords-minor', kind: 'chord-id', questionCount: 5, params: { chords: ['i', 'iv', 'V', 'bVI', 'bVII'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
       { id: 'triads', kind: 'triad-quality', questionCount: 5, params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] } },
+      { id: 'loops', kind: 'progression-id', questionCount: 5, params: { set: 'loops', choices: ['axis', 'doo-wop'], bpm: [70, 110], style: 'pop', timbres: ['piano'] } },
     ];
     const withExample = withKinds(ok) as unknown as { lessons: { pages: unknown[] }[] };
     withExample.lessons[0]!.pages.push({ type: 'example', label: 'Borrowed chords', play: { chords: ['I', 'bVII', 'iv', 'bVI', 'vii°'] } });
@@ -364,6 +365,13 @@ describe('kind-aware schema', () => {
       { ...ok[9], params: { qualities: ['major'], register: [48, 72], timbres: ['piano'] } },
       { ...ok[9], params: { qualities: ['major', 'sus4'], register: [48, 72], timbres: ['piano'] } },
       { ...ok[9], params: { qualities: ['major', 'major'], register: [48, 72], timbres: ['piano'] } },
+      // A cadence among loops, one choice, twice the same, out of the arrangement tempo range, an unknown style.
+      { ...ok[10], params: { ...ok[10]!.params, choices: ['axis', 'authentic'] } },
+      { ...ok[10], params: { ...ok[10]!.params, choices: ['axis'] } },
+      { ...ok[10], params: { ...ok[10]!.params, choices: ['axis', 'axis'] } },
+      { ...ok[10], params: { ...ok[10]!.params, bpm: [50, 110] } },
+      { ...ok[10], params: { ...ok[10]!.params, bpm: [110, 70] } },
+      { ...ok[10], params: { ...ok[10]!.params, style: 'rock' } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
   });

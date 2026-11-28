@@ -197,7 +197,11 @@ export function usePracticeSession(
     const sound = SOUND[q.kind];
     const preview = sound?.preview?.(q, d);
     if (typeof preview === 'number') engine.playNow(preview, q.timbre ?? 'piano');
-    else if (preview) engine.play(preview, q.timbre ?? 'piano');
+    // A longer preview (a chord loop) mustn't overlap the one before it.
+    else if (preview) {
+      engine.stopAll();
+      engine.play(preview, q.timbre ?? 'piano');
+    }
     setSelected(d);
   }
 

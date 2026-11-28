@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { Check, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { AnswerProps } from './registry';
 
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
@@ -20,7 +20,7 @@ export function Choices({
   replay = true,
   selected,
 }: Pick<AnswerProps, 'phase' | 'onAnswer' | 'onReplay' | 'chosen'> & {
-  choices: { id: string; label: string; key?: string }[];
+  choices: { id: string; label: ReactNode; key?: string }[];
   answer: string;
   replay?: boolean;
   selected?: string | null;

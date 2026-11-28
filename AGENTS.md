@@ -222,7 +222,14 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`exercises/triadQuality.ts`: one root-position triad of `qualities` on a random root in the register, its root,
   third and fifth 0.4 s apart then held with the bass an octave below; no key context (empty context, `tonicMidi`
   null, so no Play tonic); the answer is the quality, buttons Major/Minor/Diminished/Augmented on M/N/D/A, skills
-  `triad.<quality>`; feedback plays the chosen quality, then the right one, on the same root), `key-signature` (name the major key of a
+  `triad.<quality>`; feedback plays the chosen quality, then the right one, on the same root), `progression-id`
+  (`exercises/progressionId.ts`: name a progression of `PROGRESSIONS[set]`, `set` `loops` (`axis` I–V–vi–IV, `axis-vi`,
+  `doo-wop`, `fifties-ii`, `three-chord`), `cadences` (I–IV then `authentic` V–I, `plagal` IV–I, `half` ii–V,
+  `deceptive` V–vi) or `borrowed` (`mixo-vamp`, `minor-iv`, `aeolian-climb`), every choice of a set four chords; a
+  random major key and a bpm from `bpm`, then the engine's `arrangement` in `style` with no melody (loops twice), all in
+  the prompt with no cadence first, the drums the same whatever the answer; skills `progression.<id>`, `cadence.<type>`;
+  buttons show the numerals joined by en dashes and a name, keys 1–n, and in the warm-up a tap plays that progression
+  ("Play"); feedback plays the chosen one then the right one, lighting each numeral by place), `key-signature` (name the major key of a
   signature; silent, theory; `mode: 'minor'` names the minor key, its
   explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
   Reveal plays the target; the answer is the grade `nailed`/`close`/`missed`,

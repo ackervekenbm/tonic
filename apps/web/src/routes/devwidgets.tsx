@@ -41,6 +41,7 @@ const kinds = [
   { id: 'tonic-name', kind: 'tonic-name', params: { register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'C' ? 'D' : 'C') },
   { id: 'mode-id', kind: 'mode-id', params: { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
   { id: 'triad-quality', kind: 'triad-quality', params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
+  { id: 'progression-id', kind: 'progression-id', params: { set: 'cadences', choices: ['authentic', 'plagal', 'half', 'deceptive'], bpm: [80, 100], style: 'pop', timbres: ['piano'] }, wrong: (a: string) => (a === 'deceptive' ? 'authentic' : 'deceptive') },
 ] as const;
 const answers = kinds.map(({ wrong, ...t }) => {
   const q = generate(t, 7);
