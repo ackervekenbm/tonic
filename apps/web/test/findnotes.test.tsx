@@ -87,6 +87,14 @@ describe('Find notes', () => {
     expect(playNow).toHaveBeenLastCalledWith(65, 'piano'); // home G3 (55)
   });
 
+  it('works in Dorian: a verified D Dorian song shows a plain 6 and plays the bright 6, B', async () => {
+    await show('D:dorian');
+    expect(screen.getByText('Degrees in D Dorian, the key you verified.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Degree 6' })).toHaveTextContent(/^6$/);
+    press('6');
+    expect(playNow).toHaveBeenLastCalledWith(71, 'piano'); // home D4 (62), B4 not B♭4
+  });
+
   it('writes the phrase in slots (Backspace, Clear), plays it over a cadence, and keeps it with the song after a reload', async () => {
     const userId = `fn${++user}`;
     await putSong(userId, song, new Blob([]));

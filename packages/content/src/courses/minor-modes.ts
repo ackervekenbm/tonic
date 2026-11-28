@@ -4,14 +4,18 @@ const timbres = ['piano', 'synth', 'organ', 'pluck'] as const;
 const all = ['1', '2', '3', '4', '5', '6', '7'] as const;
 const minor = { mode: 'minor' as const, timbres: [...timbres], register: [48, 76] as [number, number] };
 const modeId = { register: [48, 76] as [number, number], timbres: [...timbres] };
+const inMode = (mode: 'mixolydian' | 'dorian') => ({ ...minor, mode });
 
 export const minorModes: ContentInput = {
   courses: [
     {
       id: 'minor-modes',
       title: 'Minor & modes',
-      summary: 'Hear minor keys and their degrees, tell major from minor, and find the relative and parallel keys.',
-      lessons: ['minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues', 'minor-song-lab'],
+      summary: 'Hear minor keys and their degrees, tell major from minor, find the relative and parallel keys, and hear the modes Mixolydian and Dorian.',
+      lessons: [
+        'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues',
+        'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
+      ],
     },
   ],
   lessons: [
@@ -209,13 +213,147 @@ export const minorModes: ContentInput = {
       skills: ['melody.pentatonic.minor'],
     },
     {
+      id: 'modes-aeolian',
+      title: 'Aeolian is natural minor',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'A mode is a scale with its own home and its own pattern of whole and half steps. You already know two: major, and the natural minor scale. Natural minor has an old name too: Aeolian.',
+            'So Aeolian is not new. It is the minor you have been practising: 1, 2, ♭3, 4, 5, ♭6 and ♭7.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: [
+            'What changes is the chords. So far the V chord before a minor question borrowed a raised 7 to pull home. Many songs never borrow it: the ♭7 stays, and the chords move i, ♭VI, ♭VII and back to i. That is the Aeolian sound of lots of rock and film music.',
+            'First the minor chords you know, then the Aeolian ones. Same home, same minor home chord; only the way back home changes.',
+          ],
+        },
+        { type: 'example', label: 'Minor with the borrowed V: i, iv, V, i', play: { cadence: true, mode: 'minor' } },
+        { type: 'example', label: 'Aeolian: i, ♭VI, ♭VII, i', play: { cadence: true, mode: 'minor', natural: true } },
+        { type: 'example', label: 'The Aeolian scale after its own chords', play: { degrees: [...all, '1'], keys: 2, mode: 'minor', natural: true } },
+        {
+          type: 'text',
+          paragraphs: [
+            'There is no new exercise here: your minor exercises already use Aeolian\'s notes. Next come two modes that are new, Mixolydian and Dorian. Each is major or minor with one note moved.',
+          ],
+        },
+      ],
+      exercises: [],
+      skills: [],
+    },
+    {
+      id: 'modes-mixolydian',
+      title: 'Mixolydian: major with a ♭7',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Mixolydian is the major scale with one note moved: 7 is a half step lower. It is written ♭7, said "flat 7", and sits a whole step below home. Everything else is major, the bright 3 included.',
+            'Major\'s 7 is a half step below home, so it leans hard into it. ♭7 is further away and does not need to go home. It sounds relaxed and earthy: lots of rock, folk and funk riffs use ♭7.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: ['Mixolydian has its own chords to set the key: I, ♭VII and I again. ♭VII is the major chord on ♭7, held for two beats.'],
+        },
+        { type: 'example', label: 'The chords that set Mixolydian: I, ♭VII, I', play: { cadence: true, mode: 'mixolydian' } },
+        {
+          type: 'text',
+          paragraphs: ['Now the same home, C, in major and then in Mixolydian. Listen to the note before home: 7 leans into it, ♭7 a whole step below does not.'],
+        },
+        { type: 'example', label: 'C major: 5, 6, 7, 1', play: { degrees: ['5', '6', '7', '1'], tonic: 0 } },
+        { type: 'example', label: 'C Mixolydian: 5, 6, ♭7, 1', play: { degrees: ['5', '6', '7', '1'], tonic: 0, mode: 'mixolydian' } },
+        {
+          type: 'text',
+          paragraphs: ['Songs often hold home under the tune instead. Here is the same tune over a held low C, first in major, then in Mixolydian.'],
+        },
+        { type: 'example', label: 'Over a held low C: 3, 5, 7, 6, 5 in major', play: { phrase: ['3', '5', '7', '6', '5'], tonic: 0, drone: true } },
+        { type: 'example', label: 'Over a held low C: 3, 5, ♭7, 6, 5 in Mixolydian', play: { phrase: ['3', '5', '7', '6', '5'], tonic: 0, mode: 'mixolydian', drone: true } },
+        {
+          type: 'text',
+          paragraphs: [
+            'There are two exercises. In the first, the Mixolydian chords set the key, then one note plays: is it 1, 5 or ♭7? The ♭7 button shows its flat.',
+            'In the second there are no chords: a low note holds home while a short tune plays over it. Was it major or Mixolydian? Every tune touches the 7: a 7 leaning into home is major, a ♭7 is Mixolydian. After each answer you hear the tune again in the one you picked, and if that was wrong, in the right one.',
+          ],
+        },
+      ],
+      exercises: ['deg-1-5-7-mixolydian', 'mode-major-mixolydian'],
+      skills: ['degree.1.mixolydian', 'degree.5.mixolydian', 'degree.7.mixolydian', 'mode.modal'],
+    },
+    {
+      id: 'modes-dorian',
+      title: 'Dorian: minor with a bright 6',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Dorian is the minor scale with one note moved: 6 is a half step higher than minor\'s ♭6. That is major\'s 6, so it is written plain 6, with no flat. 1, 2, ♭3, 4, 5 and ♭7 stay minor.',
+            'The bright 6 lifts the dark minor sound. Dorian still sounds minor, but cool and hopeful rather than sad: lots of funk, soul and jazz grooves are Dorian.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: ['Dorian has its own chords to set the key: i, IV and i again. The home chord is minor, but the chord on 4 is major, because it holds the bright 6. It is held for two beats.'],
+        },
+        { type: 'example', label: 'The chords that set Dorian: i, IV, i', play: { cadence: true, mode: 'dorian' } },
+        {
+          type: 'text',
+          paragraphs: ['Now the same home, D, in minor and then in Dorian. Listen to the note after 5: a heavy ♭6, or a bright 6.'],
+        },
+        { type: 'example', label: 'D minor: 5, ♭6, ♭7, 1', play: { degrees: ['5', '6', '7', '1'], tonic: 2, mode: 'minor' } },
+        { type: 'example', label: 'D Dorian: 5, 6, ♭7, 1', play: { degrees: ['5', '6', '7', '1'], tonic: 2, mode: 'dorian' } },
+        {
+          type: 'text',
+          paragraphs: ['And the same tune over a held low D, first in minor, then in Dorian.'],
+        },
+        { type: 'example', label: 'Over a held low D: 1, ♭3, 5, ♭6, 5 in minor', play: { phrase: ['1', '3', '5', '6', '5'], tonic: 2, mode: 'minor', drone: true } },
+        { type: 'example', label: 'Over a held low D: 1, ♭3, 5, 6, 5 in Dorian', play: { phrase: ['1', '3', '5', '6', '5'], tonic: 2, mode: 'dorian', drone: true } },
+        {
+          type: 'text',
+          paragraphs: [
+            'There are two exercises. In the first, the Dorian chords set the key, then one note plays: is it 1, ♭3 or 6?',
+            'In the second, a low note holds home while a short tune plays over it. Was it minor or Dorian? Every tune touches the 6: a heavy ♭6 is minor, a bright 6 is Dorian. After each answer you hear the tune again in the one you picked, and if that was wrong, in the right one.',
+          ],
+        },
+      ],
+      exercises: ['deg-1-3-6-dorian', 'mode-minor-dorian'],
+      skills: ['degree.1.dorian', 'degree.3.dorian', 'degree.6.dorian', 'mode.modal'],
+    },
+    {
+      id: 'modes-which',
+      title: 'Which mode?',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Now all four together: major, minor, Mixolydian and Dorian. A low note holds home while a short tune plays over it. Which mode is it?',
+            'Work it out in two steps. First the third: a bright 3 means major or Mixolydian, a darker ♭3 means minor or Dorian. Then the note that tells each pair apart: with a bright 3, a ♭7 means Mixolydian; with a ♭3, a bright 6 means Dorian.',
+          ],
+        },
+        { type: 'example', label: 'Major over a held low C: 5, 6, 7, 6, 5, 3, 1', play: { phrase: ['5', '6', '7', '6', '5', '3', '1'], tonic: 0, drone: true } },
+        { type: 'example', label: 'Mixolydian: 5, 6, ♭7, 6, 5, 3, 1', play: { phrase: ['5', '6', '7', '6', '5', '3', '1'], tonic: 0, mode: 'mixolydian', drone: true } },
+        { type: 'example', label: 'Dorian: 5, 6, ♭7, 6, 5, ♭3, 1', play: { phrase: ['5', '6', '7', '6', '5', '3', '1'], tonic: 0, mode: 'dorian', drone: true } },
+        { type: 'example', label: 'Minor: 5, ♭6, ♭7, ♭6, 5, ♭3, 1', play: { phrase: ['5', '6', '7', '6', '5', '3', '1'], tonic: 0, mode: 'minor', drone: true } },
+        {
+          type: 'text',
+          paragraphs: [
+            'In the exercise each tune is in a new key and touches the third, the 6 and the 7. Aeolian is answered as Minor. After each answer you hear the tune again in the mode you picked, and if that was wrong, in the right one.',
+          ],
+        },
+      ],
+      exercises: ['mode-which'],
+      skills: ['mode.modal'],
+    },
+    {
       id: 'minor-song-lab',
       title: 'Major or minor in your music',
       pages: [
         {
           type: 'text',
           paragraphs: [
-            'Most songs are in a major or a minor key. Find home first, then listen for its third: a bright 3 or a darker ♭3.',
+            'Most songs are in a major or a minor key, and some are Mixolydian or Dorian. Find home first, then listen for its third: a bright 3 or a darker ♭3. Then the 7 or the 6 tells you if it is a mode.',
           ],
         },
         { type: 'song-lab', task: 'major-or-minor' },
@@ -236,6 +374,11 @@ export const minorModes: ContentInput = {
       params: { length: [5, 5], degrees: ['1', '3', '4', '5', '7'], start: 'any', maxLeap: 3, skill: 'melody.pentatonic.minor', ...minor },
       questionCount: 10,
     },
+    { id: 'deg-1-5-7-mixolydian', kind: 'degree-id', params: { ...inMode('mixolydian'), degrees: ['1', '5', '7'] }, questionCount: 20 },
+    { id: 'mode-major-mixolydian', kind: 'mode-id', params: { modes: ['major', 'mixolydian'], material: 'phrase', ...modeId }, questionCount: 20 },
+    { id: 'deg-1-3-6-dorian', kind: 'degree-id', params: { ...inMode('dorian'), degrees: ['1', '3', '6'] }, questionCount: 20 },
+    { id: 'mode-minor-dorian', kind: 'mode-id', params: { modes: ['minor', 'dorian'], material: 'phrase', ...modeId }, questionCount: 20 },
+    { id: 'mode-which', kind: 'mode-id', params: { modes: ['major', 'minor', 'mixolydian', 'dorian'], material: 'phrase', ...modeId }, questionCount: 20 },
   ],
   skills: [
     { id: 'mode.major-minor', title: 'Tell major from minor', mastery: 'ear' },
@@ -248,5 +391,12 @@ export const minorModes: ContentInput = {
     { id: 'degree.7.minor', title: 'Hear degree ♭7 in a minor key' },
     { id: 'theory.key-signatures.minor', title: 'Name minor keys from a signature', mastery: 'theory' },
     { id: 'melody.pentatonic.minor', title: 'Write minor pentatonic phrases', mastery: 'ear' },
+    { id: 'degree.1.mixolydian', title: 'Hear degree 1 (home) in Mixolydian' },
+    { id: 'degree.5.mixolydian', title: 'Hear degree 5 in Mixolydian' },
+    { id: 'degree.7.mixolydian', title: 'Hear degree ♭7 in Mixolydian' },
+    { id: 'degree.1.dorian', title: 'Hear degree 1 (home) in Dorian' },
+    { id: 'degree.3.dorian', title: 'Hear degree ♭3 in Dorian' },
+    { id: 'degree.6.dorian', title: 'Hear degree 6 (the bright 6) in Dorian' },
+    { id: 'mode.modal', title: 'Tell the modes apart', mastery: 'ear' },
   ],
 };

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { KeyAnalysis } from '@tonic/engine';
 import { AttemptRecord } from '@tonic/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const playNow = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/audio', () => ({ audio: { playNow } }));
 const attempts = vi.hoisted(() => [] as AttemptRecord[]);
-vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => ({ add: async (a: AttemptRecord) => void attempts.push(a) }) }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log }));
+const log = vi.hoisted(() => ({ add: async (a: AttemptRecord) => void attempts.push(a), all: async () => [...attempts] }));
 
 import { I18nProvider } from '@lingui/react';
 import { i18n } from '../src/i18n';
@@ -31,9 +32,10 @@ const done = (k: KeyAnalysis | null): Analysis => ({ status: 'done', beats: null
 const song: SongMeta = { fingerprint: 'f'.repeat(64), title: 'Tune', addedAt: 1, durationSec: 200, peaks: new Float32Array(2), updatedAt: new Date(0).toISOString() };
 let user = 0;
 
-function show(analysis: Analysis, s: Partial<SongMeta> = {}) {
+function show(analysis: Analysis, s: Partial<SongMeta> = {}, before?: (userId: string) => void) {
   const onHome = vi.fn();
   const userId = `fk${++user}`;
+  before?.(userId);
   const el = (a: Analysis) => (
     <I18nProvider i18n={i18n}>
       <FindKey song={{ ...song, ...s }} userId={userId} analysis={a} onHome={onHome} />
@@ -42,7 +44,7 @@ function show(analysis: Analysis, s: Partial<SongMeta> = {}) {
   const r = render(el(analysis));
   return { onHome, userId, rerender: (a: Analysis) => r.rerender(el(a)) };
 }
-const answer = (note: string, mode: 'Major' | 'Minor' | 'Not sure') => {
+const answer = (note: string, mode: 'Major' | 'Minor' | 'Mixolydian' | 'Dorian' | 'Not sure') => {
   fireEvent.pointerDown(screen.getByRole('button', { name: note }), { button: 0 });
   fireEvent.click(screen.getByRole('button', { name: mode }));
 };
@@ -157,8 +159,47 @@ describe('Find the key', () => {
     show(done(key()), { verifiedKey: 'G:mixolydian' });
     answer('G4', 'Major');
     await check();
-    expect(screen.getByText('Home is right. This song is in G Mixolydian: like major with a lowered 7. Modes come in Course 4.')).toBeInTheDocument();
-    await waitFor(() => expect(attempts[0]).toMatchObject({ correct: false }));
+    expect(screen.getByText('Home is right; the mode is Mixolydian: major with a ♭7.')).toBeInTheDocument();
+    await waitFor(() => expect(attempts[0]).toMatchObject({ correct: false, key: 'G:major' }));
+  });
+
+  it('a verified Mixolydian song grades a Mixolydian answer right; Dorian against minor says why', async () => {
+    show(done(key()), { verifiedKey: 'G:mixolydian' });
+    answer('G4', 'Mixolydian');
+    await check();
+    expect(screen.getByText("Right: that's home.")).toBeInTheDocument();
+    await waitFor(() => expect(attempts[0]).toMatchObject({ correct: true, key: 'G:mixolydian', params: { mode: 'mixolydian', verifiedKey: 'G:mixolydian' } }));
+    cleanup();
+    show(done(key()), { verifiedKey: 'D:dorian' });
+    answer('D4', 'Minor');
+    await check();
+    expect(screen.getByText('Home is right; the mode is Dorian: minor with a bright 6.')).toBeInTheDocument();
+  });
+
+  it('offers Mixolydian and Dorian only once Which mode? is seen or the modes were practised', async () => {
+    const modeButtons = () => screen.queryAllByRole('button', { name: /^(Mixolydian|Dorian)$/ });
+    show(done(key()));
+    expect(screen.getByRole('heading', { name: 'Major or minor?' })).toBeInTheDocument();
+    expect(modeButtons()).toHaveLength(0);
+    cleanup();
+    show(done(key()), {}, (userId) => localStorage.setItem(`tonic.seen.${userId}`, JSON.stringify(['modes-which'])));
+    expect(screen.getByRole('heading', { name: 'Which mode?' })).toBeInTheDocument();
+    expect(modeButtons()).toHaveLength(2);
+    expect(screen.queryByText(/They come in Course 4/)).toBeNull();
+    cleanup();
+    attempts.push({ skillIds: ['mode.modal'] } as unknown as AttemptRecord);
+    show(done(key()));
+    await waitFor(() => expect(modeButtons()).toHaveLength(2));
+  });
+
+  it('marks a modal answer as verified', async () => {
+    const { userId } = show(done(key()), {}, (u) => localStorage.setItem(`tonic.seen.${u}`, JSON.stringify(['modes-which'])));
+    await putSong(userId, song, new Blob([]));
+    answer('D4', 'Dorian');
+    await check();
+    fireEvent.click(screen.getByRole('button', { name: 'Nailed it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark D Dorian as verified' }));
+    await waitFor(async () => expect((await getSong(userId, song.fingerprint))?.verifiedKey).toBe('D:dorian'));
   });
 
   it('a verified key is never replaced by Mark: only Clear is offered', async () => {

@@ -38,6 +38,15 @@ describe('songs api', () => {
     expect(Object.keys((await db.select().from(songs))[0]!).sort()).toEqual(['fingerprint', 'title', 'updatedAt', 'userId', 'verifiedKey']);
   });
 
+  it('keeps a modal verified key (Mixolydian, Dorian) as sent', async () => {
+    const { put, list } = await setup();
+    for (const [k, at] of [['G:mixolydian', '2026-01-02'], ['D:dorian', '2026-01-03']] as const) {
+      const res = await put('A', body({ verifiedKey: k, updatedAt: `${at}T00:00:00.000Z` }));
+      expect(await res.json()).toMatchObject({ verifiedKey: k });
+      expect((await list('A')).songs[0]).toMatchObject({ verifiedKey: k });
+    }
+  });
+
   it('keeps the newest change, and answers an older one with the stored row', async () => {
     const { put, list } = await setup();
     await put('A', body({ title: 'Phone', updatedAt: '2026-01-02T00:00:00.000Z' }));

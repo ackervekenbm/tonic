@@ -41,6 +41,13 @@ describe('song attempts', () => {
     expect(gradeSong(9, 'major', am)).toBe(false);
     expect(gradeSong(0, 'major', am)).toBe(false);
     expect(gradeSong(7, 'major', parseKey('G:mixolydian')!)).toBe(false);
+    // Modes compare exactly: Mixolydian is right only as Mixolydian, Dorian not as minor.
+    expect(gradeSong(7, 'mixolydian', parseKey('G:mixolydian')!)).toBe(true);
+    expect(gradeSong(2, 'minor', parseKey('D:dorian')!)).toBe(false);
+    expect(gradeSong(2, 'dorian', parseKey('D:dorian')!)).toBe(true);
+    expect(gradeSong(9, 'mixolydian', am)).toBe(false);
+    // Answers logged before the modes still parse.
+    expect(['A:minor', 'C:major', 'C#:minor', 'Db:major'].map(parseKey)).toEqual([{ tonic: 9, mode: 'minor' }, { tonic: 0, mode: 'major' }, { tonic: 1, mode: 'minor' }, { tonic: 1, mode: 'major' }]);
   });
 
   it('keys use the usual spelling and round-trip', () => {

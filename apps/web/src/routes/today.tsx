@@ -49,12 +49,13 @@ function Today() {
   const lines = content.lessons
     .filter((l) => l.skills.length && l.skills.every((s) => isMastered(mastery, s)))
     .map((l) => {
-      const degrees = l.skills.map(skillDegree);
+      // A lesson with degrees names only those: a mode lesson's shared mode.modal has its own line (Which mode?).
+      const degreeSkills = l.skills.filter((s) => skillDegree(s) !== null);
       return {
         id: l.id,
         skills: [...l.skills].sort().join(),
-        minor: l.skills.every((s) => s.endsWith('.minor')),
-        degrees: degrees.every((d) => d !== null) ? list.format(degrees) : null,
+        mode: degreeSkills[0]?.split('.')[2],
+        degrees: degreeSkills.length ? list.format(degreeSkills.map((s) => skillDegree(s)!)) : null,
         abilities: list.format(l.skills.map((s) => titleOf(s).replace(/^./, (c) => c.toLowerCase()))),
       };
     })
@@ -135,7 +136,17 @@ function Today() {
         <ul className="mt-10 grid gap-2 text-muted">
           {lines.map((l) => (
             <li key={l.id}>
-              {l.degrees ? l.minor ? <Trans>You can hear degrees {l.degrees} in minor keys.</Trans> : <Trans>You can hear degrees {l.degrees} in any key.</Trans> : <Trans>You can {l.abilities}.</Trans>}
+              {!l.degrees ? (
+                <Trans>You can {l.abilities}.</Trans>
+              ) : l.mode === 'minor' ? (
+                <Trans>You can hear degrees {l.degrees} in minor keys.</Trans>
+              ) : l.mode === 'mixolydian' ? (
+                <Trans>You can hear degrees {l.degrees} in Mixolydian.</Trans>
+              ) : l.mode === 'dorian' ? (
+                <Trans>You can hear degrees {l.degrees} in Dorian.</Trans>
+              ) : (
+                <Trans>You can hear degrees {l.degrees} in any key.</Trans>
+              )}
             </li>
           ))}
         </ul>
