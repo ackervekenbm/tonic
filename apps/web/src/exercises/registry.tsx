@@ -509,7 +509,7 @@ export const COACH: Record<Kind, Coach> = {
       ({
         axis: t`Axis: home first, and V goes to vi.`,
         'axis-vi': t`Axis from vi: it starts on vi, the minor chord, not on home.`,
-        'doo-wop': t`Doo-wop: home goes to vi, and V comes last.`,
+        'doo-wop': t`Doo-wop: vi goes to IV, a major chord, then V.`,
         'fifties-ii': t`Fifties with ii: vi goes to ii, a minor chord, then V.`,
         'three-chord': t`Three-chord: only I, IV and V; V goes back to IV.`,
         authentic: t`Authentic: V goes home to I, the strongest ending.`,

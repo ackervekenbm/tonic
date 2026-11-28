@@ -371,6 +371,27 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.phase).toBe('answering');
   });
 
+  it('answering stops a running preview before the feedback; a note struck by the pad rings on', () => {
+    const { engine, hook } = setup(seq(1), undefined, undefined, { warmup: true }, [{ templateId: 'deg-1-5-major', count: 5 }]);
+    const stopAll = vi.mocked(engine.stopAll);
+    finishPrompt();
+    act(() => hook.result.current.select('5'));
+    stopAll.mockClear();
+    const play = engine.play.bind(engine);
+    let stopsBeforeFeedback = -1;
+    engine.play = (es, t) => ((stopsBeforeFeedback = stopAll.mock.calls.length), play(es, t));
+    act(() => hook.result.current.answer('5'));
+    engine.play = play;
+    expect(stopAll).toHaveBeenCalledOnce();
+    expect(stopsBeforeFeedback).toBe(1);
+    settleFeedback();
+    act(() => hook.result.current.next());
+    finishPrompt();
+    stopAll.mockClear();
+    act(() => hook.result.current.answer('1', true));
+    expect(stopAll).not.toHaveBeenCalled();
+  });
+
   it('the plan sets the number of questions', () => {
     const { hook } = setup(seq(1), undefined, undefined, {}, [{ templateId: 'deg-1-5-major', count: 10 }]);
     expect(hook.result.current.total).toBe(10);

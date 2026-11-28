@@ -13,6 +13,14 @@ export const progressionName = (id: string) =>
   })[id] ?? id;
 /** Its numerals as they read, joined by en dashes: "I–V–vi–IV". */
 export const numerals = (set: ProgressionSet, id: string) => PROGRESSIONS[set][id]!.map((r) => romanLabel(r)).join('–');
+/** As a screen reader says it: "Mixolydian vamp: I, flat VII, IV, I". */
+const spokenName = (set: ProgressionSet, id: string) => {
+  const chords = PROGRESSIONS[set][id]!.map((r) => {
+    const label = romanLabel(r);
+    return label.startsWith('♭') ? t`flat ${label.slice(1)}` : label;
+  });
+  return `${progressionName(id)}: ${chords.join(', ')}`;
+};
 
 /**
  * One button per progression: its numerals ("I–V–vi–IV") and its name; keys 1–n. Feedback lights each numeral as its
@@ -23,6 +31,7 @@ export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, sel
   const p = q as ProgressionIdQuestion;
   const choices = p.choices.map((id) => ({
     id,
+    name: spokenName(p.params.set, id),
     label: (
       <span className="flex flex-col items-center gap-1">
         <span className="text-xl">
@@ -35,7 +44,7 @@ export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, sel
         </span>
         <span className="text-sm font-normal text-muted">{progressionName(id)}</span>
         {onPreview && (
-          <span className="text-xs font-normal text-muted">
+          <span aria-hidden className="text-xs font-normal text-muted">
             <Trans>Play</Trans>
           </span>
         )}

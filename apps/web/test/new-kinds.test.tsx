@@ -335,6 +335,14 @@ describe('progression-id answer', () => {
     fireEvent.keyDown(window, { key: '5' });
     expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['doo-wop', 'three-chord']);
     expect(screen.queryByText('Play')).toBeNull();
+    // Bar 3 tells doo-wop from fifties-ii.
+    expect(COACH['progression-id'].explain(loops(), 'doo-wop')).toBe('Doo-wop: vi goes to IV, a major chord, then V.');
+  });
+  it('accessible names: the name, then the chords with flats said "flat"; the Play hint is not read', () => {
+    const borrowed = generate({ id: 'pb', kind: 'progression-id', params: { set: 'borrowed', choices: ['mixo-vamp', 'minor-iv', 'aeolian-climb'], bpm: [80, 100], style: 'pop', timbres: ['piano'] } }, 1);
+    ui(borrowed, { onPreview: vi.fn() });
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Mixolydian vamp: I, flat VII, IV, I', 'Minor iv: I, IV, iv, I', 'Aeolian climb: I, flat VI, flat VII, I']);
+    for (const hint of screen.getAllByText('Play')) expect(hint).toHaveAttribute('aria-hidden', 'true');
   });
   it('warm-up: a tap previews (Play), not answers; the preview is that progression in the question\'s key', () => {
     const q = cadences();

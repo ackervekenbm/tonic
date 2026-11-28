@@ -520,7 +520,7 @@ msgid "Continue"
 msgstr "Continue"
 
 #: src/components/AnswerPad.tsx:108
-#: src/exercises/Choices.tsx:76
+#: src/exercises/Choices.tsx:78
 #: src/routes/practice.tsx:260
 msgid "Correct"
 msgstr "Correct"
@@ -690,8 +690,12 @@ msgid "Doo-wop"
 msgstr "Doo-wop"
 
 #: src/exercises/registry.tsx:512
-msgid "Doo-wop: home goes to vi, and V comes last."
-msgstr "Doo-wop: home goes to vi, and V comes last."
+#~ msgid "Doo-wop: home goes to vi, and V comes last."
+#~ msgstr "Doo-wop: home goes to vi, and V comes last."
+
+#: src/exercises/registry.tsx:512
+msgid "Doo-wop: vi goes to IV, a major chord, then V."
+msgstr "Doo-wop: vi goes to IV, a major chord, then V."
 
 #: src/exercises/mode-id/ModeAnswer.tsx:11
 #: src/exercises/registry.tsx:107
@@ -776,6 +780,11 @@ msgstr "First, calibrate your taps for this device."
 #: src/routes/profile.tsx:35
 msgid "Fixed do"
 msgstr "Fixed do"
+
+#. placeholder {0}: label.slice(1)
+#: src/exercises/progression-id/ProgressionAnswer.tsx:20
+msgid "flat {0}"
+msgstr "flat {0}"
 
 #: src/components/Spoken.tsx:13
 #: src/lib/degree.ts:5
@@ -1399,7 +1408,7 @@ msgstr "Plagal"
 msgid "Plagal: IV goes straight home to I, the soft \"amen\" ending."
 msgstr "Plagal: IV goes straight home to I, the soft \"amen\" ending."
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:39
+#: src/exercises/progression-id/ProgressionAnswer.tsx:48
 #: src/routes/lesson.tsx:44
 #: src/routes/song.tsx:170
 msgid "Play"
@@ -2081,7 +2090,7 @@ msgid "Your anchor note"
 msgstr "Your anchor note"
 
 #: src/components/AnswerPad.tsx:114
-#: src/exercises/Choices.tsx:82
+#: src/exercises/Choices.tsx:84
 msgid "Your answer"
 msgstr "Your answer"
 
