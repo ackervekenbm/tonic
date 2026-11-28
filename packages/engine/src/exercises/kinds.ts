@@ -10,9 +10,10 @@ import { MODE_ID_GENERATOR_VERSION, generateModeId, modeSkill, type ModeIdParams
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
 import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, type TonicNameQuestion } from './tonicName';
 import { generateTapBeat, gradeTap, TAP_BEAT_GENERATOR_VERSION, type TapBeatParams, type TapBeatQuestion } from './tapBeat';
+import { TRIAD_QUALITY_GENERATOR_VERSION, generateTriadQuality, triadSkill, type TriadQualityParams, type TriadQualityQuestion } from './triadQuality';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat' | 'mode-id';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat' | 'mode-id' | 'triad-quality';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -20,7 +21,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion | ModeIdQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion | ModeIdQuestion | TriadQualityQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -64,7 +65,7 @@ export const KIND_REGISTRY: {
     version: CHORD_ID_GENERATOR_VERSION,
     generate: (id, params, seed) => generateChordId(id, params as ChordIdParams, seed),
     grade: (q, answer) => answer === q.answer,
-    skills: (params) => (params as ChordIdParams).chords.map(chordSkill),
+    skills: (params) => (params as ChordIdParams).chords.map((c) => chordSkill(c, (params as ChordIdParams).mode)),
   },
   'key-signature': {
     version: KEY_SIGNATURE_GENERATOR_VERSION,
@@ -108,6 +109,12 @@ export const KIND_REGISTRY: {
     generate: (id, params, seed) => generateModeId(id, params as ModeIdParams, seed),
     grade: (q, answer) => answer === q.answer,
     skills: (params) => [modeSkill((params as ModeIdParams).modes)],
+  },
+  'triad-quality': {
+    version: TRIAD_QUALITY_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateTriadQuality(id, params as TriadQualityParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: (params) => (params as TriadQualityParams).qualities.map(triadSkill),
   },
 };
 

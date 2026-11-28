@@ -143,6 +143,52 @@ describe('chord-id answer', () => {
   });
 });
 
+describe('chord-id in a mode, every numeral', () => {
+  const minor = (seed = 1) => generate({ id: 'chm', kind: 'chord-id', params: { chords: ['i', 'iv', 'V', 'bVI', 'bVII'], mode: 'minor', register: [48, 72], timbres: ['piano'] } }, seed);
+  it('buttons show the numerals with real glyphs; feedback lights the chord by its fifth; every numeral has a line', () => {
+    const q = minor();
+    if (q.kind !== 'chord-id') throw new Error('kind');
+    ui(q);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['V', '♭VII', 'iv', '♭VI', 'i']);
+    const wrong = q.answer === 'bVII' ? 'bVI' : 'bVII';
+    const both = SOUND['chord-id']!.feedback(q, wrong, false);
+    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3)).toBe(wrong);
+    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7)).toBe(q.answer);
+    expect(COACH['chord-id'].explain(q, 'bVII')).toBe('♭VII is built on ♭7, a whole step below home: a major chord.');
+    expect(COACH['chord-id'].name!('bVI', q)).toBe('♭VI');
+    expect(COACH['chord-id'].first(q, false).answering).toContain('♭VII (built on ♭7)');
+    const all = generate({ id: 'cha', kind: 'chord-id', params: { chords: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI'], register: [48, 72], timbres: ['piano'] } }, 1);
+    for (const r of ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI', 'i']) expect(COACH['chord-id'].explain(all, r)).toMatch(/built on/);
+    expect(COACH['chord-id'].explain(all, 'vii°')).toBe('vii° is built on 7: a diminished chord, tense, leaning home.');
+  });
+});
+
+describe('triad-quality answer', () => {
+  const triads = (seed = 1) => generate({ id: 'tq', kind: 'triad-quality', params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] } }, seed);
+  it('four buttons, by tap, 1–4 or M/N/D/A', () => {
+    const { onAnswer } = ui(triads());
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Major', 'Minor', 'Diminished', 'Augmented']);
+    expect(screen.getByRole('button', { name: 'Diminished' })).toHaveAttribute('aria-keyshortcuts', 'D');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Minor' }), { button: 0 });
+    for (const key of ['m', 'N', 'd', 'a', '4']) fireEvent.keyDown(window, { key });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['minor', 'major', 'minor', 'diminished', 'augmented', 'augmented']);
+  });
+  it('feedback plays the chosen quality, then the right one, on the same root; coach lines explain the sound', () => {
+    const q = triads();
+    if (q.kind !== 'triad-quality') throw new Error('kind');
+    const wrong = q.answer === 'minor' ? 'major' : 'minor';
+    expect(SOUND['triad-quality']!.feedback(q, q.answer, true)).toEqual(q.prompt);
+    const both = SOUND['triad-quality']!.feedback(q, wrong, false);
+    expect(both).toHaveLength(14);
+    expect(both.slice(0, 7).map((e) => e.midi)[0]).toBe(q.root);
+    expect(both.slice(7).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
+    expect(both[7]!.time).toBeGreaterThan(Math.max(...both.slice(0, 7).map((e) => e.time + e.duration)));
+    expect(COACH['triad-quality'].explain(q, 'minor')).toBe('Minor: the middle note is a half step lower than major.');
+    expect(COACH['triad-quality'].name!('augmented', q)).toBe('augmented');
+    expect(COACH['triad-quality'].first(q, false).answering).toBe('Was it major, minor, diminished, or augmented? Tap your answer. Replay plays it again.');
+  });
+});
+
 describe('key-signature answer', () => {
   const sigs = (seed: number) => generate({ id: 'ks', kind: 'key-signature', params: { keys: 'all' } }, seed);
   const find = (answer: string) => {

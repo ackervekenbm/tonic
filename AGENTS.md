@@ -14,7 +14,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   spelling minor by `MINOR_SPELLING` and the modes by their parent major,
   `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode: i–iv–V–i,
   I–♭VII–♭VII–I, i–IV–IV–i; degree-id, hum and dictation take an optional
-  `mode`, none meaning major, skills `degree.<d>.<mode>`), the seeded RNG, exercise generators
+  `mode`, none meaning major, skills `degree.<d>.<mode>`; chord numerals `ROMANS` = I ii iii IV V vi vii° bVII iv bVI i,
+  each an absolute shape (`ROMAN_ROOT` semitones above home in major terms, `ROMAN_QUALITY`) whatever the mode, except
+  I, IV and V, which `triad` builds from the mode's scale (minor's i, iv and harmonic V); `romanLabel(r, mode?)` shows
+  ♭VII, vii° and the case as the chord sounds in the mode; `QUALITY_INTERVALS` major 4+7, minor 3+7, diminished 3+6,
+  augmented 4+8), the seeded RNG, exercise generators
   (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots in octave 2, close-voiced chords, kick/snare/hat, an optional melody a beat
@@ -65,8 +69,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
   examples play a cadence, degrees after a cadence (a rising line, so a 1 after
-  7 is home an octave up; `voice: 'bass'` an octave lower), `chords` (I, IV, V
-  each on its own after a cadence, its numeral lit), or fixed `notes`
+  7 is home an octave up; `voice: 'bass'` an octave lower), `chords` (any of
+  `ROMANS`, each on its own after a cadence, its numeral lit as `romanLabel`), or fixed `notes`
   (midi, in pairs, on piano) or a `groove` (`{ bpm, bars }`, a tap-beat groove
   on piano, its count 1–4 lit) or an `arrangement` (`{ progression, bpm 60–140, bars 1–8, style: 'pop' | 'ballad',
   keys?, mode?, tonic? }`, the engine's full-band loop in `keys` random keys of `mode` or in `tonic`'s, each bar's
@@ -209,7 +213,14 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `SOUND`). Kinds: `degree-id` (`voice: 'bass'` plays the note under the
   cadence, skills `bass.<d>.major`), `compare` (higher/lower), `step-size`
   (half/whole), `note-name` (name the marked key; silent, theory), `chord-id`
-  (I, IV or V after the cadence), `key-signature` (name the major key of a
+  (one chord of `chords`, any `ROMANS`, after the cadence of the optional `mode`; skills
+  `chord.<numeral>.<mode>` from `chordSkill`: lower case, a flat as b, ° dropped (`chord.bvii.major`, `chord.vii.major`
+  for vii°), and i/iv `-minor` where the mode's own I/IV is major (`chord.iv-minor.major`), so minor's I and i are one
+  skill and the schema rejects both in one template; buttons show `romanLabel`) and `triad-quality`
+  (`exercises/triadQuality.ts`: one root-position triad of `qualities` on a random root in the register, its root,
+  third and fifth 0.4 s apart then held with the bass an octave below; no key context (empty context, `tonicMidi`
+  null, so no Play tonic); the answer is the quality, buttons Major/Minor/Diminished/Augmented on M/N/D/A, skills
+  `triad.<quality>`; feedback plays the chosen quality, then the right one, on the same root), `key-signature` (name the major key of a
   signature; silent, theory; `mode: 'minor'` names the minor key, its
   explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
   Reveal plays the target; the answer is the grade `nailed`/`close`/`missed`,
@@ -241,7 +252,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`exercises/modeId.ts`: is it major or minor, or another of `modes`; a random tonic and mode, `material:
   'cadence'` plays that mode's cadence then its home chord held, `'phrase'` a 5–8 note line from 1 to 1, moving at most two scale steps (6 and 7 may sit below home), holding 3
   (and 7 with Mixolydian, 6 with Dorian in `modes`) over a low drone on home, `'arrangement'` a 4-bar pop loop of
-  I–IV–V–I in the mode (`triad`'s qualities, chords and melody on the question's timbre, the melody 1-3-5-3 4-6-4-6
+  the mode's own move, I–IV–V–I (minor i–iv–V–i), Mixolydian I–♭VII–IV–I, Dorian i–IV–i–IV, all with the same timing (`triad`'s qualities, chords and melody on the question's timbre, the melody 1-3-5-3 4-6-4-6
   5-2-5-2 3-2-7-1; not in content yet), all of it in the prompt so it always
   plays; the answer is the mode, buttons Major/Minor/Mixolydian/Dorian on M/N/X/D; skill `mode.major-minor` for
   exactly those two, else `mode.modal`; feedback plays it in the chosen mode, then the right one; the coach cue is the ♭7 for major vs Mixolydian, the 6 for minor vs Dorian, else the third; Today names

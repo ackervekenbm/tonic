@@ -58,7 +58,7 @@ describe('mode-id', () => {
     expect(other.some((e, i) => e.midi !== q.prompt[i]!.midi)).toBe(true);
   });
 
-  it('arrangement material: a 4-bar I–IV–V–I loop in the mode, its chords and melody on the question\'s timbre, re-voiced for feedback', () => {
+  it('arrangement material: a 4-bar loop in the mode (I–IV–V–I, Mixolydian I–♭VII–IV–I, Dorian i–IV–i–IV), its chords and melody on the question\'s timbre, re-voiced for feedback', () => {
     const params: ModeIdParams = { ...majorMinor, modes: ['major', 'minor', 'mixolydian', 'dorian'], material: 'arrangement' };
     const bar = 4 * (60 / 90);
     const third = { major: 4, minor: 3, mixolydian: 4, dorian: 3 } as const;
@@ -70,7 +70,8 @@ describe('mode-id', () => {
       expect(q.prompt.at(-1)!.time).toBe(Math.max(...q.prompt.map((e) => e.time))); // the answers open at the last onset
       const home = q.prompt.filter((e) => e.part === 'chords' && e.time === 0).map((e) => pcOf(q, e.midi)).sort((a, b) => a - b);
       expect(home).toEqual([0, third[q.answer], 7]);
-      expect(q.prompt.filter((e) => e.part === 'bass').map((e) => pcOf(q, e.midi))).toEqual([0, 0, 5, 5, 7, 7, 0, 0]);
+      const roots = { major: [0, 5, 7, 0], minor: [0, 5, 7, 0], mixolydian: [0, 10, 5, 0], dorian: [0, 5, 0, 5] }[q.answer];
+      expect(q.prompt.filter((e) => e.part === 'bass').map((e) => pcOf(q, e.midi))).toEqual(roots.flatMap((r) => [r, r]));
       const melody = q.prompt.filter((e) => e.part === 'melody').map((e) => pcOf(q, e.midi));
       expect(melody).toContain(MODE_OFFSETS[q.answer][5]); // its 6
       expect(melody).toContain(MODE_OFFSETS[q.answer][6]); // its 7

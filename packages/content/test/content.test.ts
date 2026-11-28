@@ -243,7 +243,7 @@ describe('content', () => {
     }
   });
 
-  it('an arrangement example: I/IV/V, 60–140 bpm, 1–8 bars, pop or ballad', async () => {
+  it('an arrangement example: any numeral (`ROMANS`), 60–140 bpm, 1–8 bars, pop or ballad', async () => {
     const { contentSchema } = await import('../src/schema');
     const withPlay = (play: unknown) => {
       const x = structuredClone(c);
@@ -253,7 +253,8 @@ describe('content', () => {
     const ok = { progression: ['I', 'IV', 'V', 'I'], bpm: 90, bars: 4, style: 'pop' };
     expect(withPlay({ arrangement: ok })).toBe(true);
     expect(withPlay({ arrangement: { ...ok, style: 'ballad', keys: 2, mode: 'minor' } })).toBe(true);
-    for (const bad of [{ ...ok, bpm: 150 }, { ...ok, bpm: 50 }, { ...ok, bars: 0 }, { ...ok, style: 'rock' }, { ...ok, progression: ['ii'] }, { ...ok, keys: 5 }])
+    expect(withPlay({ arrangement: { ...ok, progression: ['I', 'bVII', 'IV', 'I'], mode: 'mixolydian' } })).toBe(true);
+    for (const bad of [{ ...ok, bpm: 150 }, { ...ok, bpm: 50 }, { ...ok, bars: 0 }, { ...ok, style: 'rock' }, { ...ok, progression: ['II'] }, { ...ok, keys: 5 }])
       expect(withPlay({ arrangement: bad })).toBe(false);
   });
 
@@ -334,8 +335,13 @@ describe('kind-aware schema', () => {
       { id: 'sigs', kind: 'key-signature', questionCount: 5, params: { keys: 'all' } },
       { id: 'sigs-minor', kind: 'key-signature', questionCount: 5, params: { keys: 'all', mode: 'minor' } },
       { id: 'bass', kind: 'degree-id', questionCount: 5, params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano'], register: [48, 72], voice: 'bass' } },
+      { id: 'chords-all', kind: 'chord-id', questionCount: 5, params: { chords: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI'], register: [48, 72], timbres: ['piano'] } },
+      { id: 'chords-minor', kind: 'chord-id', questionCount: 5, params: { chords: ['i', 'iv', 'V', 'bVI', 'bVII'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
+      { id: 'triads', kind: 'triad-quality', questionCount: 5, params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] } },
     ];
-    expect((await parse(withKinds(ok))).success).toBe(true);
+    const withExample = withKinds(ok) as unknown as { lessons: { pages: unknown[] }[] };
+    withExample.lessons[0]!.pages.push({ type: 'example', label: 'Borrowed chords', play: { chords: ['I', 'bVII', 'iv', 'bVI', 'vii°'] } });
+    expect((await parse(withExample)).success).toBe(true);
     for (const bad of [
       { ...ok[0], params: { intervals: [3, 2], register: [48, 72], timbres: ['piano'] } },
       { ...ok[0], params: { intervals: [0, 2], register: [48, 72], timbres: ['piano'] } },
@@ -350,6 +356,11 @@ describe('kind-aware schema', () => {
       { ...ok[6], params: { ...ok[6]!.params, voice: 'tenor' } },
       { ...ok[6], params: { ...ok[6]!.params, register: [36, 60] } },
       { ...ok[3], params: { chords: ['I', 'V', 'I'], register: [48, 72], timbres: ['piano'] } },
+      // Minor's I is its i: the same chord twice.
+      { ...ok[8], params: { chords: ['I', 'i', 'V'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
+      { ...ok[9], params: { qualities: ['major'], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[9], params: { qualities: ['major', 'sus4'], register: [48, 72], timbres: ['piano'] } },
+      { ...ok[9], params: { qualities: ['major', 'major'], register: [48, 72], timbres: ['piano'] } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
   });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROMANS, type Degree, type Mode, type Roman } from '@tonic/engine';
+import { QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type Roman } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
@@ -71,7 +71,14 @@ const noteNameTemplate = z.object({
 });
 const chordIdTemplate = z.object({
   id, kind: z.literal('chord-id'), questionCount,
-  params: z.object({ chords: z.array(z.enum(ROMANS)).min(2).refine((cs) => new Set(cs).size === cs.length, 'chords must be unique'), register, timbres }),
+  // Unique by skill: in minor and Dorian I and i are the same chord.
+  params: z
+    .object({ chords: z.array(z.enum(ROMANS)).min(2), mode, register, timbres })
+    .refine(({ chords, mode }) => new Set(chords.map((c) => chordSkill(c, mode))).size === chords.length, 'chords must be unique'),
+});
+const triadQualityTemplate = z.object({
+  id, kind: z.literal('triad-quality'), questionCount,
+  params: z.object({ qualities: z.array(z.enum(QUALITIES as [string, ...string[]])).min(2).refine((qs) => new Set(qs).size === qs.length, 'qualities must be unique'), register, timbres }),
 });
 const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all'), mode: z.enum(['major', 'minor']).optional() }) });
 // `anchor`: hum the learner's anchor note (no key, piano only).
@@ -118,7 +125,7 @@ const dictationTemplate = z.object({
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate, triadQualityTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),

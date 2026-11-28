@@ -25,6 +25,7 @@ describe('/dev/widgets', () => {
     expect(screen.getByRole('slider', { name: 'Loop start' })).toHaveAttribute('aria-valuenow', '40');
     expect(screen.getByText('note-name, wrong answer')).toBeInTheDocument();
     expect(screen.getByText('key-signature, wrong answer')).toBeInTheDocument();
+    expect(screen.getByText('triad-quality, wrong answer')).toBeInTheDocument();
     expect(screen.getByText('chord-id, warm-up with IV selected')).toBeInTheDocument();
     expect(screen.getByText('hum, revealed')).toBeInTheDocument();
     expect(screen.getByText('dictation, checked with mistakes')).toBeInTheDocument();

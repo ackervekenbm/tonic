@@ -40,6 +40,7 @@ const kinds = [
   { id: 'key-signature', kind: 'key-signature', params: { keys: 'all' }, wrong: (a: string) => (a === 'C' ? 'G' : 'C') },
   { id: 'tonic-name', kind: 'tonic-name', params: { register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'C' ? 'D' : 'C') },
   { id: 'mode-id', kind: 'mode-id', params: { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
+  { id: 'triad-quality', kind: 'triad-quality', params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
 ] as const;
 const answers = kinds.map(({ wrong, ...t }) => {
   const q = generate(t, 7);

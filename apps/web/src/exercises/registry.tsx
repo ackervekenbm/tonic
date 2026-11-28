@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
+  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
   modeMaterial, type Mode, type ModeIdQuestion,
-  type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
+  type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Quality, type Roman, type TriadQualityQuestion,
 } from '@tonic/engine';
 import type { JSX } from 'react';
 import { keyLabel, relativeMajorLabel, signatureText } from '../components/CircleOfFifths';
@@ -21,6 +21,7 @@ import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
 import { TapAnswer } from './tap-beat/TapAnswer';
 import { TonicNameAnswer } from './tonic-name/TonicNameAnswer';
+import { QualityAnswer } from './triad-quality/QualityAnswer';
 
 /**
  * The web side of an exercise kind. To add a kind: register its generator and grader in the engine
@@ -78,6 +79,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'tonic-name': TonicNameAnswer,
   'tap-beat': TapAnswer,
   'mode-id': ModeAnswer,
+  'triad-quality': QualityAnswer,
 };
 
 const GAP = 0.5; // seconds between "yours" and the correct resolution
@@ -94,6 +96,10 @@ const spelled = (midi: number, up: boolean) => {
   const [sharp, flat] = pitchName(midi, getNotation()).split(' / ');
   return (up ? sharp : flat) ?? sharp!;
 };
+
+// The degree a numeral stands on, in major terms (`ROMAN_ROOT`).
+const BUILT_ON: Record<Roman, string> = { I: '1', i: '1', ii: '2', iii: '3', IV: '4', iv: '4', V: '5', vi: '6', 'vii°': '7', bVII: '♭7', bVI: '♭6' };
+const qualityName = (x: Quality) => ({ major: t`major`, minor: t`minor`, diminished: t`diminished`, augmented: t`augmented` })[x];
 
 // Modes as a sentence names them.
 const modeName = (m: Mode) => ({ major: t`major`, minor: t`minor`, mixolydian: t`Mixolydian`, dorian: t`Dorian` })[m];
@@ -120,9 +126,19 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       const mine = chord(q, answer as Roman);
       return correct ? mine : [...mine, ...chord(q, q.answer as Roman, end(mine) + GAP)];
     },
-    // A chord's notes start together, so its last one (the fifth) lights it; I, IV, V each own their fifth first.
-    lit: (q, midi) => ROMANS.find((r) => triad(q.key!, r, q.tonicMidi!).includes(midi))!,
+    // A chord's notes start together, so its last one (the fifth) lights it: the choice with that fifth.
+    lit: (q, midi) => (q as ChordIdQuestion).choices.find((r) => triad(q.key!, r, q.tonicMidi!).at(-1) === midi) ?? q.answer,
     preview: (q, answer) => chord(q, answer as Roman),
+  },
+  // The chosen quality on the same root; when wrong, then the right one.
+  'triad-quality': {
+    feedback(q, answer, correct) {
+      const root = (q as TriadQualityQuestion).root;
+      const mine = triadNotes(root, answer as Quality);
+      return correct ? mine : [...mine, ...triadNotes(root, q.answer as Quality).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
+    },
+    lit: (q) => q.answer,
+    preview: (q, answer) => triadNotes((q as TriadQualityQuestion).root, answer as Quality),
   },
   compare: twoNotes,
   'step-size': twoNotes,
@@ -238,22 +254,57 @@ export const COACH: Record<Kind, Coach> = {
   },
   'chord-id': {
     first(q, preview) {
-      const names: Record<Roman, string> = { I: t`I (built on home)`, IV: t`IV (built on 4)`, V: t`V (built on 5)` };
-      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as ChordIdQuestion).choices.map((r) => names[r]));
+      const names = (q as ChordIdQuestion).choices.map((r) => {
+        const label = romanLabel(r, q.key!.mode), on = BUILT_ON[r];
+        return on === '1' ? t`${label} (built on home)` : t`${label} (built on ${on})`;
+      });
+      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format(names);
       return {
-        listening: t`These chords set the key. Then one of them plays again.`,
+        listening: t`These chords set the key. Then one chord plays.`,
         answering: preview
           ? t`Was it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
           : t`Was it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
       };
     },
     ask: () => t`Which chord was it?`,
+    explain: (q, answer) => {
+      const label = romanLabel(answer as Roman, q.key!.mode);
+      return ({
+        I: t`${label} is built on 1: hear home in the bass.`,
+        i: t`${label} is built on 1: hear home in the bass.`,
+        ii: t`${label} is built on 2: a minor chord a step above home.`,
+        iii: t`${label} is built on 3: a minor chord that shares two notes with I.`,
+        IV: t`${label} is built on 4: hear its root in the bass.`,
+        iv: t`${label} is built on 4 with a ♭6 in it: the minor four.`,
+        V: t`${label} is built on 5: hear its root in the bass.`,
+        vi: t`${label} is built on 6: a minor chord, the relative minor's home.`,
+        'vii°': t`${label} is built on 7: a diminished chord, tense, leaning home.`,
+        bVII: t`${label} is built on ♭7, a whole step below home: a major chord.`,
+        bVI: t`${label} is built on ♭6: a major chord a half step above 5.`,
+      })[answer as Roman];
+    },
+    name: (answer, q) => romanLabel(answer as Roman, q.key!.mode),
+  },
+  'triad-quality': {
+    first(q, preview) {
+      const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as TriadQualityQuestion).choices.map(qualityName));
+      return {
+        listening: t`One chord plays, note by note, then all together.`,
+        answering: preview
+          ? t`Was it ${options}? Tap an answer to hear it, then Check. Replay plays it again.`
+          : t`Was it ${options}? Tap your answer. Replay plays it again.`,
+      };
+    },
+    ask: () => t`Which kind of chord was it?`,
+    // How the answer's notes differ from major's: the third, then the fifth.
     explain: (_q, answer) =>
       ({
-        I: t`I is built on 1: hear home in the bass.`,
-        IV: t`IV is built on 4: hear its root in the bass.`,
-        V: t`V is built on 5: hear its root in the bass.`,
-      })[answer as Roman],
+        major: t`Major: bright and settled, the middle note a big third above the root.`,
+        minor: t`Minor: the middle note is a half step lower than major.`,
+        diminished: t`Diminished: minor with the top note a half step lower too, tense.`,
+        augmented: t`Augmented: major with the top note a half step higher, unsettled.`,
+      })[answer as Quality],
+    name: (answer) => qualityName(answer as Quality),
   },
   'key-signature': {
     first: (q) =>

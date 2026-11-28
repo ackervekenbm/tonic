@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { arrangement, beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type Mode, type NoteEvent, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
+import { arrangement, beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, type Degree, type Mode, type NoteEvent, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -32,11 +32,6 @@ const C_MAJOR = [48, 50, 52, 53, 55, 57, 59, 60];
 // A3 to A4, the same white keys from A.
 const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
 
-/** The numeral as it sounds in the mode: lower case for a minor triad (minor's i and iv, but V). */
-function numeral(mode: Mode | undefined, r: Roman): string {
-  const [, root, third] = triad({ tonic: 0, mode: mode ?? 'major' }, r, 60);
-  return third! - root! === 3 ? r.toLowerCase() : r;
-}
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | null; onPlay: () => void }) {
@@ -70,9 +65,9 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
       )}
       {play !== 'cadence' && ('chords' in play || 'arrangement' in play) && (
         <div className="flex gap-1.5">
-          {[...new Set('chords' in play ? play.chords : play.arrangement.progression.map((r) => numeral(play.arrangement.mode, r)))].map((c) => (
+          {[...new Set('chords' in play ? play.chords : play.arrangement.progression.map((r) => romanLabel(r, play.arrangement.mode)))].map((c) => (
             <span key={c} className={`${dim(c)} grid h-9 min-w-9 place-content-center rounded-full bg-raised px-2 font-semibold ring-1 ring-line`}>
-              {c}
+              {'chords' in play ? romanLabel(c as Roman) : c}
             </span>
           ))}
         </div>
@@ -110,7 +105,7 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
       const offset = n * (bars * bar + 0.8);
       const loop = arrangement({ key, progression, bpm, bars, style, seed: rng.int(0, 2 ** 31 - 1), tonicMidi: tonicMidiInRange(key, 48, 76) });
       events.push(...loop.map((e) => ({ ...e, time: e.time + offset })));
-      for (let b = 0; b < bars; b++) lights.push({ time: offset + b * bar, label: numeral(mode, progression[b % progression.length]!) });
+      for (let b = 0; b < bars; b++) lights.push({ time: offset + b * bar, label: romanLabel(progression[b % progression.length]!, mode) });
     }
     const { startsAt } = audio.play(events, 'piano');
     const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
