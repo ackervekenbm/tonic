@@ -14,11 +14,11 @@ const add = (u: string, title = 'From the file', fp = FP) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('songs sync', () => {
-  it('sends only the title, the verified key and the change time, the fingerprint in the path', async () => {
+  it('sends only the title, the verified key and the change time, the fingerprint in the path (never the analysis or written notes)', async () => {
     const server = fakeSongsServer();
     const u = device();
     await add(u);
-    await updateSong(u, FP, { verifiedKey: 'A:minor', key: { clear: true } as never, beats: [1, 2], bpm: 120 });
+    await updateSong(u, FP, { verifiedKey: 'A:minor', key: { clear: true } as never, beats: [1, 2], bpm: 120, notes: ['1', '3'] });
     expect(await pushSong(u, FP)).toBe('ok');
     const put = server.calls.find((c) => c.method === 'PUT')!;
     expect(put.url).toBe(`/api/songs/${FP}`);

@@ -7,6 +7,8 @@ import { audio } from '../lib/audio';
 type Sound = Pick<DegreeIdQuestion, 'key' | 'tonicMidi' | 'timbre'>;
 
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
+// Keys typed into a text field (a song's title) stay there.
+const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button'].includes(t.type));
 
 /**
  * One big button per degree. The note sounds on pointerdown, straight from the handler (no React round-trip),
@@ -53,7 +55,7 @@ export function AnswerPad({
   latest.current = { press, choices, onReplay, onTonic, onCheck, disabled };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       const { press, choices, onReplay, onTonic, onCheck, disabled } = latest.current;
       if (choices.includes(e.key as Degree)) press(e.key as Degree);
       // Not over other focused controls (Replay keeps its Enter); preventDefault stops a focused degree from re-selecting.

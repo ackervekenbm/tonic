@@ -63,7 +63,7 @@ async function open(path: string, attempts: AttemptRecord[] = [], pulled = true)
   const r = (p: string, c: { options: { component?: unknown } }) =>
     createRoute({ getParentRoute: () => app, path: p, component: c.options.component as never });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([r('/', Today), r('/learn', Learn), r('/learn/$lessonId', Lesson), createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: () => null })])]),
+    routeTree: root.addChildren([app.addChildren([r('/', Today), r('/learn', Learn), r('/learn/$lessonId', Lesson), createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: () => null }), createRoute({ getParentRoute: () => app, path: '/song-lab', component: () => 'song lab' })])]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
@@ -321,6 +321,14 @@ describe('lesson', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[2]!); // A fourth: 1, 4, 1
     const notes = (play.mock.calls[0]![0] as { midi: number; velocity: number }[]).filter((e) => e.velocity === 0.8).map((e) => e.midi);
     expect(notes.slice(0, 3).map((m) => m - notes[0]!)).toEqual([0, 5, 0]);
+  });
+
+  it('"Try it on your music" ends a lesson with its task and a working link to the Song lab', async () => {
+    const router = await open('/learn/home-1-vs-5');
+    expect(screen.getByRole('heading', { name: 'Try it on your music' })).toBeInTheDocument();
+    expect(screen.getByText('Open a song you know in the Song lab, loop the chorus, and find home with the drone.')).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Open the Song lab' })));
+    expect(router.state.location.pathname).toBe('/song-lab');
   });
 
   it('unknown lesson links back to Learn', async () => {

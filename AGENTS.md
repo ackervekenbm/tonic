@@ -42,7 +42,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   each on its own after a cadence, its numeral lit), or fixed `notes`
   (midi, in pairs, on piano) or a `groove` (`{ bpm, bars }`, a tap-beat groove
   on piano, its count 1–4 lit); a `tap-calibration` page calibrates taps (or shows the offset, with
-  Recalibrate); a `keyboard` figure is an explorable on-screen
+  Recalibrate); a `song-lab` page (`task: 'find-home' | 'find-notes'`) is a
+  "Try it on your music" card with the task and a link to the Song lab (not
+  scored; it ends `home-1-vs-5`, `home-major-scale`, `mel-first-phrases` and
+  `mel-longer`); a `keyboard` figure is an explorable on-screen
   keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
   its W-W-H-W-W-W-H steps as a caption, `circle-of-fifths` the twelve keys.
   Ids are lower-case slugs, numerals too (`chord.iv.major`, `home-i-iv-v`).
@@ -132,7 +135,16 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`tonic.songTools.intro`, `tonic.findKey.intro`) and a drone
   (`components/DronePicker.tsx`: engine `drone(pc, { gain })`, root in octave 3
   plus the fifth, 30 ms crossfade on `set`, stopped by its handle, `stopAll`
-  and leaving the page).
+  and leaving the page). "Find notes" (`songs/FindNotes.tsx`, its own
+  first-use explanation `tonic.findNotes.intro`) takes the song's key from
+  the verified key, else the learner's last `song-find-key` answer for it
+  (`A:?` as major), else asks to find the key first (its button focuses the
+  Find the key heading); a minor or modal key says major keys only for now
+  (theory is major-only). Its `AnswerPad` (piano, home in G3–F♯4) plays each
+  degree on press over the song and appends it to a slot row (≤ 16;
+  Backspace, Clear, "Play my notes" over a cadence, 0.5 s apart); the notes
+  are kept as `notes` on the song record, never synced. `AnswerPad` ignores
+  keys typed into a text field.
   Song sync (`src/sync/songs.ts`) sends only `title`, `verifiedKey` and
   `updatedAt` (set on rename and verify/clear; a newly opened file has
   `NEVER`, the epoch, so it never overwrites another device's title or key).

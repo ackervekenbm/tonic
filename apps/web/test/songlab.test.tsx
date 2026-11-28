@@ -12,7 +12,8 @@ vi.mock('../src/lib/audio', () => ({
 }));
 const session = vi.hoisted(() => ({ id: 'u1' }));
 const attempts = vi.hoisted(() => [] as unknown[]);
-vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => ({ add: async (a: unknown) => void attempts.push(a) }) }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log }));
+const log = vi.hoisted(() => ({ add: async (a: unknown) => void attempts.push(a), all: async () => attempts, subscribe: () => () => {} }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: session.id } } }) }));
 // The real store, except a test can make the next put or delete fail.
 const fail = vi.hoisted(() => ({ put: null as Error | null, del: null as Error | null }));
@@ -557,6 +558,21 @@ describe('song tools', () => {
     await act(() => new Promise((r) => setTimeout(r, 50)));
     expect(screen.queryByText(/Loop a phrase/)).toBeNull();
     expect(screen.queryByText(/Find home by ear first/)).toBeNull();
+  });
+
+  it('Find notes is explained, asks for the key first (going to Find the key), and opens once a key is verified', async () => {
+    await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100, key: structuredClone(KEY) as never }, file('a'));
+    await open('/song-lab/fp');
+    expect(screen.getByText('Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Find the key first' }));
+    expect(screen.getByRole('heading', { name: 'Find the key' })).toHaveFocus();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'C4' }), { button: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Major' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Nailed it' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Mark C major as verified' })));
+    expect(screen.getByText('Degrees in C major, the key you verified.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Degree 1' })).toBeInTheDocument();
   });
 
   it('picking a key starts or moves the drone, the slider sets its volume, and leaving the page stops it', async () => {
