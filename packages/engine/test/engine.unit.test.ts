@@ -19,6 +19,8 @@ function fakeContext() {
     filters,
     createBiquadFilter: () => { const f = { type: '', frequency: { value: 0, calls: [] as string[], setValueAtTime(v: number, t: number) { f.frequency.calls.push(`set ${v}@${t}`); }, linearRampToValueAtTime(v: number, t: number) { f.frequency.calls.push(`ramp ${v}@${t}`); } } }; const n = node(f); filters.push(n); return n; },
     createOscillator: () => (sources.push('osc'), node({ type: '', frequency: param(), start() {}, stop() {} })),
+    sampleRate: 22050,
+    createBuffer: (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
     createBufferSource: () => (sources.push('buffer'), node({ buffer: null, playbackRate: param(), start() {}, stop() {} })),
     setState(s: string) {
       ctx.state = s;
@@ -43,6 +45,17 @@ describe('audio engine', () => {
     const { ctx, sources } = fakeContext();
     make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 0, time: 0, duration: 0.03, velocity: 1, voice: 'click' }, { midi: 60, time: 0, duration: 0.5, velocity: 1 }], 'organ');
     expect(sources).toEqual(['osc', 'osc', 'osc', 'osc']); // the click's sine, then three partials
+  });
+
+  it('snare is noise through a bandpass plus a sine body, hat high-passed noise; an event timbre overrides the call\'s', () => {
+    const { ctx, sources, filters } = fakeContext();
+    make(ctx, async () => new ArrayBuffer(8)).play([
+      { midi: 0, time: 0, duration: 0.1, velocity: 1, voice: 'snare' },
+      { midi: 0, time: 0, duration: 0.1, velocity: 1, voice: 'hat' },
+      { midi: 60, time: 0, duration: 0.5, velocity: 1, timbre: 'organ' },
+    ], 'synth');
+    expect(sources).toEqual(['buffer', 'osc', 'buffer', 'osc', 'osc', 'osc']);
+    expect(filters.map((f) => [f.type, (f.frequency as unknown as { value: number }).value])).toEqual([['bandpass', 1800], ['highpass', 7000]]);
   });
 
   it('audioTimeAt maps an event timestamp through getOutputTimestamp, else currentTime', () => {

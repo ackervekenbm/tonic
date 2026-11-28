@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { arrangement } from '../src/arrangement';
 import { createAudioEngine } from '../src/audio/engine';
 
 // The native module needs libasound.so.2. In CI it must load (the test fails otherwise);
@@ -18,9 +19,9 @@ function level(x: Float32Array, from: number, n: number, hz: number) {
   return Math.hypot(re, im) / n;
 }
 
-function render(play: (e: ReturnType<typeof createAudioEngine>, ctx: OfflineAudioContext) => void) {
+function render(play: (e: ReturnType<typeof createAudioEngine>, ctx: OfflineAudioContext) => void, seconds = 1) {
   const { OfflineAudioContext } = nwa as typeof import('node-web-audio-api');
-  const ctx = new OfflineAudioContext(1, RATE, RATE) as unknown as globalThis.OfflineAudioContext;
+  const ctx = new OfflineAudioContext(1, RATE * seconds, RATE) as unknown as globalThis.OfflineAudioContext;
   const engine = createAudioEngine({ contextFactory: () => ctx, fetchBuffer: () => Promise.reject(new Error('unused')) });
   play(engine, ctx);
   return ctx.startRendering().then((b) => b.getChannelData(0));
@@ -66,6 +67,21 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(rms(x, 0.05, 0.05 + length)).toBeGreaterThan(0.05);
     expect(Math.max(...x.map(Math.abs))).toBeLessThan(1);
     expect(rms(x, 0.06 + length, 0.5)).toBeLessThan(0.001);
+  });
+
+  it.each([['snare', 0.12], ['hat', 0.04]] as const)('%s renders audibly, under 1, and stops after its length', async (voice, length) => {
+    const x = await render((e) => e.play([{ midi: 0, time: 0, duration: 0.5, velocity: 1 }], voice));
+    expect(rms(x, 0.05, 0.05 + length)).toBeGreaterThan(0.02);
+    expect(Math.max(...x.map(Math.abs))).toBeLessThan(1);
+    expect(rms(x, 0.06 + length, 0.5)).toBeLessThan(0.001);
+  });
+
+  it.each(['pop', 'ballad'] as const)('a full %s arrangement mix (drums, bass, chords, melody) peaks under 1', async (style) => {
+    const melody = ['1', '3', '5', '3', '4', '6', '4', '6'] as const;
+    const events = arrangement({ key: { tonic: 7, mode: 'major' }, progression: ['I', 'IV', 'V', 'I'], bpm: 140, bars: 2, style, melody: [...melody], seed: 3, tonicMidi: 67 });
+    const x = await render((e) => e.play(events, 'piano'), 4);
+    expect(rms(x, 0.05, 3.4)).toBeGreaterThan(0.05);
+    expect(Math.max(...x.map(Math.abs))).toBeLessThan(1); // about 0.8 on the synth fallback
   });
 
   it('a drone is audible under 1, on C3 + G3', async () => {

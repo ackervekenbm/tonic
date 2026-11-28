@@ -4,7 +4,7 @@ import type { PitchClass } from '../theory';
 import { nearestSample, PIANO_MANIFEST } from './samples';
 
 /** Unpitched voices for rhythm: `midi` is ignored and each hit has its own fixed length. Not a content timbre. */
-export type Percussion = 'click' | 'kick';
+export type Percussion = 'click' | 'kick' | 'snare' | 'hat';
 export type EngineState = 'locked' | 'loading' | 'ready' | 'interrupted';
 export interface AudioEngine {
   getState(): EngineState;
@@ -46,11 +46,22 @@ const PLUCK = { from: 4000, to: 600, sweep: 0.3, decay: 0.6 };
 const PLUCK_RELEASE = 0.05; // a note shorter than the decay is cut over this long
 const CLICK = { hz: 1000, length: 0.03 };
 const KICK = { from: 150, to: 50, length: 0.12 };
+const SNARE = { hz: 1800, body: 180, length: 0.12 }; // noise through a bandpass, plus a sine body
+const HAT = { hz: 7000, length: 0.04 }; // high-passed noise
 const HIT_ATTACK = 0.002;
 const NOW_DURATION = 0.6; // playNow() has no note-off
 const DRONE_LEVEL = 0.25; // per note at gain 1, so root + fifth stay under 1
 
 type Voice = { stop(): void };
+
+// White noise, long enough for the snare; seeded so a render is the same every time.
+function noiseBuffer(c: BaseAudioContext): AudioBuffer {
+  const b = c.createBuffer(1, Math.ceil(c.sampleRate * SNARE.length), c.sampleRate);
+  const x = b.getChannelData(0);
+  let a = 1;
+  for (let i = 0; i < x.length; i++) x[i] = ((a = (a * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  return b;
+}
 
 export function createAudioEngine(opts: {
   contextFactory: () => BaseAudioContext;
@@ -62,6 +73,7 @@ export function createAudioEngine(opts: {
   const piano = new Map<string, AudioBuffer>();
   const listeners = new Set<() => void>();
   const voices = new Set<Voice>();
+  let noise: AudioBuffer | null = null;
 
   const setState = (s: EngineState) => {
     if (s === state) return;
@@ -131,6 +143,27 @@ export function createAudioEngine(opts: {
       srcs.push(o);
       g.gain.linearRampToValueAtTime((timbre === 'click' ? 0.5 : 0.8) * velocity, at + HIT_ATTACK);
       stopAt = at + length;
+    } else if (timbre === 'snare' || timbre === 'hat') {
+      const n = c.createBufferSource();
+      n.buffer = noise ??= noiseBuffer(c);
+      const f = c.createBiquadFilter();
+      f.type = timbre === 'snare' ? 'bandpass' : 'highpass';
+      f.frequency.value = timbre === 'snare' ? SNARE.hz : HAT.hz;
+      n.connect(f);
+      f.connect(g);
+      srcs.push(n);
+      if (timbre === 'snare') {
+        const o = c.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = SNARE.body;
+        const bg = c.createGain();
+        bg.gain.value = 0.4;
+        o.connect(bg);
+        bg.connect(g);
+        srcs.push(o);
+      }
+      g.gain.linearRampToValueAtTime((timbre === 'snare' ? 0.6 : 0.4) * velocity, at + HIT_ATTACK);
+      stopAt = at + (timbre === 'snare' ? SNARE.length : HAT.length);
     } else if (timbre === 'organ') {
       // Partials 1, 2, 3 at 1, 1/2, 1/4, scaled so the sum peaks like the synth.
       const peak = 0.3 * velocity;
@@ -238,7 +271,7 @@ export function createAudioEngine(opts: {
     play(events, timbre) {
       const c = getCtx();
       const t0 = c.currentTime + LEAD;
-      const vs = events.map((e) => voice(c, e.midi, e.voice ?? timbre, t0 + e.time, e.duration, e.velocity));
+      const vs = events.map((e) => voice(c, e.midi, e.voice ?? e.timbre ?? timbre, t0 + e.time, e.duration, e.velocity));
       const endsAt = Math.max(t0, ...events.map((e) => t0 + e.time + e.duration)) + RELEASE;
       return { startsAt: t0, endsAt, stop: () => vs.forEach((v) => voices.has(v) && v.stop()) };
     },

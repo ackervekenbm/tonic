@@ -15,8 +15,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode: i–iv–V–i,
   I–♭VII–♭VII–I, i–IV–IV–i; degree-id, hum and dictation take an optional
   `mode`, none meaning major, skills `degree.<d>.<mode>`), the seeded RNG, exercise generators
-  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`) and the Web Audio
-  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `'click'` and `'kick'` are percussion voices for `play()`, not content timbres; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
+  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
+  (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
+  one chord a bar through `triad`, bass roots in octave 2, close-voiced chords, kick/snare/hat, an optional melody a beat
+  each; events carry `part` and `timbre` (bass synth, chords and melody piano) or a drum `voice`; the seed only varies hat
+  velocities and a last-bar pickup; a full mix peaks under 1 in the render test) and the Web Audio
+  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `'click'`, `'kick'`, `'snare'` (bandpassed noise plus a 180 Hz body) and `'hat'` (high-passed noise) are percussion voices for `play()`, not content timbres; `play` uses an event's `voice`, else its `timbre`, else the call's, so one call mixes parts; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
   `analyser/` is the in-house key analyser (pure TS, no DOM or Web Audio types,
   so it runs in a worker or Node): `chroma.ts` (8192-point FFT at 11025 Hz,
   spectral peaks log-compressed into treble 65–2000 Hz and bass 40–260 Hz

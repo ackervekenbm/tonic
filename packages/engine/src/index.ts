@@ -1,6 +1,7 @@
 export * from './rng';
 export * from './events';
 export * from './theory';
+export * from './arrangement';
 export * from './exercises/degreeId';
 export * from './exercises/compare';
 export * from './exercises/stepSize';
