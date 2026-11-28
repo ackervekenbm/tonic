@@ -1,4 +1,4 @@
-import type { KeyAnalysis } from '@tonic/engine';
+import type { Degree, KeyAnalysis } from '@tonic/engine';
 import type { SongMeta as SyncedSong } from '@tonic/shared';
 import { openDB } from 'idb';
 
@@ -17,6 +17,8 @@ export interface SongMeta {
   key?: KeyAnalysis;
   /** A key the learner checked against a trusted source, `A:minor`; null once cleared. */
   verifiedKey?: string | null;
+  /** The phrase the learner wrote down in Find notes, as degrees. Stays on the device (never synced). */
+  notes?: Degree[];
   /** When the learner last renamed it or set its key (ISO); synced with `title` and `verifiedKey`, the newest change wins. */
   updatedAt: string;
   /** The `updatedAt` the server has; older means a change still to push. */
@@ -90,8 +92,8 @@ export const renameSong = (userId: string, fp: string, title: string) =>
     await tx.done;
   });
 
-/** Merges analysis results or a verified key into a stored song; a song deleted meanwhile stays deleted. */
-export const updateSong = (userId: string, fp: string, patch: Partial<Pick<SongMeta, 'beats' | 'bpm' | 'key' | 'verifiedKey'>>) =>
+/** Merges analysis results, written notes or a verified key into a stored song; a song deleted meanwhile stays deleted. */
+export const updateSong = (userId: string, fp: string, patch: Partial<Pick<SongMeta, 'beats' | 'bpm' | 'key' | 'verifiedKey' | 'notes'>>) =>
   withDb(userId, async (db) => {
     const tx = db.transaction(STORE, 'readwrite');
     const row = (await tx.store.get(fp)) as Row | undefined;

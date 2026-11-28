@@ -37,6 +37,8 @@ const page = z.discriminatedUnion('type', [
   z.object({ type: z.literal('anchor-picker') }),
   // Calibrate this device's tap timing (or see it, and recalibrate).
   z.object({ type: z.literal('tap-calibration') }),
+  // A card sending the learner to the Song lab with a task (not scored).
+  z.object({ type: z.literal('song-lab'), task: z.enum(['find-home', 'find-notes']) }),
 ]);
 
 const questionCount = z.number().int().positive();
@@ -124,6 +126,7 @@ export type LessonPage =
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
+  | { type: 'song-lab'; task: 'find-home' | 'find-notes' }
   | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

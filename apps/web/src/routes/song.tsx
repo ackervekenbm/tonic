@@ -9,6 +9,7 @@ import { formatTime, Waveform, type LoopEdge } from '../components/Waveform';
 import { useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { FindKey } from '../songs/FindKey';
+import { FindNotes } from '../songs/FindNotes';
 import { deleteSong, getSong, renameSong, TITLE_MAX, type SongMeta } from '../songs/store';
 import { removeFromAccount, pushSong } from '../sync/songs';
 import { useAnalysis } from '../songs/useAnalysis';
@@ -17,6 +18,7 @@ import { useSongPlayer } from '../songs/useSongPlayer';
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 const TOOLS_INTRO = 'tonic.songTools.intro';
 const KEY_INTRO = 'tonic.findKey.intro';
+const NOTES_INTRO = 'tonic.findNotes.intro';
 const SPEEDS = [1, 0.85, 0.7, 0.5];
 const NUDGE = 0.5; // seconds per arrow on a loop handle when not snapping
 const END_MARGIN = 0.05; // a loop ends this far before the song, so `ended` can't fire before the wrap
@@ -67,6 +69,8 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const [loop, setLoopState] = useState<{ start?: number; end?: number }>({});
   const [rate, setRate] = useState(1);
   const [home, setHome] = useState<{ pc: PitchClass } | null>(null);
+  const [verifiedKey, setVerifiedKey] = useState(song.verifiedKey ?? null);
+  const keyHeading = useRef<HTMLHeadingElement>(null);
 
   const { setLoop } = player;
   useEffect(() => setLoop(loop.start !== undefined && loop.end !== undefined ? { start: loop.start, end: loop.end } : null), [loop, setLoop]);
@@ -240,14 +244,35 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
         </SoundGate>
       </section>
       <section aria-labelledby="key-h" className="grid gap-3">
-        <h2 id="key-h" className="text-lg font-semibold">
+        <h2 id="key-h" ref={keyHeading} tabIndex={-1} className="scroll-mt-4 rounded-lg text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           <Trans>Find the key</Trans>
         </h2>
         <Intro id={KEY_INTRO}>
           <Trans>Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks.</Trans>
         </Intro>
         <SoundGate size="compact">
-          <FindKey song={song} userId={userId} analysis={analysis} onHome={(pc) => setHome({ pc })} />
+          <FindKey song={song} userId={userId} analysis={analysis} onHome={(pc) => setHome({ pc })} onVerifiedKey={setVerifiedKey} />
+        </SoundGate>
+      </section>
+      <section aria-labelledby="notes-h" className="grid gap-3">
+        <h2 id="notes-h" className="text-lg font-semibold">
+          <Trans>Find notes</Trans>
+        </h2>
+        <SoundGate size="compact">
+          <FindNotes
+            song={song}
+            userId={userId}
+            verifiedKey={verifiedKey}
+            onFindKey={() => keyHeading.current?.focus()}
+            playing={player.playing}
+            onToggle={toggle}
+            toggleDisabled={player.failed}
+            intro={
+              <Intro id={NOTES_INTRO}>
+                <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home.</Trans>
+              </Intro>
+            }
+          />
         </SoundGate>
       </section>
       <div className="grid gap-2 border-t border-line pt-6">

@@ -232,6 +232,25 @@ function LessonPage({ lessonId }: { lessonId: string }) {
             </div>
           ) : p.type === 'tap-calibration' ? (
             <CalibrationPage key={i} />
+          ) : p.type === 'song-lab' ? (
+            <section key={i} aria-labelledby={`song-lab-${i}`} className="grid justify-items-start gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+              <h2 id={`song-lab-${i}`} className="text-lg font-semibold">
+                <Trans>Try it on your music</Trans>
+              </h2>
+              <p>
+                {p.task === 'find-home' ? (
+                  <Trans>Open a song you know in the Song lab, loop the chorus, and find home with the drone.</Trans>
+                ) : (
+                  <Trans>Loop a short phrase, slow it down, and find its notes one by one.</Trans>
+                )}
+              </p>
+              <p className="text-muted">
+                <Trans>Open a song file you have: it stays on this device.</Trans>
+              </p>
+              <Link to="/song-lab" className={pill}>
+                <Trans>Open the Song lab</Trans>
+              </Link>
+            </section>
           ) : (
             <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
           ),

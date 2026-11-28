@@ -31,7 +31,19 @@ export function useKeyName() {
  * "Find the key": the learner names home and the mode first; the analyser's opinion (found meanwhile in the worker)
  * appears only after Check. Graded against the song's verified key when there is one, else self-graded.
  */
-export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; userId: string; analysis: Analysis; onHome: (pc: PitchClass) => void }) {
+export function FindKey({
+  song,
+  userId,
+  analysis,
+  onHome,
+  onVerifiedKey,
+}: {
+  song: SongMeta;
+  userId: string;
+  analysis: Analysis;
+  onHome: (pc: PitchClass) => void;
+  onVerifiedKey?: (k: string | null) => void;
+}) {
   const { t } = useLingui();
   const log = useAttemptLog();
   const keyName = useKeyName();
@@ -71,6 +83,7 @@ export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; us
   };
   const setVerified = (k: string | null) => {
     setVerifiedKey(k);
+    onVerifiedKey?.(k);
     updateSong(userId, song.fingerprint, { verifiedKey: k })
       .then(() => pushSong(userId, song.fingerprint))
       .catch((err: unknown) => console.error('saving the verified key failed', err));

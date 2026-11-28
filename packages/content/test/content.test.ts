@@ -42,6 +42,13 @@ describe('content', () => {
     expect(c.skills.find((s) => s.id === 'anchor.recall')!.mastery).toBe('theory');
   });
 
+  it('"Try it on your music" pages end two Finding home lessons and two Melody ones, without exercises or skills of their own', () => {
+    const tasks = c.lessons.flatMap((l) => l.pages.flatMap((p) => (p.type === 'song-lab' ? [[l.id, p.task, l.pages.at(-1) === p]] : [])));
+    expect(tasks).toEqual([
+      ['home-1-vs-5', 'find-home', true], ['home-major-scale', 'find-home', true], ['mel-first-phrases', 'find-notes', true], ['mel-longer', 'find-notes', true],
+    ]);
+  });
+
   it('rhythm: the beat ends Finding home (with calibration); beat 1 and phrase endings come late in Melody, 8 scored bars each', () => {
     const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
     expect(lessons['rhythm-beat']).toMatchObject({ title: 'Feel the beat', exercises: ['tap-beat-70-110'], skills: ['rhythm.beat'] });
