@@ -1,11 +1,12 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { localDay, masteryOf, noteName, reviewOf, type Mastery, type Question } from '@tonic/engine';
+import { degreeLabel, localDay, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useEffect, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
+import { Spoken } from '../components/Spoken';
 import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
 import { ANSWER_UI, COACH, SOUND } from '../exercises/registry';
@@ -196,6 +197,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   const feedback = s.phase === 'feedback';
   const answer = q.answer;
   const shown = COACH[q.kind].name?.(answer, q) ?? answer;
+  // A self-graded hum names the asked degree (♭3 in minor); otherwise the answer as the kind names it. Read "flat 3".
+  const said = <Spoken text={s.correct === null && q.key ? degreeLabel(q.key, answer as Degree) : shown} />;
   const right = s.correct === true;
   const key = keyName(q);
   const coachLines = COACH[q.kind];
@@ -236,7 +239,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
         {/* Rendered empty first and filled a frame later: a live region added together with its text may not be announced. */}
         {coached && (
           <p aria-live="polite" className="text-base text-muted text-balance">
-            {live && coach}
+            {live && coach && <Spoken text={coach} />}
           </p>
         )}
         <p role="status" className="min-h-16 text-2xl font-semibold tracking-tight text-balance">
@@ -245,12 +248,12 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
               <Trans>Listen…</Trans>
             </span>
           )}
-          {s.phase === 'answering' && coachLines.ask(q, s.revealed)}
+          {s.phase === 'answering' && <Spoken text={coachLines.ask(q, s.revealed)} />}
           {feedback && (
             <span className="flex flex-col items-center gap-1">
               <span className="flex items-center gap-2">
                 {s.correct === null ? (
-                  q.key ? <Trans>It was degree {answer}</Trans> : <Trans>It was your anchor</Trans>
+                  q.key ? <Trans>It was degree {said}</Trans> : <Trans>It was your anchor</Trans>
                 ) : right ? (
                   <>
                     <Check aria-hidden className="size-6 text-accent" strokeWidth={3} />
@@ -259,14 +262,16 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
                 ) : (
                   <>
                     <X aria-hidden className="size-6 text-danger" strokeWidth={3} />
-                    {shown ? <Trans>Not quite: it was {shown}</Trans> : <Trans>Not quite</Trans>}
+                    {shown ? <Trans>Not quite: it was {said}</Trans> : <Trans>Not quite</Trans>}
                   </>
                 )}
               </span>
-              <span className="text-base font-normal">{coachLines.explain(q, answer, s.chosen)}</span>
+              <span className="text-base font-normal">
+                <Spoken text={coachLines.explain(q, answer, s.chosen)} />
+              </span>
               {key && (
                 <span className="text-base font-normal text-muted">
-                  <Trans>Key: {key} major</Trans>
+                  {q.key?.mode === 'minor' ? <Trans>Key: {key} minor</Trans> : q.key?.mode === 'mixolydian' ? <Trans>Key: {key} Mixolydian</Trans> : q.key?.mode === 'dorian' ? <Trans>Key: {key} Dorian</Trans> : <Trans>Key: {key} major</Trans>}
                 </span>
               )}
             </span>

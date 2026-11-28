@@ -170,7 +170,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
   Modes: a degree a mode lowers shows its flat (`degreeLabel`: ♭3, ♭6, ♭7) in
   its number's colour (`--degree-<n>`) and is said "flat 3" (`lib/degree.ts`
-  `degreeName`, translated; `skillDegree` for `degree.3.minor`). `DegreeBadge`
+  `degreeName`, translated; `skillDegree` for `degree.3.minor`; the player renders its coach and feedback lines through `components/Spoken.tsx`, which hides the ♭ glyph from screen readers and says "flat 3"). `DegreeBadge`
   takes a `mode`; `AnswerPad` and `Keyboard` follow their key's mode, as do the
   dictation slots, coach lines and Today's lines. Lesson examples `cadence`
   (as `{ cadence: true, mode }`), `{ degrees }` and `{ phrase }` take an
