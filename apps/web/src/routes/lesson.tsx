@@ -244,6 +244,9 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                   <Trans>Loop a short phrase, slow it down, and find its notes one by one.</Trans>
                 )}
               </p>
+              <p className="text-muted">
+                <Trans>Open a song file you have: it stays on this device.</Trans>
+              </p>
               <Link to="/song-lab" className={pill}>
                 <Trans>Open the Song lab</Trans>
               </Link>

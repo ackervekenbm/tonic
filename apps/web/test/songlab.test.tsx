@@ -563,8 +563,8 @@ describe('song tools', () => {
   it('Find notes is explained, asks for the key first (going to Find the key), and opens once a key is verified', async () => {
     await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100, key: structuredClone(KEY) as never }, file('a'));
     await open('/song-lab/fp');
-    expect(screen.getByText('Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Find the key first' }));
+    expect(screen.queryByText(/Tap degrees until one matches/)).toBeNull(); // explained once there is a key
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Find the key' }));
     expect(screen.getByRole('heading', { name: 'Find the key' })).toHaveFocus();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'C4' }), { button: 0 });
     fireEvent.click(screen.getByRole('button', { name: 'Major' }));
@@ -572,7 +572,15 @@ describe('song tools', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Nailed it' })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Mark C major as verified' })));
     expect(screen.getByText('Degrees in C major, the key you verified.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Degree 1' })).toBeInTheDocument();
+    expect(screen.getByText('Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home.')).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 3' }), { button: 0 });
+    // Backspace on a loop handle is the handle's; the written notes stay.
+    fireEvent.click(screen.getByRole('button', { name: 'Set A' }));
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Loop start' }), { key: 'Backspace' });
+    expect(within(screen.getByRole('list', { name: 'Your notes' })).getAllByRole('listitem')).toHaveLength(2);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Degree 3' }), { key: 'Backspace' });
+    expect(within(screen.getByRole('list', { name: 'Your notes' })).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('picking a key starts or moves the drone, the slider sets its volume, and leaving the page stops it', async () => {

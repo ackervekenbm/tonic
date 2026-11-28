@@ -327,6 +327,7 @@ describe('lesson', () => {
     const router = await open('/learn/home-1-vs-5');
     expect(screen.getByRole('heading', { name: 'Try it on your music' })).toBeInTheDocument();
     expect(screen.getByText('Open a song you know in the Song lab, loop the chorus, and find home with the drone.')).toBeInTheDocument();
+    expect(screen.getByText('Open a song file you have: it stays on this device.')).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Open the Song lab' })));
     expect(router.state.location.pathname).toBe('/song-lab');
   });

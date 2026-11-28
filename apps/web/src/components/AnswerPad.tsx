@@ -8,7 +8,7 @@ type Sound = Pick<DegreeIdQuestion, 'key' | 'tonicMidi' | 'timbre'>;
 
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 // Keys typed into a text field (a song's title) stay there.
-const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button'].includes(t.type));
+export const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button'].includes(t.type));
 
 /**
  * One big button per degree. The note sounds on pointerdown, straight from the handler (no React round-trip),
@@ -27,6 +27,7 @@ export function AnswerPad({
   lit,
   selected,
   onCheck,
+  compact,
 }: {
   choices: Degree[];
   onAnswer: (d: Degree) => void;
@@ -40,6 +41,8 @@ export function AnswerPad({
   lit?: Degree | null;
   selected?: Degree | null;
   onCheck?: () => void;
+  /** Smaller buttons, for a pad that shares the page with other tools. */
+  compact?: boolean;
 }) {
   const { t } = useLingui();
   const press = (d: Degree) => {
@@ -91,12 +94,12 @@ export function AnswerPad({
             // Keyboard activation only (detail 0); taps already answered on pointerdown.
             onClick={(e) => e.detail === 0 && press(d)}
             data-lit={lit === d || undefined}
-            className={`relative flex h-32 flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 sm:h-36 ${
+            className={`relative flex ${compact ? 'h-16' : 'h-32 sm:h-36'} flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 ${
               dim ? 'opacity-30' : disabled && correct === undefined ? 'opacity-60' : ''
             } ${isCorrect || isWrong || (onCheck && selected === d) ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
             style={{ backgroundColor: `var(--degree-${d})`, touchAction: 'manipulation' }}
           >
-            <span className="text-6xl font-semibold tabular-nums leading-none">{d}</span>
+            <span className={`${compact ? 'text-3xl' : 'text-6xl'} font-semibold tabular-nums leading-none`}>{d}</span>
             {isCorrect && (
               <span className="flex items-center gap-1 text-sm font-semibold">
                 <Check aria-hidden className="size-4" strokeWidth={3} />

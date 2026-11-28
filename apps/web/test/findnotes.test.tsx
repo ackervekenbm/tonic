@@ -21,15 +21,16 @@ const answer = (tonic: PitchClass, mode: AnswerMode, now: number, fingerprint = 
   songAttempt({ fingerprint, tonic, mode, verifiedKey: null, grade: { selfGrade: 'close' }, latencyMs: 1, now });
 let user = 0;
 
-async function show(verifiedKey: string | null, s: SongMeta = song, userId = `fn${++user}`) {
+async function show(verifiedKey: string | null, s: SongMeta = song, userId = `fn${++user}`, playing = false) {
   const onFindKey = vi.fn();
+  const onToggle = vi.fn();
   const r = render(
     <I18nProvider i18n={i18n}>
-      <FindNotes song={s} userId={userId} verifiedKey={verifiedKey} onFindKey={onFindKey} />
+      <FindNotes song={s} userId={userId} verifiedKey={verifiedKey} onFindKey={onFindKey} playing={playing} onToggle={onToggle} intro={<p>Intro</p>} />
     </I18nProvider>,
   );
   await act(async () => {});
-  return { onFindKey, userId, unmount: r.unmount };
+  return { onFindKey, onToggle, userId, unmount: r.unmount };
 }
 const press = (d: string) => fireEvent.pointerDown(screen.getByRole('button', { name: `Degree ${d}` }), { button: 0 });
 
@@ -44,7 +45,8 @@ describe('Find notes', () => {
     log.attempts = [answer(9, 'major', 1, 'f'.repeat(64))]; // another song's answer doesn't count
     const { onFindKey } = await show(null);
     expect(screen.queryByRole('button', { name: 'Degree 1' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Find the key first' }));
+    expect(screen.queryByText('Intro')).toBeNull(); // explained once there is a key
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Find the key' }));
     expect(onFindKey).toHaveBeenCalled();
   });
 
@@ -79,8 +81,9 @@ describe('Find notes', () => {
     press('3');
     press('5');
     press('4');
-    fireEvent.keyDown(window, { key: 'Backspace' });
+    fireEvent.keyDown(document.body, { key: 'Backspace' });
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByText('3 notes')).toBeInTheDocument(); // announced
     fireEvent.click(screen.getByRole('button', { name: 'Play my notes' }));
     const [events, timbre] = play.mock.calls[0]!;
     expect(timbre).toBe('piano');
@@ -93,6 +96,25 @@ describe('Find notes', () => {
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1', '3', '5']);
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     await waitFor(async () => expect((await getSong(userId, FP))?.notes).toEqual([]));
+  });
+
+  it('Play my notes pauses a playing song first; the panel plays and pauses the song too', async () => {
+    const { onToggle } = await show('C:major', song, `fn${++user}`, true);
+    expect(screen.getByText('Intro')).toBeInTheDocument();
+    press('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Play my notes' }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(play).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause the song' }));
+    expect(onToggle).toHaveBeenCalledTimes(2);
+  });
+
+  it('a paused song stays paused under Play my notes', async () => {
+    const { onToggle } = await show('C:major');
+    press('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Play my notes' }));
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Play the song' })).toBeInTheDocument();
   });
 
   it('typing a digit in a text field writes nothing', async () => {

@@ -138,13 +138,15 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   and leaving the page). "Find notes" (`songs/FindNotes.tsx`, its own
   first-use explanation `tonic.findNotes.intro`) takes the song's key from
   the verified key, else the learner's last `song-find-key` answer for it
-  (`A:?` as major), else asks to find the key first (its button focuses the
-  Find the key heading); a minor or modal key says major keys only for now
-  (theory is major-only). Its `AnswerPad` (piano, home in G3–F♯4) plays each
-  degree on press over the song and appends it to a slot row (≤ 16;
-  Backspace, Clear, "Play my notes" over a cadence, 0.5 s apart); the notes
-  are kept as `notes` on the song record, never synced. `AnswerPad` ignores
-  keys typed into a text field.
+  (`A:?` as major), else asks to find the key first ("Go to Find the key"
+  focuses that heading; the intro waits for a key); a minor or modal key says
+  major keys only for now (theory is major-only). Its `AnswerPad` (`compact`,
+  piano, home in G3–F♯4) plays each degree on press over the song and appends
+  it to a slot row (≤ 16, the count announced; Backspace, a key only from the
+  panel or the page body, Clear, Play/Pause the song, and "Play my notes",
+  which pauses the song, then plays a cadence and the notes 0.5 s apart); the
+  notes are kept as `notes` on the song record, never synced. `AnswerPad`
+  ignores keys typed into a text field (`isTyping`).
   Song sync (`src/sync/songs.ts`) sends only `title`, `verifiedKey` and
   `updatedAt` (set on rename and verify/clear; a newly opened file has
   `NEVER`, the epoch, so it never overwrites another device's title or key).

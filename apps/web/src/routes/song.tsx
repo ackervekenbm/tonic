@@ -258,11 +258,20 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
         <h2 id="notes-h" className="text-lg font-semibold">
           <Trans>Find notes</Trans>
         </h2>
-        <Intro id={NOTES_INTRO}>
-          <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down.</Trans>
-        </Intro>
         <SoundGate size="compact">
-          <FindNotes song={song} userId={userId} verifiedKey={verifiedKey} onFindKey={() => keyHeading.current?.focus()} />
+          <FindNotes
+            song={song}
+            userId={userId}
+            verifiedKey={verifiedKey}
+            onFindKey={() => keyHeading.current?.focus()}
+            playing={player.playing}
+            onToggle={toggle}
+            intro={
+              <Intro id={NOTES_INTRO}>
+                <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home.</Trans>
+              </Intro>
+            }
+          />
         </SoundGate>
       </section>
       <div className="grid gap-2 border-t border-line pt-6">

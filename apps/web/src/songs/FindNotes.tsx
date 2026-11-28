@@ -1,9 +1,9 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { cadence, phrase, tonicMidiInRange, type Degree, type Key } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
-import { Delete, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { AnswerPad } from '../components/AnswerPad';
+import { Delete, Pause, Play } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnswerPad, isTyping } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
 import { audio } from '../lib/audio';
@@ -16,7 +16,6 @@ const DEGREES: Degree[] = ['1', '2', '3', '4', '5', '6', '7'];
 const REGISTER = [55, 79] as const; // home between G3 and F♯4, so 1–7 sit where most tunes do
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
-const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button'].includes(t.type));
 
 /** The learner's most recent "Find the key" answer for this song; Not sure (`A:?`) counts as major. */
 export function lastAnswer(attempts: AttemptRecord[], fingerprint: string): SongKey | null {
@@ -29,13 +28,33 @@ export function lastAnswer(attempts: AttemptRecord[], fingerprint: string): Song
  * "Find notes": a degree pad in the song's key (verified, else the learner's last answer) to match a looped phrase
  * note by note, and a row of slots to write it down. Not graded; the notes stay with the song on this device.
  */
-export function FindNotes({ song, userId, verifiedKey, onFindKey }: { song: SongMeta; userId: string; verifiedKey: string | null; onFindKey: () => void }) {
+export function FindNotes({
+  song,
+  userId,
+  verifiedKey,
+  onFindKey,
+  playing,
+  onToggle,
+  intro,
+}: {
+  song: SongMeta;
+  userId: string;
+  verifiedKey: string | null;
+  onFindKey: () => void;
+  /** The song's playback, so the panel can play and pause it, and pause it under "Play my notes". */
+  playing: boolean;
+  onToggle: () => void;
+  /** Shown once there is a key to work in. */
+  intro?: ReactNode;
+}) {
   const { t } = useLingui();
   const log = useAttemptLog();
   const keyName = useKeyName();
   const [answered, setAnswered] = useState<SongKey | null>(null);
   const [notes, setNotes] = useState<Degree[]>(song.notes ?? []);
   const [sounding, setSounding] = useState<number | null>(null);
+  const [said, setSaid] = useState('');
+  const panel = useRef<HTMLDivElement>(null);
   const run = useRef<{ stop(): void; timers: ReturnType<typeof setTimeout>[] } | null>(null);
 
   useEffect(() => {
@@ -63,13 +82,16 @@ export function FindNotes({ song, userId, verifiedKey, onFindKey }: { song: Song
 
   const write = (ns: Degree[]) => {
     setNotes(ns);
+    setSaid(ns.length === 1 ? t`1 note` : t`${ns.length} notes`);
     updateSong(userId, song.fingerprint, { notes: ns }).catch((err: unknown) => console.error('saving the notes failed', err));
   };
   const latest = useRef({ notes, write });
   latest.current = { notes, write };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Only from this panel or nowhere in particular: a loop handle or another tool keeps its Backspace.
       if (e.key !== 'Backspace' || e.repeat || isTyping(e.target)) return;
+      if (e.target !== document.body && !(e.target instanceof Node && panel.current?.contains(e.target))) return;
       const { notes, write } = latest.current;
       if (notes.length) write(notes.slice(0, -1));
     };
@@ -85,7 +107,7 @@ export function FindNotes({ song, userId, verifiedKey, onFindKey }: { song: Song
           <Trans>Find the key first: the degrees are counted from home.</Trans>
         </p>
         <button type="button" className={pill} onClick={onFindKey}>
-          <Trans>Find the key first</Trans>
+          <Trans>Go to Find the key</Trans>
         </button>
       </div>
     );
@@ -102,6 +124,7 @@ export function FindNotes({ song, userId, verifiedKey, onFindKey }: { song: Song
   const full = notes.length >= MAX_NOTES;
   const playMine = () => {
     stop();
+    if (playing) onToggle(); // the song would cover the cadence
     const context = cadence(key, tonicMidi);
     const start = Math.max(...context.map((e) => e.time + e.duration)) + 0.4;
     const events = phrase(key, tonicMidi, notes, start);
@@ -115,16 +138,20 @@ export function FindNotes({ song, userId, verifiedKey, onFindKey }: { song: Song
   };
 
   return (
-    <div className="grid gap-4">
+    <div ref={panel} className="grid gap-4">
+      {intro}
       <p className="text-muted">
         {verifiedKey ? <Trans>Degrees in {name}, the key you verified.</Trans> : <Trans>Degrees in {name}, from your last answer.</Trans>}
       </p>
+      <p aria-live="polite" className="sr-only">
+        {said}
+      </p>
+      {notes.length === 0 && (
+        <p className="text-sm text-muted">
+          <Trans>No notes yet.</Trans>
+        </p>
+      )}
       <div role="list" aria-label={t`Your notes`} className="flex min-h-10 flex-wrap gap-2">
-        {notes.length === 0 && (
-          <p className="text-sm text-muted">
-            <Trans>No notes yet.</Trans>
-          </p>
-        )}
         {notes.map((d, i) => (
           <span key={i} role="listitem" data-playing={sounding === i || undefined} className={`rounded-xl ${sounding === i ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : ''}`}>
             <DegreeBadge degree={Number(d) as 1} />
@@ -137,6 +164,10 @@ export function FindNotes({ song, userId, verifiedKey, onFindKey }: { song: Song
         </p>
       )}
       <div className="flex flex-wrap gap-3">
+        <button type="button" className={pill} onClick={onToggle}>
+          {playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
+          {playing ? <Trans>Pause the song</Trans> : <Trans>Play the song</Trans>}
+        </button>
         <button type="button" className={pill} disabled={notes.length === 0} onClick={() => write(notes.slice(0, -1))}>
           <Delete aria-hidden className="size-4" />
           <Trans>Backspace</Trans>
@@ -156,6 +187,7 @@ export function FindNotes({ song, userId, verifiedKey, onFindKey }: { song: Song
         onTonic={() => audio.playNow(tonicMidi, 'piano')}
         disabled={false}
         sound={{ key, tonicMidi, timbre: 'piano' }}
+        compact
       />
     </div>
   );
