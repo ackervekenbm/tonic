@@ -122,7 +122,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const navigate = useNavigate();
   const [deleteFailed, setDeleteFailed] = useState(false);
   const removeEverywhere = async () => {
-    if (!window.confirm(t`Remove ${saved.current}'s title and verified key from your account? Devices that have the file keep their own copy.`)) return;
+    if (!window.confirm(t`Remove ${saved.current}'s title and verified key from your account, and the file from this device? Devices that have the file keep their own copy.`)) return;
     setDeleteFailed(false);
     try {
       await removeFromAccount(userId, song.fingerprint);

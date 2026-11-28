@@ -314,7 +314,7 @@ describe('song page', () => {
     const router = await open('/song-lab/fp');
     vi.stubGlobal('confirm', vi.fn(() => true));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Remove from your account' })));
-    expect(confirm).toHaveBeenCalledWith("Remove Tune's title and verified key from your account? Devices that have the file keep their own copy.");
+    expect(confirm).toHaveBeenCalledWith("Remove Tune's title and verified key from your account, and the file from this device? Devices that have the file keep their own copy.");
     await waitFor(() => expect(router.state.location.pathname).toBe('/song-lab'));
     expect(server.calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/songs/fp' });
     expect(await getSong(session.id, 'fp')).toBeNull();

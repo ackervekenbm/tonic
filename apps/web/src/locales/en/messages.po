@@ -1019,8 +1019,11 @@ msgid "Remove"
 msgstr "Remove"
 
 #. placeholder {0}: saved.current
-#. placeholder {0}: song.title
 #: src/routes/song.tsx:125
+msgid "Remove {0}'s title and verified key from your account, and the file from this device? Devices that have the file keep their own copy."
+msgstr "Remove {0}'s title and verified key from your account, and the file from this device? Devices that have the file keep their own copy."
+
+#. placeholder {0}: song.title
 #: src/routes/songlab.tsx:107
 msgid "Remove {0}'s title and verified key from your account? Devices that have the file keep their own copy."
 msgstr "Remove {0}'s title and verified key from your account? Devices that have the file keep their own copy."
