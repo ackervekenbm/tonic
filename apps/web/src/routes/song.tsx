@@ -2,21 +2,88 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DronePicker } from '../components/DronePicker';
 import { SoundGate } from '../components/SoundGate';
-import { formatTime, Waveform } from '../components/Waveform';
+import { formatTime, Waveform, type LoopEdge } from '../components/Waveform';
 import { useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { getSong, renameSong, TITLE_MAX, type SongMeta } from '../songs/store';
+import { useAnalysis } from '../songs/useAnalysis';
 import { useSongPlayer } from '../songs/useSongPlayer';
 
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
+const INTRO = 'tonic.songTools.intro';
+const SPEEDS = [1, 0.85, 0.7, 0.5];
+const NUDGE = 0.5; // seconds per arrow on a loop handle when not snapping
+const END_MARGIN = 0.05; // a loop ends this far before the song, so `ended` can't fire before the wrap
+const nearest = (beats: number[], sec: number) => beats.reduce((b, x) => (Math.abs(x - sec) < Math.abs(b - sec) ? x : b));
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
+
+/** What the loop and slow-down are for, until dismissed; remembered per device (storage can throw: then per visit). */
+function ToolsIntro() {
+  const [seen, setSeen] = useState(() => {
+    try {
+      return localStorage.getItem(INTRO) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (seen) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+      <p>
+        <Trans>Loop a phrase and slow it down to hear each note. The pitch stays the same.</Trans>
+      </p>
+      <button
+        type="button"
+        className={pill}
+        onClick={() => {
+          setSeen(true);
+          try {
+            localStorage.setItem(INTRO, '1');
+          } catch {
+            // Not persisted.
+          }
+        }}
+      >
+        <Trans>Got it</Trans>
+      </button>
+    </div>
+  );
+}
 
 function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: string }) {
   const { t } = useLingui();
   const player = useSongPlayer(file);
   const sound = useAudioState();
+  const analysis = useAnalysis(userId, song, file);
+  const beats = analysis.beats?.beats ?? [];
+  const [snapOn, setSnapOn] = useState(true);
+  const snapping = snapOn && beats.length > 0;
+  const snap = (sec: number) => (snapping ? nearest(beats, sec) : sec);
+  const [loop, setLoopState] = useState<{ start?: number; end?: number }>({});
+  const [rate, setRate] = useState(1);
+
+  const { setLoop } = player;
+  useEffect(() => setLoop(loop.start !== undefined && loop.end !== undefined ? { start: loop.start, end: loop.end } : null), [loop, setLoop]);
+  // A handle never crosses the other one.
+  const lastEnd = song.durationSec - END_MARGIN;
+  const moveEdge = (edge: LoopEdge, sec: number) => {
+    const at = Math.min(snap(sec), lastEnd);
+    if (edge === 'start' ? loop.end === undefined || at < loop.end : loop.start === undefined || at > loop.start) setLoopState({ ...loop, [edge]: at });
+  };
+  // Set A starts over when it passes B; Set B before A swaps them, and on A's beat takes the next beat.
+  const setA = () => {
+    const at = Math.min(snap(player.position), lastEnd);
+    setLoopState({ start: at, end: loop.end !== undefined && loop.end > at ? loop.end : undefined });
+  };
+  const setB = () => {
+    let at = Math.min(snap(player.position), lastEnd);
+    if (snapping && at === loop.start) at = Math.min(beats.find((b) => b > at) ?? at, lastEnd);
+    if (loop.start === undefined || at > loop.start) setLoopState({ ...loop, end: at });
+    else if (at < loop.start) setLoopState({ start: at, end: loop.start });
+  };
   const [title, setTitle] = useState(song.title);
   const saved = useRef(song.title);
   const typed = useRef(song.title);
@@ -63,7 +130,15 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         className="w-full rounded-lg bg-transparent text-3xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
       />
-      <Waveform peaks={song.peaks} durationSec={song.durationSec} position={player.position} onSeek={player.seek} />
+      <Waveform
+        peaks={song.peaks}
+        durationSec={song.durationSec}
+        position={player.position}
+        onSeek={player.seek}
+        loop={loop}
+        onLoopChange={moveEdge}
+        loopStep={snapping ? 60 / analysis.beats!.bpm : NUDGE}
+      />
       <div className="flex items-center gap-4">
         <SoundGate size="compact">
           <button type="button" onClick={toggle} disabled={player.failed} className={pill}>
@@ -80,6 +155,68 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           <Trans>Couldn't read this file. Try an MP3, M4A, WAV or FLAC.</Trans>
         </p>
       )}
+      <ToolsIntro />
+      <section aria-labelledby="loop-h" className="grid gap-3">
+        <h2 id="loop-h" className="text-lg font-semibold">
+          <Trans>Loop</Trans>
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={setA} className={pill}>
+            <Trans>Set A</Trans>
+          </button>
+          <button type="button" onClick={setB} className={pill}>
+            <Trans>Set B</Trans>
+          </button>
+          <button type="button" onClick={() => setLoopState({})} disabled={loop.start === undefined} className={pill}>
+            <Trans>Clear loop</Trans>
+          </button>
+        </div>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={snapping} disabled={beats.length === 0} onChange={(e) => setSnapOn(e.target.checked)} className="size-5" />
+          <Trans>Snap to beats</Trans>
+        </label>
+        <p role="status" className="text-sm text-muted">
+          {analysis.status === 'finding' ? (
+            <Trans>Finding the beat…</Trans>
+          ) : analysis.status === 'failed' ? (
+            <Trans>Couldn't find the beat this time. Loops won't snap.</Trans>
+          ) : beats.length === 0 ? (
+            <Trans>No steady beat found, so the loop isn't snapped.</Trans>
+          ) : null}
+        </p>
+      </section>
+      <section aria-labelledby="speed-h" className="grid gap-3">
+        <h2 id="speed-h" className="text-lg font-semibold">
+          <Trans>Speed</Trans>
+        </h2>
+        <div role="group" aria-labelledby="speed-h" className="flex flex-wrap gap-2">
+          {SPEEDS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={rate === r}
+              onClick={() => {
+                setRate(r);
+                player.setRate(r);
+              }}
+              className={`${pill} aria-pressed:bg-accent aria-pressed:text-on-accent`}
+            >
+              {Math.round(r * 100)}%
+            </button>
+          ))}
+        </div>
+      </section>
+      <section aria-labelledby="drone-h" className="grid gap-3">
+        <h2 id="drone-h" className="text-lg font-semibold">
+          <Trans>Drone</Trans>
+        </h2>
+        <p className="text-muted">
+          <Trans>Hold a note under the song. When it sounds like home, at rest, you've found the tonic.</Trans>
+        </p>
+        <SoundGate size="compact">
+          <DronePicker />
+        </SoundGate>
+      </section>
     </section>
   );
 }

@@ -172,6 +172,7 @@ function DevWidgets() {
       <Section title="Waveform">
         <Waveform peaks={wavePeaks} durationSec={180} position={0} onSeek={noop} />
         <Waveform peaks={wavePeaks} durationSec={180} position={72} onSeek={noop} />
+        <Waveform peaks={wavePeaks} durationSec={180} position={50} onSeek={noop} loop={{ start: 40, end: 64 }} onLoopChange={noop} />
       </Section>
       <Section title="AudioCheck">
         <AudioCheck onDone={noop} />

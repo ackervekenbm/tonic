@@ -8,6 +8,9 @@ export interface SongMeta {
   durationSec: number;
   /** Min/max pairs for the waveform, see `peaks()`. */
   peaks: Float32Array;
+  /** Beat times (seconds) and tempo from the analysis worker, once found; `beats: []` when the song has no clear beat. */
+  beats?: number[];
+  bpm?: number;
 }
 type Row = SongMeta & { file: Blob };
 const STORE = 'songs';
@@ -48,6 +51,15 @@ export const renameSong = (userId: string, fp: string, title: string) =>
     const tx = db.transaction(STORE, 'readwrite');
     const row = (await tx.store.get(fp)) as Row | undefined;
     if (row) await tx.store.put({ ...row, title: title.trim().slice(0, TITLE_MAX) });
+    await tx.done;
+  });
+
+/** Merges analysis results (beats, bpm) into a stored song; a song deleted meanwhile stays deleted. */
+export const updateSong = (userId: string, fp: string, patch: Pick<SongMeta, 'beats' | 'bpm'>) =>
+  withDb(userId, async (db) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const row = (await tx.store.get(fp)) as Row | undefined;
+    if (row) await tx.store.put({ ...row, ...patch });
     await tx.done;
   });
 

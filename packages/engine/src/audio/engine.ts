@@ -1,5 +1,6 @@
 import type { NoteEvent } from '../events';
 import type { Timbre } from '../exercises/degreeId';
+import type { PitchClass } from '../theory';
 import { nearestSample, PIANO_MANIFEST } from './samples';
 
 /** Unpitched voices for rhythm: `midi` is ignored and each hit has its own fixed length. Not a content timbre. */
@@ -23,7 +24,14 @@ export interface AudioEngine {
   pianoAvailable(): boolean;
   /** Routes a media element (a song) through the context, so it shares the unlock and the output. Once per element. */
   attachMedia(el: MediaElement): { gain(level: number): void; detach(): void };
+  /**
+   * A sustained root (octave 3) plus its fifth until `stop()` or `stopAll()`. `set` crossfades to another note
+   * over 30 ms; `gain` (0–1) is the level, `setGain` ramps to a new one.
+   */
+  drone(pc: PitchClass, opts: { gain: number; timbre?: 'organ' | 'synth' }): Drone;
 }
+/** `stopped` turns true on `stop()` or `stopAll()`; a stopped drone ignores `set` and `setGain`. */
+export interface Drone { set(pc: PitchClass): void; setGain(g: number): void; stop(): void; readonly stopped: boolean }
 /** Structural, so the engine needs no DOM: an HTMLAudioElement fits. */
 export type MediaElement = Parameters<AudioContext['createMediaElementSource']>[0];
 
@@ -40,6 +48,7 @@ const CLICK = { hz: 1000, length: 0.03 };
 const KICK = { from: 150, to: 50, length: 0.12 };
 const HIT_ATTACK = 0.002;
 const NOW_DURATION = 0.6; // playNow() has no note-off
+const DRONE_LEVEL = 0.25; // per note at gain 1, so root + fifth stay under 1
 
 type Voice = { stop(): void };
 
@@ -198,6 +207,17 @@ export function createAudioEngine(opts: {
     return v;
   }
 
+  // Holds an AudioParam's current level, then ramps linearly to `to` over FADE (Firefox lacks cancelAndHoldAtTime).
+  function rampTo(p: AudioParam, to: number, now: number) {
+    if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now);
+    else {
+      const level = p.value;
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(level, now);
+    }
+    p.linearRampToValueAtTime(to, now + FADE);
+  }
+
   return {
     getState: () => state,
     subscribe(fn) {
@@ -251,6 +271,70 @@ export function createAudioEngine(opts: {
         detach() {
           src.disconnect();
           g.disconnect();
+        },
+      };
+    },
+    drone(pc, { gain, timbre = 'organ' }) {
+      const c = getCtx();
+      const out = c.createGain();
+      out.gain.value = 0;
+      out.connect(c.destination);
+      out.gain.setValueAtTime(0, c.currentTime);
+      out.gain.linearRampToValueAtTime(gain, c.currentTime + FADE);
+      const partials = timbre === 'organ' ? ([[1, 1 / 1.75], [2, 0.5 / 1.75], [3, 0.25 / 1.75]] as const) : ([[1, 1]] as const);
+      // One note pair (root + fifth) behind its own gain, faded in from 0 so it never starts with a click.
+      const pair = (p: PitchClass) => {
+        const g = c.createGain();
+        g.gain.value = 0;
+        g.connect(out);
+        const now = c.currentTime;
+        g.gain.setValueAtTime(0, now);
+        g.gain.linearRampToValueAtTime(1, now + FADE);
+        const oscs = [48 + p, 55 + p].flatMap((midi) =>
+          partials.map(([k, amp]) => {
+            const o = c.createOscillator();
+            o.type = timbre === 'organ' ? 'sine' : 'triangle';
+            o.frequency.value = 440 * 2 ** ((midi - 69) / 12) * k;
+            const pg = c.createGain();
+            pg.gain.value = amp * DRONE_LEVEL;
+            o.connect(pg);
+            pg.connect(g);
+            o.start(now);
+            return o;
+          }),
+        );
+        return {
+          fadeOut(now: number) {
+            rampTo(g.gain, 0, now);
+            oscs.forEach((o) => o.stop(now + FADE));
+            oscs[0]!.onended = () => g.disconnect();
+          },
+        };
+      };
+      let current = pair(pc);
+      let stopped = false;
+      const v: Voice = {
+        stop() {
+          if (stopped) return;
+          stopped = true;
+          const now = c.currentTime;
+          rampTo(out.gain, 0, now);
+          current.fadeOut(now);
+          voices.delete(v);
+          setTimeout(() => out.disconnect(), 1000 * (FADE + 0.1));
+        },
+      };
+      voices.add(v);
+      return {
+        set(p) {
+          if (stopped) return;
+          current.fadeOut(c.currentTime);
+          current = pair(p);
+        },
+        setGain: (g) => void (stopped || rampTo(out.gain, g, c.currentTime)),
+        stop: v.stop,
+        get stopped() {
+          return stopped;
         },
       };
     },

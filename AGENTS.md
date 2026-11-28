@@ -24,7 +24,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   for near-silence or a flat chroma; `mirexScore`). `test/analyser.accuracy.test.ts`
   renders 144 synthetic songs and holds MIREX ≥ 0.85 and exact tonic ≥ 90%;
   `pnpm test:analyser:songs <dir>` (`scripts/analyser-songs.ts`) is the local
-  real-song report.
+  real-song report. `analyser/beats.ts` (`trackBeats`: spectral flux on
+  1024/256 frames, an autocorrelation tempo in 60–180 bpm with a log-Gaussian
+  prior at 110, Ellis dynamic programming with tightness 100, weak beats at
+  either end trimmed; silence gives `{ bpm: 0, beats: [] }`).
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, in that order in
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
@@ -93,7 +96,18 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`useSongPlayer`: `preservesPitch`, so `setRate` slows down without
   changing pitch; `setLoop` wraps in the rAF tick); leaving the page pauses,
   detaches and revokes the URL. `components/Waveform.tsx` is the seek slider
-  (drag, arrows ±5 s, PageUp/PageDown ±30 s).
+  (drag, arrows ±5 s, PageUp/PageDown ±30 s), with optional A/B loop handles
+  (each a slider). Analysis runs in `songs/analysis.worker.ts` (request
+  `{ id, kind: 'beats', samples, sr }` with the samples transferred; response
+  `{ id, result } | { id, progress } | { id, error }`); `useAnalysis` decodes
+  with `decodeSong` only when the record has no `beats`, keeps `beats`/`bpm` on
+  it (`updateSong`), terminates the worker on leaving or a song change and
+  drops replies for any other id. The song page offers a loop (Set A/B snapped
+  to the nearest beat, "Snap to beats"), speeds 100/85/70/50% (`setRate`), a
+  first-use explanation (`tonic.songTools.intro`) and a drone
+  (`components/DronePicker.tsx`: engine `drone(pc, { gain })`, root in octave 3
+  plus the fifth, 30 ms crossfade on `set`, stopped by its handle, `stopAll`
+  and leaving the page).
   `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - Exercise kinds: a template's `kind` picks its generator and grader in the

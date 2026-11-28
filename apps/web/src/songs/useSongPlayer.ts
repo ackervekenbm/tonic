@@ -37,6 +37,7 @@ export function useSongPlayer(file: Blob) {
       a.pause();
       link.detach();
       a.removeAttribute('src');
+      a.load(); // drops the old source's buffered data
       URL.revokeObjectURL(url);
       el.current = null;
     };

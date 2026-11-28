@@ -21,7 +21,8 @@ describe('/dev/widgets', () => {
     );
     expect(screen.getByText('AnswerPad')).toBeInTheDocument();
     expect(screen.getByText('PracticeCalendar')).toBeInTheDocument();
-    expect(screen.getAllByRole('slider', { name: 'Waveform' })).toHaveLength(2);
+    expect(screen.getAllByRole('slider', { name: 'Waveform' })).toHaveLength(3);
+    expect(screen.getByRole('slider', { name: 'Loop start' })).toHaveAttribute('aria-valuenow', '40');
     expect(screen.getByText('note-name, wrong answer')).toBeInTheDocument();
     expect(screen.getByText('key-signature, wrong answer')).toBeInTheDocument();
     expect(screen.getByText('chord-id, warm-up with IV selected')).toBeInTheDocument();

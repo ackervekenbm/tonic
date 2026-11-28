@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const detach = vi.hoisted(() => vi.fn());
 const attachMedia = vi.hoisted(() => vi.fn(() => ({ gain() {}, detach })));
+const droneHandle = vi.hoisted(() => ({ set: vi.fn(), setGain: vi.fn(), stop: vi.fn(), stopped: false }));
+const drone = vi.hoisted(() => vi.fn(() => droneHandle));
 vi.mock('../src/lib/audio', () => ({
-  audio: { attachMedia, stopAll: vi.fn(), unlock: async () => {} },
+  audio: { attachMedia, drone, playNow: vi.fn(), stopAll: vi.fn(), unlock: async () => {} },
   useAudioState: () => 'ready',
 }));
 const session = vi.hoisted(() => ({ id: 'u1' }));
@@ -32,7 +34,7 @@ import { i18n } from '../src/i18n';
 import { Route as Song } from '../src/routes/song';
 import { Route as SongLab } from '../src/routes/songlab';
 import { useSongPlayer } from '../src/songs/useSongPlayer';
-import { listSongs, putSong } from '../src/songs/store';
+import { getSong, listSongs, putSong } from '../src/songs/store';
 import { stubDecoder } from './songs-fakes';
 
 // jsdom's media elements can't play: play()/pause() flip `paused` and fire the events, like a browser.
@@ -55,6 +57,29 @@ function fakeMedia() {
     els.push(el);
     return el;
   });
+}
+
+// The analysis worker, by hand: tests read what was posted and reply as the worker would.
+const workers: FakeWorker[] = [];
+class FakeWorker {
+  posted: { id: number; kind: string; samples: Float32Array; sr: number }[] = [];
+  transfers: unknown[] = [];
+  terminated = false;
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  onerror: ((e: unknown) => void) | null = null;
+  constructor() {
+    workers.push(this);
+  }
+  postMessage(m: FakeWorker['posted'][number], transfer: unknown[]) {
+    this.posted.push(m);
+    this.transfers.push(...transfer);
+  }
+  terminate() {
+    this.terminated = true;
+  }
+  reply(data: unknown) {
+    act(() => this.onmessage?.({ data }));
+  }
 }
 
 const file = (name: string) => new NodeFile([new Uint8Array([1, 2, 3])], name) as unknown as File;
@@ -168,6 +193,9 @@ describe('song page', () => {
     session.id = `u${++seq}`;
     fakeMedia();
     detach.mockClear();
+    workers.length = 0;
+    vi.stubGlobal('Worker', FakeWorker);
+    stubDecoder({ duration: 2 });
     await putSong(session.id, meta('fp', 'Tune'), file('a'));
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -240,6 +268,165 @@ describe('song page', () => {
     expect(el.currentTime).toBe(0);
     fireEvent.keyDown(slider, { key: 'End' });
     expect(el.currentTime).toBe(200);
+  });
+});
+
+describe('song tools', () => {
+  const BEATS = Array.from({ length: 300 }, (_, i) => i * 0.6); // 100 bpm
+  const frames: FrameRequestCallback[] = [];
+  beforeEach(async () => {
+    session.id = `u${++seq}`;
+    fakeMedia();
+    workers.length = 0;
+    vi.stubGlobal('Worker', FakeWorker);
+    stubDecoder({ duration: 2 });
+    frames.length = 0;
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    drone.mockClear();
+    [droneHandle.set, droneHandle.setGain, droneHandle.stop].forEach((f) => f.mockClear());
+    droneHandle.stopped = false;
+    localStorage.clear();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const tick = (at: number) => {
+    els.at(-1)!.currentTime = at;
+    act(() => frames.shift()!(0));
+    return els.at(-1)!.currentTime;
+  };
+
+  it('finds the beats in the worker, ignores a stale reply, keeps them on the record, and a second visit asks no worker', async () => {
+    await putSong(session.id, meta('fp', 'Tune'), file('a'));
+    const router = await open('/song-lab/fp');
+    expect(screen.getByText('Finding the beat…')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Snap to beats' })).toBeDisabled();
+    const w = workers.at(-1)!;
+    const req = w.posted[0]!;
+    expect(req).toMatchObject({ kind: 'beats', sr: 11025 });
+    expect(w.transfers).toEqual([req.samples.buffer]);
+    w.reply({ id: req.id - 1, result: { bpm: 60, beats: [1, 2] } }); // an older request's answer
+    expect(screen.getByText('Finding the beat…')).toBeInTheDocument();
+    w.reply({ id: req.id, result: { bpm: 100, beats: BEATS } });
+    expect(screen.queryByText('Finding the beat…')).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Snap to beats' })).toBeChecked();
+    expect(w.terminated).toBe(true);
+    await waitFor(async () => expect((await getSong(session.id, 'fp'))?.bpm).toBe(100));
+    await act(() => router.navigate({ to: '/song-lab' }));
+    await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp' } }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.getByRole('checkbox', { name: 'Snap to beats' })).toBeChecked();
+    expect(workers).toHaveLength(1);
+  });
+
+  it('leaving mid-analysis terminates the worker and applies nothing (Review Focus 4)', async () => {
+    await putSong(session.id, meta('fp', 'Tune'), file('a'));
+    const router = await open('/song-lab/fp');
+    const w = workers.at(-1)!;
+    await act(() => router.navigate({ to: '/song-lab' }));
+    expect(w.terminated).toBe(true);
+    w.reply({ id: w.posted[0]!.id, result: { bpm: 100, beats: BEATS } });
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect((await getSong(session.id, 'fp'))?.beats).toBeUndefined();
+  });
+
+  it('Set A and Set B snap to the nearest beat, the handles step a beat, and the loop wraps there; unsnapped they keep the time', async () => {
+    await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100 }, file('a'));
+    await open('/song-lab/fp');
+    expect(workers).toHaveLength(0);
+    const slider = screen.getByRole('slider', { name: 'Waveform' });
+    fireEvent.keyDown(slider, { key: 'ArrowRight' }); // 0:05, nearest beat 4.8
+    fireEvent.click(screen.getByRole('button', { name: 'Set A' }));
+    fireEvent.keyDown(slider, { key: 'ArrowRight' }); // 0:10, nearest beat 10.2
+    fireEvent.click(screen.getByRole('button', { name: 'Set B' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
+    expect(tick(10.1)).toBe(10.1);
+    expect(tick(10.25)).toBeCloseTo(4.8);
+    const end = screen.getByRole('slider', { name: 'Loop end' });
+    fireEvent.keyDown(end, { key: 'ArrowRight' }); // one beat on: 10.8
+    expect(end).toHaveAttribute('aria-valuenow', '11');
+    expect(tick(10.5)).toBe(10.5);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Snap to beats' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear loop' }));
+    expect(screen.queryByRole('slider', { name: 'Loop start' })).toBeNull();
+    fireEvent.keyDown(slider, { key: 'ArrowRight' }); // from 10.5 to 15.5, between beats 15 and 15.6
+    fireEvent.click(screen.getByRole('button', { name: 'Set A' }));
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    fireEvent.click(screen.getByRole('button', { name: 'Set B' }));
+    expect(tick(20.5)).toBe(15.5);
+  });
+
+  it('a failed analysis says so, apart from a song with no beat', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await putSong(session.id, meta('fp', 'Tune'), file('a'));
+    await open('/song-lab/fp');
+    const w = workers.at(-1)!;
+    w.reply({ id: w.posted[0]!.id, error: 'boom' });
+    expect(screen.getByText("Couldn't find the beat this time. Loops won't snap.")).toBeInTheDocument();
+    expect(screen.queryByText(/No steady beat/)).toBeNull();
+    expect(w.terminated).toBe(true);
+  });
+
+  it('Set B on the beat of A takes the next beat; an unsnapped end stops short of the song end', async () => {
+    await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100 }, file('a'));
+    await open('/song-lab/fp');
+    const slider = screen.getByRole('slider', { name: 'Waveform' });
+    fireEvent.keyDown(slider, { key: 'ArrowRight' }); // 0:05, beat 4.8
+    fireEvent.click(screen.getByRole('button', { name: 'Set A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set B' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
+    expect(tick(5.3)).toBe(5.3);
+    expect(tick(5.45)).toBeCloseTo(4.8);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Snap to beats' }));
+    fireEvent.keyDown(slider, { key: 'End' });
+    fireEvent.click(screen.getByRole('button', { name: 'Set B' }));
+    expect(tick(199.96)).toBeCloseTo(4.8);
+  });
+
+  it('a speed sets the playback rate', async () => {
+    await putSong(session.id, meta('fp', 'Tune'), file('a'));
+    await open('/song-lab/fp');
+    fireEvent.click(screen.getByRole('button', { name: '50%' }));
+    expect(els.at(-1)!.playbackRate).toBe(0.5);
+    expect(screen.getByRole('button', { name: '50%' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '100%' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('explains the loop and slow-down once per device', async () => {
+    await putSong(session.id, meta('fp', 'Tune'), file('a'));
+    const router = await open('/song-lab/fp');
+    expect(screen.getByText('Loop a phrase and slow it down to hear each note. The pitch stays the same.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByText(/Loop a phrase/)).toBeNull();
+    await act(() => router.navigate({ to: '/song-lab' }));
+    await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp' } }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.queryByText(/Loop a phrase/)).toBeNull();
+  });
+
+  it('picking a key starts or moves the drone, the slider sets its volume, and leaving the page stops it', async () => {
+    await putSong(session.id, meta('fp', 'Tune'), file('a'));
+    const router = await open('/song-lab/fp');
+    expect(screen.getByText("Hold a note under the song. When it sounds like home, at rest, you've found the tonic.")).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Drone volume' })).toHaveValue('40');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'G3' }), { button: 0 });
+    expect(drone).toHaveBeenCalledWith(7, { gain: 0.4 });
+    expect(screen.getByRole('button', { name: 'Drone' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'A3' }), { button: 0 });
+    expect(droneHandle.set).toHaveBeenCalledWith(9);
+    expect(drone).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByRole('slider', { name: 'Drone volume' }), { target: { value: '70' } });
+    expect(droneHandle.setGain).toHaveBeenCalledWith(0.7);
+    fireEvent.click(screen.getByRole('button', { name: 'Drone' }));
+    expect(droneHandle.stop).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Drone' }));
+    expect(drone).toHaveBeenLastCalledWith(9, { gain: 0.7 });
+    droneHandle.stopped = true; // stopped elsewhere (stopAll)
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'C3' }), { button: 0 });
+    expect(drone).toHaveBeenLastCalledWith(0, { gain: 0.7 });
+    expect(drone).toHaveBeenCalledTimes(3);
+    droneHandle.stopped = false;
+    await act(() => router.navigate({ to: '/song-lab' }));
+    expect(droneHandle.stop).toHaveBeenCalledTimes(2);
   });
 });
 
