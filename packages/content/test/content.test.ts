@@ -30,8 +30,19 @@ describe('content', () => {
     for (const id of ['hum-1-3-5', 'hum-all-major']) expect(c.templates.find((t) => t.id === id)).toMatchObject({ kind: 'hum', questionCount: 10 });
   });
 
+  it('pitch anchors: Melody\'s last lesson (it blocks no other), an anchor picker, then anchor hum and tonic names', () => {
+    expect(c.courses.find((x) => x.id === 'melody')!.lessons.at(-1)).toBe('mel-anchors');
+    const l = c.lessons.find((x) => x.id === 'mel-anchors')!;
+    expect(l.pages.some((p) => p.type === 'anchor-picker')).toBe(true);
+    expect(l.exercises).toEqual(['anchor-hum', 'tonic-name-all']);
+    expect(l.skills).toEqual(['anchor.recall', 'anchor.tonic-name']);
+    expect(c.templates.find((t) => t.id === 'anchor-hum')).toMatchObject({ kind: 'hum', params: { anchor: true }, questionCount: 10 });
+    expect(c.templates.find((t) => t.id === 'tonic-name-all')).toMatchObject({ kind: 'tonic-name', questionCount: 10 });
+    expect(c.skills.find((s) => s.id === 'anchor.recall')!.mastery).toBe('theory');
+  });
+
   it('Melody: its 5 lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
-    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long']);
+    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'mel-anchors']);
     const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] };
     const dict = c.templates.filter((t) => t.kind === 'dictation');
     expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16']);

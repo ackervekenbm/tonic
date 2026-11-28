@@ -1,12 +1,14 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { cadence, degreeToMidi, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman } from '@tonic/engine';
+import { cadence, degreeToMidi, fromAnchor, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { AnchorPicker } from '../components/AnchorPicker';
 import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
 import { SoundGate } from '../components/SoundGate';
+import { getAnchor } from '../lib/anchor';
 import { audio } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { markSeen } from '../progress/seen';
@@ -19,7 +21,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { phrase: Degree[]; keys?: number } | { chords: Roman[]; keys?: number } | { notes: number[] };
+  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: Roman[]; keys?: number } | { notes: number[] };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
@@ -59,8 +61,11 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
   );
 }
 
-/** Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys, back to back; `onLit` follows the sounding degree or chord. */
-function playExample(play: Example['play'], onLit: (d: string | null) => void) {
+/**
+ * Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys, back to back; `onLit` follows
+ * the sounding degree or chord. `anchor`: the degrees are followed by the learner's anchor note.
+ */
+function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it.
     audio.play(play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 })), 'piano');
@@ -91,7 +96,11 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void) {
     // Each chord on its own, held, with a breath between them.
     const held = chords.map((c, i) => ({ label: c, time: end + 0.5 + i * 1.6, duration: 1.2, midis: triad(key, c, tonic) }));
     const shift = (e: NoteEvent) => ({ ...e, time: e.time + offset });
-    events.push(...ctx.map(shift), ...melody.map(shift));
+    // With the anchor: the line moves by octaves so home sits at anchor + the counted distance, then the anchor sounds.
+    const anchored = play !== 'cadence' && 'anchor' in play;
+    const octaves = anchored ? anchorMidi + fromAnchor(tonic, anchorMidi) - tonic : 0;
+    events.push(...ctx.map(shift), ...melody.map((e) => shift({ ...e, midi: e.midi + octaves })));
+    if (anchored) events.push(shift({ midi: anchorMidi, time: end + 0.5 + degrees.length * STEP + 0.4, duration: 1.2, velocity: 0.8 }));
     for (const h of held) events.push(...h.midis.map((midi) => shift({ midi, time: h.time, duration: h.duration, velocity: 0.8 })));
     melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, label: degrees[i]! }));
     held.forEach((h) => lights.push({ time: h.time + offset, duration: h.duration, label: h.label }));
@@ -122,7 +131,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   }, [lesson, userId, lessonId]);
   const start = (page: number, play: Example['play']) => {
     stop();
-    timers.current = playExample(play, (lit) => setPlaying({ page, lit }));
+    timers.current = playExample(play, (lit) => setPlaying({ page, lit }), getAnchor(userId).midi);
   };
   if (!lesson)
     return (
@@ -169,6 +178,10 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                 <CircleOfFifths />
               </div>
             ) : null
+          ) : p.type === 'anchor-picker' ? (
+            <div key={i} className="rounded-2xl bg-surface p-4 ring-1 ring-line">
+              <AnchorPicker userId={userId} />
+            </div>
           ) : (
             <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
           ),

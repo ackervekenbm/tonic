@@ -11,7 +11,7 @@ const pill = `${shape} bg-raised ring-1 ring-line hover:bg-line`;
 
 /**
  * Hum the asked degree, Reveal it, then grade yourself (the answer is the grade). Before Reveal the keyboard is an
- * alternative: home is marked 1 and taps play. Keys: R reveals, 1–3 grade (after Reveal), Space replays.
+ * alternative: home is marked 1 (an anchor hum: no labels) and taps play. Keys: R reveals, 1–3 grade (after Reveal), Space replays.
  */
 export function HumAnswer({ q, phase, onAnswer, onReplay, onReveal, revealed = false }: AnswerProps) {
   const { t } = useLingui();
@@ -45,14 +45,15 @@ export function HumAnswer({ q, phase, onAnswer, onReplay, onReveal, revealed = f
       {(keys || revealed) && (
         // Taps play in the feedback too, without "tap anywhere to continue".
         <div onPointerDown={(e) => e.stopPropagation()}>
+          {/* An anchor hum has no key: unlabelled keys, down to the low E string. */}
           <Keyboard
-            from={48}
+            from={key ? 48 : 36}
             to={72}
-            labels="tonic"
-            keyRef={key}
-            tonicMidi={tonicMidi}
+            labels={key ? 'tonic' : 'none'}
+            keyRef={key ?? undefined}
+            tonicMidi={tonicMidi ?? undefined}
             lit={revealed ? [prompt[0]!.midi] : []}
-            scrollTo={revealed ? prompt[0]!.midi : tonicMidi}
+            scrollTo={revealed ? prompt[0]!.midi : (tonicMidi ?? 60)}
             playOnPress
             timbre={timbre}
           />

@@ -82,7 +82,19 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   degrees joined by `-`, right only when all match, and `compare()` marks each
   note for feedback; the template picks its skill, `melody.short|medium|long|pentatonic`,
   and the schema checks its length band and that every degree is within
-  `maxLeap` of the next). A kind with `selfGraded: true` has `grade` return null,
+  `maxLeap` of the next) and `tonic-name` (name home's letter after a
+  cadence in a random key, on a silent one-octave keyboard; the answer is the
+  pitch class `C`/`C#/Db`…; feedback plays home at the anchor plus the counted distance (`fromAnchor`, −5…+6), then the anchor;
+  skill `anchor.tonic-name`; `testOut: false` keeps it out of test-outs,
+  which ask `testOutTemplates` in `src/progress/testOut.ts`; `mel-anchors` is
+  Melody's last lesson so it blocks nothing). A `hum` template with `anchor: true` hums the
+  anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory).
+  The learner's anchor is `src/lib/anchor.ts` (per user `tonic.anchor.<userId>`,
+  `{ midi, label }`, default A4 = 69), chosen on the `anchor-picker` lesson page
+  (`components/AnchorPicker.tsx`, also in Profile → Settings);
+  `usePracticeSession` writes it into those templates' params as `anchorMidi`
+  when it builds the questions, so the log records which anchor was asked. An
+  example `{ degrees, anchor: true }` plays the anchor after the degrees. A kind with `selfGraded: true` has `grade` return null,
   its prompt waits for `reveal()` in the hook, and test-outs and reviews
   (`plan.ts`) leave it out. Lessons share skills (hum, melody), so a lesson with
   exercises is done only when its skills are mastered and one of its own

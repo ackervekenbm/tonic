@@ -25,7 +25,7 @@ import { i18n } from '../src/i18n';
 import { setAudioChecked } from '../src/lib/audioCheck';
 import { content } from '../src/practice/usePracticeSession';
 import { keyLabel } from '../src/components/CircleOfFifths';
-import { courseTemplates, testedOutCourses } from '../src/progress/testOut';
+import { courseTemplates, testedOutCourses, testOutTemplates } from '../src/progress/testOut';
 import { Route as TestOut } from '../src/routes/testout';
 
 async function open(path: string, before: unknown[] = []) {
@@ -55,7 +55,7 @@ const proceed = () => fireEvent.pointerDown(screen.getByText('Tap anywhere to co
 
 // The whole Finding home course, every kind mixed: one seed for every question, chosen so each degree-id template asks 1.
 // Self-graded kinds (hum) can't pass a test-out, so the run leaves them out.
-const graded = () => courseTemplates('finding-home').filter((id) => !KIND_REGISTRY[content.templates.find((x) => x.id === id)!.kind].selfGraded);
+const graded = () => testOutTemplates('finding-home');
 function pin() {
   const ts = graded().map((id) => content.templates.find((x) => x.id === id)!);
   const ask = (seed: number) => ts.map((t) => KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed));

@@ -1,11 +1,10 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { KIND_REGISTRY } from '@tonic/engine';
 import { useState } from 'react';
 import { v7 } from 'uuid';
 import { split, stageTimbres, type PlanItem } from '../practice/plan';
 import { content } from '../practice/usePracticeSession';
-import { courseTemplates, TEST_OUT_PASS, TEST_OUT_SIZE, testedOutCourses } from '../progress/testOut';
+import { TEST_OUT_PASS, TEST_OUT_SIZE, testedOutCourses, testOutTemplates } from '../progress/testOut';
 import { useMastery } from '../progress/useMastery';
 import { FullScreen, PracticeRun } from './practice';
 
@@ -18,8 +17,7 @@ const focus = (el: HTMLElement | null) => el?.focus();
 function TestOut() {
   const { courseId } = Route.useParams();
   const course = content.courses.find((c) => c.id === courseId);
-  // A pass needs graded answers, so self-graded kinds (hum) stay out of the run.
-  const templates = courseTemplates(courseId).filter((id) => !KIND_REGISTRY[content.templates.find((t) => t.id === id)!.kind].selfGraded);
+  const templates = testOutTemplates(courseId);
   const { attempts, loaded } = useMastery();
   // One id per run, made when it starts; its attempts carry it as params.testOut.
   const [run, setRun] = useState<{ id: string; items: PlanItem[] }>();

@@ -37,6 +37,7 @@ const kinds = [
   { id: 'note-name', kind: 'note-name', params: { set: 'accidentals', range: [48, 71] }, wrong: (a: string) => (a === 'C#/Db' ? 'D#/Eb' : 'C#/Db') },
   { id: 'chord-id', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'I' ? 'V' : 'I') },
   { id: 'key-signature', kind: 'key-signature', params: { keys: 'all' }, wrong: (a: string) => (a === 'C' ? 'G' : 'C') },
+  { id: 'tonic-name', kind: 'tonic-name', params: { register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'C' ? 'D' : 'C') },
 ] as const;
 const answers = kinds.map(({ wrong, ...t }) => {
   const q = generate(t, 7);
