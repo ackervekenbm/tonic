@@ -41,6 +41,17 @@ export function scaleOf(key: Key): string[] {
   return [...parent.slice(i), ...parent.slice(0, i)];
 }
 
+/**
+ * How two keys share notes or home: 'relative' for a major and a minor key with the same notes (minor's home three half
+ * steps below major's, A minor and C major), 'parallel' for a major and a minor key on the same home (A minor and A
+ * major), else null. Modes are left out: Mixolydian and Dorian share a parent major's notes, but only major and minor
+ * are called relative or parallel here.
+ */
+export function keyRelation(a: { tonic: number; mode: Mode }, b: { tonic: number; mode: Mode }): 'relative' | 'parallel' | null {
+  const major = a.mode === 'major' ? a : b.mode === 'major' ? b : null, minor = a.mode === 'minor' ? a : b.mode === 'minor' ? b : null;
+  if (!major || !minor) return null;
+  return major.tonic === minor.tonic ? 'parallel' : (major.tonic - minor.tonic + 12) % 12 === 3 ? 'relative' : null;
+}
 export const keyId = (key: Key): string => `${scaleOf(key)[0]}:${key.mode}`;
 
 export const degreeToMidi = (key: Key, degree: Degree, tonicMidi: number): number =>

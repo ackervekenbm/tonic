@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
   compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
-  modeMaterial, type Mode, type ModeIdQuestion, progressionMaterial, type ProgressionIdQuestion,
+  modeMaterial, type Mode, type ModeIdQuestion, progressionMaterial, type ProgressionIdQuestion, modulationMaterial, modulationTarget, type ModulationMove, type ModulationQuestion,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Quality, type Roman, type TriadQualityQuestion,
 } from '@tonic/engine';
 import type { JSX } from 'react';
@@ -21,6 +21,7 @@ import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
 import { TapAnswer } from './tap-beat/TapAnswer';
 import { TonicNameAnswer } from './tonic-name/TonicNameAnswer';
+import { ModulationAnswer, moveName } from './modulation/ModulationAnswer';
 import { numerals, ProgressionAnswer, progressionName } from './progression-id/ProgressionAnswer';
 import { QualityAnswer } from './triad-quality/QualityAnswer';
 
@@ -82,6 +83,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'mode-id': ModeAnswer,
   'triad-quality': QualityAnswer,
   'progression-id': ProgressionAnswer,
+  modulation: ModulationAnswer,
 };
 
 const GAP = 0.5; // seconds between "yours" and the correct resolution
@@ -106,6 +108,10 @@ const qualityName = (x: Quality) => ({ major: t`major`, minor: t`minor`, diminis
 // Modes as a sentence names them.
 const modeName = (m: Mode) => ({ major: t`major`, minor: t`minor`, mixolydian: t`Mixolydian`, dorian: t`Dorian` })[m];
 const modeOptions = (q: Question) => new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as ModeIdQuestion).choices.map(modeName));
+
+// Home of the first key, then the new home after `move`: single notes, 1.2 s apart.
+const homes = (q: Question, move: ModulationMove, time = 0): NoteEvent[] =>
+  [q.tonicMidi!, modulationTarget(q.key!, q.tonicMidi!, move).tonicMidi].map((midi, i) => ({ midi, time: time + i * 1.2, duration: 1, velocity: 0.8 }));
 
 const isMinorSig = (q: Question) => (q as KeySignatureQuestion).params.mode === 'minor';
 const anchorOf = (q: Question) => (q as TonicNameQuestion).params.anchorMidi ?? DEFAULT_ANCHOR_MIDI;
@@ -176,6 +182,15 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       return `${id}:${Math.floor((e.time * p.bpm) / 240 + 1e-9)}`;
     },
     preview: (q, answer) => progressionMaterial(q as ProgressionIdQuestion, answer),
+  },
+  // The first home, then the new one after the chosen move; when wrong, then the first home and the right move's new one.
+  modulation: {
+    feedback(q, answer, correct) {
+      const mine = homes(q, answer as ModulationMove);
+      return correct ? mine : [...mine, ...homes(q, q.answer as ModulationMove, end(mine) + GAP)];
+    },
+    lit: (q, _midi, index, chosen) => (index < 2 ? chosen : q.answer),
+    preview: (q, answer) => modulationMaterial(q as ModulationQuestion, answer as ModulationMove),
   },
   // Yours, then the phrase; right, the phrase once.
   dictation: {
@@ -521,5 +536,23 @@ export const COACH: Record<Kind, Coach> = {
         'aeolian-climb': t`Aeolian climb: ♭VI then ♭VII climb back up to home.`,
       })[answer] ?? '',
     name: (answer, q) => `${progressionName(answer)} (${numerals((q as ProgressionIdQuestion).params.set, answer)})`,
+  },
+  modulation: {
+    first: (_q, preview) => ({
+      listening: t`A band plays in one key, then moves to another. How did home move?`,
+      answering: preview
+        ? t`Hum the first home, then find the new one: how did it move? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays the first home.`
+        : t`Hum the first home, then find the new one: how did it move? Tap your answer. Replay plays it all again; Play tonic plays the first home.`,
+    }),
+    ask: () => t`How did home move?`,
+    // The cue that tells the right move apart: how far home went, and which way.
+    explain: (_q, answer) =>
+      ({
+        'up-half': t`Up a half step: the new home is the very next key up, a sudden lift.`,
+        'up-whole': t`Up a whole step: the new home is two half steps higher, a bigger lift.`,
+        'to-relative-minor': t`To the relative minor: the new home is three half steps lower and sounds sad, with the same notes.`,
+        'up-fourth': t`Up a fourth: the new home is five half steps higher, on the old 4; only one note changes, so it sounds smooth.`,
+      })[answer as ModulationMove],
+    name: (answer) => moveName(answer as ModulationMove),
   },
 };

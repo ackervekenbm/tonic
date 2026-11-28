@@ -6,9 +6,10 @@ import { findingHome } from './courses/finding-home';
 import { melody } from './courses/melody';
 import { minorModes } from './courses/minor-modes';
 import { notesKeyboard } from './courses/notes-keyboard';
+import { realSongs } from './courses/real-songs';
 
 // Course order is the order learners meet them.
-const COURSES = [notesKeyboard, findingHome, melody, minorModes, chords];
+const COURSES = [notesKeyboard, findingHome, melody, minorModes, chords, realSongs];
 
 export * from './schema';
 

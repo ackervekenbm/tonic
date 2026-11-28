@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_SPELLING, MAJOR_KEYS, cadence, degreeToMidi, fifthsOrder, keyId, keySignature, noteName, tonicMidiInRange, triad, type Degree } from '../src/theory';
+import { KEY_SPELLING, MAJOR_KEYS, cadence, degreeToMidi, fifthsOrder, keyId, keyRelation, keySignature, noteName, tonicMidiInRange, triad, type Degree } from '../src/theory';
 
 const C = { tonic: 0, mode: 'major' } as const;
 const Fs = { tonic: 6, mode: 'major' } as const;
@@ -59,5 +59,30 @@ describe('key signatures and triads', () => {
     expect(triad(C, 'IV', 60)).toEqual([53, 65, 69, 72]);
     // The cadence's chords are these triads: I, IV, V, I.
     expect(cadence(C, 60).map((e) => e.midi)).toEqual([...triad(C, 'I', 60), ...triad(C, 'IV', 60), ...triad(C, 'V', 60), ...triad(C, 'I', 60)]);
+  });
+});
+
+describe('keyRelation', () => {
+  const k = (tonic: number, mode: 'major' | 'minor' | 'mixolydian' | 'dorian') => ({ tonic, mode });
+  it('relative: a major key and the minor three half steps below, both ways, in all 12 keys', () => {
+    for (let t = 0; t < 12; t++) {
+      const rel = (t + 9) % 12;
+      expect(keyRelation(k(t, 'major'), k(rel, 'minor'))).toBe('relative');
+      expect(keyRelation(k(rel, 'minor'), k(t, 'major'))).toBe('relative');
+      expect(keyRelation(k(t, 'major'), k(t, 'minor'))).toBe('parallel');
+      expect(keyRelation(k(t, 'minor'), k(t, 'major'))).toBe('parallel');
+      for (let o = 0; o < 12; o++) {
+        if (o !== rel && o !== t) expect(keyRelation(k(t, 'major'), k(o, 'minor'))).toBeNull();
+        expect(keyRelation(k(t, 'major'), k(o, 'major'))).toBeNull();
+        expect(keyRelation(k(t, 'minor'), k(o, 'minor'))).toBeNull();
+      }
+    }
+    expect(keyRelation(k(9, 'minor'), k(0, 'major'))).toBe('relative'); // A minor, C major
+    expect(keyRelation(k(9, 'minor'), k(9, 'major'))).toBe('parallel'); // A minor, A major
+  });
+  it('modes are neither: G Mixolydian and C major share notes, but are not called relative', () => {
+    expect(keyRelation(k(7, 'mixolydian'), k(0, 'major'))).toBeNull();
+    expect(keyRelation(k(2, 'dorian'), k(2, 'minor'))).toBeNull();
+    expect(keyRelation(k(9, 'major'), k(9, 'mixolydian'))).toBeNull();
   });
 });

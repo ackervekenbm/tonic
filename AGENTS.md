@@ -44,7 +44,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   prior at 110, Ellis dynamic programming with tightness 100, weak beats at
   either end trimmed; silence gives `{ bpm: 0, beats: [] }`).
 - `packages/content` — courses, lessons and exercise templates as data
-  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, `minor-modes`, `chords`, in that order in
+  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, `minor-modes`, `chords`, `real-songs`, in that order in
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
   examples play `'cadence'`, `{ degrees }` (after a cadence, always rising),
   `{ phrase }` (a melody after a cadence in the order given, in the octave above
@@ -80,6 +80,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   against the chosen chord's skill), `chords-rhythm` (tap-beat `downbeat` with `groove:
   'arrangement'`, its own skill `rhythm.downbeat-band`) and the `which-loop` song-lab card. Every chord, quality and
   progression an exercise asks is played on its lesson's pages (a content test).
+  `real-songs.ts` (Real songs, last): `real-workflow` (pages: loop → drone → hum home → mode → verify, the
+  `full-workflow` card), `real-modulation` (a `{ modulation: { move, bpm, style } }` example per move, then modulation
+  up-whole vs to-relative-minor, then all four; skills `modulation.<move>`), `real-transcribe` (a checklist page and the
+  `find-notes` card) and `real-analyser` (when to trust the ear or the analyser, relative = same notes, different home,
+  parallel = same home, different notes, verify by humming home over the drone; the `check-analyser` card).
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
@@ -89,11 +94,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (midi, in pairs, on piano) or a `triad` (`{ root, quality }`, as triad-quality plays it) or a `groove` (`{ bpm, bars, arrangement? }`, a tap-beat groove
   on piano, `arrangement: true` the band groove, its count 1–4 lit) or an `arrangement` (`{ progression, bpm 60–140, bars 1–8, style: 'pop' | 'ballad',
   keys?, mode?, tonic? }`, the engine's full-band loop in `keys` random keys of `mode` or in `tonic`'s, each bar's
-  numeral lit as it sounds in the mode: `i`, `iv`, `V` in minor); a `tap-calibration` page calibrates taps (or shows the offset, with
-  Recalibrate); a `song-lab` page (`task: 'find-home' | 'find-notes' | 'major-or-minor' | 'which-loop'`) is a
+  numeral lit as it sounds in the mode: `i`, `iv`, `V` in minor) or a `modulation` (`{ move, bpm, style }`, the
+  modulation exercise's clip from a random major key, on piano); a `tap-calibration` page calibrates taps (or shows the offset, with
+  Recalibrate); a `song-lab` page (`task: 'find-home' | 'find-notes' | 'major-or-minor' | 'which-loop' | 'full-workflow' | 'check-analyser'`) is a
   "Try it on your music" card with the task and a link to the Song lab (not
   scored; it ends `home-1-vs-5`, `home-major-scale`, `mel-first-phrases`,
-  `mel-longer`, `minor-song-lab` and `chords-song-lab`); a `keyboard` figure is an explorable on-screen
+  `mel-longer`, `minor-song-lab`, `chords-song-lab`, `real-workflow`, `real-transcribe` and `real-analyser`); a `keyboard` figure is an explorable on-screen
   keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
   its W-W-H-W-W-W-H steps as a caption, `minor-scale` A minor (W-H-W-W-H-W-W),
   `circle-of-fifths` the twelve keys, `diatonic-chords` (`components/DiatonicChords.tsx`)
@@ -166,7 +172,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   played on press; the pick moves a running drone) and Major / Minor / Not
   sure (plus Mixolydian / Dorian once `modes-which` is seen, any `mode.modal`
   attempt (Which mode? or a test-out; not the pair skills) is logged, or the verified key is modal) before showing anything from the analyser; after Check it says "Likely
-  A minor; could be C major" (runner-up from 0.15) or "No clear key", with the
+  A minor; could be C major, its relative major: same notes, different home." (runner-up from 0.15; "its parallel
+  major/minor: same home, different notes." for the same home, by the engine's `keyRelation(a, b)`: `'relative'` |
+  `'parallel'` for major and minor only, null otherwise, modes included; plain "could be E minor" else) or "No clear key", with the
   timeline as a strip plus a text list, and waits ("Still listening…",
   progress indeterminate until the worker reports) if it isn't done. The
   reveal is one always-mounted `role="status"` region; Check focuses it and
@@ -243,7 +251,14 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   random major key and a bpm from `bpm`, then the engine's `arrangement` in `style` with no melody (loops twice), all in
   the prompt with no cadence first, the drums the same whatever the answer; skills `progression.<id>`, `cadence.<type>`;
   buttons show the numerals joined by en dashes and a name, keys 1–n, and in the warm-up a tap plays that progression
-  ("Play"); feedback plays the chosen one then the right one, lighting each numeral by place), `key-signature` (name the major key of a
+  ("Play"); feedback plays the chosen one then the right one, lighting each numeral by place), `modulation`
+  (`exercises/modulation.ts`: `moves` of `up-half`, `up-whole`, `to-relative-minor`, `up-fourth`; a random major key
+  (home E3–D♯4) and a bpm from `bpm`, then four bars of I–IV–V–I in it and, a direct change with no pivot chord, four
+  bars of the new key's I–IV–V7–I (its V with the ♭7 added, the new key's 4, so up a fourth is not heard as IV of the old key; `MODULATION_RANGE`; `modulationTarget`: +1, +2, +5 half steps major, or −3 minor, so i–iv–V–i), the
+  same band, seed and length whatever the move, no melody, all in the prompt; the answer is the move, skills
+  `modulation.<move>`, in test-outs; buttons Up a half step / Up a whole step / To the relative minor / Up a fourth,
+  keys 1–n, a warm-up tap plays that move; Play tonic plays the first home; feedback plays the first home then the
+  chosen move's new one, and when wrong the first home and the right new one), `key-signature` (name the major key of a
   signature; silent, theory; `mode: 'minor'` names the minor key, its
   explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
   Reveal plays the target; the answer is the grade `nailed`/`close`/`missed`,

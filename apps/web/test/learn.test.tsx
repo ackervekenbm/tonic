@@ -241,12 +241,16 @@ describe('learn', () => {
 
   it('shows the courses in order, Notes & keyboard first', async () => {
     await open('/learn');
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home', 'Melody', 'Minor & modes', 'Chords & progressions']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home', 'Melody', 'Minor & modes', 'Chords & progressions', 'Real songs']);
   });
 
-  it('lists Finding home\'s 10 lessons, then Melody\'s 9, then Minor & modes\' 11, then Chords & progressions\' 7, in order', async () => {
+  it('lists Finding home\'s 10 lessons, then Melody\'s 9, then Minor & modes\' 11, then Chords & progressions\' 7, then Real songs\' 4, in order', async () => {
     await open('/learn');
-    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(34).map((a) => a.getAttribute('href'))).toEqual(
+    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(41).map((a) => a.getAttribute('href'))).toEqual(
+      ['real-workflow', 'real-modulation', 'real-transcribe', 'real-analyser'].map((id) => `/learn/${id}`),
+    );
+    expect(screen.getByRole('link', { name: 'Test out: Real songs' })).toHaveAttribute('href', '/test-out/real-songs');
+    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(34, 41).map((a) => a.getAttribute('href'))).toEqual(
       ['chords-quality', 'chords-diatonic', 'chords-loops', 'chords-cadences', 'chords-borrowed', 'chords-rhythm', 'chords-song-lab'].map((id) => `/learn/${id}`),
     );
     expect(screen.getByRole('link', { name: 'Test out: Chords & progressions' })).toHaveAttribute('href', '/test-out/chords');
@@ -302,6 +306,22 @@ describe('learn', () => {
     expect(screen.getByText('Loop your chorus and listen to the bass: which loop is it?')).toBeInTheDocument();
   });
 
+  it('Real songs: a modulation example plays eight bars, the second four in the new key; the workflow and analyser cards', async () => {
+    await open('/learn/real-modulation');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[3]!); // to the relative minor
+    const events = play.mock.calls.at(-1)![0] as unknown as { midi: number; time: number; part?: string }[];
+    const bass = events.filter((e) => e.part === 'bass');
+    const first = bass[0]!.midi % 12, last = bass.at(-1)!.midi % 12;
+    expect((first - last + 12) % 12).toBe(3); // the new home, three half steps below the first
+    expect(events.some((e) => e.part === 'melody')).toBe(false);
+    cleanup();
+    await open('/learn/real-workflow');
+    expect(screen.getByText(/Loop its chorus, find home with the drone and hum it/)).toBeInTheDocument();
+    cleanup();
+    await open('/learn/real-analyser');
+    expect(screen.getByText(/does the analyser agree\?/)).toBeInTheDocument();
+  });
+
   it('offers "Test out" per course until it is done; a passed run shows "Done by test-out" instead of "Not started"', async () => {
     await open('/learn');
     expect(screen.getByRole('link', { name: 'Test out: Notes & keyboard' })).toHaveAttribute('href', '/test-out/notes-keyboard');
@@ -310,7 +330,7 @@ describe('learn', () => {
     await open('/learn', testedOut);
     expect(screen.getByText('Done by test-out')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
-    expect(screen.getAllByText('Not started')).toHaveLength(37); // only Finding home's, Melody's, Minor & modes' and Chords & progressions' lessons
+    expect(screen.getAllByText('Not started')).toHaveLength(41); // only Finding home's, Melody's, Minor & modes', Chords & progressions' and Real songs' lessons
   });
 
   it('shows skills mastered per lesson', async () => {
@@ -325,13 +345,13 @@ describe('learn', () => {
     expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(1);
     const start = screen.getByRole('link', { name: 'Start lesson: The home chord: 1, 3 and 5' });
     expect(start).toHaveAttribute('href', '/learn/home-1-3-5');
-    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(41);
+    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(45);
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
-    expect(screen.getAllByText('Not started')).toHaveLength(40); // Notes & keyboard, the later Finding home lessons, Melody, Minor & modes, Chords & progressions, and home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.getAllByText('Not started')).toHaveLength(44); // Notes & keyboard, the later Finding home lessons, Melody, Minor & modes, Chords & progressions, Real songs, and home-1-3-5 shares degree.1 but has no attempts of its own
     expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
   });
 

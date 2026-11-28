@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/lib/audio', () => ({ audio: { playNow: () => {} } }));
 
 import { I18nProvider } from '@lingui/react';
-import { fifthsOrder, generate, minorFifthsOrder, progressionMaterial, type CompareParams, type ProgressionIdQuestion, type NoteNameParams, type Question } from '@tonic/engine';
+import { fifthsOrder, generate, minorFifthsOrder, modulationMaterial, progressionMaterial, type CompareParams, type ModulationQuestion, type ProgressionIdQuestion, type NoteNameParams, type Question } from '@tonic/engine';
 import { keyLabel } from '../src/components/CircleOfFifths';
 import { ANSWER_UI, COACH, SOUND, type AnswerProps } from '../src/exercises/registry';
 import { i18n } from '../src/i18n';
@@ -374,5 +374,42 @@ describe('progression-id answer', () => {
     expect(COACH['progression-id'].first(loops(), false).listening).toBe('A band plays a chord loop, twice. No cadence first: the chords set the key themselves.');
     for (const id of ['axis', 'axis-vi', 'doo-wop', 'fifties-ii', 'three-chord', 'authentic', 'plagal', 'half', 'deceptive', 'mixo-vamp', 'minor-iv', 'aeolian-climb'])
       expect(COACH['progression-id'].explain(q, id)).not.toBe('');
+  });
+});
+
+describe('modulation answer', () => {
+  const all = (seed = 1) => generate({ id: 'm', kind: 'modulation', params: { moves: ['up-half', 'up-whole', 'to-relative-minor', 'up-fourth'], bpm: [80, 100], style: 'pop', timbres: ['piano'] } }, seed) as ModulationQuestion;
+  it('one button per move, keys 1–n; "Play" previews that move only in the warm-up', () => {
+    const { onAnswer } = ui(all());
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Up a half step', 'Up a whole step', 'To the relative minor', 'Up a fourth']);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'To the relative minor' }), { button: 0 });
+    fireEvent.keyDown(window, { key: '4' });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['to-relative-minor', 'up-fourth']);
+    expect(screen.queryByText('Play')).toBeNull();
+  });
+  it('warm-up: a tap previews the move from the question\'s key, not answers', () => {
+    const q = all(2);
+    const onPreview = vi.fn();
+    const { onAnswer } = ui(q, { onPreview });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Up a fourth' }), { button: 0 });
+    expect(onPreview).toHaveBeenCalledWith('up-fourth');
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(SOUND.modulation!.preview!(q, 'up-fourth')).toEqual(modulationMaterial(q, 'up-fourth'));
+  });
+  it('feedback: the first home, then the new one; wrong, then the first home and the right new one; coach lines', () => {
+    const q = all(3);
+    const h = q.tonicMidi;
+    const shift = { 'up-half': 1, 'up-whole': 2, 'to-relative-minor': -3, 'up-fourth': 5 }[q.answer];
+    expect(SOUND.modulation!.feedback(q, q.answer, true).map((e) => e.midi)).toEqual([h, h + shift]);
+    const wrong = q.answer === 'up-half' ? 'up-fourth' : 'up-half';
+    const both = SOUND.modulation!.feedback(q, wrong, false);
+    expect(both.map((e) => e.midi)).toEqual([h, h + (wrong === 'up-half' ? 1 : 5), h, h + shift]);
+    expect(both.map((e, i) => SOUND.modulation!.lit(q, e.midi, i, wrong))).toEqual([wrong, wrong, q.answer, q.answer]);
+    expect(COACH.modulation.first(q, false).listening).toBe('A band plays in one key, then moves to another. How did home move?');
+    expect(COACH.modulation.first(q, true).answering).toContain('Play tonic plays the first home');
+    expect(COACH.modulation.ask(q, false)).toBe('How did home move?');
+    expect(COACH.modulation.explain(q, 'to-relative-minor')).toBe('To the relative minor: the new home is three half steps lower and sounds sad, with the same notes.');
+    expect(COACH.modulation.name!('up-whole', q)).toBe('Up a whole step');
+    for (const m of ['up-half', 'up-whole', 'up-fourth']) expect(COACH.modulation.explain(q, m)).toMatch(/half steps? higher|next key up/);
   });
 });

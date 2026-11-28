@@ -72,6 +72,15 @@ describe('Chords & progressions test-out', () => {
   });
 });
 
+describe('Real songs test-out', () => {
+  it('asks the modulation templates, and a 20-question run passes the course', () => {
+    const asked = testOutTemplates('real-songs');
+    expect(asked).toEqual(['mod-whole-relative', 'mod-all']);
+    const templates = Array.from({ length: 20 }, (_, i) => asked[i % asked.length]!);
+    expect([...testedOutCourses(run(templates, 18))]).toEqual(['real-songs']);
+  });
+});
+
 describe('testedOutCourses', () => {
   it('an unknown-course run is ignored', () => expect(testedOutCourses(run(Array<string>(20).fill('nope'), 20)).size).toBe(0));
   it('ungraded attempts do not count', () => {
