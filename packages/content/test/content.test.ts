@@ -254,7 +254,7 @@ describe('content', () => {
     expect(withPlay({ arrangement: ok })).toBe(true);
     expect(withPlay({ arrangement: { ...ok, style: 'ballad', keys: 2, mode: 'minor' } })).toBe(true);
     expect(withPlay({ arrangement: { ...ok, progression: ['I', 'bVII', 'IV', 'I'], mode: 'mixolydian' } })).toBe(true);
-    for (const bad of [{ ...ok, bpm: 150 }, { ...ok, bpm: 50 }, { ...ok, bars: 0 }, { ...ok, style: 'rock' }, { ...ok, progression: ['II'] }, { ...ok, keys: 5 }])
+    for (const bad of [{ ...ok, bpm: 150 }, { ...ok, bpm: 50 }, { ...ok, bars: 0 }, { ...ok, style: 'rock' }, { ...ok, progression: ['II'] }, { ...ok, keys: 5 }, { ...ok, progression: ['I', 'ii'], mode: 'minor' }])
       expect(withPlay({ arrangement: bad })).toBe(false);
   });
 
@@ -358,6 +358,9 @@ describe('kind-aware schema', () => {
       { ...ok[3], params: { chords: ['I', 'V', 'I'], register: [48, 72], timbres: ['piano'] } },
       // Minor's I is its i: the same chord twice.
       { ...ok[8], params: { chords: ['I', 'i', 'V'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
+      // ii in A minor would play B minor, not a chord of the key.
+      { ...ok[8], params: { chords: ['ii', 'V'], mode: 'minor', register: [48, 72], timbres: ['piano'] } },
+      { ...ok[8], params: { chords: ['I', 'iii'], mode: 'mixolydian', register: [48, 72], timbres: ['piano'] } },
       { ...ok[9], params: { qualities: ['major'], register: [48, 72], timbres: ['piano'] } },
       { ...ok[9], params: { qualities: ['major', 'sus4'], register: [48, 72], timbres: ['piano'] } },
       { ...ok[9], params: { qualities: ['major', 'major'], register: [48, 72], timbres: ['piano'] } },

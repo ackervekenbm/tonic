@@ -117,6 +117,18 @@ export const ROMAN_ROOT: Record<Roman, number> = { I: 0, ii: 2, iii: 4, IV: 5, V
 export const ROMAN_QUALITY: Record<Roman, Quality> = {
   I: 'major', ii: 'minor', iii: 'minor', IV: 'major', V: 'major', vi: 'minor', 'vii°': 'diminished', bVII: 'major', iv: 'minor', bVI: 'major', i: 'minor',
 };
+/**
+ * The numerals that are true chords in each mode: its own (I, IV and V always, as `triad` builds them from the mode)
+ * plus the borrowed ones taught. Major: all of them (♭VII, iv, ♭VI and i borrowed from minor). Minor: vii° with the
+ * harmonic V's raised 7th, ♭VI, ♭VII. Mixolydian: ii, vi, ♭VII, with iv and i borrowed (not iii or vii°: its 7th is
+ * ♭7). Dorian: ii, ♭VII (not iv: Dorian's 6 is natural, so its IV is major).
+ */
+export const CHORD_ROMANS: Record<Mode, readonly Roman[]> = {
+  major: ROMANS,
+  minor: ['I', 'IV', 'V', 'vii°', 'bVII', 'iv', 'bVI', 'i'],
+  mixolydian: ['I', 'ii', 'IV', 'V', 'vi', 'bVII', 'iv', 'i'],
+  dorian: ['I', 'ii', 'IV', 'V', 'bVII', 'i'],
+};
 const MODAL_INDEX: Partial<Record<Roman, number>> = { I: 0, IV: 3, V: 4 };
 /**
  * The chord in root position as the cadence voices it. I, IV and V take their quality from the mode's scale (minor's V

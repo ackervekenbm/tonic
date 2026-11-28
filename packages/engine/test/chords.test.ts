@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
-  cadence, chordSkill, generate, KIND_REGISTRY, modeMaterial, QUALITY_INTERVALS, romanLabel, ROMANS, triad, triadNotes,
+  CHORD_ROMANS, MODE_OFFSETS, cadence, chordSkill, generate, KIND_REGISTRY, modeMaterial, QUALITY_INTERVALS, romanLabel, ROMANS, triad, triadNotes,
   type ChordIdQuestion, type Key, type ModeIdQuestion, type TriadQualityQuestion,
 } from '../src';
 
@@ -47,6 +47,21 @@ describe('triads', () => {
     expect(['I', 'IV', 'V', 'bVI', 'bVII'].map((r) => romanLabel(r as 'I', 'minor'))).toEqual(['i', 'iv', 'V', '♭VI', '♭VII']);
     expect(romanLabel('V', 'mixolydian')).toBe('v');
     expect(romanLabel('IV', 'dorian')).toBe('IV');
+  });
+});
+
+describe('CHORD_ROMANS', () => {
+  // Chords allowed outside the mode's own scale: major's borrowed-from-minor four, minor's harmonic raised 7th, Mixolydian's borrowed iv and i.
+  const borrowed = { major: ['bVII', 'iv', 'bVI', 'i'], minor: ['V', 'vii°'], mixolydian: ['iv', 'i'], dorian: [] } as Record<string, string[]>;
+  it('every listed chord in every mode is in its scale or listed as borrowed; I, IV and V in every mode', () => {
+    for (const [mode, romans] of Object.entries(CHORD_ROMANS) as [keyof typeof CHORD_ROMANS, readonly (typeof ROMANS)[number][]][]) {
+      expect(romans).toEqual(expect.arrayContaining(['I', 'IV', 'V']));
+      for (const r of romans) {
+        const inScale = triad({ tonic: 0, mode }, r, 60).every((m) => MODE_OFFSETS[mode].includes(((m % 12) + 12) % 12));
+        expect(inScale || borrowed[mode]!.includes(r), `${r} in ${mode}`).toBe(true);
+      }
+    }
+    expect(CHORD_ROMANS.major).toEqual(ROMANS);
   });
 });
 
@@ -138,5 +153,11 @@ describe('mode-id arrangement loops', () => {
     const roots = (mode: 'mixolydian' | 'dorian') => modeMaterial(q(mode), mode).filter((e) => e.part === 'bass').map((e) => e.midi % 12).filter((_, i) => i % 2 === 0);
     expect(roots('mixolydian')).toEqual([0, 10, 5, 0]);
     expect(roots('dorian')).toEqual([0, 5, 0, 5]);
+  });
+
+  it('Mixolydian has its own melody, in the same rhythm', () => {
+    const melody = (mode: 'major' | 'mixolydian') => modeMaterial(q(mode), mode).filter((e) => e.part === 'melody');
+    expect(melody('mixolydian').map((e) => (e.midi - 72 + 12) % 12)).toEqual([0, 4, 7, 4, 5, 10, 5, 2, 9, 5, 0, 5, 4, 2, 10, 0]);
+    expect(melody('mixolydian').map((e) => [e.time, e.duration])).toEqual(melody('major').map((e) => [e.time, e.duration]));
   });
 });

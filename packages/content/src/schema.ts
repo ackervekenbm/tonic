@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type Roman } from '@tonic/engine';
+import { CHORD_ROMANS, QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type Roman } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
@@ -9,6 +9,7 @@ const timbres = z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts
 const midi = z.number().int().min(0).max(127);
 // No `mode` is major.
 const mode = z.enum(['major', 'minor', 'mixolydian', 'dorian']).optional();
+const inMode = (r: Roman, m: Mode | undefined) => CHORD_ROMANS[m ?? 'major'].includes(r);
 const tonic = z.number().int().min(0).max(11).optional();
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
 const paramsSchema = z
@@ -43,7 +44,7 @@ const page = z.discriminatedUnion('type', [
         arrangement: z.object({
           progression: z.array(z.enum(ROMANS)).min(1), bpm: z.number().int().min(60).max(140), bars: z.number().int().min(1).max(8),
           style: z.enum(['pop', 'ballad']), keys: z.number().int().min(1).max(4).optional(), mode, tonic,
-        }),
+        }).refine(({ progression, mode }) => progression.every((r) => inMode(r, mode)), 'progression: only chords true in the mode (CHORD_ROMANS)'),
       }),
     ]),
   }),
@@ -74,7 +75,8 @@ const chordIdTemplate = z.object({
   // Unique by skill: in minor and Dorian I and i are the same chord.
   params: z
     .object({ chords: z.array(z.enum(ROMANS)).min(2), mode, register, timbres })
-    .refine(({ chords, mode }) => new Set(chords.map((c) => chordSkill(c, mode))).size === chords.length, 'chords must be unique'),
+    .refine(({ chords, mode }) => new Set(chords.map((c) => chordSkill(c, mode))).size === chords.length, 'chords must be unique')
+    .refine(({ chords, mode }) => chords.every((c) => inMode(c, mode)), 'chords: only chords true in the mode (CHORD_ROMANS)'),
 });
 const triadQualityTemplate = z.object({
   id, kind: z.literal('triad-quality'), questionCount,

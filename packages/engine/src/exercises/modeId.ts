@@ -28,6 +28,8 @@ export interface ModeIdQuestion extends BaseQuestion {
 
 // The mode's defining degrees all sound: 3 in bar 1, 6 in bar 2, 7 in the last bar (not over V, minor's raised 7).
 const LOOP_MELODY: Degree[] = ['1', '3', '5', '3', '4', '6', '4', '6', '5', '2', '5', '2', '3', '2', '7', '1'];
+// Mixolydian's own, to fit ♭VII in bar 2 and IV in bar 3 (the shared 6 would rub on ♭VII's root); same rhythm.
+const MIXOLYDIAN_MELODY: Degree[] = ['1', '3', '5', '3', '4', '7', '4', '2', '6', '4', '1', '4', '3', '2', '7', '1'];
 // One chord a bar, the same length and timing in every mode so only the mode differs: I–IV–V–I (minor's i–iv–V–i from
 // `triad`), Mixolydian's I–♭VII–IV–I and Dorian's i–IV–i–IV, each the mode's own move.
 const LOOPS: Record<Mode, Roman[]> = { major: ['I', 'IV', 'V', 'I'], minor: ['I', 'IV', 'V', 'I'], mixolydian: ['I', 'bVII', 'IV', 'I'], dorian: ['i', 'IV', 'i', 'IV'] };
@@ -62,7 +64,7 @@ export function modeMaterial(q: Pick<ModeIdQuestion, 'params' | 'key' | 'tonicMi
   const key: Key = { tonic: q.key.tonic, mode };
   if (q.params.material === 'arrangement')
     return arrangement({
-      key, progression: LOOPS[mode], bpm: 90, bars: 4, style: 'pop', melody: LOOP_MELODY, seed: q.seed, tonicMidi: q.tonicMidi,
+      key, progression: LOOPS[mode], bpm: 90, bars: 4, style: 'pop', melody: mode === 'mixolydian' ? MIXOLYDIAN_MELODY : LOOP_MELODY, seed: q.seed, tonicMidi: q.tonicMidi,
       timbres: { chords: q.timbre, melody: q.timbre },
     });
   if (!q.phrase) {

@@ -133,8 +133,8 @@ describe('chord-id answer', () => {
     expect(both).toHaveLength(8);
     expect(at(both)).toEqual([0, 1.7]);
     expect(both.slice(4).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
-    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3)).toBe(wrong);
-    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7)).toBe(q.answer);
+    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3, wrong)).toBe(wrong);
+    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7, wrong)).toBe(q.answer);
     expect(SOUND['chord-id']!.preview!(q, 'IV')).toHaveLength(4);
     expect(COACH['chord-id'].explain(q, 'IV')).toBe('IV is built on 4: hear its root in the bass.');
     expect(COACH['chord-id'].first(q, true).answering).toBe(
@@ -152,14 +152,25 @@ describe('chord-id in a mode, every numeral', () => {
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['V', '♭VII', 'iv', '♭VI', 'i']);
     const wrong = q.answer === 'bVII' ? 'bVI' : 'bVII';
     const both = SOUND['chord-id']!.feedback(q, wrong, false);
-    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3)).toBe(wrong);
-    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7)).toBe(q.answer);
+    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3, wrong)).toBe(wrong);
+    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7, wrong)).toBe(q.answer);
     expect(COACH['chord-id'].explain(q, 'bVII')).toBe('♭VII is built on ♭7, a whole step below home: a major chord.');
     expect(COACH['chord-id'].name!('bVI', q)).toBe('♭VI');
     expect(COACH['chord-id'].first(q, false).answering).toContain('♭VII (built on ♭7)');
     const all = generate({ id: 'cha', kind: 'chord-id', params: { chords: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI'], register: [48, 72], timbres: ['piano'] } }, 1);
     for (const r of ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'bVII', 'iv', 'bVI', 'i']) expect(COACH['chord-id'].explain(all, r)).toMatch(/built on/);
     expect(COACH['chord-id'].explain(all, 'vii°')).toBe('vii° is built on 7: a diminished chord, tense, leaning home.');
+  });
+});
+
+describe('chord-id lights by place, not pitch', () => {
+  it('answer iv, chosen IV: the feedback lights IV for its four notes, then iv', () => {
+    let seed = 0;
+    let q = generate({ id: 'chiv', kind: 'chord-id', params: { chords: ['IV', 'iv'], register: [48, 72], timbres: ['piano'] } }, seed);
+    while (q.answer !== 'iv') q = generate({ id: 'chiv', kind: 'chord-id', params: { chords: ['IV', 'iv'], register: [48, 72], timbres: ['piano'] } }, ++seed);
+    const notes = SOUND['chord-id']!.feedback(q, 'IV', false);
+    expect(notes).toHaveLength(8);
+    expect(notes.map((e, i) => SOUND['chord-id']!.lit(q, e.midi, i, 'IV'))).toEqual(['IV', 'IV', 'IV', 'IV', 'iv', 'iv', 'iv', 'iv']);
   });
 });
 

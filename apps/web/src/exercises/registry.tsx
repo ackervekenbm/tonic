@@ -61,8 +61,8 @@ export interface Coach {
 export interface Sound {
   /** Played after an answer, e.g. how the chosen note resolves home. */
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
-  /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note). */
-  lit(q: Question, midi: number, index: number): string;
+  /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note); `chosen`: the learner's answer. */
+  lit(q: Question, midi: number, index: number, chosen: string): string;
   /** The note (or notes, e.g. a chord) a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
   preview?(q: Question, answer: string): number | NoteEvent[];
 }
@@ -126,8 +126,8 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       const mine = chord(q, answer as Roman);
       return correct ? mine : [...mine, ...chord(q, q.answer as Roman, end(mine) + GAP)];
     },
-    // A chord's notes start together, so its last one (the fifth) lights it: the choice with that fifth.
-    lit: (q, midi) => (q as ChordIdQuestion).choices.find((r) => triad(q.key!, r, q.tonicMidi!).at(-1) === midi) ?? q.answer,
+    // By place, as chords share notes (IV and iv, ♭VII and vii°): the chosen chord's four notes, then the right one's.
+    lit: (q, _midi, index, chosen) => (index < 4 ? chosen : q.answer),
     preview: (q, answer) => chord(q, answer as Roman),
   },
   // The chosen quality on the same root; when wrong, then the right one.
