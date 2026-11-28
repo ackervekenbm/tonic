@@ -177,3 +177,51 @@ describe('degree-id in the bass', () => {
     expect(COACH['degree-id'].first(bass, false).listening).toBe('These chords set the key. Then one low note plays, in the bass.');
   });
 });
+
+describe('mode-id answer', () => {
+  const modes = (seed: number, ms: ('major' | 'minor' | 'mixolydian' | 'dorian')[] = ['major', 'minor'], material: 'cadence' | 'phrase' = 'cadence') =>
+    generate({ id: 'm', kind: 'mode-id', params: { modes: ms, material, register: [48, 76], timbres: ['piano'] } }, seed);
+
+  it('two big buttons, Major and Minor, answered by tap or the keys M and N', () => {
+    const { onAnswer } = ui(modes(1));
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Major', 'Minor']);
+    expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['M', 'N']);
+    expect(buttons[0]!.className).toContain('h-24');
+    fireEvent.keyDown(window, { key: 'n' });
+    fireEvent.keyDown(window, { key: 'M' });
+    fireEvent.pointerDown(buttons[1]!, { button: 0 });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['minor', 'major', 'minor']);
+  });
+
+  it('the modes: Mixolydian on X, Dorian on D', () => {
+    const { onAnswer } = ui(modes(1, ['dorian', 'major', 'mixolydian', 'minor']));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Major', 'Minor', 'Mixolydian', 'Dorian']);
+    fireEvent.keyDown(window, { key: 'x' });
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['mixolydian', 'dorian']);
+  });
+
+  it('coach: asks major or minor and explains the third; names the answer', () => {
+    const q = modes(1);
+    expect(COACH['mode-id'].ask(q, false)).toBe('Was it major or minor?');
+    expect(COACH['mode-id'].explain(q, 'minor', 'major')).toBe('Minor has a ♭3: hear how the third sits lower.');
+    expect(COACH['mode-id'].explain(q, 'major', 'minor')).toBe('Major has a bright 3: hear how the third sits higher.');
+    expect(COACH['mode-id'].explain(q, 'mixolydian', 'major')).toBe('Mixolydian is major with a ♭7.');
+    expect(COACH['mode-id'].explain(q, 'dorian', 'minor')).toBe('Dorian is minor with a bright 6.');
+    expect(COACH['mode-id'].name!('minor', q)).toBe('minor');
+    expect(COACH['mode-id'].first(modes(1, ['major', 'minor'], 'phrase'), false).listening).toBe('A low note holds home while a short tune plays over it.');
+  });
+
+  it('feedback: the material in the chosen mode, then the right one when wrong; right, once', () => {
+    const q = modes(2, ['major', 'minor'], 'phrase');
+    const wrong = q.answer === 'major' ? 'minor' : 'major';
+    const n = q.prompt.length;
+    expect(SOUND['mode-id']!.feedback(q, q.answer, true)).toEqual(q.prompt);
+    const both = SOUND['mode-id']!.feedback(q, wrong, false);
+    expect(both).toHaveLength(2 * n);
+    expect(both.slice(n).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
+    expect(both.slice(0, n).map((e) => e.midi)).not.toEqual(q.prompt.map((e) => e.midi));
+    expect(both[n]!.time).toBeGreaterThan(Math.max(...both.slice(0, n).map((e) => e.time + e.duration)));
+  });
+});

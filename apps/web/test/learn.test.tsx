@@ -23,6 +23,7 @@ import { i18n } from '../src/i18n';
 import { Route as Learn } from '../src/routes/learn';
 import { Route as Lesson } from '../src/routes/lesson';
 import { Route as Today } from '../src/routes/today';
+import { content } from '../src/practice/usePracticeSession';
 import { _resetSeen } from '../src/progress/seen';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 
@@ -130,6 +131,31 @@ describe('today', () => {
     expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
     expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-1-3-5');
     expect(screen.getByText('You can hear degrees 1 and 5 in any key.')).toBeInTheDocument();
+  });
+});
+
+describe('today names skills that are not degrees by their titles', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    _resetSeen();
+  });
+
+  it('the next skill to master: "Name the white keys", not a degree', async () => {
+    await open('/');
+    expect(screen.getByText(/^Next: Name the white keys — 0 of 20 answers/)).toBeInTheDocument();
+  });
+
+  it('a mastered mode.major-minor lesson reads "You can tell major from minor."', async () => {
+    content.skills.push({ id: 'mode.major-minor', title: 'Tell major from minor', mastery: 'ear' });
+    content.lessons.push({ id: 'test-modes', title: 'Major or minor', pages: [], exercises: [], skills: ['mode.major-minor'] });
+    try {
+      await open('/', mastered('mode.major-minor'));
+      expect(screen.getByText('You can tell major from minor.')).toBeInTheDocument();
+      expect(screen.queryByText(/major-minor/)).toBeNull();
+    } finally {
+      content.skills.pop();
+      content.lessons.pop();
+    }
   });
 });
 

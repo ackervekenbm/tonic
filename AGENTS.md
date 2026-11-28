@@ -210,7 +210,13 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
   skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
   device. Lesson `rhythm-beat` (with calibration) ends Finding home;
-  `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`). A `hum` template with `anchor: true` hums the
+  `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`) and `mode-id`
+  (`exercises/modeId.ts`: is it major or minor, or another of `modes`; a random tonic and mode, `material:
+  'cadence'` plays that mode's cadence then its home chord held, `'phrase'` a 5–8 note arch from 1 to 1 holding 3
+  (and 7 with Mixolydian, 6 with Dorian in `modes`) over a low drone on home, all of it in the prompt so it always
+  plays; the answer is the mode, buttons Major/Minor/Mixolydian/Dorian on M/N/X/D; skill `mode.major-minor` for
+  exactly those two, else `mode.modal`; feedback plays it in the chosen mode, then the right one; Today names
+  skills that aren't degrees by their content title). A `hum` template with `anchor: true` hums the
   anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory).
   The learner's anchor is `src/lib/anchor.ts` (per user `tonic.anchor.<userId>`,
   `{ midi, label }`, default A4 = 69), chosen on the `anchor-picker` lesson page

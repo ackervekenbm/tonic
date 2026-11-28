@@ -2,6 +2,7 @@ import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
   compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
+  modeMaterial, type Mode, type ModeIdQuestion,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
@@ -14,6 +15,7 @@ import { CompareAnswer } from './compare/CompareAnswer';
 import { DegreeAnswer } from './degree-id/DegreeAnswer';
 import { DictationAnswer, phraseOf } from './dictation/DictationAnswer';
 import { HumAnswer } from './hum/HumAnswer';
+import { ModeAnswer } from './mode-id/ModeAnswer';
 import { KeySignatureAnswer } from './key-signature/KeySignatureAnswer';
 import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
@@ -75,6 +77,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   dictation: DictationAnswer,
   'tonic-name': TonicNameAnswer,
   'tap-beat': TapAnswer,
+  'mode-id': ModeAnswer,
 };
 
 const GAP = 0.5; // seconds between "yours" and the correct resolution
@@ -91,6 +94,10 @@ const spelled = (midi: number, up: boolean) => {
   const [sharp, flat] = pitchName(midi, getNotation()).split(' / ');
   return (up ? sharp : flat) ?? sharp!;
 };
+
+// Modes as a sentence names them.
+const modeName = (m: Mode) => ({ major: t`major`, minor: t`minor`, mixolydian: t`Mixolydian`, dorian: t`Dorian` })[m];
+const modeOptions = (q: Question) => new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as ModeIdQuestion).choices.map(modeName));
 
 const anchorOf = (q: Question) => (q as TonicNameQuestion).params.anchorMidi ?? DEFAULT_ANCHOR_MIDI;
 const pcName = (midi: number) => displayNoteName(PC_NAMES[midi % 12]!);
@@ -127,6 +134,14 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       { midi: anchorOf(q), time: 1.2, duration: 1.2, velocity: 0.8 },
     ],
     lit: (_q, midi) => PC_NAMES[midi % 12]!,
+  },
+  // The same material in the chosen mode; when wrong, then in the right one.
+  'mode-id': {
+    feedback(q, answer, correct) {
+      const mine = modeMaterial(q as ModeIdQuestion, answer as Mode);
+      return correct ? mine : [...mine, ...modeMaterial(q as ModeIdQuestion, q.answer as Mode).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
+    },
+    lit: (q) => q.answer,
   },
   // Yours, then the phrase; right, the phrase once.
   dictation: {
@@ -358,5 +373,29 @@ export const COACH: Record<Kind, Coach> = {
       return extra > extraAllowed(n) ? `${count}, ${plural(extra, { one: '# extra tap', other: '# extra taps' })}` : count;
     },
     name: () => '',
+  },
+  'mode-id': {
+    first(q) {
+      const options = modeOptions(q);
+      return {
+        listening: (q as ModeIdQuestion).phrase
+          ? t`A low note holds home while a short tune plays over it.`
+          : t`These chords set a key, then its home chord rings on.`,
+        answering: t`Was it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+      };
+    },
+    ask: (q) => {
+      const options = modeOptions(q);
+      return t`Was it ${options}?`;
+    },
+    // The difference that gives the right mode away; ♭ is read "flat" (Spoken).
+    explain: (_q, answer) =>
+      ({
+        major: t`Major has a bright 3: hear how the third sits higher.`,
+        minor: t`Minor has a ♭3: hear how the third sits lower.`,
+        mixolydian: t`Mixolydian is major with a ♭7.`,
+        dorian: t`Dorian is minor with a bright 6.`,
+      })[answer as Mode],
+    name: (answer) => modeName(answer as Mode),
   },
 };

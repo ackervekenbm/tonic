@@ -207,6 +207,20 @@ describe('kind-aware schema', () => {
     expect(r.error!.issues.map((i) => i.path.join('.'))).toContain(`lessons.0.exercises.${bad.lessons[0]!.exercises.length - 1}`);
   });
 
+  it('mode-id: two or more distinct modes, cadence or phrase material (no arrangement yet)', async () => {
+    const withTemplate = (params: unknown) => {
+      const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
+      x.templates.push({ id: 'modes', kind: 'mode-id', questionCount: 5, params });
+      x.lessons[0]!.exercises.push('modes');
+      return x;
+    };
+    const ok = { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] };
+    expect((await parse(withTemplate(ok))).success).toBe(true);
+    expect((await parse(withTemplate({ ...ok, material: 'phrase', modes: ['major', 'mixolydian', 'dorian'] }))).success).toBe(true);
+    for (const bad of [{ ...ok, material: 'arrangement' }, { ...ok, modes: ['major'] }, { ...ok, modes: ['minor', 'minor'] }, { ...ok, modes: ['major', 'lydian'] }])
+      expect((await parse(withTemplate(bad))).success).toBe(false);
+  });
+
   it('accepts the compare, step-size, note-name, chord-id and key-signature kinds and the bass voice; checks their params', async () => {
     const withKinds = (templates: unknown[]) => {
       const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };

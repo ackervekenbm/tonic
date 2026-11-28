@@ -79,6 +79,15 @@ const tapBeatTemplate = z.object({
     register, timbres,
   }),
 });
+// `material: 'arrangement'` waits for the arrangements (Slice 4).
+const modeIdTemplate = z.object({
+  id, kind: z.literal('mode-id'), questionCount,
+  params: z.object({
+    modes: z.array(z.enum(['major', 'minor', 'mixolydian', 'dorian'])).min(2).refine((ms) => new Set(ms).size === ms.length, 'modes must be unique'),
+    material: z.enum(['cadence', 'phrase']),
+    register, timbres,
+  }),
+});
 // The skill's length band (pentatonic: any), every degree within maxLeap of the next, and 1 there when a phrase starts or ends on it.
 const SKILL_LENGTHS = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] } as const;
 const dictationTemplate = z.object({
@@ -98,7 +107,7 @@ const dictationTemplate = z.object({
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
