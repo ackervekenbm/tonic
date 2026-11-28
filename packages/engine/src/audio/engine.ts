@@ -89,7 +89,7 @@ export function createAudioEngine(opts: {
     const trim = c.createGain();
     trim.gain.value = 10 ** (-((3 - 3 / 20) * 0.6) / 20);
     // The compressor overshoots on onsets, so a soft clipper after it keeps the output under 1: unchanged up to 0.8,
-    // then bending towards 0.99.
+    // then bending to a cap of about 0.95 (inputs past 1 clamp to the curve’s end).
     const clip = c.createWaveShaper();
     clip.curve = Float32Array.from({ length: 4097 }, (_, i) => {
       const x = i / 2048 - 1, a = Math.abs(x);
