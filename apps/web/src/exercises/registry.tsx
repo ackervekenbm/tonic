@@ -6,7 +6,7 @@ import {
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
-import { keyLabel, signatureText } from '../components/CircleOfFifths';
+import { keyLabel, relativeMajorLabel, signatureText } from '../components/CircleOfFifths';
 import { pitchName } from '../components/Keyboard';
 import { getNotation } from '../lib/notation';
 import type { Phase } from '../practice/usePracticeSession';
@@ -99,6 +99,7 @@ const spelled = (midi: number, up: boolean) => {
 const modeName = (m: Mode) => ({ major: t`major`, minor: t`minor`, mixolydian: t`Mixolydian`, dorian: t`Dorian` })[m];
 const modeOptions = (q: Question) => new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as ModeIdQuestion).choices.map(modeName));
 
+const isMinorSig = (q: Question) => (q as KeySignatureQuestion).params.mode === 'minor';
 const anchorOf = (q: Question) => (q as TonicNameQuestion).params.anchorMidi ?? DEFAULT_ANCHOR_MIDI;
 const pcName = (midi: number) => displayNoteName(PC_NAMES[midi % 12]!);
 
@@ -191,9 +192,10 @@ export const COACH: Record<Kind, Coach> = {
         '2': t`2 steps down to 1: hear it settle.`,
         '3': t`${three} walks down through 2 to home.`,
         '4': t`4 walks down through ${three} and 2 to home.`,
-        '5': t`5 climbs through ${six} and ${seven} up to home: hear how it pulls there.`,
+        // A ♭7 is a whole step below home: no leading-tone pull to promise.
+        '5': seven === '7' ? t`5 climbs through ${six} and ${seven} up to home: hear how it pulls there.` : t`5 climbs through ${six} and ${seven} up to home.`,
         '6': t`${six} climbs through ${seven} up to home.`,
-        '7': t`${seven} leans straight up into home.`,
+        '7': seven === '7' ? t`${seven} leans straight up into home.` : t`${seven} steps up a whole step to home.`,
       }[answer as Degree];
     },
     name: (answer, q) => degreeLabel(q.key!, answer as Degree),
@@ -254,13 +256,25 @@ export const COACH: Record<Kind, Coach> = {
       })[answer as Roman],
   },
   'key-signature': {
-    first: () => ({
-      listening: t`A key signature: the sharps or flats a major key uses.`,
-      answering: t`Which major key has these sharps or flats? Tap its name.`,
-    }),
-    ask: () => t`Which major key is it?`,
-    explain: (q, answer) => t`${signatureText(q as KeySignatureQuestion)} is ${keyLabel(answer)} major.`,
-    name: (answer) => t`${keyLabel(answer)} major`,
+    first: (q) =>
+      isMinorSig(q)
+        ? {
+            listening: t`A key signature: the sharps or flats a minor key shares with its relative major.`,
+            answering: t`Which minor key has these sharps or flats? Tap its name.`,
+          }
+        : {
+            listening: t`A key signature: the sharps or flats a major key uses.`,
+            answering: t`Which major key has these sharps or flats? Tap its name.`,
+          },
+    ask: (q) => (isMinorSig(q) ? t`Which minor key is it?` : t`Which major key is it?`),
+    // Minor: the major key it shares the signature with is its relative (same notes), never its parallel (same home).
+    explain: (q, answer) => {
+      const sig = signatureText(q as KeySignatureQuestion);
+      if (!isMinorSig(q)) return t`${sig} is ${keyLabel(answer)} major.`;
+      const key = keyLabel(answer, 'minor'), relative = relativeMajorLabel(answer);
+      return t`${sig}: ${key} minor, the relative minor of ${relative} major.`;
+    },
+    name: (answer, q) => (isMinorSig(q) ? t`${keyLabel(answer, 'minor')} minor` : t`${keyLabel(answer)} major`),
   },
   hum: {
     first: (q) =>

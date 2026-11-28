@@ -8,7 +8,7 @@ describe('content', () => {
   const c = loadContent();
 
   it('loads the courses in order, lessons in course order', () => {
-    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody']);
+    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody', 'minor-modes']);
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
@@ -42,10 +42,11 @@ describe('content', () => {
     expect(c.skills.find((s) => s.id === 'anchor.recall')!.mastery).toBe('theory');
   });
 
-  it('"Try it on your music" pages end two Finding home lessons and two Melody ones, without exercises or skills of their own', () => {
+  it('"Try it on your music" pages end two Finding home lessons, two Melody ones and Minor & modes\' song lesson', () => {
     const tasks = c.lessons.flatMap((l) => l.pages.flatMap((p) => (p.type === 'song-lab' ? [[l.id, p.task, l.pages.at(-1) === p]] : [])));
     expect(tasks).toEqual([
       ['home-1-vs-5', 'find-home', true], ['home-major-scale', 'find-home', true], ['mel-first-phrases', 'find-notes', true], ['mel-longer', 'find-notes', true],
+      ['minor-song-lab', 'major-or-minor', true],
     ]);
   });
 
@@ -68,9 +69,9 @@ describe('content', () => {
 
   it('Melody: its lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
     expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors']);
-    const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] };
+    const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] };
     const dict = c.templates.filter((t) => t.kind === 'dictation');
-    expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16']);
+    expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16', 'dict-5-penta-minor']);
     for (const t of dict) {
       expect(t.questionCount).toBe(10);
       const [lo, hi] = band[t.params.skill];
@@ -100,6 +101,36 @@ describe('content', () => {
     }
     const text = c.lessons.find((l) => l.id === 'mel-intervals')!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
     expect(text).toContain('practitioner consensus, not a proven method');
+  });
+
+  it('Minor & modes: its lessons in order, minor skills of their own, every template generating 300 seeds', () => {
+    const course = c.courses.find((x) => x.id === 'minor-modes')!;
+    expect(course.title).toBe('Minor & modes');
+    expect(course.lessons).toEqual(['minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues', 'minor-song-lab']);
+    const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
+    expect(lessons['minor-what']!.exercises).toEqual(['mode-major-minor-cadence']);
+    expect(lessons['minor-major-or-minor']!.exercises).toEqual(['mode-major-minor-phrase']);
+    expect(lessons['minor-all']!.pages.some((p) => p.type === 'figure' && p.figure === 'minor-scale')).toBe(true);
+    const templates = course.lessons.flatMap((id) => lessons[id]!.exercises).map((id) => c.templates.find((t) => t.id === id)!);
+    for (const t of templates) {
+      expect('mode' in t.params || t.kind === 'mode-id').toBe(true);
+      for (let seed = 0; seed < 300; seed++) {
+        const q = KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed);
+        // Minor answers count for minor skills only, never the major ones.
+        for (const s of q.skillIds) expect(s).toMatch(/\.minor$|^mode\.major-minor$/);
+        if (q.key) expect(q.key.mode).toBe(t.kind === 'mode-id' ? q.answer : 'minor');
+      }
+    }
+    const skills = Object.fromEntries(c.skills.map((s) => [s.id, s]));
+    expect(skills['mode.major-minor']).toMatchObject({ title: 'Tell major from minor', mastery: 'ear' });
+    expect(skills['theory.key-signatures.minor']).toMatchObject({ title: 'Name minor keys from a signature', mastery: 'theory' });
+    expect(skills['melody.pentatonic.minor']).toMatchObject({ title: 'Write minor pentatonic phrases', mastery: 'ear' });
+    for (const d of ['1', '2', '3', '4', '5', '6', '7']) expect(skills[`degree.${d}.minor`]!.mastery).toBe('ear');
+    // Relative: same notes and signature; parallel: same home. The copy defines both and keeps them apart.
+    const text = lessons['minor-relative-parallel']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
+    expect(text).toContain('A minor is the relative minor of C major');
+    expect(text).toContain('Parallel keys are the other pair: same home, different notes.');
+    expect(lessons['minor-what']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ')).toContain('are called parallel keys');
   });
 
   it('every template generates 50 seeds without throwing', () => {
@@ -245,6 +276,7 @@ describe('kind-aware schema', () => {
       { id: 'names', kind: 'note-name', questionCount: 5, params: { set: 'accidentals', range: [48, 71] } },
       { id: 'chords', kind: 'chord-id', questionCount: 5, params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] } },
       { id: 'sigs', kind: 'key-signature', questionCount: 5, params: { keys: 'all' } },
+      { id: 'sigs-minor', kind: 'key-signature', questionCount: 5, params: { keys: 'all', mode: 'minor' } },
       { id: 'bass', kind: 'degree-id', questionCount: 5, params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano'], register: [48, 72], voice: 'bass' } },
     ];
     expect((await parse(withKinds(ok))).success).toBe(true);
@@ -258,8 +290,9 @@ describe('kind-aware schema', () => {
       { ...ok[3], params: { chords: ['II', 'V'], register: [48, 72], timbres: ['piano'] } },
       { ...ok[3], params: { chords: ['I'], register: [48, 72], timbres: ['piano'] } },
       { ...ok[4], params: { keys: 'some' } },
-      { ...ok[5], params: { ...ok[5]!.params, voice: 'tenor' } },
-      { ...ok[5], params: { ...ok[5]!.params, register: [36, 60] } },
+      { ...ok[4], params: { keys: 'all', mode: 'dorian' } },
+      { ...ok[6], params: { ...ok[6]!.params, voice: 'tenor' } },
+      { ...ok[6], params: { ...ok[6]!.params, register: [36, 60] } },
       { ...ok[3], params: { chords: ['I', 'V', 'I'], register: [48, 72], timbres: ['piano'] } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
@@ -276,6 +309,7 @@ describe('kind-aware schema', () => {
     expect((await parse(withT(ok))).success).toBe(true);
     expect((await parse(withT({ ...ok, length: [9, 16], degrees: ['3', '4', '5'], start: 'any', skill: 'melody.long' }))).success).toBe(true);
     expect((await parse(withT({ ...ok, length: [3, 16], degrees: ['1', '2', '3', '5', '6'], skill: 'melody.pentatonic' }))).success).toBe(true);
+    expect((await parse(withT({ ...ok, length: [5, 5], degrees: ['1', '3', '4', '5', '7'], skill: 'melody.pentatonic.minor', mode: 'minor' }))).success).toBe(true);
     for (const bad of [
       { ...ok, length: [3, 8] }, // outside melody.medium's 5-8
       { ...ok, length: [8, 5] },
@@ -285,6 +319,8 @@ describe('kind-aware schema', () => {
       { ...ok, degrees: ['2', '3', '4'], start: 'any' }, // a 5-note phrase ends on 1
       { ...ok, skill: 'melody.huge' },
       { ...ok, degrees: ['1', '2', '3', '4', '5'], skill: 'melody.pentatonic' }, // 4 is not pentatonic
+      { ...ok, length: [5, 5], degrees: ['1', '3', '4', '5', '7'], skill: 'melody.pentatonic.minor' }, // minor pentatonic is in minor
+      { ...ok, length: [5, 5], degrees: ['1', '2', '3', '5'], skill: 'melody.pentatonic.minor', mode: 'minor' }, // 2 is not in it
     ])
       expect((await parse(withT(bad))).success).toBe(false);
   });

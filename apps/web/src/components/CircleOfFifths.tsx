@@ -1,13 +1,20 @@
 import { plural, t } from '@lingui/core/macro';
-import { fifthsOrder, KEY_SPELLING, keySignature, noteName, type PitchClass } from '@tonic/engine';
+import { fifthsOrder, KEY_SPELLING, keySignature, MINOR_SPELLING, noteName, type Key, type PitchClass } from '@tonic/engine';
 import { getNotation } from '../lib/notation';
 
-const tonicOf = (spelling: string) => Number(Object.entries(KEY_SPELLING).find(([, n]) => n === spelling)![0]) as PitchClass;
+const tonicOf = (spelling: string, mode: 'major' | 'minor' = 'major') =>
+  Number(Object.entries(mode === 'minor' ? MINOR_SPELLING : KEY_SPELLING).find(([, n]) => n === spelling)![0]) as PitchClass;
+const label = (midi: number, key: Key) => noteName(midi, key, getNotation()).replace('#', '♯').replace(/(?<=.)b/, '♭');
 
-/** A key spelling ('Ab') as the learner reads it: "A♭", or "la♭" in fixed-do. */
-export const keyLabel = (spelling: string) => {
-  const tonic = tonicOf(spelling);
-  return noteName(60 + tonic, { tonic, mode: 'major' }, getNotation()).replace('#', '♯').replace(/(?<=.)b/, '♭');
+/** A key spelling ('Ab'; minor: `MINOR_SPELLING`, 'G#') as the learner reads it: "A♭", or "la♭" in fixed-do. */
+export const keyLabel = (spelling: string, mode: 'major' | 'minor' = 'major') => {
+  const tonic = tonicOf(spelling, mode);
+  return label(60 + tonic, { tonic, mode });
+};
+/** A minor key's relative major, spelled from the minor scale's ♭3 (E♭ minor: G♭, the six flats it shares). */
+export const relativeMajorLabel = (minor: string) => {
+  const tonic = tonicOf(minor, 'minor');
+  return label(63 + tonic, { tonic, mode: 'minor' });
 };
 
 /** "3 sharps", "1 flat", "No sharps or flats". */

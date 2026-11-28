@@ -167,6 +167,37 @@ describe('key-signature answer', () => {
     expect(screen.getByRole('button', { name: 'la♭ major' })).toBeInTheDocument();
     expect(COACH['key-signature'].name!('F#', find('F#'))).toBe('fa♯ major');
   });
+  it('minor: asks for the minor key, lists minor keys, and names the relative major (not the parallel one)', () => {
+    const minor = (seed: number) => generate({ id: 'ksm', kind: 'key-signature', params: { keys: 'all', mode: 'minor' } }, seed);
+    const findMinor = (answer: string) => {
+      for (let seed = 0; ; seed++) if (minor(seed).answer === answer) return minor(seed);
+    };
+    const q = findMinor('C');
+    ui(q);
+    expect(screen.getByText('3 flats')).toBeInTheDocument();
+    expect(screen.getAllByRole('button').every((b) => b.textContent!.endsWith(' minor'))).toBe(true);
+    expect(screen.getByRole('button', { name: 'C minor' })).toBeInTheDocument();
+    expect(COACH['key-signature'].ask(q, false)).toBe('Which minor key is it?');
+    expect(COACH['key-signature'].first(q, false).answering).toBe('Which minor key has these sharps or flats? Tap its name.');
+    expect(COACH['key-signature'].explain(q, 'C')).toBe('3 flats: C minor, the relative minor of E♭ major.');
+    expect(COACH['key-signature'].explain(findMinor('A'), 'A')).toBe('No sharps or flats: A minor, the relative minor of C major.');
+    // Spelled from the signature: G♯ minor (5 sharps) of B major, E♭ minor (6 flats) of G♭ major.
+    expect(COACH['key-signature'].explain(findMinor('G#'), 'G#')).toBe('5 sharps: G♯ minor, the relative minor of B major.');
+    expect(COACH['key-signature'].explain(findMinor('Eb'), 'Eb')).toBe('6 flats: E♭ minor, the relative minor of G♭ major.');
+    expect(COACH['key-signature'].name!('C#', findMinor('C#'))).toBe('C♯ minor');
+    expect(COACH['key-signature'].explain(q, 'C')).not.toMatch(/parallel/);
+  });
+});
+
+describe('degree-id explanations in minor', () => {
+  const deg = (mode: 'major' | 'minor') => generate({ id: 'd', kind: 'degree-id', params: { mode, degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: ['piano'], register: [48, 72] } }, 1);
+  it('♭7 steps a whole step up to home; 5 makes no leading-tone promise; major unchanged', () => {
+    expect(COACH['degree-id'].explain(deg('minor'), '7')).toBe('♭7 steps up a whole step to home.');
+    expect(COACH['degree-id'].explain(deg('minor'), '5')).toBe('5 climbs through ♭6 and ♭7 up to home.');
+    expect(COACH['degree-id'].explain(deg('minor'), '3')).toBe('♭3 walks down through 2 to home.');
+    expect(COACH['degree-id'].explain(deg('major'), '7')).toBe('7 leans straight up into home.');
+    expect(COACH['degree-id'].explain(deg('major'), '5')).toBe('5 climbs through 6 and 7 up to home: hear how it pulls there.');
+  });
 });
 
 describe('degree-id in the bass', () => {

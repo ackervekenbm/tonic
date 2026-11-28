@@ -55,7 +55,9 @@ function Today() {
         degrees: degrees.every((d) => d !== null) ? list.format(degrees) : null,
         abilities: list.format(l.skills.map((s) => titleOf(s).replace(/^./, (c) => c.toLowerCase()))),
       };
-    });
+    })
+    // Lessons sharing their skills (two major-or-minor lessons, 1-3-5 and its hum) say it once.
+    .filter((l, i, ls) => ls.findIndex((m) => (m.degrees ?? m.abilities) === (l.degrees ?? l.abilities)) === i);
   return (
     <section className="pt-6 lg:pt-0">
       <p className="text-sm font-medium tracking-wide text-muted uppercase">

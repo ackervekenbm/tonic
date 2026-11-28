@@ -4,10 +4,10 @@ import { keyLabel, signatureText } from '../../components/CircleOfFifths';
 import { Choices } from '../Choices';
 import type { AnswerProps } from '../registry';
 
-/** Name the major key of a signature: the signature as a row of ♯ or ♭ and in words, above four keys. */
+/** Name the major (or minor) key of a signature: the signature as a row of ♯ or ♭ and in words, above four keys. */
 export function KeySignatureAnswer({ q, phase, onAnswer, onReplay, chosen }: AnswerProps) {
   const { t } = useLingui();
-  const { sharps, flats, choices } = q as KeySignatureQuestion;
+  const { sharps, flats, choices, params } = q as KeySignatureQuestion;
   const glyphs = Array.from({ length: sharps || flats }, () => (sharps ? '♯' : '♭'));
   return (
     <div className="grid gap-6">
@@ -23,7 +23,7 @@ export function KeySignatureAnswer({ q, phase, onAnswer, onReplay, chosen }: Ans
         <p className="text-lg font-medium">{signatureText({ sharps, flats })}</p>
       </div>
       <Choices
-        choices={choices.map((id) => ({ id, label: t`${keyLabel(id)} major` }))}
+        choices={choices.map((id) => ({ id, label: params.mode === 'minor' ? t`${keyLabel(id, 'minor')} minor` : t`${keyLabel(id)} major` }))}
         answer={q.answer}
         phase={phase}
         onAnswer={onAnswer}

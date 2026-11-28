@@ -3,7 +3,7 @@ import { KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key, t
 import type { Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';
 
-export type MelodySkill = 'melody.short' | 'melody.medium' | 'melody.long' | 'melody.pentatonic';
+export type MelodySkill = 'melody.short' | 'melody.medium' | 'melody.long' | 'melody.pentatonic' | 'melody.pentatonic.minor';
 /**
  * `length`: [min, max] notes; `maxLeap`: the largest move in scale steps (degree numbers, one octave above the tonic);
  * `start: 'tonic'` begins on 1; `mode` (default major) picks the keys and what each degree means. The content schema checks that every degree is reachable within `maxLeap`.

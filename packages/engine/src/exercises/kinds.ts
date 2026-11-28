@@ -5,7 +5,7 @@ import { COMPARE_GENERATOR_VERSION, generateCompare, type CompareParams, type Co
 import { DEGREE_ID_GENERATOR_VERSION, degreeSkill, generateDegreeId, gradeChoice, type DegreeIdParams, type DegreeIdQuestion, type Timbre } from './degreeId';
 import { DICTATION_GENERATOR_VERSION, generateDictation, type DictationParams, type DictationQuestion } from './dictation';
 import { HUM_GENERATOR_VERSION, generateHum, type HumParams, type HumQuestion } from './hum';
-import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
+import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, keySignatureSkill, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
 import { MODE_ID_GENERATOR_VERSION, generateModeId, modeSkill, type ModeIdParams, type ModeIdQuestion } from './modeId';
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
 import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, type TonicNameQuestion } from './tonicName';
@@ -70,7 +70,7 @@ export const KIND_REGISTRY: {
     version: KEY_SIGNATURE_GENERATOR_VERSION,
     generate: (id, params, seed) => generateKeySignature(id, params as KeySignatureParams, seed),
     grade: (q, answer) => answer === q.answer,
-    skills: () => ['theory.key-signatures'],
+    skills: (params) => [keySignatureSkill(params as KeySignatureParams)],
   },
   hum: {
     version: HUM_GENERATOR_VERSION,
