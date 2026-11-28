@@ -282,11 +282,14 @@ describe('song page', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:song');
   });
 
-  it('a file that cannot play shows an alert and disables Play', async () => {
-    await open('/song-lab/fp');
+  it('a file that cannot play shows an alert and disables Play, in Find notes too', async () => {
+    await putSong(session.id, { ...meta('keyed', 'Keyed'), verifiedKey: 'C:major' }, file('b'));
+    await open('/song-lab/keyed');
+    expect(screen.getByRole('button', { name: 'Play the song' })).toBeEnabled();
     act(() => void els.at(-1)!.dispatchEvent(new Event('error')));
     expect(screen.getByRole('alert')).toHaveTextContent("Couldn't read this file.");
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Play the song' })).toBeDisabled();
   });
 
   it('Space plays and pauses, but not while typing the title, on a button, or on key repeat; Enter saves the title', async () => {

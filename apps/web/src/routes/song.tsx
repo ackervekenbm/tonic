@@ -266,6 +266,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
             onFindKey={() => keyHeading.current?.focus()}
             playing={player.playing}
             onToggle={toggle}
+            toggleDisabled={player.failed}
             intro={
               <Intro id={NOTES_INTRO}>
                 <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home.</Trans>

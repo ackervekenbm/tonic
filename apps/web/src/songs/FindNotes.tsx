@@ -35,6 +35,7 @@ export function FindNotes({
   onFindKey,
   playing,
   onToggle,
+  toggleDisabled,
   intro,
 }: {
   song: SongMeta;
@@ -44,6 +45,8 @@ export function FindNotes({
   /** The song's playback, so the panel can play and pause it, and pause it under "Play my notes". */
   playing: boolean;
   onToggle: () => void;
+  /** As the page's Play button: the file can't be played. (Sound not ready is the SoundGate's.) */
+  toggleDisabled?: boolean;
   /** Shown once there is a key to work in. */
   intro?: ReactNode;
 }) {
@@ -164,7 +167,7 @@ export function FindNotes({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={pill} onClick={onToggle}>
+        <button type="button" className={pill} disabled={toggleDisabled} onClick={onToggle}>
           {playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
           {playing ? <Trans>Pause the song</Trans> : <Trans>Play the song</Trans>}
         </button>
