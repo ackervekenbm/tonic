@@ -207,8 +207,15 @@ describe('mode-id answer', () => {
     expect(COACH['mode-id'].ask(q, false)).toBe('Was it major or minor?');
     expect(COACH['mode-id'].explain(q, 'minor', 'major')).toBe('Minor has a ♭3: hear how the third sits lower.');
     expect(COACH['mode-id'].explain(q, 'major', 'minor')).toBe('Major has a bright 3: hear how the third sits higher.');
+    expect(COACH['mode-id'].explain(q, 'minor', 'minor')).toBe('Minor has a ♭3: hear how the third sits lower.');
+    // The cue comes from the pair: the ♭7 tells major from Mixolydian, the bright 6 minor from Dorian, either way round.
     expect(COACH['mode-id'].explain(q, 'mixolydian', 'major')).toBe('Mixolydian is major with a ♭7.');
+    expect(COACH['mode-id'].explain(q, 'major', 'mixolydian')).toBe('Mixolydian is major with a ♭7.');
     expect(COACH['mode-id'].explain(q, 'dorian', 'minor')).toBe('Dorian is minor with a bright 6.');
+    expect(COACH['mode-id'].explain(q, 'minor', 'dorian')).toBe('Dorian is minor with a bright 6.');
+    // Across the third (major vs Dorian, minor vs Mixolydian), the third by the right answer.
+    expect(COACH['mode-id'].explain(q, 'major', 'dorian')).toBe('Major has a bright 3: hear how the third sits higher.');
+    expect(COACH['mode-id'].explain(q, 'mixolydian', 'minor')).toBe('Mixolydian is major with a ♭7.');
     expect(COACH['mode-id'].name!('minor', q)).toBe('minor');
     expect(COACH['mode-id'].first(modes(1, ['major', 'minor'], 'phrase'), false).listening).toBe('A low note holds home while a short tune plays over it.');
   });

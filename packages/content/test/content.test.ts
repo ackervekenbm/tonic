@@ -182,6 +182,17 @@ describe('content', () => {
   });
 });
 
+describe('skill titles', () => {
+  // Today says "You can <title, first letter lowercased>." for lesson skills that aren't degrees, so each starts with a verb.
+  it('every lesson skill that is not a degree has a title starting with a verb', () => {
+    const c = loadContent();
+    const used = new Set(c.lessons.flatMap((l) => l.skills));
+    const titles = c.skills.filter((s) => used.has(s.id) && !/^(degree|bass)\.[1-7]\./.test(s.id)).map((s) => s.title);
+    expect(titles.length).toBeGreaterThan(0);
+    for (const t of titles) expect(t).toMatch(/^(Hear|Tell|Name|Find|Tap|Sing|Hum|Write|Read|Know) /);
+  });
+});
+
 describe('kind-aware schema', () => {
   const c = loadContent();
   const parse = async (x: unknown) => (await import('../src/schema')).contentSchema.safeParse(x);

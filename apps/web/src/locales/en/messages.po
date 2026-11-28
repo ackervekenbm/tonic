@@ -525,7 +525,7 @@ msgstr "Done by test-out"
 msgid "Dorian"
 msgstr "Dorian"
 
-#: src/exercises/registry.tsx:397
+#: src/exercises/registry.tsx:400
 msgid "Dorian is minor with a bright 6."
 msgstr "Dorian is minor with a bright 6."
 
@@ -880,7 +880,7 @@ msgstr "major"
 msgid "Major"
 msgstr "Major"
 
-#: src/exercises/registry.tsx:394
+#: src/exercises/registry.tsx:397
 msgid "Major has a bright 3: hear how the third sits higher."
 msgstr "Major has a bright 3: hear how the third sits higher."
 
@@ -917,7 +917,7 @@ msgstr "minor"
 msgid "Minor"
 msgstr "Minor"
 
-#: src/exercises/registry.tsx:395
+#: src/exercises/registry.tsx:398
 msgid "Minor has a ♭3: hear how the third sits lower."
 msgstr "Minor has a ♭3: hear how the third sits lower."
 
@@ -932,7 +932,7 @@ msgstr "Missed"
 msgid "Mixolydian"
 msgstr "Mixolydian"
 
-#: src/exercises/registry.tsx:396
+#: src/exercises/registry.tsx:399
 msgid "Mixolydian is major with a ♭7."
 msgstr "Mixolydian is major with a ♭7."
 

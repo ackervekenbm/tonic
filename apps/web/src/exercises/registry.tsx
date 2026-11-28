@@ -388,14 +388,18 @@ export const COACH: Record<Kind, Coach> = {
       const options = modeOptions(q);
       return t`Was it ${options}?`;
     },
-    // The difference that gives the right mode away; ♭ is read "flat" (Spoken).
-    explain: (_q, answer) =>
-      ({
+    // The one note that tells the pair apart: ♭7 for major vs Mixolydian, 6 for minor vs Dorian, else the third by the
+    // right answer; ♭ is read "flat" (Spoken).
+    explain: (_q, answer, chosen) => {
+      const pair = [answer, chosen];
+      const cue = pair.includes('major') && pair.includes('mixolydian') ? 'mixolydian' : pair.includes('minor') && pair.includes('dorian') ? 'dorian' : answer;
+      return ({
         major: t`Major has a bright 3: hear how the third sits higher.`,
         minor: t`Minor has a ♭3: hear how the third sits lower.`,
         mixolydian: t`Mixolydian is major with a ♭7.`,
         dorian: t`Dorian is minor with a bright 6.`,
-      })[answer as Mode],
+      })[cue as Mode];
+    },
     name: (answer) => modeName(answer as Mode),
   },
 };

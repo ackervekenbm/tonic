@@ -27,19 +27,23 @@ describe('mode-id', () => {
     }
   });
 
-  it('phrase material: 5–8 notes from 1 to 1 holding 3 (and 7, 6 for Mixolydian, Dorian), over a low drone on 1', () => {
+  it('phrase material: 5–8 notes from 1 to 1 by steps of at most two scale steps, holding 3 (and 7, 6 for Mixolydian, Dorian), over a low drone on 1', () => {
     for (const modes of [['major', 'minor'], ['major', 'mixolydian'], ['minor', 'dorian'], ['major', 'minor', 'mixolydian', 'dorian']] as Mode[][])
       for (const s of seeds) {
         const q = gen(phrase(modes), s);
         const [drone, ...tune] = q.prompt;
+        const pcs = tune.map((e) => pcOf(q, e.midi));
         expect(q.phrase).toHaveLength(tune.length);
         expect(tune.length).toBeGreaterThanOrEqual(5);
         expect(tune.length).toBeLessThanOrEqual(8);
-        expect([q.phrase![0], q.phrase!.at(-1)]).toEqual(['1', '1']);
-        expect(q.phrase).toContain('3');
-        if (modes.includes('mixolydian')) expect(q.phrase).toContain('7');
-        if (modes.includes('dorian')) expect(q.phrase).toContain('6');
-        tune.forEach((e, i) => expect(pcOf(q, e.midi)).toBe(MODE_OFFSETS[q.answer][Number(q.phrase![i]) - 1]));
+        expect([tune[0]!.midi, tune.at(-1)!.midi]).toEqual([q.tonicMidi, q.tonicMidi]);
+        tune.slice(1).forEach((e, i) => expect(Math.abs(e.midi - tune[i]!.midi)).toBeLessThanOrEqual(5));
+        tune.forEach((e) => expect(e.midi).toBeGreaterThanOrEqual(q.tonicMidi - 4));
+        const has = (d: number) => pcs.includes(MODE_OFFSETS[q.answer][d - 1]!);
+        expect(pcs.every((pc) => MODE_OFFSETS[q.answer].includes(pc))).toBe(true);
+        expect(has(3)).toBe(true);
+        if (modes.includes('mixolydian')) expect(has(7)).toBe(true);
+        if (modes.includes('dorian')) expect(has(6)).toBe(true);
         expect(drone!.midi).toBe(q.tonicMidi - 12);
         expect(drone!.time).toBe(0);
         expect(drone!.time + drone!.duration).toBeGreaterThanOrEqual(tune.at(-1)!.time + tune.at(-1)!.duration);

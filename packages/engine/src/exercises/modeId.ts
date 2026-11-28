@@ -1,6 +1,6 @@
 import type { NoteEvent } from '../events';
 import { createRng, type Rng } from '../rng';
-import { KEYS, cadence, degreeToMidi, tonicMidiInRange, triad, type Degree, type Key, type Mode } from '../theory';
+import { KEYS, MODE_OFFSETS, cadence, tonicMidiInRange, triad, type Key, type Mode } from '../theory';
 import type { Timbre } from './degreeId';
 import { NOTE_GAP, NOTE_LENGTH } from './dictation';
 import type { BaseQuestion } from './kinds';
@@ -11,27 +11,37 @@ export const MODE_ID_GENERATOR_VERSION = 1;
 export const MODE_ORDER: Mode[] = ['major', 'minor', 'mixolydian', 'dorian'];
 export const modeSkill = (modes: Mode[]) =>
   modes.length === 2 && modes.includes('major') && modes.includes('minor') ? 'mode.major-minor' : 'mode.modal';
-/** The answer is the mode; `phrase` (phrase material only) is kept so feedback can play the same tune in another mode. */
+/** The answer is the mode; `phrase` (phrase material only, scale steps from home) is kept so feedback can play the same tune in another mode. */
 export interface ModeIdQuestion extends BaseQuestion {
   kind: 'mode-id'; params: ModeIdParams; key: Key; tonicMidi: number; timbre: Timbre;
-  choices: Mode[]; answer: Mode; phrase: Degree[] | null;
+  choices: Mode[]; answer: Mode; phrase: number[] | null;
 }
 
 const DRONE_LEAD = 1; // seconds of drone alone before the tune
+const LOWEST = -2, HIGHEST = 6; // scale steps from home: 6 and 7 below it, up to 7 above
 
 /**
- * 5–8 notes from 1 back to 1: an arch up and down, the last inner note 3 so the third is always heard. With
- * Mixolydian in the choices it holds 7 (its ♭7), with Dorian 6 (its bright 6).
+ * 5–8 notes from 1 back to 1, moving at most two scale steps at a time (6 and 7 may sit below home), in scale steps
+ * from home (0 = 1, 2 = 3, −1 = the 7 below). Redrawn from the same rng until it holds 3, so the third is heard, and
+ * 7 (Mixolydian's ♭7) or 6 (Dorian's bright 6) when those are among the choices.
  */
-function makePhrase(rng: Rng, modes: Mode[]): Degree[] {
-  const inner = rng.int(5, 8) - 3; // notes besides the two 1s and the closing 3
-  const pool: Degree[] = [...(modes.includes('mixolydian') ? ['7' as const] : []), ...(modes.includes('dorian') ? ['6' as const] : [])];
-  while (pool.length < inner) pool.push(rng.pick(['2', '3', '4', '5', '6', '7'] as const));
-  pool.sort();
-  const up: Degree[] = [], down: Degree[] = [];
-  for (const d of pool) (rng.next() < 0.5 ? up : down).push(d);
-  return ['1', ...up, ...down.reverse(), '3', '1'];
+function makePhrase(rng: Rng, modes: Mode[]): number[] {
+  const needs = [[2], ...(modes.includes('mixolydian') ? [[6, -1]] : []), ...(modes.includes('dorian') ? [[5, -2]] : [])];
+  for (;;) {
+    const n = rng.int(5, 8);
+    const steps = [0];
+    for (let i = 1; i < n - 1; i++) {
+      const prev = steps[i - 1]!, left = n - 1 - i; // moves after this note
+      const options = [-2, -1, 1, 2].map((m) => prev + m).filter((s) => s >= LOWEST && s <= HIGHEST && Math.abs(s) <= 2 * left);
+      steps.push(rng.pick(options));
+    }
+    steps.push(0);
+    if (needs.every((ss) => ss.some((s) => steps.includes(s)))) return steps;
+  }
 }
+
+/** A scale step from home (see `makePhrase`) as a pitch in `key`. */
+const stepMidi = (key: Key, tonicMidi: number, s: number) => tonicMidi + MODE_OFFSETS[key.mode][(s + 7) % 7]! + (s < 0 ? -12 : 0);
 
 /** The question's material voiced in `mode` (same home, same tune): the question itself, or feedback in another mode. */
 export function modeMaterial(q: Pick<ModeIdQuestion, 'params' | 'key' | 'tonicMidi' | 'phrase'>, mode: Mode): NoteEvent[] {
@@ -41,7 +51,7 @@ export function modeMaterial(q: Pick<ModeIdQuestion, 'params' | 'key' | 'tonicMi
     const at = Math.max(...ctx.map((e) => e.time + e.duration)) + 0.4;
     return [...ctx, ...triad(key, 'I', q.tonicMidi).map((midi) => ({ midi, time: at, duration: 1.2, velocity: 0.8 }))];
   }
-  const tune = q.phrase.map((d, i) => ({ midi: degreeToMidi(key, d, q.tonicMidi), time: DRONE_LEAD + i * NOTE_GAP, duration: NOTE_LENGTH, velocity: 0.8 }));
+  const tune = q.phrase.map((s, i) => ({ midi: stepMidi(key, q.tonicMidi, s), time: DRONE_LEAD + i * NOTE_GAP, duration: NOTE_LENGTH, velocity: 0.8 }));
   tune.at(-1)!.duration = 1;
   // The drone comes first, so the last event is the tune's last note (the player opens the answers at its onset).
   return [{ midi: q.tonicMidi - 12, time: 0, duration: tune.at(-1)!.time + 1, velocity: 0.5 }, ...tune];
