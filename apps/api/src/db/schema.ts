@@ -1,4 +1,4 @@
-import { bigint, bigserial, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 // Better Auth core tables (hand-written; reconciled with `auth generate` (better-auth 1.7.20): added its indexes and $onUpdate; kept timestamptz).
 export const user = pgTable('user', {
@@ -85,6 +85,19 @@ export const attempts = pgTable(
     seq: bigserial('seq', { mode: 'number' }).notNull().unique(),
   },
   (t) => [index('attempts_user_id_seq_idx').on(t.userId, t.seq)],
+);
+
+// Per song only what the learner typed or checked; the audio never leaves the device it was opened on.
+export const songs = pgTable(
+  'songs',
+  {
+    userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+    fingerprint: text('fingerprint').notNull(),
+    title: text('title').notNull(),
+    verifiedKey: text('verified_key'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.fingerprint] })],
 );
 
 export const entitlementSource = pgEnum('entitlement_source', ['stripe', 'apple', 'google']);

@@ -9,7 +9,7 @@ import { stubDecoder } from './songs-fakes';
 const blob = (bytes: number[]) => new NodeBlob([new Uint8Array(bytes)]) as unknown as Blob;
 let seq = 0;
 const user = () => `u${++seq}`;
-const meta = (fp: string, title = 'Song'): SongMeta => ({ fingerprint: fp, title, addedAt: 1, durationSec: 3, peaks: new Float32Array([-0.5, 0.5]) });
+const meta = (fp: string, title = 'Song'): Omit<SongMeta, 'updatedAt'> => ({ fingerprint: fp, title, addedAt: 1, durationSec: 3, peaks: new Float32Array([-0.5, 0.5]) });
 
 afterEach(() => vi.unstubAllGlobals());
 

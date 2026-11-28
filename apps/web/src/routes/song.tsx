@@ -1,18 +1,22 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createLazyRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft, Pause, Play } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createLazyRoute, Link, useNavigate } from '@tanstack/react-router';
+import { ArrowLeft, Pause, Play, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { PitchClass } from '@tonic/engine';
 import { DronePicker } from '../components/DronePicker';
 import { SoundGate } from '../components/SoundGate';
 import { formatTime, Waveform, type LoopEdge } from '../components/Waveform';
 import { useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
-import { getSong, renameSong, TITLE_MAX, type SongMeta } from '../songs/store';
+import { FindKey } from '../songs/FindKey';
+import { deleteSong, getSong, renameSong, TITLE_MAX, type SongMeta } from '../songs/store';
+import { removeFromAccount, pushSong } from '../sync/songs';
 import { useAnalysis } from '../songs/useAnalysis';
 import { useSongPlayer } from '../songs/useSongPlayer';
 
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
-const INTRO = 'tonic.songTools.intro';
+const TOOLS_INTRO = 'tonic.songTools.intro';
+const KEY_INTRO = 'tonic.findKey.intro';
 const SPEEDS = [1, 0.85, 0.7, 0.5];
 const NUDGE = 0.5; // seconds per arrow on a loop handle when not snapping
 const END_MARGIN = 0.05; // a loop ends this far before the song, so `ended` can't fire before the wrap
@@ -20,11 +24,11 @@ const nearest = (beats: number[], sec: number) => beats.reduce((b, x) => (Math.a
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
 
-/** What the loop and slow-down are for, until dismissed; remembered per device (storage can throw: then per visit). */
-function ToolsIntro() {
+/** What a tool is for, until dismissed; remembered per device (storage can throw: then per visit). */
+function Intro({ id, children }: { id: string; children: ReactNode }) {
   const [seen, setSeen] = useState(() => {
     try {
-      return localStorage.getItem(INTRO) === '1';
+      return localStorage.getItem(id) === '1';
     } catch {
       return false;
     }
@@ -32,16 +36,14 @@ function ToolsIntro() {
   if (seen) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
-      <p>
-        <Trans>Loop a phrase and slow it down to hear each note. The pitch stays the same.</Trans>
-      </p>
+      <p>{children}</p>
       <button
         type="button"
         className={pill}
         onClick={() => {
           setSeen(true);
           try {
-            localStorage.setItem(INTRO, '1');
+            localStorage.setItem(id, '1');
           } catch {
             // Not persisted.
           }
@@ -64,6 +66,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const snap = (sec: number) => (snapping ? nearest(beats, sec) : sec);
   const [loop, setLoopState] = useState<{ start?: number; end?: number }>({});
   const [rate, setRate] = useState(1);
+  const [home, setHome] = useState<{ pc: PitchClass } | null>(null);
 
   const { setLoop } = player;
   useEffect(() => setLoop(loop.start !== undefined && loop.end !== undefined ? { start: loop.start, end: loop.end } : null), [loop, setLoop]);
@@ -106,13 +109,30 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
     const next = typed.current.trim();
     if (!next || next === saved.current) return false;
     saved.current = next;
-    renameSong(userId, song.fingerprint, next).catch((err: unknown) => console.error('rename failed', err));
+    renameSong(userId, song.fingerprint, next)
+      .then(() => pushSong(userId, song.fingerprint))
+      .catch((err: unknown) => console.error('rename failed', err));
     return true;
   }, [userId, song.fingerprint]);
   useEffect(() => () => void save(), [save]);
   const saveTitle = () => {
     save();
     setTitle(saved.current);
+  };
+  const navigate = useNavigate();
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const removeEverywhere = async () => {
+    if (!window.confirm(t`Remove ${saved.current}'s title and verified key from your account, and the file from this device? Devices that have the file keep their own copy.`)) return;
+    setDeleteFailed(false);
+    try {
+      await removeFromAccount(userId, song.fingerprint);
+      await deleteSong(userId, song.fingerprint);
+      saved.current = typed.current = ''; // nothing left to save on the way out
+      void navigate({ to: '/song-lab' });
+    } catch (err) {
+      console.error('removing a song from the account failed', err);
+      setDeleteFailed(true);
+    }
   };
 
   return (
@@ -155,7 +175,9 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           <Trans>Couldn't read this file. Try an MP3, M4A, WAV or FLAC.</Trans>
         </p>
       )}
-      <ToolsIntro />
+      <Intro id={TOOLS_INTRO}>
+        <Trans>Loop a phrase and slow it down to hear each note. The pitch stays the same.</Trans>
+      </Intro>
       <section aria-labelledby="loop-h" className="grid gap-3">
         <h2 id="loop-h" className="text-lg font-semibold">
           <Trans>Loop</Trans>
@@ -214,9 +236,34 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           <Trans>Hold a note under the song. When it sounds like home, at rest, you've found the tonic.</Trans>
         </p>
         <SoundGate size="compact">
-          <DronePicker />
+          <DronePicker note={home} />
         </SoundGate>
       </section>
+      <section aria-labelledby="key-h" className="grid gap-3">
+        <h2 id="key-h" className="text-lg font-semibold">
+          <Trans>Find the key</Trans>
+        </h2>
+        <Intro id={KEY_INTRO}>
+          <Trans>Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks.</Trans>
+        </Intro>
+        <SoundGate size="compact">
+          <FindKey song={song} userId={userId} analysis={analysis} onHome={(pc) => setHome({ pc })} />
+        </SoundGate>
+      </section>
+      <div className="grid gap-2 border-t border-line pt-6">
+        <button type="button" onClick={() => void removeEverywhere()} className={`${pill} justify-self-start`}>
+          <Trash2 aria-hidden className="size-4" />
+          <Trans>Remove from your account</Trans>
+        </button>
+        <p className="text-sm text-muted">
+          <Trans>Removes its title and verified key from your account, and the file from this device. Devices that have the file keep their own copy.</Trans>
+        </p>
+        {deleteFailed && (
+          <p role="alert" className="text-danger">
+            <Trans>Couldn't reach Tonic to remove this song from your account. Try again when you're online.</Trans>
+          </p>
+        )}
+      </div>
     </section>
   );
 }

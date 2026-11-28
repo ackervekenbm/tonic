@@ -30,3 +30,16 @@ export const AttemptListResponse = z.object({
   next: z.string().nullable(),
 });
 export type AttemptListResponse = z.infer<typeof AttemptListResponse>;
+
+/** All the server keeps of a song: its file's SHA-256, the title the learner typed and the key they verified. Never audio or anything derived from it. */
+export const SongFingerprint = z.string().regex(/^[0-9a-f]{64}$/);
+export const SongPut = z.strictObject({
+  title: z.string().trim().min(1).max(100),
+  verifiedKey: z.string().regex(/^[A-G](#|b)?:(major|minor|mixolydian|dorian)$/).nullable(),
+  updatedAt: z.iso.datetime(),
+});
+export type SongPut = z.infer<typeof SongPut>;
+export const SongMeta = SongPut.extend({ fingerprint: SongFingerprint });
+export type SongMeta = z.infer<typeof SongMeta>;
+export const SongListResponse = z.object({ songs: z.array(SongMeta) });
+export type SongListResponse = z.infer<typeof SongListResponse>;

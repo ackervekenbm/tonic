@@ -8,15 +8,21 @@ const FROM = 48; // C3: the drone's own octave
 
 /**
  * Holds a note (root + fifth) under the song. The toggle starts and stops it; pressing a key starts it on that
- * note or moves it there. Starts only from a click (iOS); unmounting (leaving the song page) stops it.
+ * note or moves it there. Starts only from a click (iOS); unmounting (leaving the song page) stops it. Each new `note`
+ * object (home picked elsewhere on the page, again or not) becomes its note, and moves it if it is on.
  */
-export function DronePicker() {
+export function DronePicker({ note }: { note?: { pc: PitchClass } | null }) {
   const { t } = useLingui();
   const [pc, setPc] = useState<PitchClass>(0);
   const [volume, setVolume] = useState(40);
   const [on, setOn] = useState(false);
   const drone = useRef<Drone | null>(null);
   useEffect(() => () => drone.current?.stop(), []);
+  useEffect(() => {
+    if (!note) return;
+    setPc(note.pc);
+    if (drone.current && !drone.current.stopped) drone.current.set(note.pc);
+  }, [note]);
 
   const start = (p: PitchClass) => {
     // A drone stopped elsewhere (stopAll) is replaced, not moved.

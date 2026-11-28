@@ -10,4 +10,5 @@ Passwords must be URL-safe (`openssl rand -hex 24`). Secrets (`POSTGRES_PASSWORD
 - Reset a password: `docker exec tonic node apps/api/dist/cli.js reset-password --email <e>`; it also signs out every device and removes the account's passkeys.
 - Create a user: `docker exec tonic node apps/api/dist/cli.js create-user --email <e> --name <n>`
 - Backups: the `backup` service (container `tonic-backup`) writes `tonic-YYYYMMDD.dump` at 03:30 in `TZ` (default Europe/Brussels) and keeps 14; a failed dump never replaces or prunes good ones. Restore: stop the `tonic` service first (OMV Compose → Services → tonic → Stop), then `docker exec tonic-backup pg_restore -c -d tonic /backups/<file>`, then start it.
+- Database migrations (new tables such as `songs`) run when the `tonic` container starts; there is nothing to run by hand and no new environment variable. The backups cover them.
 - Homelab wiring (Caddy block, README rows): see the `tonic/` folder in the homelab repo.

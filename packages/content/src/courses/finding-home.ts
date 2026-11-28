@@ -312,6 +312,8 @@ export const findingHome: ContentInput = {
     { id: 'degree.6.major', title: 'Hear degree 6 in a major key' },
     { id: 'degree.7.major', title: 'Hear degree 7 in a major key' },
     { id: 'theory.key-signatures', title: 'Name a major key from its sharps or flats', mastery: 'theory' },
+    // Song lab answers (no lesson asks it): theory, so it is never due and needs no key or timbre spread.
+    { id: 'song.tonic', title: 'Find home in a song', mastery: 'theory' },
     { id: 'bass.1.major', title: 'Hear degree 1 in the bass' },
     { id: 'bass.4.major', title: 'Hear degree 4 in the bass' },
     { id: 'bass.5.major', title: 'Hear degree 5 in the bass' },
