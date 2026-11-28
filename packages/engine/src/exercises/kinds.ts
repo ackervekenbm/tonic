@@ -3,12 +3,13 @@ import type { Key } from '../theory';
 import { CHORD_ID_GENERATOR_VERSION, chordSkill, generateChordId, type ChordIdParams, type ChordIdQuestion } from './chordId';
 import { COMPARE_GENERATOR_VERSION, generateCompare, type CompareParams, type CompareQuestion } from './compare';
 import { DEGREE_ID_GENERATOR_VERSION, degreeSkill, generateDegreeId, gradeChoice, type DegreeIdParams, type DegreeIdQuestion, type Timbre } from './degreeId';
+import { DICTATION_GENERATOR_VERSION, generateDictation, type DictationParams, type DictationQuestion } from './dictation';
 import { HUM_GENERATOR_VERSION, generateHum, type HumParams, type HumQuestion } from './hum';
 import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -16,7 +17,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -72,6 +73,12 @@ export const KIND_REGISTRY: {
     grade: () => null,
     skills: (params) => (params as HumParams).degrees.map((d) => `degree.${d}.major`),
     selfGraded: true,
+  },
+  dictation: {
+    version: DICTATION_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateDictation(id, params as DictationParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: (params) => [(params as DictationParams).skill],
   },
 };
 

@@ -132,8 +132,8 @@ describe('chord-id answer', () => {
     expect(both).toHaveLength(8);
     expect(at(both)).toEqual([0, 1.7]);
     expect(both.slice(4).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
-    expect(SOUND['chord-id']!.lit(q, both[3]!.midi)).toBe(wrong);
-    expect(SOUND['chord-id']!.lit(q, both[7]!.midi)).toBe(q.answer);
+    expect(SOUND['chord-id']!.lit(q, both[3]!.midi, 3)).toBe(wrong);
+    expect(SOUND['chord-id']!.lit(q, both[7]!.midi, 7)).toBe(q.answer);
     expect(SOUND['chord-id']!.preview!(q, 'IV')).toHaveLength(4);
     expect(COACH['chord-id'].explain(q, 'IV')).toBe('IV is built on 4: hear its root in the bass.');
     expect(COACH['chord-id'].first(q, true).answering).toBe(

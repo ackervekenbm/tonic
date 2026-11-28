@@ -13,7 +13,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), weekly-goal days (`week.ts`) and the Web Audio
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
 - `packages/content` — courses, lessons and exercise templates as data
-  (`courses/*.ts`), validated by `contentSchema`; `contentVersion` hashes it.
+  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, in that order in
+  `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
+  examples play `'cadence'`, `{ degrees }` (after a cadence, always rising),
+  `{ phrase }` (a melody after a cadence in the order given, in the octave above
+  home, as dictation plays it), `{ chords }` or `{ notes }` (fixed pitches).
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
@@ -73,10 +77,16 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   signature; silent, theory) and `hum` (self-graded: hum the asked degree, then
   Reveal plays the target; the answer is the grade `nailed`/`close`/`missed`,
   logged as `correct: null` + `selfGrade`, weighing 0.5 in mastery; skills
-  `degree.<d>.major`). A kind with `selfGraded: true` has `grade` return null,
+  `degree.<d>.major`) and `dictation` (write a 3–16 note phrase heard after the
+  cadence by degree, in slots filled from the degree pad; the answer is the
+  degrees joined by `-`, right only when all match, and `compare()` marks each
+  note for feedback; the template picks its skill, `melody.short|medium|long|pentatonic`,
+  and the schema checks its length band and that every degree is within
+  `maxLeap` of the next). A kind with `selfGraded: true` has `grade` return null,
   its prompt waits for `reveal()` in the hook, and test-outs and reviews
-  (`plan.ts`) leave it out; a lesson with one is done only once practised for
-  real (`isLessonDone`), as its skills are learnt elsewhere too. `components/CircleOfFifths.tsx` draws the
+  (`plan.ts`) leave it out. Lessons share skills (hum, melody), so a lesson with
+  exercises is done only when its skills are mastered and one of its own
+  templates was practised for real, not in a test-out (`isLessonDone`). `components/CircleOfFifths.tsx` draws the
   `circle-of-fifths` lesson figure. The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with

@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import {
-  degreeToMidi, promptTonic, resolution, ROMANS, triad,
-  type ChordIdQuestion, type Degree, type DegreeIdQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
+  compare, degreeToMidi, promptTonic, resolution, ROMANS, triad,
+  type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
 import { keyLabel, signatureText } from '../components/CircleOfFifths';
@@ -12,6 +12,7 @@ import type { Phase } from '../practice/usePracticeSession';
 import { ChordAnswer } from './chord-id/ChordAnswer';
 import { CompareAnswer } from './compare/CompareAnswer';
 import { DegreeAnswer } from './degree-id/DegreeAnswer';
+import { DictationAnswer, phraseOf } from './dictation/DictationAnswer';
 import { HumAnswer } from './hum/HumAnswer';
 import { KeySignatureAnswer } from './key-signature/KeySignatureAnswer';
 import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
@@ -55,8 +56,8 @@ export interface Coach {
 export interface Sound {
   /** Played after an answer, e.g. how the chosen note resolves home. */
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
-  /** The answer a feedback note lights. */
-  lit(q: Question, midi: number): string;
+  /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note). */
+  lit(q: Question, midi: number, index: number): string;
   /** The note (or notes, e.g. a chord) a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
   preview?(q: Question, answer: string): number | NoteEvent[];
 }
@@ -69,6 +70,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'chord-id': ChordAnswer,
   'key-signature': KeySignatureAnswer,
   hum: HumAnswer,
+  dictation: DictationAnswer,
 };
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -110,6 +112,21 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
   'step-size': twoNotes,
   // The marked key, heard once.
   'note-name': { feedback: (q) => [{ midi: (q as NoteNameQuestion).midi, time: 0, duration: 1, velocity: 0.8 }], lit: (q) => q.answer },
+  // Yours, then the phrase; right, the phrase once.
+  dictation: {
+    feedback(q, answer, correct) {
+      const phrase = phraseOf(q as DictationQuestion, q.answer);
+      if (correct) return phrase;
+      const mine = phraseOf(q as DictationQuestion, answer);
+      return [...mine, ...phrase.map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
+    },
+    // By place, as degrees repeat: "yours:<i>" for your notes, "phrase:<i>" for the phrase after them. Right, the
+    // phrase alone plays, and lights your (identical) slots.
+    lit: (q, _midi, index) => {
+      const n = (q as DictationQuestion).notes.length;
+      return index < n ? `yours:${index}` : `phrase:${index - n}`;
+    },
+  },
 };
 
 // Lines are looked up when called (global i18n), not at import.
@@ -229,5 +246,23 @@ export const COACH: Record<Kind, Coach> = {
         '6': t`Degree 6 sits a step above 5: next time, hum up from 1 through 5.`,
         '7': t`Degree 7 sits a half step below the next home up: next time, hum down from the high 1.`,
       })[answer as Degree],
+  },
+  dictation: {
+    first: () => ({
+      listening: t`These chords set the key. Then a short phrase plays, note by note.`,
+      answering: t`Write the phrase in the slots, one degree per note. Tap a degree to hear it in the key and fill the next slot; tap a filled slot to change it, Backspace deletes the last. When every slot is full, tap Check. Replay plays it all again; Play tonic plays home.`,
+    }),
+    ask: (q) => {
+      const n = (q as DictationQuestion).notes.length;
+      return t`Write the phrase: ${n} notes`;
+    },
+    explain(q, answer, chosen) {
+      const n = (q as DictationQuestion).notes.length;
+      const right = compare(q as DictationQuestion, chosen ?? answer).filter(Boolean).length;
+      return right === n
+        ? t`All ${n} notes right: you heard every step from home.`
+        : `${plural(n, { one: `${right} of # note right.`, other: `${right} of # notes right.` })} ${t`Play yours, then the phrase, to hear where they part.`}`;
+    },
+    name: (answer) => answer.split('-').join(' '),
   },
 };

@@ -1,5 +1,5 @@
 import { loadContent, type Content } from '@tonic/content';
-import { KIND_REGISTRY, type Mastery } from '@tonic/engine';
+import type { Mastery } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 
 export const TEST_OUT_SIZE = 20;
@@ -35,8 +35,8 @@ export function testedOutCourses(attempts: AttemptRecord[], content: Content = b
 }
 
 /**
- * Done: every skill mastered (no skills: seen), or its course tested out. A lesson with a self-graded exercise (hum)
- * shares skills learnt elsewhere, so it also needs practising for real (`practiced`: `practicedTemplates`).
+ * Done: every skill mastered (no skills: seen), or its course tested out. Lessons share skills (hum, melody), so a lesson
+ * with exercises also needs one of its own practised for real (`practiced`: `practicedTemplates`).
  */
 export function isLessonDone(
   lesson: { id: string; skills: string[]; exercises: string[] },
@@ -49,9 +49,5 @@ export function isLessonDone(
   const course = content.courses.find((c) => c.lessons.includes(lesson.id));
   if (course && testedOut.has(course.id)) return true;
   if (!lesson.skills.length) return seen.has(lesson.id);
-  const selfGraded = lesson.exercises.some((id) => {
-    const kind = content.templates.find((t) => t.id === id)?.kind;
-    return !!kind && !!KIND_REGISTRY[kind].selfGraded;
-  });
-  return lesson.skills.every((s) => mastery.get(s)?.mastered === true) && (!selfGraded || lesson.exercises.some((t) => practiced.has(t)));
+  return lesson.skills.every((s) => mastery.get(s)?.mastered === true) && (!lesson.exercises.length || lesson.exercises.some((t) => practiced.has(t)));
 }

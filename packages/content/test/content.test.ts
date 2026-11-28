@@ -8,7 +8,7 @@ describe('content', () => {
   const c = loadContent();
 
   it('loads the courses in order, lessons in course order', () => {
-    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home']);
+    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody']);
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
@@ -28,6 +28,42 @@ describe('content', () => {
     expect(text).toContain('Use the keyboard instead');
     expect(c.lessons.find((l) => l.id === 'home-6-and-7')!.exercises).toEqual(['deg-all-major', 'hum-all-major']);
     for (const id of ['hum-1-3-5', 'hum-all-major']) expect(c.templates.find((t) => t.id === id)).toMatchObject({ kind: 'hum', questionCount: 10 });
+  });
+
+  it('Melody: its 5 lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
+    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long']);
+    const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] };
+    const dict = c.templates.filter((t) => t.kind === 'dictation');
+    expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16']);
+    for (const t of dict) {
+      expect(t.questionCount).toBe(10);
+      const [lo, hi] = band[t.params.skill];
+      const heard = new Set<string>();
+      let flat = 0;
+      for (let seed = 0; seed < 300; seed++) {
+        const q = KIND_REGISTRY.dictation.generate(t.id, t.params as never, seed) as unknown as { notes: string[]; skillIds: string[] };
+        expect(q.notes.length).toBeGreaterThanOrEqual(Math.max(lo!, t.params.length[0]));
+        expect(q.notes.length).toBeLessThanOrEqual(Math.min(hi!, t.params.length[1]));
+        expect(q.notes.every((d) => t.params.degrees.includes(d as never))).toBe(true);
+        expect(q.skillIds).toEqual([t.params.skill]);
+        q.notes.forEach((d) => heard.add(d));
+        if (new Set(q.notes).size === 1) flat++;
+        if (q.notes.length <= 5) expect(q.notes.at(-1)).toBe('1'); // the copy says short phrases end on home
+      }
+      expect([...heard].sort()).toEqual([...t.params.degrees].sort()); // every listed degree sounds
+      // 3-note 1-x-1 phrases over {1, 3, 5} are 1-1-1 a third of the time; 40% leaves room for seed noise.
+      expect(flat / 300).toBeLessThan(0.4);
+    }
+    // Each lesson's phrase examples move no further than its exercise does.
+    for (const l of c.lessons.filter((x) => x.id.startsWith('mel-'))) {
+      const t = c.templates.find((x) => x.id === l.exercises[0])!;
+      const maxLeap = (t.params as { maxLeap: number }).maxLeap;
+      for (const p of l.pages)
+        if (p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play)
+          p.play.phrase.forEach((d, i, ds) => i && expect(Math.abs(Number(d) - Number(ds[i - 1]))).toBeLessThanOrEqual(maxLeap));
+    }
+    const text = c.lessons.find((l) => l.id === 'mel-intervals')!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
+    expect(text).toContain('practitioner consensus, not a proven method');
   });
 
   it('every template generates 50 seeds without throwing', () => {
@@ -154,6 +190,30 @@ describe('kind-aware schema', () => {
       { ...ok[3], params: { chords: ['I', 'V', 'I'], register: [48, 72], timbres: ['piano'] } },
     ])
       expect((await parse(withKinds([bad]))).success).toBe(false);
+  });
+
+  it('dictation: accepts a phrase template; checks the length band, leap gaps and home', async () => {
+    const withT = (params: object) => {
+      const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
+      x.templates.push({ id: 'dict', kind: 'dictation', questionCount: 5, params });
+      x.lessons[0]!.exercises.push('dict');
+      return x;
+    };
+    const ok = { length: [5, 8], degrees: ['1', '2', '3', '5'], start: 'tonic', maxLeap: 2, register: [48, 76], timbres: ['piano'], skill: 'melody.medium' };
+    expect((await parse(withT(ok))).success).toBe(true);
+    expect((await parse(withT({ ...ok, length: [9, 16], degrees: ['3', '4', '5'], start: 'any', skill: 'melody.long' }))).success).toBe(true);
+    expect((await parse(withT({ ...ok, length: [3, 16], degrees: ['1', '2', '3', '5', '6'], skill: 'melody.pentatonic' }))).success).toBe(true);
+    for (const bad of [
+      { ...ok, length: [3, 8] }, // outside melody.medium's 5-8
+      { ...ok, length: [8, 5] },
+      { ...ok, length: [9, 17], skill: 'melody.pentatonic' },
+      { ...ok, maxLeap: 1 }, // 3 to 5 is two steps
+      { ...ok, degrees: ['2', '3', '4'] }, // starts on 1
+      { ...ok, degrees: ['2', '3', '4'], start: 'any' }, // a 5-note phrase ends on 1
+      { ...ok, skill: 'melody.huge' },
+      { ...ok, degrees: ['1', '2', '3', '4', '5'], skill: 'melody.pentatonic' }, // 4 is not pentatonic
+    ])
+      expect((await parse(withT(bad))).success).toBe(false);
   });
 
   it('rejects a template no lesson uses', async () => {

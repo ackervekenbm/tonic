@@ -183,7 +183,7 @@ export function usePracticeSession(
     const at = (time: number) => (startsAt + time - engine.currentTime()) * 1000;
     if (sounding) setLit(d);
     lights.current = [
-      ...played.map((e) => setTimeout(() => setLit(sound.lit(q, e.midi)), at(e.time))),
+      ...played.map((e, i) => setTimeout(() => setLit(sound.lit(q, e.midi, i + (sounding ? 1 : 0))), at(e.time))),
       setTimeout(() => setLit(null), at(end(events))),
     ];
   }

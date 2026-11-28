@@ -21,6 +21,8 @@ const page = z.discriminatedUnion('type', [
       z.literal('cadence'),
       // Degrees after a cadence; the line only rises, so a 1 after 7 is home an octave up. `bass`: an octave lower.
       z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional() }),
+      // A melody after a cadence, in the order given, each degree in the octave above the tonic (as in dictation).
+      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
@@ -49,8 +51,25 @@ const chordIdTemplate = z.object({
 });
 const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all') }) });
 const humTemplate = z.object({ id, kind: z.literal('hum'), questionCount, params: z.object({ degrees: z.array(degree).min(1), register, timbres }) });
+// The skill's length band (pentatonic: any), every degree within maxLeap of the next, and 1 there when a phrase starts or ends on it.
+const SKILL_LENGTHS = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] } as const;
+const dictationTemplate = z.object({
+  id, kind: z.literal('dictation'), questionCount,
+  params: z.object({
+    length: z.tuple([z.number().int().min(3), z.number().int().max(16)]).refine(([a, b]) => a <= b, 'length: min ≤ max'),
+    degrees: z.array(degree).min(2).refine((ds) => new Set(ds).size === ds.length, 'degrees must be unique'),
+    start: z.enum(['tonic', 'any']),
+    maxLeap: z.number().int().min(1).max(6),
+    register, timbres,
+    skill: z.enum(['melody.short', 'melody.medium', 'melody.long', 'melody.pentatonic']),
+  })
+    .refine(({ skill, length: [a, b] }) => a >= SKILL_LENGTHS[skill][0] && b <= SKILL_LENGTHS[skill][1], 'length outside the skill\'s band')
+    .refine(({ degrees, maxLeap }) => degrees.map(Number).sort((a, b) => a - b).every((d, i, ds) => !i || d - ds[i - 1]! <= maxLeap), 'every degree must be within maxLeap of the next')
+    .refine(({ skill, degrees }) => skill !== 'melody.pentatonic' || degrees.every((d) => ['1', '2', '3', '5', '6'].includes(d)), 'pentatonic degrees are 1, 2, 3, 5 and 6')
+    .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
+});
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
@@ -81,6 +100,6 @@ export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
-  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } };
+  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { phrase: Degree[]; keys?: number } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

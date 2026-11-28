@@ -19,7 +19,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { chords: Roman[]; keys?: number } | { notes: number[] };
+  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { phrase: Degree[]; keys?: number } | { chords: Roman[]; keys?: number } | { notes: number[] };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
@@ -37,9 +37,9 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
         </button>
       </SoundGate>
       <p className="min-w-0 flex-1 text-sm text-muted">{label}</p>
-      {play !== 'cadence' && 'degrees' in play && (
+      {play !== 'cadence' && ('degrees' in play || 'phrase' in play) && (
         <div className="flex gap-1.5">
-          {[...new Set(play.degrees)].map((d) => (
+          {('degrees' in play ? [...new Set(play.degrees)] : [...new Set(play.phrase)].sort()).map((d) => (
             <span key={d} className={dim(d)}>
               <DegreeBadge degree={Number(d) as 1} size="md" />
             </span>
@@ -59,7 +59,7 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
   );
 }
 
-/** Plays a cadence (then the degrees or chords, if any) in `keys` distinct random keys, back to back; `onLit` follows the sounding degree or chord. */
+/** Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys, back to back; `onLit` follows the sounding degree or chord. */
 function playExample(play: Example['play'], onLit: (d: string | null) => void) {
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it.
@@ -67,7 +67,8 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void) {
     return [];
   }
   const rng = createRng(newSeed());
-  const degrees = play !== 'cadence' && 'degrees' in play ? play.degrees : [];
+  const phrase = play !== 'cadence' && 'phrase' in play;
+  const degrees = play !== 'cadence' && 'degrees' in play ? play.degrees : phrase ? play.phrase : [];
   const chords = play !== 'cadence' && 'chords' in play ? play.chords : [];
   const bass = play !== 'cadence' && 'voice' in play && play.voice === 'bass';
   const pool = [...MAJOR_KEYS];
@@ -79,11 +80,11 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void) {
     const tonic = tonicMidiInRange(key, 48, 76);
     const ctx = cadence(key, tonic);
     const end = Math.max(...ctx.map((e) => e.time + e.duration));
-    // The line only rises (a 1 after 7 is home an octave up); the bass sounds an octave down.
+    // The line only rises (a 1 after 7 is home an octave up), a phrase stays in the octave above home; the bass sounds an octave down.
     let prev = 0;
     const melody = degrees.map((d, i) => {
       let midi = degreeToMidi(key, d, bass ? tonic - 12 : tonic);
-      while (midi < prev) midi += 12;
+      while (!phrase && midi < prev) midi += 12;
       prev = midi;
       return { midi, time: end + 0.5 + i * STEP, duration: STEP * 0.9, velocity: 0.8 };
     });

@@ -14,7 +14,8 @@ hear it, and then to hear every other note by how far it sits from home, in any
 key. It starts with the basics: note names on the keyboard, higher or lower,
 half and whole steps. Then it finds home: practice plays a few chords to set
 the key, then a note, and asks which degree it was; the answer resolves back
-home, so your ear learns the pull, not a pitch. Short lessons explain each
+home, so your ear learns the pull, not a pitch. Then it turns to melody: you
+hear a phrase and write it down, degree by degree. Short lessons explain each
 idea with examples you can play before any question.
 
 It runs as one container on a home server, with Postgres, for a handful of
@@ -24,6 +25,7 @@ invited people.
 
 - ⌨️ **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
 - 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, humming degrees yourself, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, and the chords I, IV and V.
+- 🎼 **Melody.** Write down phrases by ear, from three notes to sixteen.
 - 🎤 **Hum it, then reveal.** Sing the note, hear the answer, grade yourself — or find it on the keyboard.
 - 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first practice on a device, a quick audio check plays a chord and asks if you heard it, with tips if not.
 - ⏭️ **Test out.** Already know a course? Answer 20 questions from it; get 18 right and the whole course is marked done.
