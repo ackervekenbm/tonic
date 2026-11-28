@@ -13,7 +13,7 @@ Fixes #
 - [ ] 📖 Docs updated, or not affected
   - [ ] README
   - [ ] AGENTS.md
-  - [ ] `deploy/README.md`
+  - [ ] `docs/deploy/README.md`
 - [ ] 🎓 Learners are never dropped into exercises they have not been taught
 - [ ] 🔒 Nothing private
   - [ ] Made-up data only

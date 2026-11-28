@@ -348,7 +348,7 @@ image, boot it, probe `/healthz`, non-root, SPA) and an `arm64` build; after
 Plans, specs, design mockups and screenshots are working documents: write them
 locally (`docs/superpowers/` is git-ignored) or in the issue/PR, never commit
 them. What outlives the work goes into the README, this file or
-`deploy/README.md`.
+`docs/deploy/README.md`.
 
 ## README upkeep (MANDATORY)
 
@@ -358,7 +358,7 @@ setting; change a command, port, environment variable or image tag; or change
 what is stored where. Keep its style: title, tagline and badges, short emoji
 highlights, detail in `<details>` sections, plain user-facing wording. If
 nothing in the README is affected, strike it through in the PR checklist.
-AGENTS.md (architecture) and `deploy/README.md` (deployment) follow the same
+AGENTS.md (architecture) and `docs/deploy/README.md` (deployment) follow the same
 rule.
 
 ## Issue-first workflow (MANDATORY)
@@ -375,12 +375,13 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
 
 ## Git / PR conventions
 
-- Every change lands on `main` via a pull request and a **squash merge** (the
-  only merge method enabled). GitHub auto-deletes the head branch after
-  merging; delete the local one too
+- `main` is protected (ruleset `main-branch-protection`): **no direct pushes**,
+  linear history, and every change lands via a pull request and a **squash
+  merge** (the only merge method). Required checks: `check`, `api-postgres` and
+  `smoke`, on a branch that is up to date with `main` (the PR's **Update
+  branch** button, or merging `main` in).
+- GitHub auto-deletes the head branch after merging; delete the local one too
   (`git checkout main && git fetch --prune && git branch -D <branch>`).
-  The repo is private on the free plan, so `main` has no ruleset: wait for
-  `check`, `api-postgres` and `smoke` to be green before merging.
 - **Never merge your own PR.** Ready PRs are handed over to the owner, who
   merges or asks for the merge.
 - Every PR body follows `.github/pull_request_template.md`, also with
@@ -393,14 +394,15 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
 
 - Every `updates:` entry in `.github/dependabot.yml` assigns its PRs to
   `ackervekenbm`. Keep it on any entry you add.
-- The `typescript` major and Node majors in the Docker image are ignored;
-  everything else, majors included, arrives in the weekly groups.
+- The `typescript` major and Node majors in the Docker image are ignored, and
+  `node-web-audio-api` is held below 2.3 (it needs `libpipewire`, which CI
+  runners lack); everything else, majors included, arrives in the weekly groups.
 - pnpm 10 runs no dependency install scripts, and none are allowed
   (`onlyBuiltDependencies` is unset). A dependency that needs one must be
   allowed explicitly in `pnpm-workspace.yaml`.
 
 ## Deployment
 
-See `deploy/README.md` (the OMV stack, secrets, backups and restore). The
+See `docs/deploy/README.md` (the OMV stack, secrets, backups and restore). The
 homelab wiring (Caddy route, README rows) lives in the private homelab repo;
 never copy its network details here.

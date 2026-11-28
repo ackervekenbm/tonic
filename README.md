@@ -7,6 +7,7 @@
 <p align="center">
   <a href="https://github.com/ackervekenbm/tonic/actions/workflows/ci.yml"><img src="https://github.com/ackervekenbm/tonic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/ackervekenbm/tonic/actions/workflows/docker.yml"><img src="https://github.com/ackervekenbm/tonic/actions/workflows/docker.yml/badge.svg?branch=main" alt="Docker image"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License: AGPL-3.0-or-later"></a>
 </p>
 
 Every tune has a home note, the one that sounds finished. Tonic teaches you to
@@ -78,7 +79,7 @@ sign-in from the last day; if yours is older, Profile asks you to sign in again.
 <summary><strong>Deployment</strong></summary>
 
 The home-server stack (Postgres, nightly backups, Caddy in front) is in
-[`deploy/`](deploy/README.md). The image is built for `linux/arm64` and
+[`docs/deploy/`](docs/deploy/README.md). The image is built for `linux/arm64` and
 published privately to `ghcr.io/ackervekenbm/tonic` once CI passes on `main`.
 
 </details>
@@ -96,3 +97,26 @@ in a folder and run `pnpm test:analyser:songs <folder>`. It prints each song's
 guess and MIREX score, and the mean per key profile.
 
 </details>
+
+## Where your data lives
+
+Accounts, sessions and your practice answers are in Postgres on your own
+server; each device also keeps its answers in the browser until they sync.
+Songs you open in the Song lab stay on the device you opened them on: only a
+song's title and verified key go to the server, never the audio. No
+telemetry, no analytics, no third-party scripts or fonts.
+
+## Contributing
+
+Issues and pull requests are welcome. Every change starts with an issue and
+lands as one pull request with `Fixes #<n>`; the checks in
+[AGENTS.md](AGENTS.md) must pass, and the README and docs change in the same
+pull request when what they describe changes. Security problems: see
+[SECURITY.md](SECURITY.md).
+
+## License
+
+Tonic is free software under the
+[GNU Affero General Public License v3.0 or later](LICENSE). The piano samples
+(Salamander Grand Piano, CC BY 3.0) and the Inter font (SIL OFL) keep their own
+licences; see `apps/web/public/samples/CREDITS.json`.
