@@ -39,6 +39,11 @@ describe('modes in theory', () => {
     expect(noteName(72, Am, 'letter')).toBe('C');
     expect([60, 62, 64, 65, 67, 69, 71].map((m) => noteName(m, Ddor, 'letter'))).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
     expect(noteName(70, { tonic: 7, mode: 'minor' }, 'letter')).toBe('Bb');
+    // The leading tone is spelled from the 7th letter.
+    expect(noteName(61, { tonic: 2, mode: 'minor' }, 'letter')).toBe('C#');
+    expect(noteName(66, { tonic: 7, mode: 'minor' }, 'letter')).toBe('F#');
+    expect(noteName(71, { tonic: 0, mode: 'minor' }, 'letter')).toBe('B');
+    expect(noteName(68, Am, 'letter')).toBe('G#');
   });
   it('cadences: minor i–iv–V–i with G♯, Mixolydian I–♭VII–I, Dorian i–IV–i', () => {
     const am = cadence(Am, 57);

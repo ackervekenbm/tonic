@@ -64,7 +64,9 @@ export function tonicMidiInRange(key: Key, low: number, high: number): number {
 export function noteName(midi: number, key: Key, style: 'letter' | 'fixed-do'): string {
   const pc = ((midi % 12) + 12) % 12;
   const scale = scaleOf(key);
-  const inKey = scale.find((n) => spellPc(n) === pc);
+  // Minor's raised 7th (harmonic minor) is the 7th letter sharpened: C# in D minor, not Db.
+  const names = key.mode === 'minor' ? [...scale, TonalKey.minorKey(MINOR_SPELLING[key.tonic]).harmonic.scale[6]!] : scale;
+  const inKey = names.find((n) => spellPc(n) === pc);
   // Out-of-scale notes: flats in flat keys, sharps otherwise.
   const name = inKey ?? ((scale.some((n) => n.includes('b')) ? FLATS : SHARPS)[pc] as string);
   return style === 'letter' ? name : SYLLABLE[name[0]!]! + name.slice(1);
