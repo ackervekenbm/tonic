@@ -100,3 +100,23 @@ describe('test out of the full Finding home course', () => {
     expect(testedOutCourses(records as AttemptRecord[])).toEqual(new Set(['finding-home']));
   });
 });
+
+describe('test out of Minor & modes', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('starts with the course\'s first template, guided, and logs its answer with the run id', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/test-out/minor-modes');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await prompt();
+    expect(screen.getByText('Was it major or minor? Tap your answer. Replay plays it all again; Play tonic plays home.')).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Major' }), { button: 0 });
+    await settle();
+    const [a] = records as AttemptRecord[];
+    expect(a).toMatchObject({ templateId: 'mode-major-minor-cadence', skillIds: ['mode.major-minor'] });
+    expect(typeof a!.params?.testOut).toBe('string');
+  });
+});

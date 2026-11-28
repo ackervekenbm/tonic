@@ -57,6 +57,9 @@ beforeAll(() => {
   content.lessons.push({ id: 'names-lesson', title: 'Names lesson', pages: [], exercises: ['names-t'], skills: ['notes.naturals'] });
   for (const c of ['I', 'IV', 'V']) content.skills.push({ id: `chord.${c.toLowerCase()}.major`, title: c, mastery: 'ear' });
   content.templates.push({ id: 'chords-t', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: ['piano'] }, questionCount: 3 });
+  content.skills.push({ id: 'mode.major-minor', title: 'Tell major from minor', mastery: 'ear' });
+  content.templates.push({ id: 'modes-t', kind: 'mode-id', params: { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] }, questionCount: 3 });
+  content.lessons.push({ id: 'modes-lesson', title: 'Modes lesson', pages: [], exercises: ['modes-t'], skills: ['mode.major-minor'] });
   content.lessons.push({ id: 'chords-lesson', title: 'Chords lesson', pages: [], exercises: ['chords-t'], skills: ['chord.i.major', 'chord.iv.major', 'chord.v.major'] });
 });
 
@@ -151,5 +154,26 @@ describe('a new exercise kind in the player', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(screen.getByRole('status')).toHaveTextContent(/Correct|Not quite/);
     expect(screen.getByRole('status')).toHaveTextContent(/is built on/);
+  });
+
+  it('mode-id warm-up: the whole cadence each time, Major or Minor by key; logs nothing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fake.play.mockClear();
+    await open(true, 'modes-lesson');
+    for (let i = 0; i < 5; i++) {
+      await act(async () => void vi.advanceTimersByTime(10_000));
+      expect(fake.play.mock.calls[0]![0]).toHaveLength(20); // four cadence chords and the held home chord
+      expect(screen.getByRole('status')).toHaveTextContent('Was it major or minor?');
+      expect(screen.getByRole('button', { name: 'Replay' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Check' })).toBeNull();
+      fireEvent.keyDown(window, { key: 'm' });
+      expect(screen.getByRole('status')).toHaveTextContent(/Correct|Not quite/);
+      expect(screen.getByRole('status')).toHaveTextContent(/(Major has a bright 3|Minor has a ♭3flat 3)/);
+      await act(async () => void vi.advanceTimersByTime(400));
+      fake.play.mockClear();
+      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+    }
+    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
+    expect(records).toHaveLength(0);
   });
 });

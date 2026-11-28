@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/lib/audio', () => ({ audio: { playNow: () => {} } }));
 
 import { I18nProvider } from '@lingui/react';
-import { generate, type CompareParams, type NoteNameParams, type Question } from '@tonic/engine';
+import { fifthsOrder, generate, minorFifthsOrder, type CompareParams, type NoteNameParams, type Question } from '@tonic/engine';
+import { keyLabel } from '../src/components/CircleOfFifths';
 import { ANSWER_UI, COACH, SOUND, type AnswerProps } from '../src/exercises/registry';
 import { i18n } from '../src/i18n';
 import { setNotation } from '../src/lib/notation';
@@ -167,6 +168,40 @@ describe('key-signature answer', () => {
     expect(screen.getByRole('button', { name: 'la♭ major' })).toBeInTheDocument();
     expect(COACH['key-signature'].name!('F#', find('F#'))).toBe('fa♯ major');
   });
+  it('minor: asks for the minor key, lists minor keys, and names the relative major (not the parallel one)', () => {
+    const minor = (seed: number) => generate({ id: 'ksm', kind: 'key-signature', params: { keys: 'all', mode: 'minor' } }, seed);
+    const findMinor = (answer: string) => {
+      for (let seed = 0; ; seed++) if (minor(seed).answer === answer) return minor(seed);
+    };
+    const q = findMinor('C');
+    ui(q);
+    expect(screen.getByText('3 flats')).toBeInTheDocument();
+    expect(screen.getAllByRole('button').every((b) => b.textContent!.endsWith(' minor'))).toBe(true);
+    expect(screen.getByRole('button', { name: 'C minor' })).toBeInTheDocument();
+    expect(COACH['key-signature'].ask(q, false)).toBe('Which minor key is it?');
+    expect(COACH['key-signature'].first(q, false).answering).toBe('Which minor key has these sharps or flats? Tap its name.');
+    expect(COACH['key-signature'].explain(q, 'C')).toBe('3 flats: C minor, the relative minor of E♭ major.');
+    expect(COACH['key-signature'].explain(findMinor('A'), 'A')).toBe('No sharps or flats: A minor, the relative minor of C major.');
+    // Spelled from the signature: G♯ minor (5 sharps) of B major, E♭ minor (6 flats) of G♭ major.
+    expect(COACH['key-signature'].explain(findMinor('G#'), 'G#')).toBe('5 sharps: G♯ minor, the relative minor of B major.');
+    expect(COACH['key-signature'].explain(findMinor('Eb'), 'Eb')).toBe('6 flats: E♭ minor, the relative minor of G♭ major, the same keys as F♯ major on the circle.');
+    // Every minor key's explanation names a major key the circle shows.
+    const circle = fifthsOrder.map((k) => `${keyLabel(k)} major`);
+    for (const m of minorFifthsOrder) expect(circle.some((k) => COACH['key-signature'].explain(findMinor(m), m).includes(k))).toBe(true);
+    expect(COACH['key-signature'].name!('C#', findMinor('C#'))).toBe('C♯ minor');
+    expect(COACH['key-signature'].explain(q, 'C')).not.toMatch(/parallel/);
+  });
+});
+
+describe('degree-id explanations in minor', () => {
+  const deg = (mode: 'major' | 'minor') => generate({ id: 'd', kind: 'degree-id', params: { mode, degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: ['piano'], register: [48, 72] } }, 1);
+  it('♭7 steps a whole step up to home; 5 makes no leading-tone promise; major unchanged', () => {
+    expect(COACH['degree-id'].explain(deg('minor'), '7')).toBe('♭7 steps up a whole step to home.');
+    expect(COACH['degree-id'].explain(deg('minor'), '5')).toBe('5 climbs through ♭6 and ♭7 up to home.');
+    expect(COACH['degree-id'].explain(deg('minor'), '3')).toBe('♭3 walks down through 2 to home.');
+    expect(COACH['degree-id'].explain(deg('major'), '7')).toBe('7 leans straight up into home.');
+    expect(COACH['degree-id'].explain(deg('major'), '5')).toBe('5 climbs through 6 and 7 up to home: hear how it pulls there.');
+  });
 });
 
 describe('degree-id in the bass', () => {
@@ -175,5 +210,60 @@ describe('degree-id in the bass', () => {
     expect(SOUND['degree-id']!.preview!(bass, bass.answer)).toBe(bass.prompt[0]!.midi);
     expect(SOUND['degree-id']!.feedback(bass, bass.answer, true)[0]!.midi).toBe(bass.prompt[0]!.midi);
     expect(COACH['degree-id'].first(bass, false).listening).toBe('These chords set the key. Then one low note plays, in the bass.');
+  });
+});
+
+describe('mode-id answer', () => {
+  const modes = (seed: number, ms: ('major' | 'minor' | 'mixolydian' | 'dorian')[] = ['major', 'minor'], material: 'cadence' | 'phrase' = 'cadence') =>
+    generate({ id: 'm', kind: 'mode-id', params: { modes: ms, material, register: [48, 76], timbres: ['piano'] } }, seed);
+
+  it('two big buttons, Major and Minor, answered by tap or the keys M and N', () => {
+    const { onAnswer } = ui(modes(1));
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Major', 'Minor']);
+    expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['M', 'N']);
+    expect(buttons[0]!.className).toContain('h-24');
+    fireEvent.keyDown(window, { key: 'n' });
+    fireEvent.keyDown(window, { key: 'M' });
+    fireEvent.pointerDown(buttons[1]!, { button: 0 });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['minor', 'major', 'minor']);
+  });
+
+  it('the modes: Mixolydian on X, Dorian on D', () => {
+    const { onAnswer } = ui(modes(1, ['dorian', 'major', 'mixolydian', 'minor']));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Major', 'Minor', 'Mixolydian', 'Dorian']);
+    fireEvent.keyDown(window, { key: 'x' });
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['mixolydian', 'dorian']);
+  });
+
+  it('coach: asks major or minor and explains the third; names the answer', () => {
+    const q = modes(1);
+    expect(COACH['mode-id'].ask(q, false)).toBe('Was it major or minor?');
+    expect(COACH['mode-id'].explain(q, 'minor', 'major')).toBe('Minor has a ♭3: hear how the third sits lower.');
+    expect(COACH['mode-id'].explain(q, 'major', 'minor')).toBe('Major has a bright 3: hear how the third sits higher.');
+    expect(COACH['mode-id'].explain(q, 'minor', 'minor')).toBe('Minor has a ♭3: hear how the third sits lower.');
+    // The cue comes from the pair: the ♭7 tells major from Mixolydian, the bright 6 minor from Dorian, either way round.
+    expect(COACH['mode-id'].explain(q, 'mixolydian', 'major')).toBe('Mixolydian is major with a ♭7.');
+    expect(COACH['mode-id'].explain(q, 'major', 'mixolydian')).toBe('Mixolydian is major with a ♭7.');
+    expect(COACH['mode-id'].explain(q, 'dorian', 'minor')).toBe('Dorian is minor with a bright 6.');
+    expect(COACH['mode-id'].explain(q, 'minor', 'dorian')).toBe('Dorian is minor with a bright 6.');
+    // Across the third (major vs Dorian, minor vs Mixolydian), the third by the right answer.
+    expect(COACH['mode-id'].explain(q, 'major', 'dorian')).toBe('Major has a bright 3: hear how the third sits higher.');
+    expect(COACH['mode-id'].explain(q, 'mixolydian', 'minor')).toBe('Mixolydian is major with a ♭7.');
+    expect(COACH['mode-id'].name!('minor', q)).toBe('minor');
+    expect(COACH['mode-id'].first(modes(1, ['major', 'minor'], 'phrase'), false).listening).toBe('A low note holds home while a short tune plays over it.');
+  });
+
+  it('feedback: the material in the chosen mode, then the right one when wrong; right, once', () => {
+    const q = modes(2, ['major', 'minor'], 'phrase');
+    const wrong = q.answer === 'major' ? 'minor' : 'major';
+    const n = q.prompt.length;
+    expect(SOUND['mode-id']!.feedback(q, q.answer, true)).toEqual(q.prompt);
+    const both = SOUND['mode-id']!.feedback(q, wrong, false);
+    expect(both).toHaveLength(2 * n);
+    expect(both.slice(n).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
+    expect(both.slice(0, n).map((e) => e.midi)).not.toEqual(q.prompt.map((e) => e.midi));
+    expect(both[n]!.time).toBeGreaterThan(Math.max(...both.slice(0, n).map((e) => e.time + e.duration)));
   });
 });

@@ -9,6 +9,7 @@ const timbres = z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts
 const midi = z.number().int().min(0).max(127);
 // No `mode` is major.
 const mode = z.enum(['major', 'minor', 'mixolydian', 'dorian']).optional();
+const tonic = z.number().int().min(0).max(11).optional();
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
 const paramsSchema = z
   .object({ mode, degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional() })
@@ -24,25 +25,27 @@ const page = z.discriminatedUnion('type', [
       // A cadence in a mode (none: major), as the `mode` below on degrees and phrases: keys drawn from that mode.
       z.object({ cadence: z.literal(true), mode }),
       // Degrees after a cadence; the line only rises, so a 1 after 7 is home an octave up. `bass`: an octave lower.
-      // `anchor`: then the learner's anchor note, to hear how far home is from it.
-      z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional(), anchor: z.literal(true).optional(), mode }),
+      // `anchor`: then the learner's anchor note, to hear how far home is from it. `tonic`: that one key (0 = C), e.g. to
+      // compare parallel or relative keys, instead of `keys` random ones.
+      z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional(), anchor: z.literal(true).optional(), mode, tonic }),
       // A melody after a cadence, in the order given, each degree in the octave above the tonic (as in dictation).
-      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode }),
+      // `drone`: no cadence, a low home held under the phrase instead (as mode-id's phrase questions play it).
+      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic, drone: z.literal(true).optional() }),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
-      // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
-      z.object({ notes: z.array(midi).min(1) }),
+      // Fixed pitches on piano, no cadence: for lessons before keys and degrees. `chord`: held under them all.
+      z.object({ notes: z.array(midi).min(1), chord: z.array(midi).min(1).optional() }),
       // A tap-beat groove on piano (a count-in bar of clicks, then kick, clicks and a melody), to listen to before tapping.
       z.object({ groove: z.object({ bpm: z.number().int().min(40).max(200), bars: z.number().int().min(2).max(9) }) }),
     ]),
   }),
-  z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale']), lit: z.array(midi).optional() }),
+  z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale', 'minor-scale']), lit: z.array(midi).optional() }),
   // Choose (and hear) the learner's anchor note.
   z.object({ type: z.literal('anchor-picker') }),
   // Calibrate this device's tap timing (or see it, and recalibrate).
   z.object({ type: z.literal('tap-calibration') }),
   // A card sending the learner to the Song lab with a task (not scored).
-  z.object({ type: z.literal('song-lab'), task: z.enum(['find-home', 'find-notes']) }),
+  z.object({ type: z.literal('song-lab'), task: z.enum(['find-home', 'find-notes', 'major-or-minor']) }),
 ]);
 
 const questionCount = z.number().int().positive();
@@ -62,7 +65,7 @@ const chordIdTemplate = z.object({
   id, kind: z.literal('chord-id'), questionCount,
   params: z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(2).refine((cs) => new Set(cs).size === cs.length, 'chords must be unique'), register, timbres }),
 });
-const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all') }) });
+const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all'), mode: z.enum(['major', 'minor']).optional() }) });
 // `anchor`: hum the learner's anchor note (no key, piano only).
 const humTemplate = z.object({
   id, kind: z.literal('hum'), questionCount,
@@ -79,8 +82,17 @@ const tapBeatTemplate = z.object({
     register, timbres,
   }),
 });
+// `material: 'arrangement'` waits for the arrangements (Slice 4).
+const modeIdTemplate = z.object({
+  id, kind: z.literal('mode-id'), questionCount,
+  params: z.object({
+    modes: z.array(z.enum(['major', 'minor', 'mixolydian', 'dorian'])).min(2).refine((ms) => new Set(ms).size === ms.length, 'modes must be unique'),
+    material: z.enum(['cadence', 'phrase']),
+    register, timbres,
+  }),
+});
 // The skill's length band (pentatonic: any), every degree within maxLeap of the next, and 1 there when a phrase starts or ends on it.
-const SKILL_LENGTHS = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] } as const;
+const SKILL_LENGTHS = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] } as const;
 const dictationTemplate = z.object({
   id, kind: z.literal('dictation'), questionCount,
   params: z.object({
@@ -89,16 +101,17 @@ const dictationTemplate = z.object({
     start: z.enum(['tonic', 'any']),
     maxLeap: z.number().int().min(1).max(6),
     register, timbres,
-    skill: z.enum(['melody.short', 'melody.medium', 'melody.long', 'melody.pentatonic']),
+    skill: z.enum(['melody.short', 'melody.medium', 'melody.long', 'melody.pentatonic', 'melody.pentatonic.minor']),
     mode,
   })
     .refine(({ skill, length: [a, b] }) => a >= SKILL_LENGTHS[skill][0] && b <= SKILL_LENGTHS[skill][1], 'length outside the skill\'s band')
     .refine(({ degrees, maxLeap }) => degrees.map(Number).sort((a, b) => a - b).every((d, i, ds) => !i || d - ds[i - 1]! <= maxLeap), 'every degree must be within maxLeap of the next')
     .refine(({ skill, degrees }) => skill !== 'melody.pentatonic' || degrees.every((d) => ['1', '2', '3', '5', '6'].includes(d)), 'pentatonic degrees are 1, 2, 3, 5 and 6')
+    .refine(({ skill, degrees, mode }) => skill !== 'melody.pentatonic.minor' || (mode === 'minor' && degrees.every((d) => ['1', '3', '4', '5', '7'].includes(d))), 'minor pentatonic is in minor, degrees 1, ♭3, 4, 5 and ♭7')
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
@@ -128,10 +141,10 @@ export type Skill = Content['skills'][number];
 export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
-  | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
+  | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale' | 'minor-scale'; lit?: number[] }
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
-  | { type: 'song-lab'; task: 'find-home' | 'find-notes' }
-  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode } | { phrase: Degree[]; keys?: number; mode?: Mode } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } } };
+  | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' }
+  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

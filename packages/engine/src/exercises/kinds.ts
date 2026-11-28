@@ -5,13 +5,14 @@ import { COMPARE_GENERATOR_VERSION, generateCompare, type CompareParams, type Co
 import { DEGREE_ID_GENERATOR_VERSION, degreeSkill, generateDegreeId, gradeChoice, type DegreeIdParams, type DegreeIdQuestion, type Timbre } from './degreeId';
 import { DICTATION_GENERATOR_VERSION, generateDictation, type DictationParams, type DictationQuestion } from './dictation';
 import { HUM_GENERATOR_VERSION, generateHum, type HumParams, type HumQuestion } from './hum';
-import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
+import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, keySignatureSkill, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
+import { MODE_ID_GENERATOR_VERSION, generateModeId, modeSkill, type ModeIdParams, type ModeIdQuestion } from './modeId';
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
 import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, type TonicNameQuestion } from './tonicName';
 import { generateTapBeat, gradeTap, TAP_BEAT_GENERATOR_VERSION, type TapBeatParams, type TapBeatQuestion } from './tapBeat';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat' | 'mode-id';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -19,7 +20,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion | ModeIdQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -69,7 +70,7 @@ export const KIND_REGISTRY: {
     version: KEY_SIGNATURE_GENERATOR_VERSION,
     generate: (id, params, seed) => generateKeySignature(id, params as KeySignatureParams, seed),
     grade: (q, answer) => answer === q.answer,
-    skills: () => ['theory.key-signatures'],
+    skills: (params) => [keySignatureSkill(params as KeySignatureParams)],
   },
   hum: {
     version: HUM_GENERATOR_VERSION,
@@ -101,6 +102,12 @@ export const KIND_REGISTRY: {
     grade: (q, answer) => gradeTap(q as TapBeatQuestion, answer),
     skills: (params) => [`rhythm.${(params as TapBeatParams).target}`],
     testOut: false,
+  },
+  'mode-id': {
+    version: MODE_ID_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateModeId(id, params as ModeIdParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: (params) => [modeSkill((params as ModeIdParams).modes)],
   },
 };
 

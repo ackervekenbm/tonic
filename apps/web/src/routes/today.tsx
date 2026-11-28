@@ -12,6 +12,7 @@ import { courseTemplates, testedOutCourses } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
 
 function Today() {
   const { mastery, practiced, attempts, loaded } = useMastery();
@@ -34,6 +35,7 @@ function Today() {
   const askGoal = attempts.length > 0 && !hasWeeklyGoal(userId);
   const nextSkill = findLesson(lessonId)?.skills.find((s) => !isMastered(mastery, s));
   const nextDegree = nextSkill && skillDegree(nextSkill);
+  const nextTitle = nextSkill && titleOf(nextSkill);
   const nextTrials = Math.min(20, mastery.get(nextSkill ?? '')?.trials ?? 0);
   // Review Focus 1: someone already practising a later course likely knows the one the next lesson is in.
   const courseAt = content.courses.findIndex((c) => c.lessons.includes(lessonId));
@@ -42,10 +44,22 @@ function Today() {
     !!skipCourse && courseTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
   const skipTitle = skipCourse?.title;
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
-  // One line per lesson whose skills are all mastered ("degree.5.major" -> 5, "degree.3.minor" -> ♭3).
+  // One line per lesson whose skills are all mastered: its degrees ("degree.5.major" -> 5, "degree.3.minor" -> ♭3), or
+  // other skills by their titles ("Tell major from minor" -> "You can tell major from minor.").
   const lines = content.lessons
     .filter((l) => l.skills.length && l.skills.every((s) => isMastered(mastery, s)))
-    .map((l) => ({ id: l.id, degrees: list.format(l.skills.map(skillDegree)), n: l.skills.length }));
+    .map((l) => {
+      const degrees = l.skills.map(skillDegree);
+      return {
+        id: l.id,
+        skills: [...l.skills].sort().join(),
+        minor: l.skills.every((s) => s.endsWith('.minor')),
+        degrees: degrees.every((d) => d !== null) ? list.format(degrees) : null,
+        abilities: list.format(l.skills.map((s) => titleOf(s).replace(/^./, (c) => c.toLowerCase()))),
+      };
+    })
+    // Lessons sharing their skills (two major-or-minor lessons, 1-3-5 and its hum) say it once.
+    .filter((l, i, ls) => ls.findIndex((m) => m.skills === l.skills) === i);
   return (
     <section className="pt-6 lg:pt-0">
       <p className="text-sm font-medium tracking-wide text-muted uppercase">
@@ -114,14 +128,14 @@ function Today() {
       )}
       {loaded && nextSkill && (
         <p className="mt-6 text-muted">
-          <Trans>Next: master degree {nextDegree} — {nextTrials} of 20 answers</Trans>
+          {nextDegree ? <Trans>Next: master degree {nextDegree} — {nextTrials} of 20 answers</Trans> : <Trans>Next: {nextTitle} — {nextTrials} of 20 answers</Trans>}
         </p>
       )}
       {lines.length > 0 && (
         <ul className="mt-10 grid gap-2 text-muted">
           {lines.map((l) => (
             <li key={l.id}>
-              <Trans>You can hear degrees {l.degrees} in any key.</Trans>
+              {l.degrees ? l.minor ? <Trans>You can hear degrees {l.degrees} in minor keys.</Trans> : <Trans>You can hear degrees {l.degrees} in any key.</Trans> : <Trans>You can {l.abilities}.</Trans>}
             </li>
           ))}
         </ul>

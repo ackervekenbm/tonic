@@ -23,11 +23,13 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode } | { phrase: Degree[]; keys?: number; mode?: Mode } | { chords: Roman[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } };
+  play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
 const C_MAJOR = [48, 50, 52, 53, 55, 57, 59, 60];
+// A3 to A4, the same white keys from A.
+const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | null; onPlay: () => void }) {
@@ -73,7 +75,7 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
 }
 
 /**
- * Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys of its `mode` (none: major), back to back; `onLit` follows
+ * Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys of its `mode` (none: major), or in `tonic`'s key, back to back; `onLit` follows
  * the sounding degree or chord. `anchor`: the degrees are followed by the learner's anchor note.
  */
 function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
@@ -88,8 +90,10 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     return [...beats.map((t, i) => setTimeout(() => onLit(String((i % 4) + 1)), at(t))), setTimeout(() => onLit(null), at(beats.length * (60 / bpm)))];
   }
   if (play !== 'cadence' && 'notes' in play) {
-    // Notes come in pairs (two to compare), so each pair gets a breath after it.
-    audio.play(play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 })), 'piano');
+    // Notes come in pairs (two to compare), so each pair gets a breath after it; `chord` is held under them all.
+    const notes = play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 }));
+    const held = Math.max(...notes.map((e) => e.time + e.duration));
+    audio.play([...(play.chord ?? []).map((midi) => ({ midi, time: 0, duration: held, velocity: 0.6 })), ...notes], 'piano');
     return [];
   }
   const rng = createRng(newSeed());
@@ -98,16 +102,19 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
   const chords = play !== 'cadence' && 'chords' in play ? play.chords : [];
   const bass = play !== 'cadence' && 'voice' in play && play.voice === 'bass';
   const mode = play !== 'cadence' && 'mode' in play ? play.mode : undefined;
-  const pool = [...KEYS[mode ?? 'major']];
+  const fixed = play !== 'cadence' && 'tonic' in play ? play.tonic : undefined;
+  const pool = KEYS[mode ?? 'major'].filter((k) => fixed === undefined || k.tonic === fixed);
   const events: NoteEvent[] = [];
   const lights: { time: number; duration: number; label: string }[] = [];
   let offset = 0;
-  const keys = play === 'cadence' || 'cadence' in play ? 1 : (play.keys ?? 1);
+  const keys = play === 'cadence' || 'cadence' in play || fixed !== undefined ? 1 : (play.keys ?? 1);
   for (let n = keys; n > 0; n--) {
     const key = pool.splice(pool.indexOf(rng.pick(pool)), 1)[0]!;
     const tonic = tonicMidiInRange(key, 48, 76);
-    const ctx = cadence(key, tonic);
-    const end = Math.max(...ctx.map((e) => e.time + e.duration));
+    const drone = play !== 'cadence' && 'drone' in play;
+    // A drone example has no cadence: a low home sounds alone for a second, then stays under the phrase.
+    const ctx = drone ? [] : cadence(key, tonic);
+    const end = drone ? 0.5 : Math.max(...ctx.map((e) => e.time + e.duration));
     // The line only rises (a 1 after 7 is home an octave up), a phrase stays in the octave above home; the bass sounds an octave down.
     let prev = 0;
     const melody = degrees.map((d, i) => {
@@ -123,6 +130,7 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     const anchored = play !== 'cadence' && 'anchor' in play;
     const octaves = anchored ? anchorMidi + fromAnchor(tonic, anchorMidi) - tonic : 0;
     events.push(...ctx.map(shift), ...melody.map((e) => shift({ ...e, midi: e.midi + octaves })));
+    if (drone) events.push(shift({ midi: tonic - 12, time: 0, duration: end + 0.5 + degrees.length * STEP + 0.5, velocity: 0.5 }));
     if (anchored) events.push(shift({ midi: anchorMidi, time: end + 0.5 + degrees.length * STEP + 0.4, duration: 1.2, velocity: 0.8 }));
     for (const h of held) events.push(...h.midis.map((midi) => shift({ midi, time: h.time, duration: h.duration, velocity: 0.8 })));
     melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, label: degrees[i]! }));
@@ -223,6 +231,14 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                   <Trans>C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H).</Trans>
                 </figcaption>
               </figure>
+            ) : p.figure === 'minor-scale' ? (
+              <figure key={i} aria-labelledby={`scale-${i}`} className="grid justify-items-start gap-3">
+                <SoundGate size="compact">{null}</SoundGate>
+                <Keyboard labels="names" playOnPress lit={A_MINOR} />
+                <figcaption id={`scale-${i}`} className="text-sm text-muted">
+                  <Trans>A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major.</Trans>
+                </figcaption>
+              </figure>
             ) : p.figure === 'circle-of-fifths' ? (
               <div key={i} className="grid justify-items-center">
                 <CircleOfFifths />
@@ -242,6 +258,8 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               <p>
                 {p.task === 'find-home' ? (
                   <Trans>Open a song you know in the Song lab, loop the chorus, and find home with the drone.</Trans>
+                ) : p.task === 'major-or-minor' ? (
+                  <Trans>Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too.</Trans>
                 ) : (
                   <Trans>Loop a short phrase, slow it down, and find its notes one by one.</Trans>
                 )}

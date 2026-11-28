@@ -34,11 +34,20 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   prior at 110, Ellis dynamic programming with tightness 100, weak beats at
   either end trimmed; silence gives `{ bpm: 0, beats: [] }`).
 - `packages/content` — courses, lessons and exercise templates as data
-  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, in that order in
+  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, `minor-modes`, in that order in
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
   examples play `'cadence'`, `{ degrees }` (after a cadence, always rising),
   `{ phrase }` (a melody after a cadence in the order given, in the octave above
-  home, as dictation plays it), `{ chords }` or `{ notes }` (fixed pitches).
+  home, as dictation plays it), `{ chords }` or `{ notes }` (fixed pitches);
+  `degrees` and `phrase` take `tonic` (0–11) to play that one key instead of
+  `keys` random ones (parallel and relative keys side by side); a `phrase` with
+  `drone: true` plays over a held low home instead of a cadence, and `notes`
+  take a held `chord`. `minor-modes.ts`
+  (Minor & modes): mode-id major/minor on cadences then phrases, minor degrees
+  (`degree.<d>.minor`, ear) and a minor hum, relative vs parallel keys with
+  `key-signature` `mode: 'minor'` (skill `theory.key-signatures.minor`), minor
+  pentatonic dictation (`melody.pentatonic.minor`, degrees 1 ♭3 4 5 ♭7, the
+  blues ♭3 taught with a `notes` example) and a song-lab card; the modes come later.
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
@@ -47,12 +56,13 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   each on its own after a cadence, its numeral lit), or fixed `notes`
   (midi, in pairs, on piano) or a `groove` (`{ bpm, bars }`, a tap-beat groove
   on piano, its count 1–4 lit); a `tap-calibration` page calibrates taps (or shows the offset, with
-  Recalibrate); a `song-lab` page (`task: 'find-home' | 'find-notes'`) is a
+  Recalibrate); a `song-lab` page (`task: 'find-home' | 'find-notes' | 'major-or-minor'`) is a
   "Try it on your music" card with the task and a link to the Song lab (not
-  scored; it ends `home-1-vs-5`, `home-major-scale`, `mel-first-phrases` and
-  `mel-longer`); a `keyboard` figure is an explorable on-screen
+  scored; it ends `home-1-vs-5`, `home-major-scale`, `mel-first-phrases`,
+  `mel-longer` and `minor-song-lab`); a `keyboard` figure is an explorable on-screen
   keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
-  its W-W-H-W-W-W-H steps as a caption, `circle-of-fifths` the twelve keys.
+  its W-W-H-W-W-W-H steps as a caption, `minor-scale` A minor (W-H-W-W-H-W-W),
+  `circle-of-fifths` the twelve keys.
   Ids are lower-case slugs, numerals too (`chord.iv.major`, `home-i-iv-v`).
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
   disabled**; users come from `src/cli.ts create-user`; the passkey plugin
@@ -184,7 +194,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   cadence, skills `bass.<d>.major`), `compare` (higher/lower), `step-size`
   (half/whole), `note-name` (name the marked key; silent, theory), `chord-id`
   (I, IV or V after the cadence), `key-signature` (name the major key of a
-  signature; silent, theory) and `hum` (self-graded: hum the asked degree, then
+  signature; silent, theory; `mode: 'minor'` names the minor key, its
+  explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
   Reveal plays the target; the answer is the grade `nailed`/`close`/`missed`,
   logged as `correct: null` + `selfGrade`, weighing 0.5 in mastery; skills
   `degree.<d>.major`) and `dictation` (write a 3–16 note phrase heard after the
@@ -210,7 +221,13 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
   skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
   device. Lesson `rhythm-beat` (with calibration) ends Finding home;
-  `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`). A `hum` template with `anchor: true` hums the
+  `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`) and `mode-id`
+  (`exercises/modeId.ts`: is it major or minor, or another of `modes`; a random tonic and mode, `material:
+  'cadence'` plays that mode's cadence then its home chord held, `'phrase'` a 5–8 note line from 1 to 1, moving at most two scale steps (6 and 7 may sit below home), holding 3
+  (and 7 with Mixolydian, 6 with Dorian in `modes`) over a low drone on home, all of it in the prompt so it always
+  plays; the answer is the mode, buttons Major/Minor/Mixolydian/Dorian on M/N/X/D; skill `mode.major-minor` for
+  exactly those two, else `mode.modal`; feedback plays it in the chosen mode, then the right one; the coach cue is the ♭7 for major vs Mixolydian, the 6 for minor vs Dorian, else the third; Today names
+  skills that aren't degrees by their content title). A `hum` template with `anchor: true` hums the
   anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory).
   The learner's anchor is `src/lib/anchor.ts` (per user `tonic.anchor.<userId>`,
   `{ midi, label }`, default A4 = 69), chosen on the `anchor-picker` lesson page

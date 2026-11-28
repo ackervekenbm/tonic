@@ -1,0 +1,1302 @@
+[
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 0,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 3,
+  "choices": [
+   "C",
+   "D",
+   "A",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Eb"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 1,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "C",
+   "G",
+   "Db",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 2,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 4,
+  "choices": [
+   "D",
+   "A",
+   "F#",
+   "Ab"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Ab"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 3,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 4,
+  "choices": [
+   "C",
+   "G",
+   "B",
+   "Ab"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Ab"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 4,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 5,
+  "flats": 0,
+  "choices": [
+   "C",
+   "D",
+   "A",
+   "B"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "B"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 5,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 4,
+  "choices": [
+   "D",
+   "F#",
+   "Ab",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Ab"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 6,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 6,
+  "flats": 0,
+  "choices": [
+   "C",
+   "D",
+   "F#",
+   "Ab"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F#"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 7,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 0,
+  "choices": [
+   "C",
+   "G",
+   "Ab",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "C"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 8,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 5,
+  "choices": [
+   "A",
+   "F#",
+   "Db",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Db"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 9,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 2,
+  "flats": 0,
+  "choices": [
+   "G",
+   "D",
+   "Eb",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "D"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 10,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 6,
+  "flats": 0,
+  "choices": [
+   "F#",
+   "Db",
+   "Eb",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F#"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 11,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 6,
+  "flats": 0,
+  "choices": [
+   "B",
+   "F#",
+   "Db",
+   "Ab"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F#"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 12,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 3,
+  "choices": [
+   "C",
+   "F#",
+   "Eb",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Eb"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 13,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 6,
+  "flats": 0,
+  "choices": [
+   "C",
+   "G",
+   "A",
+   "F#"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F#"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 14,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 1,
+  "choices": [
+   "A",
+   "E",
+   "F#",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 15,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 2,
+  "flats": 0,
+  "choices": [
+   "D",
+   "B",
+   "F#",
+   "Db"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "D"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 16,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "G",
+   "D",
+   "B",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 17,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 4,
+  "choices": [
+   "G",
+   "D",
+   "F#",
+   "Ab"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Ab"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 18,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 4,
+  "flats": 0,
+  "choices": [
+   "G",
+   "E",
+   "F#",
+   "Db"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "E"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 19,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 0,
+  "choices": [
+   "C",
+   "E",
+   "F#",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "C"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 20,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 3,
+  "flats": 0,
+  "choices": [
+   "D",
+   "A",
+   "B",
+   "Db"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "A"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 21,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 1,
+  "choices": [
+   "D",
+   "E",
+   "B",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 22,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "G",
+   "D",
+   "A",
+   "E"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 23,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 5,
+  "choices": [
+   "C",
+   "A",
+   "Db",
+   "Ab"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Db"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 24,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 3,
+  "choices": [
+   "C",
+   "D",
+   "Eb",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Eb"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 25,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "G",
+   "F#",
+   "Ab",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 26,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 6,
+  "flats": 0,
+  "choices": [
+   "C",
+   "B",
+   "F#",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F#"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 27,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 4,
+  "flats": 0,
+  "choices": [
+   "C",
+   "G",
+   "A",
+   "E"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "E"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 28,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 1,
+  "choices": [
+   "F#",
+   "Db",
+   "Ab",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 29,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 2,
+  "flats": 0,
+  "choices": [
+   "G",
+   "D",
+   "E",
+   "B"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "D"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 30,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 2,
+  "choices": [
+   "G",
+   "E",
+   "Eb",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Bb"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 31,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 4,
+  "choices": [
+   "C",
+   "Db",
+   "Ab",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Ab"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 32,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 4,
+  "flats": 0,
+  "choices": [
+   "D",
+   "E",
+   "Eb",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "E"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 33,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 6,
+  "flats": 0,
+  "choices": [
+   "C",
+   "F#",
+   "Db",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F#"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 34,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "G",
+   "D",
+   "B",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 35,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 0,
+  "choices": [
+   "C",
+   "F#",
+   "Eb",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "C"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 36,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 5,
+  "flats": 0,
+  "choices": [
+   "G",
+   "D",
+   "B",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "B"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 37,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 6,
+  "flats": 0,
+  "choices": [
+   "C",
+   "F#",
+   "Ab",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "F#"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 38,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 4,
+  "choices": [
+   "C",
+   "Ab",
+   "Eb",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Ab"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 39,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 0,
+  "choices": [
+   "C",
+   "G",
+   "F#",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "C"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 40,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "C",
+   "G",
+   "Ab",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 41,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 2,
+  "choices": [
+   "E",
+   "B",
+   "Db",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Bb"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 42,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "G",
+   "B",
+   "Ab",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 43,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 5,
+  "flats": 0,
+  "choices": [
+   "C",
+   "A",
+   "B",
+   "Db"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "B"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 44,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 2,
+  "choices": [
+   "C",
+   "G",
+   "Eb",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Bb"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 45,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 0,
+  "choices": [
+   "C",
+   "E",
+   "Ab",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "C"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 46,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 0,
+  "choices": [
+   "C",
+   "B",
+   "Eb",
+   "F"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "C"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 47,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 1,
+  "flats": 0,
+  "choices": [
+   "G",
+   "D",
+   "F#",
+   "Db"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "G"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 48,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 0,
+  "flats": 2,
+  "choices": [
+   "C",
+   "D",
+   "B",
+   "Bb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "Bb"
+ },
+ {
+  "kind": "key-signature",
+  "templateId": "key-sig-all",
+  "generatorVersion": 1,
+  "seed": 49,
+  "params": {
+   "keys": "all"
+  },
+  "key": null,
+  "tonicMidi": null,
+  "timbre": null,
+  "context": [],
+  "prompt": [],
+  "sharps": 4,
+  "flats": 0,
+  "choices": [
+   "G",
+   "E",
+   "Db",
+   "Eb"
+  ],
+  "skillIds": [
+   "theory.key-signatures"
+  ],
+  "answer": "E"
+ }
+]

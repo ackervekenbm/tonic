@@ -133,6 +133,34 @@ describe('today', () => {
   });
 });
 
+describe('today names skills that are not degrees by their titles', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    _resetSeen();
+  });
+
+  it('the next skill to master: "Name the white keys", not a degree', async () => {
+    await open('/');
+    expect(screen.getByText(/^Next: Name the white keys — 0 of 20 answers/)).toBeInTheDocument();
+  });
+
+  it('a mastered mode.major-minor lesson reads "You can tell major from minor."; minor key signatures read as a skill too', async () => {
+    await open('/', [...mastered('mode.major-minor', 20, 'mode-major-minor-cadence'), ...mastered('theory.key-signatures.minor', 20, 'key-sig-minor')]);
+    expect(screen.getByText('You can tell major from minor.')).toBeInTheDocument();
+    expect(screen.getByText('You can name minor keys from a signature.')).toBeInTheDocument();
+  });
+
+  it('minor degree lessons say "in minor keys"; lessons with the same skills say it once', async () => {
+    await open('/', ['1', '3', '5'].flatMap((d) => mastered(`degree.${d}.minor`, 20, 'deg-1-3-5-minor')));
+    expect(screen.getByText('You can hear degrees 1, ♭3, and 5 in minor keys.')).toBeInTheDocument();
+    cleanup();
+    // home-1-3-5 and home-hum share degree 1, 3 and 5 in major.
+    await open('/', ['1', '3', '5'].flatMap((d) => [...mastered(`degree.${d}.major`, 20, 'deg-1-3-5-major'), ...mastered(`degree.${d}.major`, 1, 'hum-1-3-5').map((a) => ({ ...a, id: `${a.id}h` }))]));
+    expect(screen.getAllByText(/^You can hear degrees 1, 3, and 5 in any key\.$/)).toHaveLength(1);
+    expect(screen.queryByText(/major-minor/)).toBeNull();
+  });
+});
+
 describe('today weekly goal', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -173,12 +201,16 @@ describe('learn', () => {
 
   it('shows the courses in order, Notes & keyboard first', async () => {
     await open('/learn');
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home', 'Melody']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home', 'Melody', 'Minor & modes']);
   });
 
-  it('lists Finding home\'s 10 lessons, then Melody\'s 9, in order', async () => {
+  it('lists Finding home\'s 10 lessons, then Melody\'s 9, then Minor & modes\' 7, in order', async () => {
     await open('/learn');
-    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(14).map((a) => a.getAttribute('href'))).toEqual(
+    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(23).map((a) => a.getAttribute('href'))).toEqual(
+      ['minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues', 'minor-song-lab'].map((id) => `/learn/${id}`),
+    );
+    expect(screen.getByRole('link', { name: 'Test out: Minor & modes' })).toHaveAttribute('href', '/test-out/minor-modes');
+    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(14, 23).map((a) => a.getAttribute('href'))).toEqual(
       ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors'].map((id) => `/learn/${id}`),
     );
     expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(4, 14).map((a) => a.getAttribute('href'))).toEqual(
@@ -215,7 +247,7 @@ describe('learn', () => {
     await open('/learn', testedOut);
     expect(screen.getByText('Done by test-out')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
-    expect(screen.getAllByText('Not started')).toHaveLength(19); // only Finding home's and Melody's lessons
+    expect(screen.getAllByText('Not started')).toHaveLength(26); // only Finding home's, Melody's and Minor & modes' lessons
   });
 
   it('shows skills mastered per lesson', async () => {
@@ -230,13 +262,13 @@ describe('learn', () => {
     expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(1);
     const start = screen.getByRole('link', { name: 'Start lesson: The home chord: 1, 3 and 5' });
     expect(start).toHaveAttribute('href', '/learn/home-1-3-5');
-    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(23);
+    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(30);
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
-    expect(screen.getAllByText('Not started')).toHaveLength(22); // Notes & keyboard, the later Finding home lessons, Melody, and home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.getAllByText('Not started')).toHaveLength(29); // Notes & keyboard, the later Finding home lessons, Melody, Minor & modes, and home-1-3-5 shares degree.1 but has no attempts of its own
     expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
   });
 
@@ -413,6 +445,76 @@ describe('lesson playback', () => {
     await advance(3_200); // the first key's I
     expect(dimmed()).toBe(2);
     expect(screen.getByText('I')).not.toHaveClass('opacity-40');
+  });
+
+  it('a minor degrees example plays the minor cadence (i–iv–V–i), its ♭3 a minor third up, and lights ♭3', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/learn/minor-1-b3-5');
+    expect(screen.getByRole('img', { name: 'Degree flat 3' })).toHaveTextContent('♭3');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    const events = play.mock.calls[0]![0] as { midi: number; time: number; velocity: number }[];
+    const chordAt = (t: number) => events.filter((e) => e.velocity === 0.7 && Math.abs(e.time - t) < 1e-9).map((e) => e.midi).sort((a, b) => a - b);
+    const i = chordAt(0), iv = chordAt(0.6), V = chordAt(1.2);
+    const home = i[1]!;
+    expect(i.map((m) => m - home)).toEqual([-12, 0, 3, 7]); // minor home chord
+    expect(iv.map((m) => m - home)).toEqual([-7, 5, 8, 12]); // minor iv
+    expect(V.map((m) => m - home)).toEqual([-5, 7, 11, 14]); // major V (harmonic minor)
+    const melody = events.filter((e) => e.velocity === 0.8).slice(0, 3).map((e) => e.midi - home);
+    expect(melody).toEqual([0, 3, 7]);
+    await advance(2_400 + 500 + 600 + 50); // the cadence, then 1, then ♭3
+    expect(screen.getByRole('img', { name: 'Degree flat 3' }).parentElement).not.toHaveClass('opacity-40');
+    expect(screen.getByRole('img', { name: 'Degree 1' }).parentElement).toHaveClass('opacity-40');
+  });
+
+  it('a fixed-tonic example plays that one key: C major, then C minor (parallel keys)', async () => {
+    await open('/learn/minor-what');
+    const [, major, minor] = screen.getAllByRole('button', { name: 'Play' });
+    for (const [button, third] of [[major!, 4], [minor!, 3]] as const) {
+      play.mockClear();
+      fireEvent.click(button);
+      const events = play.mock.calls[0]![0] as { midi: number; velocity: number }[];
+      expect(events.filter((e) => e.velocity === 0.7)).toHaveLength(16); // one cadence
+      expect(events.filter((e) => e.velocity === 0.8).map((e) => e.midi)).toEqual([48, 48 + third, 55]); // C3 is home in [48, 76]
+    }
+  });
+
+  it('the blues ♭3 plays over a held C major chord, in the octave of the C major phrase before it', async () => {
+    await open('/learn/minor-pentatonic-blues');
+    const buttons = screen.getAllByRole('button', { name: 'Play' });
+    play.mockClear();
+    fireEvent.click(buttons.at(-2)!); // C major: 5, 3, 2, 1
+    expect((play.mock.calls[0]![0] as { midi: number; velocity: number }[]).filter((e) => e.velocity === 0.8).map((e) => e.midi)).toEqual([55, 52, 50, 48]);
+    play.mockClear();
+    fireEvent.click(buttons.at(-1)!);
+    const events = play.mock.calls[0]![0] as { midi: number; time: number; duration: number; velocity: number }[];
+    expect(events.filter((e) => e.velocity === 0.8).map((e) => e.midi)).toEqual([51, 52, 50, 48]);
+    const chord = events.filter((e) => e.velocity === 0.6);
+    expect(chord.map((e) => e.midi)).toEqual([48, 52, 55]);
+    const last = Math.max(...events.filter((e) => e.velocity === 0.8).map((e) => e.time + e.duration));
+    for (const e of chord) expect([e.time, e.time + e.duration]).toEqual([0, last]); // held under every note
+  });
+
+  it('a drone example plays no cadence: a low home held under the phrase, as the mode-id exercise does', async () => {
+    await open('/learn/minor-major-or-minor');
+    play.mockClear();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play' }).at(-1)!); // over a held low C, in minor
+    const events = play.mock.calls[0]![0] as { midi: number; time: number; duration: number; velocity: number }[];
+    expect(events.filter((e) => e.velocity === 0.7)).toHaveLength(0);
+    const tune = events.filter((e) => e.velocity === 0.8);
+    expect(tune.map((e) => e.midi)).toEqual([48, 50, 51, 50, 48]);
+    const [drone] = events.filter((e) => e.velocity === 0.5);
+    expect(drone).toMatchObject({ midi: 36, time: 0 });
+    expect(drone!.time + drone!.duration).toBeGreaterThan(Math.max(...tune.map((e) => e.time + e.duration)));
+  });
+
+  it('the minor scale figure lights A3 to A4 with its steps in words; the song card asks major or minor', async () => {
+    await open('/learn/minor-all');
+    expect(document.querySelectorAll('[data-lit]')).toHaveLength(8);
+    expect(screen.getByRole('figure', { name: /whole, half, whole, whole, half, whole, whole \(W H W W H W W\)\. The same white keys as C major, its relative major\./ })).toBeInTheDocument();
+    cleanup();
+    await open('/learn/minor-song-lab');
+    expect(screen.getByText(/^Is your song major or minor\? Open it in the Song lab/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the Song lab' })).toBeInTheDocument();
   });
 
   it('plays a keys:3 example as three cadences in three keys', async () => {

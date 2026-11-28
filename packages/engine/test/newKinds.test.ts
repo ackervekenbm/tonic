@@ -2,7 +2,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  cadence, DEGREE_ID_GENERATOR_VERSION, fifthsOrder, generate, generateDegreeId, KEY_SPELLING, keySignature, KIND_REGISTRY, masteryOf, PC_NAMES, resolution, triad,
+  cadence, DEGREE_ID_GENERATOR_VERSION, fifthsOrder, generate, generateDegreeId, KEY_SPELLING, keySignature, KIND_REGISTRY, masteryOf, MINOR_SPELLING, minorFifthsOrder, PC_NAMES, resolution, triad,
   type ChordIdParams, type CompareParams, type DegreeIdParams, type KeySignatureParams, type NoteNameParams, type StepSizeParams,
 } from '../src';
 
@@ -125,6 +125,26 @@ describe('key-signature', () => {
       expect(q).toMatchObject({ key: null, timbre: null, tonicMidi: null, prompt: [], context: [], skillIds: ['theory.key-signatures'] });
     }
     expect(new Set(many.map((q) => q.answer)).size).toBe(12);
+  });
+  it('without a mode, the output is the stored v1 output', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/key-signature-v1.json', import.meta.url), 'utf8')) as unknown[];
+    expect(stored.map((_, s) => generate({ id: 'key-sig-all', kind: 'key-signature', params: { keys: 'all' } }, s))).toEqual(stored);
+  });
+  it('minor: the signature of a minor key, four minor keys to choose from, its own theory skill', () => {
+    const many = Array.from({ length: 200 }, (_, s) => generate({ id: 'sigs', kind: 'key-signature', params: { keys: 'all', mode: 'minor' } satisfies KeySignatureParams }, s));
+    for (const q of many) {
+      if (q.kind !== 'key-signature') throw new Error('kind');
+      const tonic = Number(Object.entries(MINOR_SPELLING).find(([, n]) => n === q.answer)![0]) as 0;
+      expect({ sharps: q.sharps, flats: q.flats }).toEqual(keySignature({ tonic, mode: 'minor' }));
+      expect(new Set(q.choices).size).toBe(4);
+      expect(q.choices).toContain(q.answer);
+      for (const c of q.choices) expect(minorFifthsOrder).toContain(c);
+      expect(q.skillIds).toEqual(['theory.key-signatures.minor']);
+    }
+    expect(new Set(many.map((q) => q.answer)).size).toBe(12);
+    // The relative minor of each major key in `fifthsOrder`: same place on the circle, same signature.
+    minorFifthsOrder.forEach((m, i) => expect((MINOR_SPELLING as Record<number, string>)[(Number(Object.entries(KEY_SPELLING).find(([, n]) => n === fifthsOrder[i])![0]) + 9) % 12]).toBe(m));
+    expect(KIND_REGISTRY['key-signature'].skills({ keys: 'all', mode: 'minor' })).toEqual(['theory.key-signatures.minor']);
   });
 });
 
