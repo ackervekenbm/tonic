@@ -85,8 +85,11 @@ const CADENCES: Record<Mode, [number, number][]> = {
   mixolydian: [[0, 4], [10, 4], [10, 4], [0, 4]],
   dorian: [[0, 3], [5, 4], [5, 4], [0, 3]],
 };
-export function cadence(key: Key, tonicMidi: number): NoteEvent[] {
-  return CADENCES[key.mode].flatMap(([root, third], i) =>
+// Aeolian, natural minor's own: i–♭VI–♭VII–i, no borrowed leading tone (lesson examples only).
+const AEOLIAN: [number, number][] = [[0, 3], [8, 4], [10, 4], [0, 3]];
+/** The mode's cadence; `natural` (minor only) plays Aeolian's i–♭VI–♭VII–i instead. */
+export function cadence(key: Key, tonicMidi: number, natural = false): NoteEvent[] {
+  return (natural && key.mode === 'minor' ? AEOLIAN : CADENCES[key.mode]).flatMap(([root, third], i) =>
     chord(tonicMidi, root, third).map((midi) => ({ midi, time: i * 0.6, duration: 0.55, velocity: 0.7 })));
 }
 

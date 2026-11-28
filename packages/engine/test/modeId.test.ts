@@ -58,9 +58,12 @@ describe('mode-id', () => {
     expect(other.some((e, i) => e.midi !== q.prompt[i]!.midi)).toBe(true);
   });
 
-  it('skills: mode.major-minor for exactly major and minor, else mode.modal; graded by the mode', () => {
+  it('skills: one per taught pair (major-minor, mixolydian, dorian), else mode.modal; graded by the mode', () => {
     expect(KIND_REGISTRY['mode-id'].skills(majorMinor)).toEqual(['mode.major-minor']);
-    expect(KIND_REGISTRY['mode-id'].skills({ ...majorMinor, modes: ['major', 'mixolydian'] })).toEqual(['mode.modal']);
+    expect(KIND_REGISTRY['mode-id'].skills({ ...majorMinor, modes: ['mixolydian', 'major'] })).toEqual(['mode.mixolydian']);
+    expect(KIND_REGISTRY['mode-id'].skills({ ...majorMinor, modes: ['minor', 'dorian'] })).toEqual(['mode.dorian']);
+    expect(KIND_REGISTRY['mode-id'].skills({ ...majorMinor, modes: ['major', 'dorian'] })).toEqual(['mode.modal']);
+    expect(KIND_REGISTRY['mode-id'].skills({ ...majorMinor, modes: ['major', 'minor', 'mixolydian', 'dorian'] })).toEqual(['mode.modal']);
     expect(KIND_REGISTRY['mode-id'].skills({ ...majorMinor, modes: ['major', 'minor', 'dorian'] })).toEqual(['mode.modal']);
     const q = gen(majorMinor, 1);
     expect(q.skillIds).toEqual(['mode.major-minor']);

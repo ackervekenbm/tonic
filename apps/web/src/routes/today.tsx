@@ -49,13 +49,16 @@ function Today() {
   const lines = content.lessons
     .filter((l) => l.skills.length && l.skills.every((s) => isMastered(mastery, s)))
     .map((l) => {
-      const degrees = l.skills.map(skillDegree);
+      // A mode lesson has degrees and a pair skill: "hear degrees … in Mixolydian, and tell major from Mixolydian".
+      const degreeSkills = l.skills.filter((s) => skillDegree(s) !== null);
+      const ability = (s: string) => titleOf(s).replace(/^./, (c) => c.toLowerCase());
+      const others = l.skills.filter((s) => skillDegree(s) === null);
       return {
         id: l.id,
         skills: [...l.skills].sort().join(),
-        minor: l.skills.every((s) => s.endsWith('.minor')),
-        degrees: degrees.every((d) => d !== null) ? list.format(degrees) : null,
-        abilities: list.format(l.skills.map((s) => titleOf(s).replace(/^./, (c) => c.toLowerCase()))),
+        mode: degreeSkills[0]?.split('.')[2],
+        degrees: degreeSkills.length ? list.format(degreeSkills.map((s) => skillDegree(s)!)) : null,
+        abilities: list.format(others.map(ability)),
       };
     })
     // Lessons sharing their skills (two major-or-minor lessons, 1-3-5 and its hum) say it once.
@@ -135,7 +138,17 @@ function Today() {
         <ul className="mt-10 grid gap-2 text-muted">
           {lines.map((l) => (
             <li key={l.id}>
-              {l.degrees ? l.minor ? <Trans>You can hear degrees {l.degrees} in minor keys.</Trans> : <Trans>You can hear degrees {l.degrees} in any key.</Trans> : <Trans>You can {l.abilities}.</Trans>}
+              {!l.degrees ? (
+                <Trans>You can {l.abilities}.</Trans>
+              ) : l.mode === 'minor' ? (
+                <Trans>You can hear degrees {l.degrees} in minor keys.</Trans>
+              ) : l.mode === 'mixolydian' ? (
+                l.abilities ? <Trans>You can hear degrees {l.degrees} in Mixolydian, and {l.abilities}.</Trans> : <Trans>You can hear degrees {l.degrees} in Mixolydian.</Trans>
+              ) : l.mode === 'dorian' ? (
+                l.abilities ? <Trans>You can hear degrees {l.degrees} in Dorian, and {l.abilities}.</Trans> : <Trans>You can hear degrees {l.degrees} in Dorian.</Trans>
+              ) : (
+                <Trans>You can hear degrees {l.degrees} in any key.</Trans>
+              )}
             </li>
           ))}
         </ul>

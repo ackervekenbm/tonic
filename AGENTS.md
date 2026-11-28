@@ -47,7 +47,16 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`degree.<d>.minor`, ear) and a minor hum, relative vs parallel keys with
   `key-signature` `mode: 'minor'` (skill `theory.key-signatures.minor`), minor
   pentatonic dictation (`melody.pentatonic.minor`, degrees 1 ♭3 4 5 ♭7, the
-  blues ♭3 taught with a `notes` example) and a song-lab card; the modes come later.
+  blues ♭3 taught with a `notes` example), then the modes: `modes-aeolian` (pages
+  only: natural minor with its own cadence, an example `{ cadence: true, mode:
+  'minor', natural: true }`, also on `degrees`, plays i–♭VI–♭VII–i via the engine's
+  `cadence(key, tonic, true)`), `modes-mixolydian` and `modes-dorian` (degree-id
+  1 5 ♭7 / 1 ♭3 6 in the mode, skills `degree.<d>.mixolydian|dorian`, and a
+  phrase mode-id against the parent), `modes-which` (phrase mode-id with all four)
+  and last the song-lab card. `modeSkill` gives one skill per taught pair:
+  `mode.major-minor`, `mode.mixolydian` (major vs Mixolydian), `mode.dorian`
+  (minor vs Dorian), any other set `mode.modal`. Today reads a mode lesson as
+  "hear degrees 1, 5, and ♭7 in Mixolydian, and tell major from Mixolydian".
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
@@ -129,7 +138,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   terminates the worker on leaving or a song change and drops replies for any
   other id. "Find the key" (`songs/FindKey.tsx`) asks home (a C4–B4 keyboard,
   played on press; the pick moves a running drone) and Major / Minor / Not
-  sure before showing anything from the analyser; after Check it says "Likely
+  sure (plus Mixolydian / Dorian once `modes-which` is seen, any `mode.modal`
+  attempt (Which mode? or a test-out; not the pair skills) is logged, or the verified key is modal) before showing anything from the analyser; after Check it says "Likely
   A minor; could be C major" (runner-up from 0.15) or "No clear key", with the
   timeline as a strip plus a text list, and waits ("Still listening…",
   progress indeterminate until the worker reports) if it isn't done. The
@@ -138,7 +148,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`verifiedKey`, `A:minor`, set by "Mark … as verified" after grading only
   when the song has none, null once cleared; the list only says "Key
   verified", never which) Check is auto-graded (home must
-  match, and the mode unless Not sure). Each Check logs an `AttemptRecord`
+  match, and the mode exactly unless Not sure). Each Check logs an `AttemptRecord`
   (`songs/songAttempt.ts`): template `song-find-key`, skill `song.tonic`
   (theory, declared in `finding-home.ts`; no template, kind or lesson, so
   Today, reviews and test-outs never ask it; Profile lists it only after a

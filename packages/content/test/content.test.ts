@@ -106,7 +106,10 @@ describe('content', () => {
   it('Minor & modes: its lessons in order, minor skills of their own, every template generating 300 seeds', () => {
     const course = c.courses.find((x) => x.id === 'minor-modes')!;
     expect(course.title).toBe('Minor & modes');
-    expect(course.lessons).toEqual(['minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues', 'minor-song-lab']);
+    expect(course.lessons).toEqual([
+      'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues',
+      'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
+    ]);
     const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
     expect(lessons['minor-what']!.exercises).toEqual(['mode-major-minor-cadence']);
     expect(lessons['minor-major-or-minor']!.exercises).toEqual(['mode-major-minor-phrase']);
@@ -114,11 +117,12 @@ describe('content', () => {
     const templates = course.lessons.flatMap((id) => lessons[id]!.exercises).map((id) => c.templates.find((t) => t.id === id)!);
     for (const t of templates) {
       expect('mode' in t.params || t.kind === 'mode-id').toBe(true);
+      const mode = (t.params as { mode?: string }).mode;
       for (let seed = 0; seed < 300; seed++) {
         const q = KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed);
-        // Minor answers count for minor skills only, never the major ones.
-        for (const s of q.skillIds) expect(s).toMatch(/\.minor$|^mode\.major-minor$/);
-        if (q.key) expect(q.key.mode).toBe(t.kind === 'mode-id' ? q.answer : 'minor');
+        // A mode's answers count for that mode's skills only, never the major ones.
+        for (const s of q.skillIds) expect(s).toMatch(t.kind === 'mode-id' ? /^mode\.(major-minor|mixolydian|dorian|modal)$/ : new RegExp(`\\.${mode}$`));
+        if (q.key) expect(q.key.mode).toBe(t.kind === 'mode-id' ? q.answer : mode);
       }
     }
     const skills = Object.fromEntries(c.skills.map((s) => [s.id, s]));
@@ -133,6 +137,41 @@ describe('content', () => {
     expect(text).toContain('Six flats is G♭ major: the same keys as F♯ major on the circle.');
     expect(text).toContain('borrow G♯');
     expect(lessons['minor-what']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ')).toContain('are called parallel keys');
+  });
+
+  it('the modes: Aeolian pages only, then Mixolydian and Dorian each against its parent, then all four', () => {
+    const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
+    const templates = Object.fromEntries(c.templates.map((t) => [t.id, t]));
+    const plays = (id: string) => lessons[id]!.pages.flatMap((p) => (p.type === 'example' && p.play !== 'cadence' ? [p.play] : []));
+    expect(lessons['modes-aeolian']).toMatchObject({ title: 'Aeolian is natural minor', exercises: [], skills: [] });
+    expect(plays('modes-aeolian')).toContainEqual({ cadence: true, mode: 'minor', natural: true });
+    expect(lessons['modes-mixolydian']).toMatchObject({
+      title: 'Mixolydian: major with a ♭7', exercises: ['deg-1-5-7-mixolydian', 'mode-major-mixolydian'],
+      skills: ['degree.1.mixolydian', 'degree.5.mixolydian', 'degree.7.mixolydian', 'mode.mixolydian'],
+    });
+    expect(lessons['modes-dorian']).toMatchObject({
+      title: 'Dorian: minor with a bright 6', exercises: ['deg-1-3-6-dorian', 'mode-minor-dorian'],
+      skills: ['degree.1.dorian', 'degree.3.dorian', 'degree.6.dorian', 'mode.dorian'],
+    });
+    expect(lessons['modes-which']).toMatchObject({ title: 'Which mode?', exercises: ['mode-which'], skills: ['mode.modal'] });
+    // Each mode's own cadence, its defining degree on a fixed home next to the parent's, and both over a drone.
+    for (const [id, mode, parent, tonic] of [['modes-mixolydian', 'mixolydian', undefined, 0], ['modes-dorian', 'dorian', 'minor', 2]] as const) {
+      const p = plays(id);
+      expect(p).toContainEqual({ cadence: true, mode });
+      expect(p.filter((x) => 'degrees' in x && x.tonic === tonic).map((x) => (x as { mode?: string }).mode)).toEqual([parent, mode]);
+      // D minor against D Dorian: natural minor, so ♭6 meets 6 without the borrowed C♯.
+      if (parent) expect(p.find((x) => 'degrees' in x && x.tonic === tonic)).toMatchObject({ natural: true });
+      expect(p.filter((x) => 'drone' in x).map((x) => (x as { mode?: string }).mode)).toEqual([parent, mode]);
+    }
+    expect(templates['mode-major-mixolydian']!.params).toMatchObject({ modes: ['major', 'mixolydian'], material: 'phrase' });
+    expect(templates['mode-minor-dorian']!.params).toMatchObject({ modes: ['minor', 'dorian'], material: 'phrase' });
+    expect(templates['mode-which']!.params).toMatchObject({ modes: ['major', 'minor', 'mixolydian', 'dorian'], material: 'phrase' });
+    const skills = Object.fromEntries(c.skills.map((s) => [s.id, s]));
+    expect(skills['mode.modal']).toMatchObject({ title: 'Tell the modes apart', mastery: 'ear' });
+    expect(skills['mode.mixolydian']).toMatchObject({ title: 'Tell major from Mixolydian', mastery: 'ear' });
+    expect(skills['mode.dorian']).toMatchObject({ title: 'Tell minor from Dorian', mastery: 'ear' });
+    expect(skills['degree.7.mixolydian']!.title).toBe('Hear degree ♭7 in Mixolydian');
+    expect(skills['degree.6.dorian']!.title).toBe('Hear degree 6 (the bright 6) in Dorian');
   });
 
   it('every template generates 50 seeds without throwing', () => {

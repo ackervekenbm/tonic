@@ -57,7 +57,11 @@ describe('modes in theory', () => {
     const d = cadence(Ddor, 50);
     expect(at(d, 0)).toEqual([38, 50, 53, 57]);
     expect(at(d, 0.6).map((m) => m % 12)).toEqual([7, 7, 11, 2]); // G major
-    [am, g, d].forEach((ev) => expect(ev).toHaveLength(16));
+    // Aeolian (natural minor): i–♭VI–♭VII–i, no G♯; other modes ignore `natural`.
+    const aeo = cadence(Am, 57, true);
+    expect([0, 0.6, 1.2, 1.8].map((t) => at(aeo, t).map((m) => m % 12))).toEqual([[9, 9, 0, 4], [5, 5, 9, 0], [7, 7, 11, 2], [9, 9, 0, 4]]);
+    expect(cadence(Gmix, 55, true)).toEqual(g);
+    [am, g, d, aeo].forEach((ev) => expect(ev).toHaveLength(16));
     expect(triad(Am, 'V', 57)).toEqual([52, 64, 68, 71]);
     expect(triad(Am, 'I', 57)).toEqual([45, 57, 60, 64]);
   });

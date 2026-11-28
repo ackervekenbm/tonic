@@ -44,7 +44,10 @@ describe('Minor & modes test-out', () => {
   it('asks every graded template of the course (not the minor hum), and a 20-question run of them passes the course', () => {
     expect(courseTemplates('minor-modes')).toContain('hum-all-minor');
     const asked = testOutTemplates('minor-modes');
-    expect(asked).toEqual(['mode-major-minor-cadence', 'deg-1-3-5-minor', 'deg-all-minor', 'key-sig-minor', 'mode-major-minor-phrase', 'dict-5-penta-minor']);
+    expect(asked).toEqual([
+      'mode-major-minor-cadence', 'deg-1-3-5-minor', 'deg-all-minor', 'key-sig-minor', 'mode-major-minor-phrase', 'dict-5-penta-minor',
+      'deg-1-5-7-mixolydian', 'mode-major-mixolydian', 'deg-1-3-6-dorian', 'mode-minor-dorian', 'mode-which',
+    ]);
     const templates = Array.from({ length: 20 }, (_, i) => asked[i % asked.length]!);
     expect([...testedOutCourses(run(templates, 18))]).toEqual(['minor-modes']);
     expect(testedOutCourses(run(templates, 17)).size).toBe(0);

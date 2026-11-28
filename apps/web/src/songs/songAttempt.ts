@@ -13,7 +13,7 @@ export const SONG_SKILL = 'song.tonic';
 const GENERATOR_VERSION = 1;
 const version = contentVersion(content);
 
-export type AnswerMode = 'major' | 'minor' | '?';
+export type AnswerMode = AnalyserMode | '?';
 export type SongKey = { tonic: PitchClass; mode: AnalyserMode };
 
 // Key spellings: minor-like keys take the minor key's usual name (C# minor, not Db minor).
@@ -31,7 +31,7 @@ export function parseKey(s: string): SongKey | null {
   return tonic >= 0 && ['major', 'minor', 'mixolydian', 'dorian'].includes(mode!) ? { tonic: tonic as PitchClass, mode: mode as AnalyserMode } : null;
 }
 
-/** Against a verified key: home must match, and the mode too unless the learner said Not sure. */
+/** Against a verified key: home must match, and the mode too (exactly: Mixolydian is not major) unless the learner said Not sure. */
 export const gradeSong = (tonic: PitchClass, mode: AnswerMode, verified: SongKey) => tonic === verified.tonic && (mode === '?' || mode === verified.mode);
 
 /** Only the fingerprint's prefix, the answer and the grade: nothing from the audio. */

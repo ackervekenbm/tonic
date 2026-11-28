@@ -1,10 +1,11 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { KeyGuess, PitchClass } from '@tonic/engine';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from '../components/Keyboard';
 import { useAttemptLog } from '../components/Shell';
 import { formatTime } from '../components/Waveform';
 import { getNotation } from '../lib/notation';
+import { seenLessons } from '../progress/seen';
 import { gradeSong, keyString, parseKey, songAttempt, spell, type AnswerMode, type SongKey } from './songAttempt';
 import { pushSong } from '../sync/songs';
 import { updateSong, type SongMeta } from './store';
@@ -57,6 +58,19 @@ export function FindKey({
   const reveal = useRef<HTMLDivElement>(null);
   const homeGroup = useRef<HTMLDivElement>(null);
   const verified = verifiedKey ? parseKey(verifiedKey) : null;
+  // The modal answers wait until the learner has met the modes (Which mode? seen, or any mode.modal answer), or the song is modal.
+  const [knowsModes, setKnowsModes] = useState(() => seenLessons(userId).has('modes-which'));
+  useEffect(() => {
+    let live = true;
+    log.all().then(
+      (all) => live && all.some((a) => a.skillIds.includes('mode.modal')) && setKnowsModes(true),
+      (err: unknown) => console.error('attempts unavailable', err),
+    );
+    return () => {
+      live = false;
+    };
+  }, [log]);
+  const showModal = knowsModes || verified?.mode === 'mixolydian' || verified?.mode === 'dorian';
 
   const record = (a: { tonic: PitchClass; mode: AnswerMode }, grade: Parameters<typeof songAttempt>[0]['grade']) => {
     setLogged(true);
@@ -92,6 +106,7 @@ export function FindKey({
   const modes: [AnswerMode, string][] = [
     ['major', t`Major`],
     ['minor', t`Minor`],
+    ...(showModal ? ([['mixolydian', t`Mixolydian`], ['dorian', t`Dorian`]] as [AnswerMode, string][]) : []),
     ['?', t`Not sure`],
   ];
   return (
@@ -115,7 +130,7 @@ export function FindKey({
       </div>
       <div className="grid gap-2">
         <h3 id="mode-h" className="font-semibold">
-          <Trans>Major or minor?</Trans>
+          {showModal ? <Trans>Which mode?</Trans> : <Trans>Major or minor?</Trans>}
         </h3>
         <div role="group" aria-labelledby="mode-h" className="flex flex-wrap gap-2">
           {modes.map(([m, label]) => (
@@ -124,9 +139,11 @@ export function FindKey({
             </button>
           ))}
         </div>
-        <p className="text-sm text-muted">
-          <Trans>Some songs use other modes, like Mixolydian or Dorian. They come in Course 4.</Trans>
-        </p>
+        {!showModal && (
+          <p className="text-sm text-muted">
+            <Trans>Some songs use other modes, like Mixolydian or Dorian. They come in Course 4.</Trans>
+          </p>
+        )}
       </div>
       {!checked && (
         <button type="button" onClick={check} disabled={tonic === null || mode === null} className={`${pill} justify-self-start`}>
@@ -168,8 +185,8 @@ export function FindKey({
             {/* A verified key is only replaced by clearing it first. */}
             {logged && !verified && checked.mode !== '?' && (
               <div className="grid gap-1">
-                <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(keyString(checked.tonic, checked.mode as 'major' | 'minor'))}>
-                  <Trans>Mark {keyName({ tonic: checked.tonic, mode: checked.mode as 'major' | 'minor' })} as verified</Trans>
+                <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(keyString(checked.tonic, checked.mode))}>
+                  <Trans>Mark {keyName({ tonic: checked.tonic, mode: checked.mode })} as verified</Trans>
                 </button>
                 <p className="text-sm text-muted">
                   <Trans>Only once you've checked it against a source you trust, like sheet music.</Trans>
@@ -197,7 +214,6 @@ function VerifiedResult({ answer, verified, keyName }: { answer: { tonic: PitchC
   const { t } = useLingui();
   const name = keyName(verified);
   const right = gradeSong(answer.tonic, answer.mode, verified);
-  const modal = verified.mode === 'mixolydian' || verified.mode === 'dorian';
   return (
     <div className="grid gap-1">
       <p className="font-semibold">
@@ -208,12 +224,10 @@ function VerifiedResult({ answer, verified, keyName }: { answer: { tonic: PitchC
           <Trans>Right: that's home.</Trans>
         ) : answer.tonic !== verified.tonic ? (
           <Trans>Not quite: this song is in {name}.</Trans>
-        ) : modal ? (
-          verified.mode === 'mixolydian' ? (
-            <Trans>Home is right. This song is in {name}: like major with a lowered 7. Modes come in Course 4.</Trans>
-          ) : (
-            <Trans>Home is right. This song is in {name}: like minor with a raised 6. Modes come in Course 4.</Trans>
-          )
+        ) : verified.mode === 'mixolydian' ? (
+          <Trans>Home is right; the mode is Mixolydian: major with a ♭7.</Trans>
+        ) : verified.mode === 'dorian' ? (
+          <Trans>Home is right; the mode is Dorian: minor with a bright 6.</Trans>
         ) : (
           <Trans>Home is right; the mode is {verified.mode === 'major' ? t`major` : t`minor`}.</Trans>
         )}

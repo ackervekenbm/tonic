@@ -23,7 +23,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } };
+  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
@@ -113,7 +113,7 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     const tonic = tonicMidiInRange(key, 48, 76);
     const drone = play !== 'cadence' && 'drone' in play;
     // A drone example has no cadence: a low home sounds alone for a second, then stays under the phrase.
-    const ctx = drone ? [] : cadence(key, tonic);
+    const ctx = drone ? [] : cadence(key, tonic, play !== 'cadence' && 'natural' in play);
     const end = drone ? 0.5 : Math.max(...ctx.map((e) => e.time + e.duration));
     // The line only rises (a 1 after 7 is home an octave up), a phrase stays in the octave above home; the bass sounds an octave down.
     let prev = 0;
@@ -259,7 +259,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                 {p.task === 'find-home' ? (
                   <Trans>Open a song you know in the Song lab, loop the chorus, and find home with the drone.</Trans>
                 ) : p.task === 'major-or-minor' ? (
-                  <Trans>Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too.</Trans>
+                  <Trans>Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too.</Trans>
                 ) : (
                   <Trans>Loop a short phrase, slow it down, and find its notes one by one.</Trans>
                 )}
