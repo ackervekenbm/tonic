@@ -1,0 +1,133 @@
+import { Trans } from '@lingui/react/macro';
+import { beatGrid, scoreTake, type TapBeatQuestion } from '@tonic/engine';
+import { RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { TapCalibration } from '../../components/TapCalibration';
+import { audio } from '../../lib/audio';
+import { getTapOffset } from '../../lib/tapOffset';
+import type { AnswerProps } from '../registry';
+
+const TAIL = 0.6; // s after the groove before scoring, so a late last tap still counts
+const BEATS = 4;
+const pill =
+  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 focus-visible:outline-2 focus-visible:outline-ring';
+
+/** A fresh take for each question: the player keeps one answer component across questions of a kind. */
+export function TapAnswer(props: AnswerProps) {
+  return <Take key={`${props.q.templateId}:${props.q.seed}`} {...props} />;
+}
+
+/**
+ * Calibrate first on a new device. Start plays the groove (bar 1 a count-in of clicks, its count shown); taps on the big
+ * area or Space are collected on the audio clock, and after the groove the take is answered once, scored with the offset.
+ * Replay starts the take over, taps cleared.
+ */
+function Take({ q: question, phase, onAnswer }: AnswerProps) {
+  const q = question as TapBeatQuestion;
+  const [offset, setOffset] = useState(getTapOffset);
+  // null: no take running; 0: started, before the first beat; then the beat heard last (1-based).
+  const [beat, setBeat] = useState<number | null>(null);
+  const taps = useRef<number[]>([]);
+  const cleanup = useRef<() => void>(() => {});
+  const tapButton = useRef<HTMLButtonElement>(null);
+  const answer = useRef(onAnswer);
+  answer.current = onAnswer;
+  const running = beat !== null;
+  useEffect(() => () => cleanup.current(), []);
+  useEffect(() => {
+    if (running) tapButton.current?.focus();
+  }, [running]);
+
+  const start = () => {
+    if (phase !== 'answering' || offset === null) return;
+    cleanup.current();
+    taps.current = [];
+    const handle = audio.play(q.groove, q.timbre);
+    // The light follows the audio clock, shifted to when the beat is heard; timers only wake it up.
+    const heard = audio.outputLatency();
+    const delay = (t: number) => Math.max(0, (t - audio.currentTime()) * 1000);
+    const beats = beatGrid(q.bpm, q.params.bars, BEATS).map((t) => handle.startsAt + t);
+    const end = handle.startsAt + (q.params.bars * BEATS * 60) / q.bpm;
+    const timers = beats.map((t, i) => setTimeout(() => setBeat(i + 1), delay(t + heard)));
+    timers.push(
+      setTimeout(() => {
+        const take = scoreTake(q, taps.current, handle.startsAt, offset);
+        cleanup.current();
+        setBeat(null);
+        answer.current(take);
+      }, delay(end + TAIL + heard)),
+    );
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return;
+      // Space on another control (Replay, Play tonic) keeps its own meaning.
+      const el = e.target instanceof Element ? e.target : null;
+      if (el !== tapButton.current && el?.closest('button, input, textarea, select, [contenteditable]')) return;
+      e.preventDefault(); // no page scroll, no button click
+      if (!e.repeat) taps.current.push(audio.audioTimeAt(e.timeStamp));
+    };
+    window.addEventListener('keydown', onKey);
+    cleanup.current = () => {
+      timers.forEach(clearTimeout);
+      handle.stop();
+      window.removeEventListener('keydown', onKey);
+      cleanup.current = () => {};
+    };
+    setBeat(0);
+    tapButton.current?.focus(); // after Replay: Space taps again, rather than replaying
+  };
+
+  if (offset === null)
+    return (
+      <div className="grid gap-3 rounded-2xl bg-surface p-4 text-left ring-1 ring-line">
+        <p className="font-medium">
+          <Trans>First, calibrate your taps for this device.</Trans>
+        </p>
+        <TapCalibration onDone={setOffset} />
+      </div>
+    );
+
+  if (phase !== 'answering') return <div />;
+  const countIn = !!beat && beat <= BEATS;
+  const inBar = beat ? ((beat - 1) % BEATS) + 1 : 0;
+  return running ? (
+    <div className="grid gap-4">
+      <button
+        ref={tapButton}
+        type="button"
+        onPointerDown={(e) => taps.current.push(audio.audioTimeAt(e.timeStamp))}
+        className="flex h-40 w-full touch-manipulation items-center justify-center gap-4 rounded-2xl bg-raised text-xl font-semibold ring-1 ring-line select-none focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span key={beat} aria-hidden className={`size-6 rounded-full motion-reduce:hidden ${countIn ? 'bg-line' : 'bg-accent'} ${beat ? 'animate-beat' : ''}`} />
+        <Trans>Tap</Trans>
+      </button>
+      {/* The count, also for reduced motion: 1 to 4, the beat heard now in full colour. */}
+      <p aria-hidden className="flex items-center justify-center gap-3 text-xl font-semibold tabular-nums">
+        {countIn && (
+          <span className="text-base font-normal text-muted">
+            <Trans>Count-in</Trans>
+          </span>
+        )}
+        {[1, 2, 3, 4].map((n) => (
+          <span key={n} data-on={n === inBar || undefined} className={n === inBar ? '' : 'text-muted opacity-40'}>
+            {n}
+          </span>
+        ))}
+      </p>
+      <div className="flex justify-center">
+        <button type="button" className={pill} onClick={start}>
+          <RotateCcw aria-hidden className="size-4" />
+          <Trans>Replay</Trans>
+        </button>
+      </div>
+    </div>
+  ) : (
+    <div className="grid justify-items-center gap-3">
+      <p className="text-sm text-muted">
+        <Trans>Calibrated: about {offset} ms</Trans>
+      </p>
+      <button type="button" className="h-14 rounded-full bg-accent px-10 text-lg font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-ring" onClick={start}>
+        <Trans>Start</Trans>
+      </button>
+    </div>
+  );
+}

@@ -28,11 +28,15 @@ const page = z.discriminatedUnion('type', [
       z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
       z.object({ notes: z.array(midi).min(1) }),
+      // A tap-beat groove on piano (a count-in bar of clicks, then kick, clicks and a melody), to listen to before tapping.
+      z.object({ groove: z.object({ bpm: z.number().int().min(40).max(200), bars: z.number().int().min(2).max(9) }) }),
     ]),
   }),
   z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale']), lit: z.array(midi).optional() }),
   // Choose (and hear) the learner's anchor note.
   z.object({ type: z.literal('anchor-picker') }),
+  // Calibrate this device's tap timing (or see it, and recalibrate).
+  z.object({ type: z.literal('tap-calibration') }),
 ]);
 
 const questionCount = z.number().int().positive();
@@ -59,6 +63,16 @@ const humTemplate = z.object({
   params: z.union([z.object({ degrees: z.array(degree).min(1), register, timbres }), z.object({ anchor: z.literal(true) })]),
 });
 const tonicNameTemplate = z.object({ id, kind: z.literal('tonic-name'), questionCount, params: z.object({ register, timbres }) });
+// `bars`: the whole groove, bar 1 a count-in; at least one two-bar phrase after it.
+const tapBeatTemplate = z.object({
+  id, kind: z.literal('tap-beat'), questionCount,
+  params: z.object({
+    target: z.enum(['beat', 'downbeat', 'phrase-end']),
+    bpm: z.tuple([z.number().int().min(40), z.number().int().max(200)]).refine(([a, b]) => a <= b, 'bpm: min ≤ max'),
+    bars: z.number().int().min(3).max(9),
+    register, timbres,
+  }),
+});
 // The skill's length band (pentatonic: any), every degree within maxLeap of the next, and 1 there when a phrase starts or ends on it.
 const SKILL_LENGTHS = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] } as const;
 const dictationTemplate = z.object({
@@ -77,7 +91,7 @@ const dictationTemplate = z.object({
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
@@ -109,6 +123,7 @@ export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
   | { type: 'anchor-picker' }
-  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } };
+  | { type: 'tap-calibration' }
+  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

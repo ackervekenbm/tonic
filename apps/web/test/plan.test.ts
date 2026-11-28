@@ -143,7 +143,7 @@ describe('after Finding home', () => {
     expect(todayPlan(mel, phrases('dict-3-135', 'melody.short'), D, 0).newLessonId).toBe('mel-intervals'));
 
   it('melody.long mastered on dict-9-12 alone: mel-long is next', () => {
-    const before = [...phrases('dict-3-135', 'melody.short'), ...tried('dict-4-all'), ...phrases('dict-5-penta', 'melody.pentatonic'), ...phrases('dict-6-8', 'melody.medium')];
+    const before = [...phrases('dict-3-135', 'melody.short'), ...tried('dict-4-all'), ...phrases('dict-5-penta', 'melody.pentatonic'), ...phrases('dict-6-8', 'melody.medium'), ...master('tap-phrase-end', ['rhythm.phrase-end'])];
     expect(todayPlan(mel, [...before, ...phrases('dict-9-12', 'melody.long')], D, 0).newLessonId).toBe('mel-long');
   });
 
@@ -178,13 +178,14 @@ describe('theory templates', () => {
 });
 
 describe('staging other kinds', () => {
-  it('compare, step-size, chord-id, bass degree-id and dictation: a piano-only question differs only in timbre', () => {
+  it('compare, step-size, chord-id, bass degree-id, dictation and tap-beat: a piano-only question differs only in timbre', () => {
     const templates: ExerciseTemplate[] = [
       { id: 'cmp', kind: 'compare', params: { intervals: [1, 12], register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
       { id: 'step', kind: 'step-size', params: { register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
       { id: 'chords', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 72], timbres: [...ALL] }, questionCount: 1 },
       { id: 'bass', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '4', '5'], register: [48, 72], timbres: [...ALL], voice: 'bass' }, questionCount: 1 },
       { id: 'dict', kind: 'dictation', params: { length: [9, 16], degrees: ['1', '2', '3', '4', '5'], start: 'any', maxLeap: 2, register: [48, 76], timbres: [...ALL], skill: 'melody.long' }, questionCount: 1 },
+      { id: 'tap', kind: 'tap-beat', params: { target: 'phrase-end', bpm: [70, 110], bars: 5, register: [48, 76], timbres: [...ALL] }, questionCount: 1 },
     ];
     for (const t of templates)
       for (let seed = 0; seed < 50; seed++) {

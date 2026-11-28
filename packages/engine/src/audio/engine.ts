@@ -214,7 +214,7 @@ export function createAudioEngine(opts: {
     play(events, timbre) {
       const c = getCtx();
       const t0 = c.currentTime + LEAD;
-      const vs = events.map((e) => voice(c, e.midi, timbre, t0 + e.time, e.duration, e.velocity));
+      const vs = events.map((e) => voice(c, e.midi, e.voice ?? timbre, t0 + e.time, e.duration, e.velocity));
       const endsAt = Math.max(t0, ...events.map((e) => t0 + e.time + e.duration)) + RELEASE;
       return { startsAt: t0, endsAt, stop: () => vs.forEach((v) => voices.has(v) && v.stop()) };
     },

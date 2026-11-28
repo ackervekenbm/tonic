@@ -43,7 +43,7 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
           onDone?.(offset);
         }
         setPhase({ at: 'done', offset });
-      }, delay(clicks.at(-1)! + TAIL)),
+      }, delay(clicks.at(-1)! + TAIL + heard)), // a late device (Bluetooth) hears the last click later
     );
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' && e.key !== ' ') return;

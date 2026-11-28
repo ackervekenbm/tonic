@@ -28,6 +28,7 @@ invited people.
 - 🎼 **Melody.** Write down phrases by ear, from three notes to sixteen.
 - 🎤 **Hum it, then reveal.** Sing the note, hear the answer, grade yourself — or find it on the keyboard.
 - 📍 **Pitch anchors.** Remember one note (the tuning A, the low E string, middle C or your own song's first note) and name any key's home without an instrument.
+- 🥁 **Rhythm, lightly.** Tap the beat, find beat 1, hear where phrases end — calibrated to your device.
 - 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first practice on a device, a quick audio check plays a chord and asks if you heard it, with tips if not.
 - ⏭️ **Test out.** Already know a course? Answer 20 questions from it; get 18 right and the whole course is marked done.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.

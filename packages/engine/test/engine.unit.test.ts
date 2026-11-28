@@ -39,6 +39,12 @@ describe('audio engine', () => {
     expect(sources).toEqual(['osc', 'osc']);
   });
 
+  it('an event\'s voice overrides the timbre: a groove mixes a click with organ in one play()', () => {
+    const { ctx, sources } = fakeContext();
+    make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 0, time: 0, duration: 0.03, velocity: 1, voice: 'click' }, { midi: 60, time: 0, duration: 0.5, velocity: 1 }], 'organ');
+    expect(sources).toEqual(['osc', 'osc', 'osc', 'osc']); // the click's sine, then three partials
+  });
+
   it('audioTimeAt maps an event timestamp through getOutputTimestamp, else currentTime', () => {
     const { ctx } = fakeContext();
     const engine = make(ctx, async () => new ArrayBuffer(8));

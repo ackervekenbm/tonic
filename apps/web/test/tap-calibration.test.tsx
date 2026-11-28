@@ -7,7 +7,8 @@ const fake = vi.hoisted(() => ({
   play: vi.fn(() => ({ startsAt: 0, endsAt: 9, stop: fake.stop })),
   currentTime: () => 0,
   audioTimeAt: () => fake.now,
-  outputLatency: () => 0,
+  latency: 0,
+  outputLatency: () => fake.latency,
 }));
 vi.mock('../src/lib/audio', () => ({ audio: fake }));
 
@@ -39,6 +40,7 @@ beforeEach(() => {
   clearTapOffset();
   fake.play.mockClear();
   fake.stop.mockClear();
+  fake.latency = 0;
 });
 afterEach(() => vi.useRealTimers());
 
@@ -97,6 +99,15 @@ describe('TapCalibration', () => {
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(fake.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('a late device (Bluetooth, 300 ms output latency) is scored after its last click is heard', () => {
+    fake.latency = 0.3;
+    show();
+    act(() => void vi.advanceTimersByTime((11 * BEAT + 0.65) * 1000)); // past the last click + tail, not + latency
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    act(() => void vi.advanceTimersByTime(300));
+    expect(screen.getByRole('status')).toHaveTextContent("Let's try that again");
   });
 
   it('unmounting mid-run stops the clicks, its timers and the Space listener', () => {

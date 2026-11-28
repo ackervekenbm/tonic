@@ -24,7 +24,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   examples play a cadence, degrees after a cadence (a rising line, so a 1 after
   7 is home an octave up; `voice: 'bass'` an octave lower), `chords` (I, IV, V
   each on its own after a cadence, its numeral lit), or fixed `notes`
-  (midi, in pairs, on piano); a `keyboard` figure is an explorable on-screen
+  (midi, in pairs, on piano) or a `groove` (`{ bpm, bars }`, a tap-beat groove
+  on piano); a `tap-calibration` page calibrates taps (or shows the offset, with
+  Recalibrate); a `keyboard` figure is an explorable on-screen
   keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
   its W-W-H-W-W-W-H steps as a caption, `circle-of-fifths` the twelve keys.
   Ids are lower-case slugs, numerals too (`chord.iv.major`, `home-i-iv-v`).
@@ -87,7 +89,19 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   pitch class `C`/`C#/Db`…; feedback plays home at the anchor plus the counted distance (`fromAnchor`, −5…+6), then the anchor;
   skill `anchor.tonic-name`; `testOut: false` keeps it out of test-outs,
   which ask `testOutTemplates` in `src/progress/testOut.ts`; `mel-anchors` is
-  Melody's last lesson so it blocks nothing). A `hum` template with `anchor: true` hums the
+  Melody's last lesson so it blocks nothing) and `tap-beat` (`exercises/tapBeat.ts`:
+  a seeded groove of `bars` bars, bar 1 a count-in of clicks, then a kick on 1
+  and 3, a click on every beat and a melody in two-bar phrases ending on 1 or 5
+  in a random key; one `play()` mixes them, percussion by a per-event `voice`.
+  Its context and prompt are empty: `tap-beat/TapAnswer.tsx` owns the take
+  (calibration first when the device has no tap offset, then Start; taps by
+  pointerdown or Space on the audio clock; Replay starts over) and answers once
+  with `"<hits>/<targets> x<extra> <median>ms"`, scored with the offset; right
+  at ≥ 80% hits, ≤ 2 extra taps and |median| ≤ 60 ms. Targets `beat`,
+  `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
+  skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
+  device. Lessons `rhythm-beat` and `rhythm-downbeat` end Finding home,
+  `rhythm-phrase-ends` follows `mel-longer`). A `hum` template with `anchor: true` hums the
   anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory).
   The learner's anchor is `src/lib/anchor.ts` (per user `tonic.anchor.<userId>`,
   `{ midi, label }`, default A4 = 69), chosen on the `anchor-picker` lesson page

@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { cadence, degreeToMidi, fromAnchor, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman } from '@tonic/engine';
+import { cadence, degreeToMidi, fromAnchor, generate, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -8,9 +8,11 @@ import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
 import { SoundGate } from '../components/SoundGate';
+import { TapCalibration } from '../components/TapCalibration';
 import { getAnchor } from '../lib/anchor';
 import { audio } from '../lib/audio';
 import { useSession } from '../lib/auth';
+import { getTapOffset } from '../lib/tapOffset';
 import { markSeen } from '../progress/seen';
 import { useMastery } from '../progress/useMastery';
 import { findLesson } from '../practice/usePracticeSession';
@@ -21,7 +23,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: Roman[]; keys?: number } | { notes: number[] };
+  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: Roman[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
@@ -66,6 +68,13 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
  * the sounding degree or chord. `anchor`: the degrees are followed by the learner's anchor note.
  */
 function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
+  if (play !== 'cadence' && 'groove' in play) {
+    // A beat-tapping groove as the exercise plays it, on piano.
+    const { bpm, bars } = play.groove;
+    const q = generate({ id: 'example', kind: 'tap-beat', params: { target: 'beat', bpm: [bpm, bpm], bars, register: [48, 76], timbres: ['piano'] } }, newSeed()) as TapBeatQuestion;
+    audio.play(q.groove, 'piano');
+    return [];
+  }
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it.
     audio.play(play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 })), 'piano');
@@ -109,6 +118,33 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
   const { startsAt } = audio.play(events, 'piano');
   const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
   return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + l.duration))]);
+}
+
+/** This device's tap offset, calibrated here when there is none yet. */
+function CalibrationPage() {
+  const [offset, setOffset] = useState(getTapOffset);
+  const [open, setOpen] = useState(offset === null);
+  return (
+    <div className="grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+      {offset !== null && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-medium">
+            <Trans>Calibrated: about {offset} ms</Trans>
+          </p>
+          {!open && (
+            <button type="button" className={pill} onClick={() => setOpen(true)}>
+              <Trans>Recalibrate</Trans>
+            </button>
+          )}
+        </div>
+      )}
+      {open && (
+        <SoundGate size="compact">
+          <TapCalibration onDone={setOffset} />
+        </SoundGate>
+      )}
+    </div>
+  );
 }
 
 function LessonPage({ lessonId }: { lessonId: string }) {
@@ -182,6 +218,8 @@ function LessonPage({ lessonId }: { lessonId: string }) {
             <div key={i} className="rounded-2xl bg-surface p-4 ring-1 ring-line">
               <AnchorPicker userId={userId} />
             </div>
+          ) : p.type === 'tap-calibration' ? (
+            <CalibrationPage key={i} />
           ) : (
             <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
           ),

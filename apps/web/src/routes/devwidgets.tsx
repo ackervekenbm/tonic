@@ -84,6 +84,16 @@ for (const checked of [false, true])
     </div>,
   );
 
+// Tap-beat: Start (or calibration first, on an uncalibrated device).
+const TapAnswer = ANSWER_UI['tap-beat'];
+const tapBeat = generate({ id: 'tap', kind: 'tap-beat', params: { target: 'beat', bpm: [90, 90], bars: 5, register: [48, 76], timbres: ['piano'] } }, 7);
+answers.push(
+  <div key="tap-beat" className="w-full">
+    <p className="mb-2 text-sm text-muted">tap-beat, answering</p>
+    <TapAnswer q={tapBeat} phase="answering" onAnswer={noop} onReplay={noop} onTonic={noop} selected={null} chosen={null} correct={null} lit={null} />
+  </div>,
+);
+
 // ~12 weeks of mixed counts (0 to 12 a day) so every shade shows.
 const day = 86_400_000;
 const attempts: AttemptRecord[] = Array.from({ length: 84 }, (_, d) =>

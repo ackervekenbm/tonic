@@ -259,7 +259,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
                 ) : (
                   <>
                     <X aria-hidden className="size-6 text-danger" strokeWidth={3} />
-                    <Trans>Not quite: it was {shown}</Trans>
+                    {shown ? <Trans>Not quite: it was {shown}</Trans> : <Trans>Not quite</Trans>}
                   </>
                 )}
               </span>

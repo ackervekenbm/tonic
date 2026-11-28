@@ -8,7 +8,7 @@ export const findingHome: ContentInput = {
       id: 'finding-home',
       title: 'Finding home',
       summary: 'Learn to hear where "home" is, then every degree of the major scale around it, the bass and the chords I, IV and V.',
-      lessons: ['home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'],
+      lessons: ['home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v', 'rhythm-beat', 'rhythm-downbeat'],
     },
   ],
   lessons: [
@@ -260,6 +260,58 @@ export const findingHome: ContentInput = {
       exercises: ['chord-i-iv-v'],
       skills: ['chord.i.major', 'chord.iv.major', 'chord.v.major'],
     },
+    {
+      id: 'rhythm-beat',
+      title: 'Feel the beat',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Music has a pulse: the beat, the steady count you nod your head or tap your foot to. Most songs count it in fours: 1, 2, 3, 4, 1, 2, 3, 4.',
+            'Each group of four beats is a bar. In these grooves a light click marks every beat and a deep kick lands on 1 and 3, under a short tune.',
+          ],
+        },
+        { type: 'example', label: 'A groove: four clicks count you in, then the kick, the clicks and a tune', play: { groove: { bpm: 90, bars: 5 } } },
+        {
+          type: 'text',
+          paragraphs: [
+            'Before you tap, the app needs to know how your device keeps time. Phones and Bluetooth headphones play sound a little late, so tap along to a click once; this device remembers the result.',
+          ],
+        },
+        { type: 'tap-calibration' },
+        {
+          type: 'text',
+          paragraphs: [
+            'In the exercise, tap Start. Four clicks count you in: 1, 2, 3, 4. Then the groove plays: tap the big area, or press Space, on every beat until it stops.',
+            'Stay with the clicks, not the tune. A little early or late is fine; most of the beats, close to the click, is the goal.',
+          ],
+        },
+      ],
+      exercises: ['tap-beat-70-110'],
+      skills: ['rhythm.beat'],
+    },
+    {
+      id: 'rhythm-downbeat',
+      title: 'Find beat 1',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Not every beat weighs the same. Beat 1, the first of each bar, is the strongest: the bar starts there, and the kick and the tune often land on it.',
+            'Count along under your breath, 1, 2, 3, 4, and feel where 1 comes round again.',
+          ],
+        },
+        { type: 'example', label: 'Count along: 1, 2, 3, 4. The count starts over on each beat 1', play: { groove: { bpm: 90, bars: 5 } } },
+        {
+          type: 'text',
+          paragraphs: [
+            'In the exercise, tap only on beat 1 of each bar: once every four beats. The four clicks of the count-in tell you where 1 is.',
+          ],
+        },
+      ],
+      exercises: ['tap-downbeat'],
+      skills: ['rhythm.downbeat'],
+    },
   ],
   templates: [
     { id: 'deg-1-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
@@ -271,6 +323,8 @@ export const findingHome: ContentInput = {
     { id: 'key-sig-all', kind: 'key-signature', params: { keys: 'all' }, questionCount: 20 },
     { id: 'bass-1-4-5', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '4', '5'], timbres: [...timbres], register: [48, 72], voice: 'bass' }, questionCount: 20 },
     { id: 'chord-i-iv-v', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
+    { id: 'tap-beat-70-110', kind: 'tap-beat', params: { target: 'beat', bpm: [70, 110], bars: 5, timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
+    { id: 'tap-downbeat', kind: 'tap-beat', params: { target: 'downbeat', bpm: [80, 110], bars: 5, timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
   ],
   skills: [
     { id: 'degree.1.major', title: 'Hear degree 1 (home) in a major key' },
@@ -287,5 +341,7 @@ export const findingHome: ContentInput = {
     { id: 'chord.i.major', title: 'Hear the I chord' },
     { id: 'chord.iv.major', title: 'Hear the IV chord' },
     { id: 'chord.v.major', title: 'Hear the V chord' },
+    { id: 'rhythm.beat', title: 'Tap along with the beat' },
+    { id: 'rhythm.downbeat', title: 'Find beat 1 of each bar' },
   ],
 };

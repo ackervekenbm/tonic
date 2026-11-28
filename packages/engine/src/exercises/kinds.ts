@@ -8,9 +8,10 @@ import { HUM_GENERATOR_VERSION, generateHum, type HumParams, type HumQuestion } 
 import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
 import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, type TonicNameQuestion } from './tonicName';
+import { generateTapBeat, gradeTap, TAP_BEAT_GENERATOR_VERSION, type TapBeatParams, type TapBeatQuestion } from './tapBeat';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -18,7 +19,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -91,6 +92,14 @@ export const KIND_REGISTRY: {
     generate: (id, params, seed) => generateTonicName(id, params as TonicNameParams, seed),
     grade: (q, answer) => answer === q.answer,
     skills: () => ['anchor.tonic-name'],
+    testOut: false,
+  },
+  // Timing needs a calibrated device, which a test-out can't assume.
+  'tap-beat': {
+    version: TAP_BEAT_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateTapBeat(id, params as TapBeatParams, seed),
+    grade: (q, answer) => gradeTap(q as TapBeatQuestion, answer),
+    skills: (params) => [`rhythm.${(params as TapBeatParams).target}`],
     testOut: false,
   },
 };
