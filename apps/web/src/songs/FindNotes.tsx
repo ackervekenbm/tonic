@@ -114,14 +114,8 @@ export function FindNotes({
         </button>
       </div>
     );
-  if (songKey.mode !== 'major')
-    return (
-      <p>
-        <Trans>Find notes works with major keys for now; minor keys come with Course 4.</Trans>
-      </p>
-    );
-
-  const key: Key = { tonic: songKey.tonic, mode: 'major' };
+  // Any mode: the pad, the cadence and the badges follow it (♭3 in minor).
+  const key: Key = { tonic: songKey.tonic, mode: songKey.mode };
   const tonicMidi = tonicMidiInRange(key, REGISTER[0], REGISTER[1]);
   const name = keyName(songKey);
   const full = notes.length >= MAX_NOTES;
@@ -157,7 +151,7 @@ export function FindNotes({
       <div role="list" aria-label={t`Your notes`} className="flex min-h-10 flex-wrap gap-2">
         {notes.map((d, i) => (
           <span key={i} role="listitem" data-playing={sounding === i || undefined} className={`rounded-xl ${sounding === i ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : ''}`}>
-            <DegreeBadge degree={Number(d) as 1} />
+            <DegreeBadge degree={Number(d) as 1} mode={key.mode} />
           </span>
         ))}
       </div>

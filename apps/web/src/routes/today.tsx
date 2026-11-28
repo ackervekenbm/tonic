@@ -2,6 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { localDay, practiceDays, weekDays } from '@tonic/engine';
 import { useMemo, useState } from 'react';
+import { skillDegree } from '../lib/degree';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
 import { todayPlan } from '../practice/plan';
@@ -32,7 +33,7 @@ function Today() {
   const goal = getWeeklyGoal(userId);
   const askGoal = attempts.length > 0 && !hasWeeklyGoal(userId);
   const nextSkill = findLesson(lessonId)?.skills.find((s) => !isMastered(mastery, s));
-  const nextDegree = nextSkill?.split('.')[1];
+  const nextDegree = nextSkill && skillDegree(nextSkill);
   const nextTrials = Math.min(20, mastery.get(nextSkill ?? '')?.trials ?? 0);
   // Review Focus 1: someone already practising a later course likely knows the one the next lesson is in.
   const courseAt = content.courses.findIndex((c) => c.lessons.includes(lessonId));
@@ -41,10 +42,10 @@ function Today() {
     !!skipCourse && courseTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
   const skipTitle = skipCourse?.title;
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
-  // One line per lesson whose skills are all mastered ("degree.5.major" -> 5).
+  // One line per lesson whose skills are all mastered ("degree.5.major" -> 5, "degree.3.minor" -> ♭3).
   const lines = content.lessons
     .filter((l) => l.skills.length && l.skills.every((s) => isMastered(mastery, s)))
-    .map((l) => ({ id: l.id, degrees: list.format(l.skills.map((s) => s.split('.')[1]!)), n: l.skills.length }));
+    .map((l) => ({ id: l.id, degrees: list.format(l.skills.map(skillDegree)), n: l.skills.length }));
   return (
     <section className="pt-6 lg:pt-0">
       <p className="text-sm font-medium tracking-wide text-muted uppercase">

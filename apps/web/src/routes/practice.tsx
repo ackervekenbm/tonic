@@ -195,7 +195,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   const q = s.question;
   const feedback = s.phase === 'feedback';
   const answer = q.answer;
-  const shown = COACH[q.kind].name?.(answer) ?? answer;
+  const shown = COACH[q.kind].name?.(answer, q) ?? answer;
   const right = s.correct === true;
   const key = keyName(q);
   const coachLines = COACH[q.kind];
@@ -229,7 +229,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             >
-              <DegreeBadge degree={Number(s.lit ?? q.answer) as Parameters<typeof DegreeBadge>[0]['degree']} size="lg" />
+              <DegreeBadge degree={Number(s.lit ?? q.answer) as Parameters<typeof DegreeBadge>[0]['degree']} size="lg" mode={q.key?.mode} />
             </m.div>
           )}
         </div>

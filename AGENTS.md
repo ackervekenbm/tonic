@@ -144,8 +144,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   first-use explanation `tonic.findNotes.intro`) takes the song's key from
   the verified key, else the learner's last `song-find-key` answer for it
   (`A:?` as major), else asks to find the key first ("Go to Find the key"
-  focuses that heading; the intro waits for a key); a minor or modal key says
-  major keys only for now (theory is major-only). Its `AnswerPad` (`compact`,
+  focuses that heading; the intro waits for a key), in that key's mode (major,
+  minor, Mixolydian or Dorian: its degrees, cadence and flats). Its `AnswerPad` (`compact`,
   piano, home in G3–F♯4) plays each degree on press over the song and appends
   it to a slot row (≤ 16, the count announced; Backspace, a key only from the
   panel or the page body, Clear, Play/Pause the song, and "Play my notes",
@@ -168,6 +168,13 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   pull; a PUT answered with our own title and key adopts the server's
   stamp (a clamped clock). Offline, pushes wait for the next open; a 401 fires `tonic:unauthorized`, which the shell signs out on.
   `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
+  Modes: a degree a mode lowers shows its flat (`degreeLabel`: ♭3, ♭6, ♭7) in
+  its number's colour (`--degree-<n>`) and is said "flat 3" (`lib/degree.ts`
+  `degreeName`, translated; `skillDegree` for `degree.3.minor`). `DegreeBadge`
+  takes a `mode`; `AnswerPad` and `Keyboard` follow their key's mode, as do the
+  dictation slots, coach lines and Today's lines. Lesson examples `cadence`
+  (as `{ cadence: true, mode }`), `{ degrees }` and `{ phrase }` take an
+  optional `mode` (keys drawn from it, its cadence).
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - Exercise kinds: a template's `kind` picks its generator and grader in the
   engine registry (`packages/engine/src/exercises/kinds.ts`, `KIND_REGISTRY`)
