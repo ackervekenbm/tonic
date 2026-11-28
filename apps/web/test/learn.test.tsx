@@ -560,6 +560,16 @@ describe('lesson playback', () => {
     vi.useRealTimers();
   });
 
+  it('a minor arrangement example names its chords as they sound: i, iv, V', () => {
+    vi.useFakeTimers();
+    const lit: (string | null)[] = [];
+    const timers = playExample({ arrangement: { progression: ['I', 'IV', 'V', 'I'], bpm: 120, bars: 4, style: 'ballad', mode: 'minor' } }, (d) => lit.push(d), 69);
+    vi.advanceTimersByTime(9_000);
+    expect(lit.filter(Boolean)).toEqual(['i', 'iv', 'V', 'i']);
+    timers.forEach(clearTimeout);
+    vi.useRealTimers();
+  });
+
   it('plays a keys:3 example as three cadences in three keys', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/learn/home-1-vs-5');

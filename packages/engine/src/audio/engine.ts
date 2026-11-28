@@ -74,6 +74,32 @@ export function createAudioEngine(opts: {
   const listeners = new Set<() => void>();
   const voices = new Set<Voice>();
   let noise: AudioBuffer | null = null;
+  let limiter: AudioNode | null = null;
+  // Every play()/playNow() voice goes through one limiter, so a loud mix (piano samples are ~2× the synth) never clips.
+  // The drone and attached media keep their own path to the destination.
+  function master(c: BaseAudioContext): AudioNode {
+    if (limiter) return limiter;
+    const l = c.createDynamicsCompressor();
+    l.threshold.value = -3;
+    l.knee.value = 0;
+    l.ratio.value = 20;
+    l.attack.value = 0.002;
+    l.release.value = 0.1;
+    // The compressor adds makeup gain, (its full-range loss)^0.6: −(3 − 3/20)·0.6 dB undoes it, so quiet mixes keep their level.
+    const trim = c.createGain();
+    trim.gain.value = 10 ** (-((3 - 3 / 20) * 0.6) / 20);
+    // The compressor overshoots on onsets, so a soft clipper after it keeps the output under 1: unchanged up to 0.8,
+    // then bending towards 0.99.
+    const clip = c.createWaveShaper();
+    clip.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+      const x = i / 2048 - 1, a = Math.abs(x);
+      return Math.sign(x) * (a <= 0.8 ? a : 0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19));
+    });
+    l.connect(trim);
+    trim.connect(clip);
+    clip.connect(c.destination);
+    return (limiter = l);
+  }
 
   const setState = (s: EngineState) => {
     if (s === state) return;
@@ -114,7 +140,7 @@ export function createAudioEngine(opts: {
   function voice(c: BaseAudioContext, midi: number, timbre: Timbre | Percussion, at: number, duration: number, velocity: number): Voice {
     const g = c.createGain();
     g.gain.value = 0;
-    g.connect(c.destination);
+    g.connect(master(c));
     const sample = timbre === 'piano' && piano.size ? nearestSample(PIANO_MANIFEST, midi) : null;
     const srcs: AudioScheduledSourceNode[] = [];
     const hz = 440 * 2 ** ((midi - 69) / 12);

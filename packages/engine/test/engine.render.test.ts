@@ -26,6 +26,30 @@ function render(play: (e: ReturnType<typeof createAudioEngine>, ctx: OfflineAudi
   play(engine, ctx);
   return ctx.startRendering().then((b) => b.getChannelData(0));
 }
+
+// A 2 s full-scale 440 Hz sine as a 16-bit WAV: a stand-in piano sample louder than any real one.
+function fullScaleWav(): ArrayBuffer {
+  const n = 2 * RATE, b = new DataView(new ArrayBuffer(44 + 2 * n));
+  const str = (at: number, t: string) => [...t].forEach((ch, i) => b.setUint8(at + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); b.setUint32(4, 36 + 2 * n, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true);
+  b.setUint16(22, 1, true); b.setUint32(24, RATE, true); b.setUint32(28, 2 * RATE, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  str(36, 'data'); b.setUint32(40, 2 * n, true);
+  for (let i = 0; i < n; i++) b.setInt16(44 + 2 * i, Math.round(32767 * Math.sin((2 * Math.PI * 440 * i) / RATE)), true);
+  return b.buffer;
+}
+
+// As render(), with the piano loaded through the engine's own loader (unlock), so piano events use samples.
+async function renderPiano(events: Parameters<ReturnType<typeof createAudioEngine>['play']>[0], seconds: number) {
+  const { OfflineAudioContext } = nwa as typeof import('node-web-audio-api');
+  const ctx = new OfflineAudioContext(1, RATE * seconds, RATE) as unknown as globalThis.OfflineAudioContext;
+  // An offline context's resume() waits for rendering; unlock only needs it to settle.
+  Object.defineProperty(ctx, 'resume', { value: () => Promise.resolve() });
+  const engine = createAudioEngine({ contextFactory: () => ctx, fetchBuffer: async () => fullScaleWav() });
+  await engine.unlock();
+  expect(engine.pianoAvailable()).toBe(true);
+  engine.play(events, 'piano');
+  return ctx.startRendering().then((b) => b.getChannelData(0));
+}
 const rms = (x: Float32Array, from: number, to: number) => {
   const s = x.subarray(Math.round(from * RATE), Math.round(to * RATE));
   return Math.sqrt(s.reduce((a, v) => a + v * v, 0) / s.length);
@@ -82,6 +106,19 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     const x = await render((e) => e.play(events, 'piano'), 4);
     expect(rms(x, 0.05, 3.4)).toBeGreaterThan(0.05);
     expect(Math.max(...x.map(Math.abs))).toBeLessThan(1); // about 0.8 on the synth fallback
+  });
+
+  it.each(['pop', 'ballad'] as const)('a full %s mix on full-scale piano samples peaks under 1 (the limiter)', async (style) => {
+    const melody = ['1', '3', '5', '3', '4', '6', '4', '6'] as const;
+    const events = arrangement({ key: { tonic: 7, mode: 'major' }, progression: ['I', 'IV', 'V', 'I'], bpm: 140, bars: 2, style, melody: [...melody], seed: 3, tonicMidi: 67 });
+    const x = await renderPiano(events, 4);
+    expect(rms(x, 0.05, 3.4)).toBeGreaterThan(0.05);
+    expect(Math.max(...x.map(Math.abs))).toBeLessThan(1);
+  });
+
+  it('the limiter leaves a quiet note at its level: a synth note peaks at 0.3 × velocity', async () => {
+    const x = await render((e) => e.play([{ midi: 69, time: 0, duration: 0.5, velocity: 0.5 }], 'synth'));
+    expect(Math.abs(Math.max(...x.map(Math.abs)) - 0.15)).toBeLessThan(0.15 * 0.05); // within 5%
   });
 
   it('a drone is audible under 1, on C3 + G3', async () => {

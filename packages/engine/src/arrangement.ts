@@ -15,20 +15,20 @@ export interface ArrangementOptions {
 
 const BEATS = 4;
 // Levels picked so a full mix (kick, snare, hat, bass, three chord notes, melody) peaks under 1.
-const VEL = { kick: 0.7, snare: 0.6, bass: 0.6, chords: 0.3, melody: 0.55 } as const;
+const VEL = { kick: 0.7, snare: 0.6, bass: 0.6, chords: 0.22, melody: 0.55 } as const;
 const HIT = 0.05; // percussion ignores duration; kept short so nothing runs past the last bar
 
 /**
  * A full-band loop: one chord a bar (the progression repeated or cut to `bars`), bass on the root in octave 2, the chord
  * in close voicing around home, drums, and an optional melody. Pop: kick on 1 and 3, snare on 2 and 4, hats on 8ths,
  * bass on 1 and the "and" of 2, the chord on every beat. Ballad: kick on 1, snare on 3, hats on quarters, bass and chord
- * held. Pitched notes carry `part` and `timbre` (bass synth, chords and melody piano unless `timbres` says otherwise),
+ * held. Pitched notes carry `part` and `timbre` (piano unless `timbres` says otherwise),
  * drums a `voice`, so one `play()` mixes it all. The seed only varies the hat velocities and a snare pickup into the
  * last bar's end. Sorted by time; nothing sounds past the last bar.
  */
 export function arrangement(opts: ArrangementOptions): NoteEvent[] {
   const { key, progression, bpm, bars, style, melody = [], tonicMidi } = opts;
-  const t = { bass: opts.timbres?.bass ?? 'synth', chords: opts.timbres?.chords ?? 'piano', melody: opts.timbres?.melody ?? 'piano' } as const;
+  const t = { bass: opts.timbres?.bass ?? 'piano', chords: opts.timbres?.chords ?? 'piano', melody: opts.timbres?.melody ?? 'piano' } as const;
   const rng = createRng(opts.seed);
   const beat = 60 / bpm, bar = BEATS * beat, pop = style === 'pop';
   const out: NoteEvent[] = [];

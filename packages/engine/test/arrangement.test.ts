@@ -22,7 +22,7 @@ describe('arrangement', () => {
     const bass = arrangement(base).filter((e) => e.part === 'bass');
     expect(bass.map((e) => e.midi)).toEqual([36, 36, 41, 41, 43, 43, 36, 36]); // C C F F G G C C
     expect(bass.slice(0, 2).map((e) => e.time)).toEqual([0, at(1.5)]);
-    expect(bass.every((e) => e.timbre === 'synth')).toBe(true);
+    expect(bass.every((e) => e.timbre === 'piano')).toBe(true);
     const ballad = arrangement({ ...base, style: 'ballad', key: { tonic: 9, mode: 'minor' }, tonicMidi: 57 }).filter((e) => e.part === 'bass');
     expect(ballad.map((e) => [e.midi, e.time])).toEqual([[45, 0], [38, at(4)], [40, at(8)], [45, at(12)]]); // A D E A
   });

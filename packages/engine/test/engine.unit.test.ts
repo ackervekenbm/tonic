@@ -16,6 +16,8 @@ function fakeContext() {
     resume: vi.fn(async () => void (ctx.state = 'running')),
     decodeAudioData: async (b: ArrayBuffer) => ({ b }),
     createGain: () => node({ gain: param() }),
+    createDynamicsCompressor: () => node({ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
+    createWaveShaper: () => node({ curve: null }),
     filters,
     createBiquadFilter: () => { const f = { type: '', frequency: { value: 0, calls: [] as string[], setValueAtTime(v: number, t: number) { f.frequency.calls.push(`set ${v}@${t}`); }, linearRampToValueAtTime(v: number, t: number) { f.frequency.calls.push(`ramp ${v}@${t}`); } } }; const n = node(f); filters.push(n); return n; },
     createOscillator: () => (sources.push('osc'), node({ type: '', frequency: param(), start() {}, stop() {} })),
@@ -56,6 +58,21 @@ describe('audio engine', () => {
     ], 'synth');
     expect(sources).toEqual(['buffer', 'osc', 'buffer', 'osc', 'osc', 'osc']);
     expect(filters.map((f) => [f.type, (f.frequency as unknown as { value: number }).value])).toEqual([['bandpass', 1800], ['highpass', 7000]]);
+  });
+
+  it('voices share one limiter (−3 dB, knee 0, ratio 20, 2 ms attack, 100 ms release); the drone keeps its own path', () => {
+    const { ctx } = fakeContext();
+    const made: Record<string, { value: number }>[] = [];
+    const create = ctx.createDynamicsCompressor;
+    ctx.createDynamicsCompressor = () => { const l = create(); made.push(l as never); return l; };
+    const engine = make(ctx, async () => new ArrayBuffer(8));
+    engine.drone(0, { gain: 0.5 });
+    expect(made).toHaveLength(0);
+    engine.play([{ midi: 60, time: 0, duration: 0.5, velocity: 1 }], 'synth');
+    engine.playNow(64, 'synth');
+    expect(made).toHaveLength(1);
+    const l = made[0]!;
+    expect([l.threshold!.value, l.knee!.value, l.ratio!.value, l.attack!.value, l.release!.value]).toEqual([-3, 0, 20, 0.002, 0.1]);
   });
 
   it('audioTimeAt maps an event timestamp through getOutputTimestamp, else currentTime', () => {
@@ -169,6 +186,7 @@ describe('audio engine', () => {
 function recordingContext() {
   const gains: string[][] = [];
   const stops: number[][] = [];
+  let trim = false;
   const param = (log: string[]) => ({
     value: 0,
     setValueAtTime: (v: number, t: number) => log.push(`set ${v}@${t}`),
@@ -188,11 +206,14 @@ function recordingContext() {
     addEventListener() {},
     createGain: () => {
       const log: string[] = [];
-      gains.push(log);
+      if (trim) trim = false; // the limiter's output trim is not a voice: not recorded
+      else gains.push(log);
       return { connect() {}, disconnect() {}, gain: param(log) };
     },
     createOscillator: source,
     createBiquadFilter: () => ({ connect() {}, disconnect() {}, type: '', frequency: param([]), Q: param([]) }),
+    createDynamicsCompressor: () => ((trim = true), { connect() {}, threshold: param([]), knee: param([]), ratio: param([]), attack: param([]), release: param([]) }),
+    createWaveShaper: () => ({ connect() {}, curve: null }),
   };
   return { ctx, gains, stops };
 }
