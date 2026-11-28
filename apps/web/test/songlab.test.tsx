@@ -316,7 +316,8 @@ describe('song page', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Remove from your account' })));
     expect(confirm).toHaveBeenCalledWith("Remove Tune's title and verified key from your account, and the file from this device? Devices that have the file keep their own copy.");
     await waitFor(() => expect(router.state.location.pathname).toBe('/song-lab'));
-    expect(server.calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/songs/fp' });
+    // The list page syncs (GET) after the navigation, so look for the DELETE among the calls.
+    expect(server.calls).toContainEqual(expect.objectContaining({ method: 'DELETE', url: '/api/songs/fp' }));
     expect(await getSong(session.id, 'fp')).toBeNull();
   });
 
