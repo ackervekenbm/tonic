@@ -28,7 +28,9 @@ function SongLab() {
   }, []);
   const list = useRef<HTMLUListElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const focusAt = useRef<number | null>(null); // after a delete: the next row's link, else "Open a song"
+  // After a delete: the next row's link, else "Open a song", once the list no longer has the deleted song
+  // (a sync's reload, read before the delete, can land first).
+  const focusAt = useRef<{ index: number; gone: string } | null>(null);
   const reload = useCallback(async () => {
     if (!userId) return;
     const [here, there] = await Promise.all([listSongs(userId), listRemote(userId)]);
@@ -46,8 +48,8 @@ function SongLab() {
       .catch(failed);
   }, [reload, userId]);
   useEffect(() => {
-    if (focusAt.current === null) return;
-    (list.current?.querySelectorAll('a')[focusAt.current] ?? picker.current)?.focus();
+    if (focusAt.current === null || songs.some((s) => s.fingerprint === focusAt.current!.gone)) return;
+    (list.current?.querySelectorAll('a')[focusAt.current.index] ?? picker.current)?.focus();
     focusAt.current = null;
   }, [songs]);
 
@@ -95,7 +97,7 @@ function SongLab() {
       // A change not yet sent would be lost with the record: try once, delete either way.
       if (isDirty(song)) await pushSong(userId, song.fingerprint).catch(() => {});
       await deleteSong(userId, song.fingerprint);
-      focusAt.current = index;
+      focusAt.current = { index, gone: song.fingerprint };
       await reload();
     } catch (err) {
       console.error('deleting a song failed', err);
