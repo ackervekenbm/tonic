@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import type { KeyGuess, PitchClass } from '@tonic/engine';
+import { keyRelation, type KeyGuess, type PitchClass } from '@tonic/engine';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from '../components/Keyboard';
 import { useAttemptLog } from '../components/Shell';
@@ -253,14 +253,27 @@ function OpinionLine({ analysis, keyName }: { analysis: Analysis; keyName: (k: S
     );
   const [first, second] = k.candidates as [KeyGuess, KeyGuess | undefined];
   const likely = keyName(first);
+  const other = second && keyName(second);
+  // A relative or parallel runner-up is named as such, in the lessons' words (same notes or same home).
+  const relation = second && `${keyRelation(first, second)}-${second.mode}`;
   return (
     <p className="text-lg">
       {!k.clear ? (
         <Trans>No clear key: trust your ear here</Trans>
       ) : second && second.confidence >= SECOND_MIN ? (
-        <Trans>
-          Likely {likely}; could be {keyName(second)}
-        </Trans>
+        relation === 'relative-major' ? (
+          <Trans>Likely {likely}; could be {other}, its relative major: same notes, different home.</Trans>
+        ) : relation === 'relative-minor' ? (
+          <Trans>Likely {likely}; could be {other}, its relative minor: same notes, different home.</Trans>
+        ) : relation === 'parallel-major' ? (
+          <Trans>Likely {likely}; could be {other}, its parallel major: same home, different notes.</Trans>
+        ) : relation === 'parallel-minor' ? (
+          <Trans>Likely {likely}; could be {other}, its parallel minor: same home, different notes.</Trans>
+        ) : (
+          <Trans>
+            Likely {likely}; could be {other}
+          </Trans>
+        )
       ) : (
         <Trans>Likely {likely}</Trans>
       )}

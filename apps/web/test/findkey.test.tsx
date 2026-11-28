@@ -66,8 +66,30 @@ describe('Find the key', () => {
     expect(onHome).toHaveBeenCalledWith(9);
     expect(document.body.textContent).not.toMatch(/Likely|could be|C major|B minor/);
     await check();
-    expect(screen.getByText('Likely A minor; could be C major')).toBeInTheDocument();
+    expect(screen.getByText('Likely A minor; could be C major, its relative major: same notes, different home.')).toBeInTheDocument();
     expect(screen.getByText('0:00–1:20 A minor, 1:20–3:20 B minor')).toBeInTheDocument();
+  });
+
+  it('a parallel runner-up is named as such; an unrelated one plainly (Review Focus 3)', async () => {
+    show(done(key({ candidates: [g(9, 'minor', 0.6), g(9, 'major', 0.3)] })));
+    answer('A4', 'Minor');
+    await check();
+    expect(screen.getByText('Likely A minor; could be A major, its parallel major: same home, different notes.')).toBeInTheDocument();
+    cleanup();
+    show(done(key({ candidates: [g(0, 'major', 0.6), g(0, 'minor', 0.3)] })));
+    answer('C4', 'Major');
+    await check();
+    expect(screen.getByText('Likely C major; could be C minor, its parallel minor: same home, different notes.')).toBeInTheDocument();
+    cleanup();
+    show(done(key({ candidates: [g(9, 'minor', 0.6), g(4, 'minor', 0.3)] })));
+    answer('A4', 'Minor');
+    await check();
+    expect(screen.getByText('Likely A minor; could be E minor')).toBeInTheDocument();
+    cleanup();
+    show(done(key({ candidates: [g(7, 'mixolydian', 0.6), g(0, 'major', 0.3)] })));
+    answer('G4', 'Major');
+    await check();
+    expect(screen.getByText('Likely G Mixolydian; could be C major')).toBeInTheDocument();
   });
 
   it('a weak runner-up is not named; an unclear song says so', async () => {
@@ -91,7 +113,7 @@ describe('Find the key', () => {
     show(done(key({ candidates: [g(1, 'minor', 0.6), g(4, 'major', 0.3)] })));
     answer('do4', 'Minor');
     await check();
-    expect(screen.getByText('Likely do♯ minor; could be mi major')).toBeInTheDocument();
+    expect(screen.getByText('Likely do♯ minor; could be mi major, its relative major: same notes, different home.')).toBeInTheDocument();
   });
 
   it('without a verified key: self-graded with the coach line, logged as correct: null + selfGrade; Try again starts over', async () => {
@@ -122,7 +144,7 @@ describe('Find the key', () => {
     expect(screen.getByRole('progressbar', { name: 'Listening' })).toHaveAttribute('aria-valuenow', '40');
     expect(screen.queryByRole('button', { name: 'Nailed it' })).toBeNull();
     rerender(done(key()));
-    expect(screen.getByText('Likely A minor; could be C major')).toBeInTheDocument();
+    expect(screen.getByText('Likely A minor; could be C major, its relative major: same notes, different home.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nailed it' })).toBeInTheDocument();
   });
 
@@ -141,7 +163,7 @@ describe('Find the key', () => {
     await check();
     expect(screen.getByText('You marked this song as A minor.')).toBeInTheDocument();
     expect(screen.getByText("Right: that's home.")).toBeInTheDocument();
-    expect(screen.getByText('Likely C major; could be A minor')).toBeInTheDocument();
+    expect(screen.getByText('Likely C major; could be A minor, its relative minor: same notes, different home.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nailed it' })).toBeNull();
     await waitFor(() => expect(attempts).toHaveLength(1));
     expect(attempts[0]).toMatchObject({ correct: true, selfGrade: null, key: 'A:?', params: { verified: true, verifiedKey: 'A:minor' } });
@@ -228,7 +250,7 @@ describe('Find the key', () => {
     expect(screen.getByRole('progressbar', { name: 'Listening' })).not.toHaveAttribute('aria-valuenow'); // indeterminate until the worker reports
     rerender(done(key()));
     expect(screen.getAllByRole('status')).toEqual([status]);
-    expect(status).toHaveTextContent('Likely A minor; could be C major');
+    expect(status).toHaveTextContent('Likely A minor; could be C major, its relative major: same notes, different home.');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.getByRole('group', { name: "Where's home?" })).toHaveFocus();

@@ -440,7 +440,7 @@ describe('song tools', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'A4' }), { button: 0 });
     fireEvent.click(screen.getByRole('button', { name: 'Minor' }));
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(screen.getByText('Likely A minor; could be C major')).toBeInTheDocument();
+    expect(screen.getByText('Likely A minor; could be C major, its relative major: same notes, different home.')).toBeInTheDocument();
     await waitFor(async () => expect((await getSong(session.id, 'fp'))?.key).toEqual(KEY));
     await act(() => router.navigate({ to: '/song-lab' }));
     await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp' } }));

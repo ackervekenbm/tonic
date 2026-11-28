@@ -1050,20 +1050,40 @@ msgstr "Letters"
 msgid "Light"
 msgstr "Light"
 
-#: src/songs/FindKey.tsx:265
+#: src/songs/FindKey.tsx:278
 msgid "Likely {likely}"
 msgstr "Likely {likely}"
 
 #. placeholder {0}: keyName(second)
 #: src/songs/FindKey.tsx:261
-msgid "Likely {likely}; could be {0}"
-msgstr "Likely {likely}; could be {0}"
+#~ msgid "Likely {likely}; could be {0}"
+#~ msgstr "Likely {likely}; could be {0}"
+
+#: src/songs/FindKey.tsx:273
+msgid "Likely {likely}; could be {other}"
+msgstr "Likely {likely}; could be {other}"
+
+#: src/songs/FindKey.tsx:269
+msgid "Likely {likely}; could be {other}, its parallel major: same home, different notes."
+msgstr "Likely {likely}; could be {other}, its parallel major: same home, different notes."
+
+#: src/songs/FindKey.tsx:271
+msgid "Likely {likely}; could be {other}, its parallel minor: same home, different notes."
+msgstr "Likely {likely}; could be {other}, its parallel minor: same home, different notes."
+
+#: src/songs/FindKey.tsx:265
+msgid "Likely {likely}; could be {other}, its relative major: same notes, different home."
+msgstr "Likely {likely}; could be {other}, its relative major: same notes, different home."
+
+#: src/songs/FindKey.tsx:267
+msgid "Likely {likely}; could be {other}, its relative minor: same notes, different home."
+msgstr "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 
 #: src/routes/practice.tsx:248
 msgid "Listen…"
 msgstr "Listen…"
 
-#: src/songs/FindKey.tsx:279
+#: src/songs/FindKey.tsx:292
 msgid "Listening"
 msgstr "Listening"
 
@@ -1260,7 +1280,7 @@ msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 msgid "no answers"
 msgstr "no answers"
 
-#: src/songs/FindKey.tsx:259
+#: src/songs/FindKey.tsx:262
 msgid "No clear key: trust your ear here"
 msgstr "No clear key: trust your ear here"
 

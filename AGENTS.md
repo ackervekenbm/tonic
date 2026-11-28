@@ -172,7 +172,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   played on press; the pick moves a running drone) and Major / Minor / Not
   sure (plus Mixolydian / Dorian once `modes-which` is seen, any `mode.modal`
   attempt (Which mode? or a test-out; not the pair skills) is logged, or the verified key is modal) before showing anything from the analyser; after Check it says "Likely
-  A minor; could be C major" (runner-up from 0.15) or "No clear key", with the
+  A minor; could be C major, its relative major: same notes, different home." (runner-up from 0.15; "its parallel
+  major/minor: same home, different notes." for the same home, by the engine's `keyRelation(a, b)`: `'relative'` |
+  `'parallel'` for major and minor only, null otherwise, modes included; plain "could be E minor" else) or "No clear key", with the
   timeline as a strip plus a text list, and waits ("Still listening…",
   progress indeterminate until the worker reports) if it isn't done. The
   reveal is one always-mounted `role="status"` region; Check focuses it and
