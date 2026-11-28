@@ -254,7 +254,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   ("Play"); feedback plays the chosen one then the right one, lighting each numeral by place), `modulation`
   (`exercises/modulation.ts`: `moves` of `up-half`, `up-whole`, `to-relative-minor`, `up-fourth`; a random major key
   (home E3–D♯4) and a bpm from `bpm`, then four bars of I–IV–V–I in it and, a direct change with no pivot chord, four
-  bars of the new key's I–IV–V–I (`modulationTarget`: +1, +2, +5 half steps major, or −3 minor, so i–iv–V–i), the
+  bars of the new key's I–IV–V7–I (its V with the ♭7 added, the new key's 4, so up a fourth is not heard as IV of the old key; `MODULATION_RANGE`; `modulationTarget`: +1, +2, +5 half steps major, or −3 minor, so i–iv–V–i), the
   same band, seed and length whatever the move, no melody, all in the prompt; the answer is the move, skills
   `modulation.<move>`, in test-outs; buttons Up a half step / Up a whole step / To the relative minor / Up a fourth,
   keys 1–n, a warm-up tap plays that move; Play tonic plays the first home; feedback plays the first home then the

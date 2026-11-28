@@ -51,8 +51,20 @@ describe('modulation', () => {
       // The new key's home chord (bar 8) and V (bar 7): minor third in the relative minor, major otherwise; V always major.
       const chordAt = (bar: number) => [...new Set(q.prompt.filter((e) => e.part === 'chords' && barOf(q, e.time) === bar).map((e) => pc(e.midi - to.key.tonic)))].sort((a, b) => a - b);
       expect(chordAt(7)).toEqual(q.answer === 'to-relative-minor' ? [0, 3, 7] : [0, 4, 7]);
-      expect(chordAt(6)).toEqual([2, 7, 11]);
+      expect(chordAt(6)).toEqual([2, 5, 7, 11]); // V7: the new key's 4 is its ♭7
     }
+  });
+
+  it('the new key\'s V is a dominant seventh in every move; up a fourth from C sounds B♭ in two bars', () => {
+    const q = { ...gen(params(), 1), key: { tonic: 0, mode: 'major' } as const, tonicMidi: 60, bpm: 120 };
+    const barOf2 = (t: number) => Math.floor(t / 2 + 1e-9);
+    for (const m of MODULATION_MOVES) {
+      const to = modulationTarget(q.key, q.tonicMidi, m);
+      const v = modulationMaterial(q, m).filter((e) => e.part === 'chords' && barOf2(e.time) === 6 && e.time === 12);
+      expect(v.map((e) => e.midi).sort((a, b) => a - b)).toEqual([to.tonicMidi - 1, to.tonicMidi + 2, to.tonicMidi + 5, to.tonicMidi + 7]); // close voicing: 7, 2, 4 and 5
+    }
+    const bflat = modulationMaterial(q, 'up-fourth').filter((e) => e.part === 'chords' && pc(e.midi) === 10).map((e) => barOf2(e.time));
+    expect([...new Set(bflat)]).toEqual([5, 6]); // IV (B♭ major) and V7 (C7) of F
   });
 
   it('every move takes the same time with the same drums; tempo and key are drawn apart from the answer', () => {

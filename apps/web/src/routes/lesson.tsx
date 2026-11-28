@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { arrangement, beatGrid, cadence, modulationMaterial, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
+import { arrangement, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -119,7 +119,7 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     const { move, bpm, style } = play.modulation;
     const rng = createRng(newSeed());
     const key = rng.pick(KEYS.major);
-    audio.play(modulationMaterial({ key, tonicMidi: tonicMidiInRange(key, 52, 75), bpm, seed: rng.int(0, 2 ** 31 - 1), timbre: 'piano', params: { style } }, move), 'piano');
+    audio.play(modulationMaterial({ key, tonicMidi: tonicMidiInRange(key, ...MODULATION_RANGE), bpm, seed: rng.int(0, 2 ** 31 - 1), timbre: 'piano', params: { style } }, move), 'piano');
     return [];
   }
   if (play !== 'cadence' && 'triad' in play) {

@@ -66,7 +66,7 @@ export const realSongs: ContentInput = {
           type: 'text',
           paragraphs: [
             'Some songs change key: the band settles on one home, then moves to a new one. Often it comes near the end, to lift the last chorus. This is called a modulation.',
-            'In these examples a band plays four bars in one key, I, IV, V and I, so you hear its home. Then it moves straight to the new key and plays the same cadence there. No chord in between prepares the move: a direct change, the most common kind in pop.',
+            'In these examples a band plays four bars in one key, I, IV, V and I, so you hear its home. Then it moves straight to the new key and plays the same cadence there, its V with a fourth note added, a seventh, that belongs to the new key. No chord in between prepares the move: a direct change, the most common kind in pop.',
           ],
         },
         {
@@ -148,7 +148,7 @@ export const realSongs: ContentInput = {
           type: 'text',
           paragraphs: [
             'Trust your ear when you can sing home over the song: if the note you hum feels like rest at the end of every line, that is home, whatever the analyser says.',
-            'The analyser is a second opinion. It counts which notes sound most, not where the music comes to rest. So it can be fooled by relative keys, same notes, different home, like A minor and C major. Modes fool it too: G Mixolydian has the same notes as C major.',
+            'The analyser is a second opinion. It mostly counts which notes sound most, not where the music comes to rest. So it can be fooled by relative keys, same notes, different home, like A minor and C major. Modes fool it too: G Mixolydian has the same notes as C major.',
             'Parallel keys are the other pair: same home, different notes, like A minor and A major. There the analyser usually has home right; listen for the third to settle the mode.',
           ],
         },

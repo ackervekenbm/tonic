@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arrangement } from '../src/arrangement';
+import { modulationMaterial } from '../src/exercises/modulation';
 import { createAudioEngine } from '../src/audio/engine';
 
 // The native module needs libasound.so.2. In CI it must load (the test fails otherwise);
@@ -114,6 +115,12 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     const x = await renderPiano(events, 4);
     expect(rms(x, 0.05, 3.4)).toBeGreaterThan(0.05);
     expect(Math.max(...x.map(Math.abs))).toBeLessThan(1);
+  });
+
+  it('a modulation clip, with its four-note V7, peaks under 1 on full-scale piano samples', async () => {
+    const events = modulationMaterial({ key: { tonic: 7, mode: 'major' }, tonicMidi: 55, bpm: 140, seed: 3, timbre: 'piano', params: { style: 'pop' } }, 'up-fourth');
+    const x = await renderPiano(events, 15);
+    expect(x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)).toBeLessThan(1);
   });
 
   it('the limiter leaves a quiet note at its level: a synth note peaks at 0.3 × velocity', async () => {
