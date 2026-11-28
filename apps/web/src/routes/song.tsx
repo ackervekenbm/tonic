@@ -10,7 +10,7 @@ import { useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { FindKey } from '../songs/FindKey';
 import { deleteSong, getSong, renameSong, TITLE_MAX, type SongMeta } from '../songs/store';
-import { deleteEverywhere, pushSong } from '../sync/songs';
+import { removeFromAccount, pushSong } from '../sync/songs';
 import { useAnalysis } from '../songs/useAnalysis';
 import { useSongPlayer } from '../songs/useSongPlayer';
 
@@ -122,15 +122,15 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const navigate = useNavigate();
   const [deleteFailed, setDeleteFailed] = useState(false);
   const removeEverywhere = async () => {
-    if (!window.confirm(t`Delete ${saved.current} from all your devices? Your verified key for it goes too.`)) return;
+    if (!window.confirm(t`Remove ${saved.current}'s title and verified key from your account? Devices that have the file keep their own copy.`)) return;
     setDeleteFailed(false);
     try {
-      await deleteEverywhere(userId, song.fingerprint);
+      await removeFromAccount(userId, song.fingerprint);
       await deleteSong(userId, song.fingerprint);
       saved.current = typed.current = ''; // nothing left to save on the way out
       void navigate({ to: '/song-lab' });
     } catch (err) {
-      console.error('deleting a song everywhere failed', err);
+      console.error('removing a song from the account failed', err);
       setDeleteFailed(true);
     }
   };
@@ -253,14 +253,14 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
       <div className="grid gap-2 border-t border-line pt-6">
         <button type="button" onClick={() => void removeEverywhere()} className={`${pill} justify-self-start`}>
           <Trash2 aria-hidden className="size-4" />
-          <Trans>Delete everywhere</Trans>
+          <Trans>Remove from your account</Trans>
         </button>
         <p className="text-sm text-muted">
-          <Trans>Removes it from all your devices, with its title and verified key.</Trans>
+          <Trans>Removes its title and verified key from your account, and the file from this device. Devices that have the file keep their own copy.</Trans>
         </p>
         {deleteFailed && (
           <p role="alert" className="text-danger">
-            <Trans>Couldn't reach Tonic to delete this song everywhere. Try again when you're online.</Trans>
+            <Trans>Couldn't reach Tonic to remove this song from your account. Try again when you're online.</Trans>
           </p>
         )}
       </div>

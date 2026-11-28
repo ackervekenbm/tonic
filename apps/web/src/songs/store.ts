@@ -35,7 +35,7 @@ async function withDb<T>(userId: string, fn: (db: Awaited<ReturnType<typeof open
   const db = await openDB(`tonic-songs-${userId}`, 2, {
     upgrade: (d, old) => {
       if (old < 1) d.createObjectStore(STORE, { keyPath: 'fingerprint' });
-      d.createObjectStore(REMOTE, { keyPath: 'fingerprint' });
+      if (old < 2) d.createObjectStore(REMOTE, { keyPath: 'fingerprint' });
     },
   });
   try {
@@ -111,8 +111,10 @@ export const mergeRemote = (userId: string, s: RemoteSong, sentAt?: string) =>
       const synced = [row.syncedAt, sentAt, s.updatedAt].filter((x): x is string => !!x).reduce((a, b) => (later(b, a) ? b : a));
       // Never past our own change: a server stamp it clamped below ours still counts as taken via `sentAt`.
       const upTo = later(synced, row.updatedAt) ? row.updatedAt : synced;
+      // Our own change, taken as sent (perhaps with a clamped stamp): keep the server's stamp so devices agree.
+      const ours = sentAt === row.updatedAt && s.title === row.title && s.verifiedKey === (row.verifiedKey ?? null);
       await tx.store.put(
-        later(s.updatedAt, row.updatedAt)
+        ours || later(s.updatedAt, row.updatedAt)
           ? { ...row, title: s.title, verifiedKey: s.verifiedKey, updatedAt: s.updatedAt, syncedAt: s.updatedAt }
           : { ...row, syncedAt: upTo },
       );
@@ -123,7 +125,10 @@ export const mergeRemote = (userId: string, s: RemoteSong, sentAt?: string) =>
 
 /** Songs on the server without a file here, sorted by title. */
 export const listRemote = (userId: string) =>
-  withDb(userId, async (db) => ((await db.getAll(REMOTE)) as RemoteSong[]).sort((a, b) => a.title.localeCompare(b.title)));
+  withDb(userId, async (db) => {
+    const here = new Set((await db.getAllKeys(STORE)) as string[]);
+    return ((await db.getAll(REMOTE)) as RemoteSong[]).filter((r) => !here.has(r.fingerprint)).sort((a, b) => a.title.localeCompare(b.title));
+  });
 
 export const setRemote = (userId: string, rows: RemoteSong[]) =>
   withDb(userId, async (db) => {

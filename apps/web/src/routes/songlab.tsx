@@ -6,8 +6,8 @@ import { formatTime } from '../components/Waveform';
 import { useSession } from '../lib/auth';
 import { decodeSong, MAX_BYTES, peaks, SongError, type SongErrorCode } from '../songs/decode';
 import { fingerprint } from '../songs/fingerprint';
-import { deleteSong, getSong, listRemote, listSongs, putSong, TITLE_MAX, type RemoteSong, type SongMeta } from '../songs/store';
-import { deleteEverywhere, pushSong, syncSongs } from '../sync/songs';
+import { deleteSong, getSong, isDirty, listRemote, listSongs, putSong, TITLE_MAX, type RemoteSong, type SongMeta } from '../songs/store';
+import { removeFromAccount, pushSong, syncSongs } from '../sync/songs';
 
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
@@ -92,6 +92,8 @@ function SongLab() {
     if (!userId || !window.confirm(t`Delete ${song.title} from this device?`)) return;
     setError(null);
     try {
+      // A change not yet sent would be lost with the record: try once, delete either way.
+      if (isDirty(song)) await pushSong(userId, song.fingerprint).catch(() => {});
       await deleteSong(userId, song.fingerprint);
       focusAt.current = index;
       await reload();
@@ -102,10 +104,10 @@ function SongLab() {
   }
 
   async function forget(song: RemoteSong) {
-    if (!userId || !window.confirm(t`Delete ${song.title} from all your devices? Your verified key for it goes too.`)) return;
+    if (!userId || !window.confirm(t`Remove ${song.title}'s title and verified key from your account? Devices that have the file keep their own copy.`)) return;
     setError(null);
     try {
-      await deleteEverywhere(userId, song.fingerprint);
+      await removeFromAccount(userId, song.fingerprint);
       await reload();
     } catch (err) {
       console.error('forgetting a song failed', err);
@@ -180,7 +182,7 @@ function SongLab() {
         </ul>
       )}
       {elsewhere.length > 0 && (
-        <ul aria-label={t`On your other devices`} className="grid gap-2">
+        <ul aria-label={t`Saved in your account`} className="grid gap-2">
           {elsewhere.map((song) => (
             <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-3 pl-5">
               <div className="grid min-w-0 flex-1 gap-1">
@@ -193,7 +195,7 @@ function SongLab() {
                   )}
                 </p>
                 <p className="text-sm text-muted">
-                  <Trans>On another device: open the file here to use it</Trans>
+                  <Trans>Saved in your account: open the file here to use it</Trans>
                 </p>
               </div>
               <button

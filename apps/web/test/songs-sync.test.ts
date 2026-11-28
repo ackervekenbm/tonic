@@ -1,7 +1,7 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getSong, listRemote, listSongs, putSong, renameSong, updateSong } from '../src/songs/store';
-import { deleteEverywhere, pushSong, syncSongs, UNAUTHORIZED } from '../src/sync/songs';
+import { getSong, listRemote, listSongs, putSong, renameSong, setRemote, updateSong } from '../src/songs/store';
+import { removeFromAccount, pushSong, syncSongs, UNAUTHORIZED } from '../src/sync/songs';
 import { fakeSongsServer } from './songs-fakes-server';
 
 const blob = () => new NodeBlob([new Uint8Array([1])]) as unknown as Blob;
@@ -49,6 +49,47 @@ describe('songs sync', () => {
     server.state.down = false;
     expect(await syncSongs(u)).toBe('ok');
     expect(server.rows.get(FP)).toMatchObject({ title: 'Offline title' });
+  });
+
+  it('one song the server rejects does not hold up the others or the pull', async () => {
+    const server = fakeSongsServer();
+    const u = device();
+    const [bad, good] = ['1'.repeat(64), '2'.repeat(64)];
+    await add(u, 'Bad', bad);
+    await add(u, 'Good', good);
+    server.rows.set('3'.repeat(64), { fingerprint: '3'.repeat(64), title: 'Elsewhere', verifiedKey: null, updatedAt: '2026-01-01T00:00:00.000Z' });
+    const real = server.fetch.getMockImplementation()!;
+    server.fetch.mockImplementation(async (url, init) => (url.endsWith(bad) ? new Response(null, { status: 400 }) : real(url, init)));
+    expect(await syncSongs(u)).toBe('ok');
+    expect(server.rows.get(good)).toMatchObject({ title: 'Good' });
+    expect((await listRemote(u)).map((r) => r.title)).toEqual(['Elsewhere']);
+    expect((await getSong(u, bad))?.syncedAt).toBeUndefined(); // still to push
+  });
+
+  it('a stamp the server pulled back is taken here too, so devices agree', async () => {
+    const server = fakeSongsServer();
+    const u = device();
+    await add(u);
+    await renameSong(u, FP, 'Fast clock');
+    const real = server.fetch.getMockImplementation()!;
+    server.fetch.mockImplementation(async (url, init) => {
+      const res = await real(url, init);
+      if (init?.method !== 'PUT') return res;
+      server.rows.get(FP)!.updatedAt = '2026-01-01T00:00:00.000Z'; // as the server's clamp would
+      return Response.json(server.rows.get(FP));
+    });
+    await pushSong(u, FP);
+    expect(await getSong(u, FP)).toMatchObject({ title: 'Fast clock', updatedAt: '2026-01-01T00:00:00.000Z', syncedAt: '2026-01-01T00:00:00.000Z' });
+  });
+
+  it('a placeholder whose file is here is not listed', async () => {
+    const server = fakeSongsServer();
+    server.rows.set(FP, { fingerprint: FP, title: 'Both', verifiedKey: null, updatedAt: '2026-01-01T00:00:00.000Z' });
+    const u = device();
+    await syncSongs(u);
+    await putSong(u, { fingerprint: FP, title: 'x', addedAt: 1, durationSec: 3, peaks: new Float32Array(2) }, blob());
+    await setRemote(u, [server.rows.get(FP)!]); // a pull that raced the open
+    expect(await listRemote(u)).toEqual([]);
   });
 
   it('a 401 asks the shell to sign out', async () => {
@@ -99,10 +140,10 @@ describe('songs sync', () => {
     server.rows.set(FP, { fingerprint: FP, title: 'Gone', verifiedKey: null, updatedAt: '2026-01-01T00:00:00.000Z' });
     const u = device();
     await syncSongs(u);
-    await deleteEverywhere(u, FP);
+    await removeFromAccount(u, FP);
     expect(server.rows.size).toBe(0);
     expect(await listRemote(u)).toEqual([]);
     server.state.down = true;
-    await expect(deleteEverywhere(u, FP)).rejects.toThrow();
+    await expect(removeFromAccount(u, FP)).rejects.toThrow();
   });
 });

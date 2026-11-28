@@ -361,13 +361,13 @@ msgstr "Couldn't load your passkeys."
 msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
-#: src/routes/song.tsx:263
-msgid "Couldn't reach Tonic to delete this song everywhere. Try again when you're online."
-msgstr "Couldn't reach Tonic to delete this song everywhere. Try again when you're online."
-
 #: src/routes/songlab.tsx:60
 msgid "Couldn't reach Tonic to forget this song. Try again when you're online."
 msgstr "Couldn't reach Tonic to forget this song. Try again when you're online."
+
+#: src/routes/song.tsx:263
+msgid "Couldn't reach Tonic to remove this song from your account. Try again when you're online."
+msgstr "Couldn't reach Tonic to remove this song from your account. Try again when you're online."
 
 #: src/routes/song.tsx:175
 #: src/routes/songlab.tsx:57
@@ -435,25 +435,14 @@ msgid "Degree 7 sits a half step below the next home up: next time, hum down fro
 msgstr "Degree 7 sits a half step below the next home up: next time, hum down from the high 1."
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:173
+#: src/routes/songlab.tsx:175
 msgid "Delete {0}"
 msgstr "Delete {0}"
-
-#. placeholder {0}: saved.current
-#. placeholder {0}: song.title
-#: src/routes/song.tsx:125
-#: src/routes/songlab.tsx:105
-msgid "Delete {0} from all your devices? Your verified key for it goes too."
-msgstr "Delete {0} from all your devices? Your verified key for it goes too."
 
 #. placeholder {0}: song.title
 #: src/routes/songlab.tsx:92
 msgid "Delete {0} from this device?"
 msgstr "Delete {0} from this device?"
-
-#: src/routes/song.tsx:256
-msgid "Delete everywhere"
-msgstr "Delete everywhere"
 
 #: src/components/AudioCheck.tsx:60
 msgid "Did you hear a chord?"
@@ -520,12 +509,12 @@ msgstr "Fixed do"
 #~ msgid "Flip the silent switch off — or use headphones."
 #~ msgstr "Flip the silent switch off — or use headphones."
 
-#: src/routes/songlab.tsx:204
+#: src/routes/songlab.tsx:206
 msgid "Forget this song"
 msgstr "Forget this song"
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:202
+#: src/routes/songlab.tsx:204
 msgid "Forget this song: {0}"
 msgstr "Forget this song: {0}"
 
@@ -658,8 +647,8 @@ msgstr "IV (built on 4)"
 msgid "IV is built on 4: hear its root in the bass."
 msgstr "IV is built on 4: hear its root in the bass."
 
-#: src/routes/songlab.tsx:166
-#: src/routes/songlab.tsx:191
+#: src/routes/songlab.tsx:168
+#: src/routes/songlab.tsx:193
 msgid "Key verified"
 msgstr "Key verified"
 
@@ -922,14 +911,6 @@ msgstr "Note names"
 msgid "Nothing plays: hum your anchor note from memory."
 msgstr "Nothing plays: hum your anchor note from memory."
 
-#: src/routes/songlab.tsx:196
-msgid "On another device: open the file here to use it"
-msgstr "On another device: open the file here to use it"
-
-#: src/routes/songlab.tsx:183
-msgid "On your other devices"
-msgstr "On your other devices"
-
 #: src/exercises/registry.tsx:210
 msgid "One key on the keyboard has a dot."
 msgstr "One key on the keyboard has a dot."
@@ -938,15 +919,11 @@ msgstr "One key on the keyboard has a dot."
 msgid "Only once you've checked it against a source you trust, like sheet music."
 msgstr "Only once you've checked it against a source you trust, like sheet music."
 
-#: src/routes/songlab.tsx:129
+#: src/routes/songlab.tsx:131
 msgid "Open a song"
 msgstr "Open a song"
 
-#: src/routes/songlab.tsx:123
-#~ msgid "Open a song you own. It stays on this device: nothing is uploaded."
-#~ msgstr "Open a song you own. It stays on this device: nothing is uploaded."
-
-#: src/routes/songlab.tsx:123
+#: src/routes/songlab.tsx:125
 msgid "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 msgstr "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 
@@ -1025,7 +1002,7 @@ msgstr "Profile"
 msgid "Progress"
 msgstr "Progress"
 
-#: src/routes/songlab.tsx:144
+#: src/routes/songlab.tsx:146
 msgid "Reading the song…"
 msgstr "Reading the song…"
 
@@ -1041,17 +1018,28 @@ msgstr "Recalibrate"
 msgid "Remove"
 msgstr "Remove"
 
+#. placeholder {0}: saved.current
+#. placeholder {0}: song.title
+#: src/routes/song.tsx:125
+#: src/routes/songlab.tsx:107
+msgid "Remove {0}'s title and verified key from your account? Devices that have the file keep their own copy."
+msgstr "Remove {0}'s title and verified key from your account? Devices that have the file keep their own copy."
+
 #: src/routes/profile.tsx:311
 msgid "Remove {name}, {added}"
 msgstr "Remove {name}, {added}"
+
+#: src/routes/song.tsx:256
+msgid "Remove from your account"
+msgstr "Remove from your account"
 
 #: src/routes/profile.tsx:283
 msgid "Remove this passkey? You can still sign in with your password."
 msgstr "Remove this passkey? You can still sign in with your password."
 
 #: src/routes/song.tsx:259
-msgid "Removes it from all your devices, with its title and verified key."
-msgstr "Removes it from all your devices, with its title and verified key."
+msgid "Removes its title and verified key from your account, and the file from this device. Devices that have the file keep their own copy."
+msgstr "Removes its title and verified key from your account, and the file from this device. Devices that have the file keep their own copy."
 
 #: src/exercises/tap-beat/TapAnswer.tsx:125
 #: src/routes/practice.tsx:282
@@ -1073,6 +1061,14 @@ msgstr "Review due tomorrow"
 #: src/songs/FindKey.tsx:195
 msgid "Right: that's home."
 msgstr "Right: that's home."
+
+#: src/routes/songlab.tsx:185
+msgid "Saved in your account"
+msgstr "Saved in your account"
+
+#: src/routes/songlab.tsx:198
+msgid "Saved in your account: open the file here to use it"
+msgstr "Saved in your account: open the file here to use it"
 
 #: src/routes/profile.tsx:65
 msgid "Scale degrees are always shown as numbers."
@@ -1148,7 +1144,7 @@ msgid "Song"
 msgstr "Song"
 
 #: src/components/TabBar.tsx:11
-#: src/routes/songlab.tsx:120
+#: src/routes/songlab.tsx:122
 msgid "Song lab"
 msgstr "Song lab"
 

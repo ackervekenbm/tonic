@@ -139,11 +139,15 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `pushSong` PUTs a record whose `updatedAt` is past its `syncedAt` after each
   change; `syncSongs` on Song lab open pushes every such record, then GETs the
   list: a newer server row wins (title and key together), rows without a file
-  here go to the `remote` store and show as "On another device: open the file
-  here to use it" ("Forget this song" deletes it on the server), and opening
-  that file takes its title and key. The list's Delete keeps the server row;
-  the song page's "Delete everywhere" deletes both. Offline, pushes wait for
-  the next open; a 401 fires `tonic:unauthorized`, which the shell signs out on.
+  here go to the `remote` store and show as "Saved in your account: open the
+  file here to use it" ("Forget this song" deletes it on the server), and opening
+  that file takes its title and key. The list's Delete (this device) first
+  tries to push an unsent change and keeps the server row; the song page's
+  "Remove from your account" deletes the server row and the file here
+  (devices that have the file keep their copy and may push it back on their
+  next change). One song the server rejects doesn't stop the others or the
+  pull; a PUT answered with our own title and key adopts the server's
+  stamp (a clamped clock). Offline, pushes wait for the next open; a 401 fires `tonic:unauthorized`, which the shell signs out on.
   `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - Exercise kinds: a template's `kind` picks its generator and grader in the

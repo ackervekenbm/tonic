@@ -188,7 +188,7 @@ describe('song lab', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fail.del = new Error('blocked');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete Newer' })));
-    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't delete this song. Try again.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete this song. Try again.");
     fireEvent.click(screen.getByRole('button', { name: 'Delete Newer' }));
     await waitFor(() => expect(screen.queryByRole('link', { name: /Newer/ })).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
@@ -205,14 +205,27 @@ describe('song lab', () => {
     server.rows.set(fp, { fingerprint: fp, title: 'From my phone', verifiedKey: 'A:minor', updatedAt: '2026-01-01T00:00:00.000Z' });
     await open('/song-lab');
     const row = screen.getByText('From my phone').closest('li')!;
-    expect(row).toHaveTextContent('On another device: open the file here to use it');
+    expect(row).toHaveTextContent('Saved in your account: open the file here to use it');
     expect(within(row).getByText('Key verified')).toBeInTheDocument();
     expect(row).not.toHaveTextContent('A minor'); // the key itself would give an answer away
     expect(within(row).queryByRole('link')).toBeNull();
     await choose(file('track01.mp3'));
     expect(await screen.findByRole('link', { name: /From my phone\s*3:45\s*Key verified/ })).toBeInTheDocument();
-    expect(screen.queryByText('On another device: open the file here to use it')).toBeNull();
+    expect(screen.queryByText('Saved in your account: open the file here to use it')).toBeNull();
     expect(await getSong(session.id, fp)).toMatchObject({ verifiedKey: 'A:minor' });
+  });
+
+  it('Delete from this device first sends a change not yet pushed', async () => {
+    const fp = 'f'.repeat(64);
+    await putSong(session.id, meta(fp, 'Unsent'), file('a'));
+    const server = fakeSongsServer();
+    server.state.down = true; // so opening the Song lab can't push it
+    await open('/song-lab');
+    server.state.down = false;
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete Unsent' })));
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Unsent/ })).toBeNull());
+    expect(server.rows.get(fp)).toMatchObject({ title: 'Unsent' });
   });
 
   it('changes made here are pushed when the Song lab opens', async () => {
@@ -231,7 +244,7 @@ describe('song lab', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     server.state.down = true;
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Forget this song: Old' })));
-    expect(confirm).toHaveBeenCalledWith('Delete Old from all your devices? Your verified key for it goes too.');
+    expect(confirm).toHaveBeenCalledWith("Remove Old's title and verified key from your account? Devices that have the file keep their own copy.");
     expect(screen.getByRole('alert')).toHaveTextContent("Couldn't reach Tonic to forget this song.");
     server.state.down = false;
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Forget this song: Old' })));
@@ -295,13 +308,13 @@ describe('song page', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
   });
 
-  it('Delete everywhere asks, deletes the server row and the file here, and goes back to the list', async () => {
+  it('Remove from your account asks, deletes the server row and the file here, and goes back to the list', async () => {
     const server = fakeSongsServer();
     server.rows.set('fp', { fingerprint: 'fp', title: 'Tune', verifiedKey: null, updatedAt: '2026-01-01T00:00:00.000Z' });
     const router = await open('/song-lab/fp');
     vi.stubGlobal('confirm', vi.fn(() => true));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete everywhere' })));
-    expect(confirm).toHaveBeenCalledWith('Delete Tune from all your devices? Your verified key for it goes too.');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Remove from your account' })));
+    expect(confirm).toHaveBeenCalledWith("Remove Tune's title and verified key from your account? Devices that have the file keep their own copy.");
     await waitFor(() => expect(router.state.location.pathname).toBe('/song-lab'));
     expect(server.calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/songs/fp' });
     expect(await getSong(session.id, 'fp')).toBeNull();
