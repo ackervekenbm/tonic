@@ -10,7 +10,7 @@ export const melody: ContentInput = {
       id: 'melody',
       title: 'Melody',
       summary: 'Write down phrases by ear, degree by degree: from three notes around home to whole sixteen-note tunes.',
-      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-long'],
+      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long'],
     },
   ],
   lessons: [
@@ -30,7 +30,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'Under the question there is one empty slot for each note of the phrase. Below them are the degree buttons.',
-            'Tap a degree to hear it in the key; it fills the next empty slot. Got one wrong? Tap a filled slot to rewrite it, or tap Backspace to delete the last one.',
+            'Tap a degree to hear it in the key; it fills the next empty slot. Got one wrong? Tap a filled slot to rewrite it, or tap Backspace to delete the last one (or the slot you picked).',
             'When every slot is full, tap Check. Each note gets a ✓ if it was right, or a ✗ with the right degree under it. Then Play yours plays what you wrote, and Play the phrase plays the real one, so you can hear where they part.',
           ],
         },
@@ -96,7 +96,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'Leave out 4 and 7 from the major scale and five degrees are left: 1, 2, 3, 5 and 6. That is the pentatonic scale.',
-            '4 and 7 are the two degrees a half step from a neighbour. Without them there are no half steps at all, so no two notes ever clash. That is why so many folk songs, children\'s songs and riffs around the world use it.',
+            'The major scale has only two half steps: 3 to 4, and 7 up to 1. Drop 4 and 7 and none are left, so the notes rarely rub against each other. That is one reason so many folk songs, children\'s songs and riffs around the world use it.',
           ],
         },
         { type: 'example', label: 'The pentatonic scale: 1, 2, 3, 5, 6', play: { phrase: ['1', '2', '3', '5', '6'], keys: 2 } },
@@ -104,7 +104,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: ['In the exercise the phrases have five notes from these five degrees, with moves up to a fourth, and they end on home.'],
         },
-        { type: 'example', label: 'A pentatonic phrase: 3, 5, 6, 2, 1', play: { phrase: ['3', '5', '6', '2', '1'], keys: 2 } },
+        { type: 'example', label: 'A pentatonic phrase: 5, 6, 3, 2, 1', play: { phrase: ['5', '6', '3', '2', '1'], keys: 2 } },
       ],
       exercises: ['dict-5-penta'],
       skills: ['melody.pentatonic'],
@@ -126,19 +126,35 @@ export const melody: ContentInput = {
       skills: ['melody.medium'],
     },
     {
+      id: 'mel-9-12',
+      title: 'Nine to twelve notes',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Now the phrases have nine to twelve notes. That is more than most people can hold in one hearing, and that is fine.',
+            'Listen to the whole phrase first. Write the start you are sure of, then Replay and listen for the next few notes. Each replay fills in a little more.',
+          ],
+        },
+        { type: 'example', label: 'Ten notes: 1, 2, 3, 4, 5, 3, 4, 2, 3, 1', play: { phrase: ['1', '2', '3', '4', '5', '3', '4', '2', '3', '1'], keys: 2 } },
+      ],
+      exercises: ['dict-9-12'],
+      skills: ['melody.long'],
+    },
+    {
       id: 'mel-long',
       title: 'Whole phrases',
       pages: [
         {
           type: 'text',
           paragraphs: [
-            'A whole tune is often twelve to sixteen notes. Here you write all of it.',
-            'Long phrases usually come in parts, like a question and an answer. Find where it breathes or turns, write one part at a time, and replay as often as you need.',
+            'Now the phrases have twelve to sixteen notes, as long as a whole tune.',
+            'Listen to the whole phrase, write the start you are sure of, and Replay as often as you like. Long phrases are hard: expect to get part of them right at first, and more of them as your ear grows.',
           ],
         },
         {
           type: 'example',
-          label: 'A whole phrase in two parts: 1, 2, 3, 1, 3, 4, 5 and 5, 6, 5, 4, 3, 2, 1',
+          label: 'Fourteen notes: 1, 2, 3, 1, 3, 4, 5, 5, 6, 5, 4, 3, 2, 1',
           play: { phrase: ['1', '2', '3', '1', '3', '4', '5', '5', '6', '5', '4', '3', '2', '1'], keys: 2 },
         },
       ],
@@ -147,10 +163,11 @@ export const melody: ContentInput = {
     },
   ],
   templates: [
-    { id: 'dict-3-135', kind: 'dictation', params: { length: [3, 3], degrees: ['1', '3', '5'], start: 'tonic', maxLeap: 2, skill: 'melody.short', ...dictation }, questionCount: 10 },
+    { id: 'dict-3-135', kind: 'dictation', params: { length: [3, 3], degrees: ['1', '3', '5'], start: 'tonic', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
     { id: 'dict-4-all', kind: 'dictation', params: { length: [4, 4], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
     { id: 'dict-5-penta', kind: 'dictation', params: { length: [5, 5], degrees: ['1', '2', '3', '5', '6'], start: 'any', maxLeap: 3, skill: 'melody.pentatonic', ...dictation }, questionCount: 10 },
     { id: 'dict-6-8', kind: 'dictation', params: { length: [6, 8], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.medium', ...dictation }, questionCount: 10 },
+    { id: 'dict-9-12', kind: 'dictation', params: { length: [9, 12], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.long', ...dictation }, questionCount: 10 },
     { id: 'dict-12-16', kind: 'dictation', params: { length: [12, 16], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.long', ...dictation }, questionCount: 10 },
   ],
   skills: [

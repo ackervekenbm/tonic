@@ -31,20 +31,36 @@ describe('content', () => {
   });
 
   it('Melody: its 5 lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
-    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-long']);
+    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long']);
     const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] };
     const dict = c.templates.filter((t) => t.kind === 'dictation');
-    expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-12-16']);
+    expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16']);
     for (const t of dict) {
       expect(t.questionCount).toBe(10);
       const [lo, hi] = band[t.params.skill];
+      const heard = new Set<string>();
+      let flat = 0;
       for (let seed = 0; seed < 300; seed++) {
         const q = KIND_REGISTRY.dictation.generate(t.id, t.params as never, seed) as unknown as { notes: string[]; skillIds: string[] };
         expect(q.notes.length).toBeGreaterThanOrEqual(Math.max(lo!, t.params.length[0]));
         expect(q.notes.length).toBeLessThanOrEqual(Math.min(hi!, t.params.length[1]));
         expect(q.notes.every((d) => t.params.degrees.includes(d as never))).toBe(true);
         expect(q.skillIds).toEqual([t.params.skill]);
+        q.notes.forEach((d) => heard.add(d));
+        if (new Set(q.notes).size === 1) flat++;
+        if (q.notes.length <= 5) expect(q.notes.at(-1)).toBe('1'); // the copy says short phrases end on home
       }
+      expect([...heard].sort()).toEqual([...t.params.degrees].sort()); // every listed degree sounds
+      // 3-note 1-x-1 phrases over {1, 3, 5} are 1-1-1 a third of the time; 40% leaves room for seed noise.
+      expect(flat / 300).toBeLessThan(0.4);
+    }
+    // Each lesson's phrase examples move no further than its exercise does.
+    for (const l of c.lessons.filter((x) => x.id.startsWith('mel-'))) {
+      const t = c.templates.find((x) => x.id === l.exercises[0])!;
+      const maxLeap = (t.params as { maxLeap: number }).maxLeap;
+      for (const p of l.pages)
+        if (p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play)
+          p.play.phrase.forEach((d, i, ds) => i && expect(Math.abs(Number(d) - Number(ds[i - 1]))).toBeLessThanOrEqual(maxLeap));
     }
     const text = c.lessons.find((l) => l.id === 'mel-intervals')!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
     expect(text).toContain('practitioner consensus, not a proven method');
