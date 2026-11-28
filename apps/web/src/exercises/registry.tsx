@@ -272,7 +272,10 @@ export const COACH: Record<Kind, Coach> = {
       const sig = signatureText(q as KeySignatureQuestion);
       if (!isMinorSig(q)) return t`${sig} is ${keyLabel(answer)} major.`;
       const key = keyLabel(answer, 'minor'), relative = relativeMajorLabel(answer);
-      return t`${sig}: ${key} minor, the relative minor of ${relative} major.`;
+      // E♭ minor's six flats are G♭ major, which the circle shows as F♯ major (six sharps, the same keys).
+      return answer === 'Eb'
+        ? t`${sig}: ${key} minor, the relative minor of ${relative} major, the same keys as ${keyLabel('F#')} major on the circle.`
+        : t`${sig}: ${key} minor, the relative minor of ${relative} major.`;
     },
     name: (answer, q) => (isMinorSig(q) ? t`${keyLabel(answer, 'minor')} minor` : t`${keyLabel(answer)} major`),
   },

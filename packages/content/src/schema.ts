@@ -29,11 +29,12 @@ const page = z.discriminatedUnion('type', [
       // compare parallel or relative keys, instead of `keys` random ones.
       z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional(), anchor: z.literal(true).optional(), mode, tonic }),
       // A melody after a cadence, in the order given, each degree in the octave above the tonic (as in dictation).
-      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic }),
+      // `drone`: no cadence, a low home held under the phrase instead (as mode-id's phrase questions play it).
+      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic, drone: z.literal(true).optional() }),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
-      // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
-      z.object({ notes: z.array(midi).min(1) }),
+      // Fixed pitches on piano, no cadence: for lessons before keys and degrees. `chord`: held under them all.
+      z.object({ notes: z.array(midi).min(1), chord: z.array(midi).min(1).optional() }),
       // A tap-beat groove on piano (a count-in bar of clicks, then kick, clicks and a melody), to listen to before tapping.
       z.object({ groove: z.object({ bpm: z.number().int().min(40).max(200), bars: z.number().int().min(2).max(9) }) }),
     ]),
@@ -144,6 +145,6 @@ export type LessonPage =
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
   | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' }
-  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } } };
+  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

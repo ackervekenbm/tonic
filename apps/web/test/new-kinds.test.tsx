@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/lib/audio', () => ({ audio: { playNow: () => {} } }));
 
 import { I18nProvider } from '@lingui/react';
-import { generate, type CompareParams, type NoteNameParams, type Question } from '@tonic/engine';
+import { fifthsOrder, generate, minorFifthsOrder, type CompareParams, type NoteNameParams, type Question } from '@tonic/engine';
+import { keyLabel } from '../src/components/CircleOfFifths';
 import { ANSWER_UI, COACH, SOUND, type AnswerProps } from '../src/exercises/registry';
 import { i18n } from '../src/i18n';
 import { setNotation } from '../src/lib/notation';
@@ -183,7 +184,10 @@ describe('key-signature answer', () => {
     expect(COACH['key-signature'].explain(findMinor('A'), 'A')).toBe('No sharps or flats: A minor, the relative minor of C major.');
     // Spelled from the signature: G♯ minor (5 sharps) of B major, E♭ minor (6 flats) of G♭ major.
     expect(COACH['key-signature'].explain(findMinor('G#'), 'G#')).toBe('5 sharps: G♯ minor, the relative minor of B major.');
-    expect(COACH['key-signature'].explain(findMinor('Eb'), 'Eb')).toBe('6 flats: E♭ minor, the relative minor of G♭ major.');
+    expect(COACH['key-signature'].explain(findMinor('Eb'), 'Eb')).toBe('6 flats: E♭ minor, the relative minor of G♭ major, the same keys as F♯ major on the circle.');
+    // Every minor key's explanation names a major key the circle shows.
+    const circle = fifthsOrder.map((k) => `${keyLabel(k)} major`);
+    for (const m of minorFifthsOrder) expect(circle.some((k) => COACH['key-signature'].explain(findMinor(m), m).includes(k))).toBe(true);
     expect(COACH['key-signature'].name!('C#', findMinor('C#'))).toBe('C♯ minor');
     expect(COACH['key-signature'].explain(q, 'C')).not.toMatch(/parallel/);
   });

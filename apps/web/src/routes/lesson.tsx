@@ -23,7 +23,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number } | { chords: Roman[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } };
+  play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
@@ -90,8 +90,10 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     return [...beats.map((t, i) => setTimeout(() => onLit(String((i % 4) + 1)), at(t))), setTimeout(() => onLit(null), at(beats.length * (60 / bpm)))];
   }
   if (play !== 'cadence' && 'notes' in play) {
-    // Notes come in pairs (two to compare), so each pair gets a breath after it.
-    audio.play(play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 })), 'piano');
+    // Notes come in pairs (two to compare), so each pair gets a breath after it; `chord` is held under them all.
+    const notes = play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 }));
+    const held = Math.max(...notes.map((e) => e.time + e.duration));
+    audio.play([...(play.chord ?? []).map((midi) => ({ midi, time: 0, duration: held, velocity: 0.6 })), ...notes], 'piano');
     return [];
   }
   const rng = createRng(newSeed());
@@ -109,8 +111,10 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
   for (let n = keys; n > 0; n--) {
     const key = pool.splice(pool.indexOf(rng.pick(pool)), 1)[0]!;
     const tonic = tonicMidiInRange(key, 48, 76);
-    const ctx = cadence(key, tonic);
-    const end = Math.max(...ctx.map((e) => e.time + e.duration));
+    const drone = play !== 'cadence' && 'drone' in play;
+    // A drone example has no cadence: a low home sounds alone for a second, then stays under the phrase.
+    const ctx = drone ? [] : cadence(key, tonic);
+    const end = drone ? 0.5 : Math.max(...ctx.map((e) => e.time + e.duration));
     // The line only rises (a 1 after 7 is home an octave up), a phrase stays in the octave above home; the bass sounds an octave down.
     let prev = 0;
     const melody = degrees.map((d, i) => {
@@ -126,6 +130,7 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     const anchored = play !== 'cadence' && 'anchor' in play;
     const octaves = anchored ? anchorMidi + fromAnchor(tonic, anchorMidi) - tonic : 0;
     events.push(...ctx.map(shift), ...melody.map((e) => shift({ ...e, midi: e.midi + octaves })));
+    if (drone) events.push(shift({ midi: tonic - 12, time: 0, duration: end + 0.5 + degrees.length * STEP + 0.5, velocity: 0.5 }));
     if (anchored) events.push(shift({ midi: anchorMidi, time: end + 0.5 + degrees.length * STEP + 0.4, duration: 1.2, velocity: 0.8 }));
     for (const h of held) events.push(...h.midis.map((midi) => shift({ midi, time: h.time, duration: h.duration, velocity: 0.8 })));
     melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, label: degrees[i]! }));

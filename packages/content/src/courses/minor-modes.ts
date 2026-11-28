@@ -122,6 +122,7 @@ export const minorModes: ContentInput = {
         {
           type: 'text',
           paragraphs: [
+            'The chords before A minor borrow G♯, as in the last lesson; the scale itself is only white keys.',
             'Parallel keys are the other pair: same home, different notes. A major and A minor both have A as home, but A minor lowers 3, 6 and 7.',
             'So relative keys share their notes and their signature, with different homes. Parallel keys share their home, with different notes.',
           ],
@@ -132,6 +133,7 @@ export const minorModes: ContentInput = {
           type: 'text',
           paragraphs: [
             'Each minor key has the signature of its relative major. A minor has no sharps or flats, like C major. E minor has one sharp, like G major. D minor has one flat, like F major.',
+            'Six flats is G♭ major: the same keys as F♯ major on the circle. Its relative minor is E♭ minor.',
             'To name the minor key of a signature, find its major key on the circle, then count three half steps down from that home: that is its 6. Three flats is E♭ major, so its relative minor is C minor.',
           ],
         },
@@ -157,6 +159,12 @@ export const minorModes: ContentInput = {
         },
         { type: 'example', label: 'A tune in C major: 1, 2, 3, 2, 1', play: { phrase: ['1', '2', '3', '2', '1'], tonic: 0 } },
         { type: 'example', label: 'The same tune in C minor: 1, 2, ♭3, 2, 1', play: { phrase: ['1', '2', '3', '2', '1'], tonic: 0, mode: 'minor' } },
+        {
+          type: 'text',
+          paragraphs: ['Those two started with chords. The exercise has none: a low note holds home instead. Here is the same tune that way, first in major, then in minor.'],
+        },
+        { type: 'example', label: 'Over a held low C: 1, 2, 3, 2, 1 in major', play: { phrase: ['1', '2', '3', '2', '1'], tonic: 0, drone: true } },
+        { type: 'example', label: 'Over a held low C: 1, 2, ♭3, 2, 1 in minor', play: { phrase: ['1', '2', '3', '2', '1'], tonic: 0, mode: 'minor', drone: true } },
         {
           type: 'text',
           paragraphs: [
@@ -195,7 +203,7 @@ export const minorModes: ContentInput = {
           ],
         },
         { type: 'example', label: 'C major: 5, 3, 2, 1', play: { phrase: ['5', '3', '2', '1'], tonic: 0 } },
-        { type: 'example', label: 'With the blues ♭3: E♭ into E, then D and C', play: { notes: [63, 64, 62, 60] } },
+        { type: 'example', label: 'Over a C major chord, the blues ♭3: E♭ into E, then D and C', play: { notes: [51, 52, 50, 48], chord: [48, 52, 55] } },
       ],
       exercises: ['dict-5-penta-minor'],
       skills: ['melody.pentatonic.minor'],

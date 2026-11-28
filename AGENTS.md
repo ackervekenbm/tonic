@@ -40,7 +40,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `{ phrase }` (a melody after a cadence in the order given, in the octave above
   home, as dictation plays it), `{ chords }` or `{ notes }` (fixed pitches);
   `degrees` and `phrase` take `tonic` (0–11) to play that one key instead of
-  `keys` random ones (parallel and relative keys side by side). `minor-modes.ts`
+  `keys` random ones (parallel and relative keys side by side); a `phrase` with
+  `drone: true` plays over a held low home instead of a cadence, and `notes`
+  take a held `chord`. `minor-modes.ts`
   (Minor & modes): mode-id major/minor on cadences then phrases, minor degrees
   (`degree.<d>.minor`, ear) and a minor hum, relative vs parallel keys with
   `key-signature` `mode: 'minor'` (skill `theory.key-signatures.minor`), minor

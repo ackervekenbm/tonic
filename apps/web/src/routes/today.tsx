@@ -52,12 +52,14 @@ function Today() {
       const degrees = l.skills.map(skillDegree);
       return {
         id: l.id,
+        skills: [...l.skills].sort().join(),
+        minor: l.skills.every((s) => s.endsWith('.minor')),
         degrees: degrees.every((d) => d !== null) ? list.format(degrees) : null,
         abilities: list.format(l.skills.map((s) => titleOf(s).replace(/^./, (c) => c.toLowerCase()))),
       };
     })
     // Lessons sharing their skills (two major-or-minor lessons, 1-3-5 and its hum) say it once.
-    .filter((l, i, ls) => ls.findIndex((m) => (m.degrees ?? m.abilities) === (l.degrees ?? l.abilities)) === i);
+    .filter((l, i, ls) => ls.findIndex((m) => m.skills === l.skills) === i);
   return (
     <section className="pt-6 lg:pt-0">
       <p className="text-sm font-medium tracking-wide text-muted uppercase">
@@ -132,7 +134,9 @@ function Today() {
       {lines.length > 0 && (
         <ul className="mt-10 grid gap-2 text-muted">
           {lines.map((l) => (
-            <li key={l.id}>{l.degrees ? <Trans>You can hear degrees {l.degrees} in any key.</Trans> : <Trans>You can {l.abilities}.</Trans>}</li>
+            <li key={l.id}>
+              {l.degrees ? l.minor ? <Trans>You can hear degrees {l.degrees} in minor keys.</Trans> : <Trans>You can hear degrees {l.degrees} in any key.</Trans> : <Trans>You can {l.abilities}.</Trans>}
+            </li>
           ))}
         </ul>
       )}

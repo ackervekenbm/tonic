@@ -130,6 +130,8 @@ describe('content', () => {
     const text = lessons['minor-relative-parallel']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
     expect(text).toContain('A minor is the relative minor of C major');
     expect(text).toContain('Parallel keys are the other pair: same home, different notes.');
+    expect(text).toContain('Six flats is G♭ major: the same keys as F♯ major on the circle.');
+    expect(text).toContain('borrow G♯');
     expect(lessons['minor-what']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ')).toContain('are called parallel keys');
   });
 
