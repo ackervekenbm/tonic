@@ -33,6 +33,7 @@ const practiceRoute = createRoute({ ...child, path: '/practice/$lessonId' }).laz
 const sessionRoute = createRoute({ ...child, path: '/session' }).lazy(() => import('./routes/session').then((m) => m.Route));
 const testOutRoute = createRoute({ ...child, path: '/test-out/$courseId' }).lazy(() => import('./routes/testout').then((m) => m.Route));
 const songLabRoute = createRoute({ ...child, path: '/song-lab' }).lazy(() => import('./routes/songlab').then((m) => m.Route));
+const songRoute = createRoute({ ...child, path: '/song-lab/$fingerprint' }).lazy(() => import('./routes/song').then((m) => m.Route));
 const profileRoute = createRoute({ ...child, path: '/profile' }).lazy(() => import('./routes/profile').then((m) => m.Route));
 
 // Dev only: the dynamic import sits behind a constant-false branch in production, so the page is tree-shaken out.
@@ -43,7 +44,7 @@ const devRoutes = import.meta.env.DEV
 const routeTree = rootRoute.addChildren([
   loginRoute,
   ...devRoutes,
-  appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, sessionRoute, testOutRoute, songLabRoute, profileRoute]),
+  appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, sessionRoute, testOutRoute, songLabRoute, songRoute, profileRoute]),
 ]);
 
 export const createAppRouter = () =>

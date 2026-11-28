@@ -79,6 +79,16 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   last signed-in user kept in localStorage (id, email, name; never a token); a
   401 or a signed-out answer still signs out. A sign-out that cannot reach the server sets `tonic.signOutPending`;
   `useSession` then reports signed out (never the fallback user) and retries it once per mount when online.
+  `src/songs/` is the Song lab's device-only library: songs the learner opens
+  (`decode.ts`: ≤ 50 MB checked before reading, ≤ 600 s, decoded to mono at
+  11025 Hz in an `OfflineAudioContext`, `SongError` `too-big`/`too-long`/`unreadable`;
+  `peaks()` gives 600 min/max pairs for the waveform) live in the per-user
+  IndexedDB `tonic-songs-<userId>` (`store.ts`, store `songs`, keyed by
+  `fingerprint.ts`'s SHA-256 of the bytes, with the original file Blob). Audio
+  never goes to the server or the service-worker cache. The song page
+  (`/song-lab/$fingerprint`, `routes/song.tsx`) plays the file at the device's
+  rate through `useSongPlayer` (engine `loadBuffer`/`playBuffer`), stops on leave,
+  and seeks on `components/Waveform.tsx` (a slider: drag, arrows ±5 s).
   `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys).
   `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - Exercise kinds: a template's `kind` picks its generator and grader in the

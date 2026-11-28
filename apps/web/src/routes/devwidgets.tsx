@@ -10,6 +10,7 @@ import { Keyboard } from '../components/Keyboard';
 import { MasteryRing } from '../components/MasteryRing';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { SoundGate } from '../components/SoundGate';
+import { Waveform } from '../components/Waveform';
 import { ANSWER_UI } from '../exercises/registry';
 import { setTheme } from '../lib/theme';
 
@@ -115,6 +116,9 @@ const attempts: AttemptRecord[] = Array.from({ length: 84 }, (_, d) =>
   })),
 ).flat();
 
+// A 3-minute song's waveform: a swelling tone with quieter bars.
+const wavePeaks = Float32Array.from({ length: 1200 }, (_, i) => (i % 2 ? 1 : -1) * Math.abs(Math.sin(i / 90)) * (i % 160 < 120 ? 1 : 0.4));
+
 function DevWidgets() {
   return (
     <main className="mx-auto max-w-3xl p-4">
@@ -164,6 +168,10 @@ function DevWidgets() {
             </SoundGate>
           </div>
         ))}
+      </Section>
+      <Section title="Waveform">
+        <Waveform peaks={wavePeaks} durationSec={180} position={0} onSeek={noop} />
+        <Waveform peaks={wavePeaks} durationSec={180} position={72} onSeek={noop} />
       </Section>
       <Section title="AudioCheck">
         <AudioCheck onDone={noop} />
