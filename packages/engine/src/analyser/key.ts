@@ -1,0 +1,155 @@
+import type { PitchClass } from '../theory';
+import { chromagram, estimateTuning, type Chromagram } from './chroma';
+import { DEFAULT_PROFILE, PROFILES, type ProfileId } from './profiles';
+
+export type AnalyserMode = 'major' | 'minor' | 'mixolydian' | 'dorian';
+export interface KeyGuess { tonic: PitchClass; mode: AnalyserMode; confidence: number }
+export interface KeySegment { start: number; end: number; tonic: PitchClass; mode: AnalyserMode; confidence: number }
+export interface KeyAnalysis {
+  best: KeyGuess | null;
+  candidates: KeyGuess[];
+  tuningCents: number;
+  timeline: KeySegment[];
+  clear: boolean;
+}
+export interface AnalyseOptions {
+  profile?: ProfileId;
+  onProgress?: (fraction: number) => void;
+  signal?: { aborted: boolean };
+}
+
+const WINDOW = 15, HOP = 5;
+const TREBLE_W = 0.7, BASS_W = 0.3, TONIC_BONUS = 0.1;
+const MODAL_MARGIN = 0.02, TEMPERATURE = 0.05, CLEAR = 0.35;
+const SILENT_RMS = 1e-3; // -60 dBFS over the whole file
+// shortcut: noise and chromatic clusters measured ~0.06-0.18, synthetic music >= 0.35; calibrate on the real-song suite
+const FLAT_CV = 0.25; // a mean chroma flatter than this (std / mean) has no key to find
+const MODES: AnalyserMode[] = ['major', 'minor', 'mixolydian', 'dorian'];
+
+const swap = (p: number[], i: number, j: number) => p.map((v, k) => (k === i ? p[j]! : k === j ? p[i]! : v));
+const zscore = (p: number[]) => {
+  const mean = p.reduce((a, v) => a + v, 0) / p.length;
+  const d = p.map((v) => v - mean);
+  const norm = Math.hypot(...d);
+  return norm === 0 ? d : d.map((v) => v / norm);
+};
+/** Zero-mean, unit-norm profiles for each mode: mixolydian swaps major's 7 and flat 7, dorian minor's flat 6 and 6. */
+function modeProfiles(id: ProfileId): number[][] {
+  const { major, minor } = PROFILES[id];
+  return [major, minor, swap(major, 10, 11), swap(minor, 8, 9)].map(zscore);
+}
+
+/** Scores for 48 keys (index mode·12 + tonic, modes in MODES order); null for a silent window. */
+function windowScores(treble: number[], bass: number[], profiles: number[][]): number[] | null {
+  const v = zscore(treble.map((t, i) => TREBLE_W * t + BASS_W * bass[i]!));
+  if (v.every((x) => x === 0)) return null;
+  const s: number[] = [];
+  for (let m = 0; m < 4; m++)
+    for (let t = 0; t < 12; t++) {
+      let r = 0;
+      for (let i = 0; i < 12; i++) r += profiles[m]![(i - t + 12) % 12]! * v[i]!;
+      s.push(r + TONIC_BONUS * bass[t]!);
+    }
+  return s;
+}
+
+/** 24 keys (major-like, then minor-like): a modal key replaces its parent only when it beats it by MODAL_MARGIN. */
+function collapse(s: number[]): { score: number; tonic: PitchClass; mode: AnalyserMode }[] {
+  const out = [];
+  for (let parent = 0; parent < 2; parent++)
+    for (let t = 0; t < 12; t++) {
+      const p = s[parent * 12 + t]!, modal = s[(parent + 2) * 12 + t]!;
+      const useModal = modal > p + MODAL_MARGIN;
+      out.push({ score: useModal ? modal : p, tonic: t as PitchClass, mode: MODES[useModal ? parent + 2 : parent]! });
+    }
+  return out;
+}
+
+function softmax(xs: number[]): number[] {
+  const max = Math.max(...xs);
+  const e = xs.map((x) => Math.exp((x - max) / TEMPERATURE));
+  const sum = e.reduce((a, v) => a + v, 0);
+  return e.map((v) => v / sum);
+}
+
+function spread(v: number[]): number {
+  const mu = v.reduce((a, x) => a + x, 0) / v.length;
+  return mu === 0 ? 0 : Math.sqrt(v.reduce((a, x) => a + (x - mu) ** 2, 0) / v.length) / mu;
+}
+
+function mean(vs: Float32Array[], from: number, to: number): number[] {
+  const m = new Array<number>(12).fill(0);
+  for (let f = from; f < to; f++) for (let i = 0; i < 12; i++) m[i]! += vs[f]![i]! / (to - from);
+  return m;
+}
+
+/** Key from a precomputed chromagram (lets the accuracy suite score every profile from one chroma). */
+export function keyFromChroma(c: Chromagram, duration: number, tuningCents: number, opts: AnalyseOptions = {}): KeyAnalysis {
+  const profiles = modeProfiles(opts.profile ?? DEFAULT_PROFILE);
+  const count = Math.max(1, Math.floor((duration - WINDOW) / HOP) + 1);
+  const total = new Array<number>(48).fill(0);
+  const windows: Win[] = [];
+  const trebleSum = new Array<number>(12).fill(0);
+  let used = 0, f0 = 0, f1 = 0;
+  const empty = (timeline: KeySegment[]): KeyAnalysis => ({ best: null, candidates: [], tuningCents, timeline, clear: false });
+  for (let w = 0; w < count; w++) {
+    if (opts.signal?.aborted) return empty([]);
+    const start = w * HOP;
+    while (f0 < c.times.length && c.times[f0]! < start) f0++;
+    while (f1 < c.times.length && c.times[f1]! < start + WINDOW) f1++;
+    const treble = f1 > f0 ? mean(c.chroma, f0, f1) : null;
+    const s = treble ? windowScores(treble, mean(c.bass, f0, f1), profiles) : null;
+    if (s) {
+      used++;
+      treble!.forEach((v, i) => (trebleSum[i]! += v));
+      s.forEach((v, i) => (total[i]! += v));
+      const keys = collapse(s), probs = softmax(keys.map((k) => k.score));
+      const i = probs.indexOf(Math.max(...probs));
+      windows.push({ start, tonic: keys[i]!.tonic, mode: keys[i]!.mode, confidence: probs[i]! });
+    }
+    opts.onProgress?.((w + 1) / count);
+  }
+  if (used === 0) return empty([]);
+  const keys = collapse(total.map((v) => v / used));
+  const probs = softmax(keys.map((k) => k.score));
+  const ranked = keys.map((k, i) => ({ tonic: k.tonic, mode: k.mode, confidence: probs[i]! })).sort((a, b) => b.confidence - a.confidence);
+  const best = ranked[0]!.confidence >= CLEAR && spread(trebleSum) >= FLAT_CV ? ranked[0]! : null;
+  return { best, candidates: ranked.slice(0, 3), tuningCents, timeline: timeline(windows, duration), clear: best !== null };
+}
+
+interface Win { start: number; tonic: PitchClass; mode: AnalyserMode; confidence: number }
+const same = (a: Win | KeySegment, b: Win | KeySegment) => a.tonic === b.tonic && a.mode === b.mode;
+
+/** Per-window keys, each kept unless both neighbours agree on another (a 3-window median), merged into segments. */
+function timeline(ws: Win[], duration: number): KeySegment[] {
+  const smooth = ws.map((w, i) => (i > 0 && i < ws.length - 1 && same(ws[i - 1]!, ws[i + 1]!) ? { ...w, tonic: ws[i - 1]!.tonic, mode: ws[i - 1]!.mode } : w));
+  const segs: (KeySegment & { n: number })[] = [];
+  smooth.forEach((w, i) => {
+    const start = i === 0 ? 0 : w.start + HOP;
+    const end = i === ws.length - 1 ? duration : Math.min(duration, w.start + 2 * HOP);
+    const last = segs[segs.length - 1];
+    if (last && same(last, w)) {
+      last.end = end;
+      last.confidence += w.confidence;
+      last.n++;
+    } else segs.push({ start, end, tonic: w.tonic, mode: w.mode, confidence: w.confidence, n: 1 });
+  });
+  return segs.map(({ n, ...s }) => ({ ...s, confidence: s.confidence / n }));
+}
+
+export function analyseKey(samples: Float32Array, sr: number, opts: AnalyseOptions = {}): KeyAnalysis {
+  let e = 0;
+  for (let i = 0; i < samples.length; i++) e += samples[i]! * samples[i]!;
+  const rms = samples.length ? Math.sqrt(e / samples.length) : 0;
+  const tuningCents = rms < SILENT_RMS ? 0 : estimateTuning(samples, sr);
+  const result = keyFromChroma(chromagram(samples, sr, { tuningCents }), samples.length / sr, tuningCents, opts);
+  return rms < SILENT_RMS ? { ...result, best: null, clear: false } : result;
+}
+
+/** MIREX weighted key score: 1 exact, 0.5 a fifth away in the same mode, 0.3 relative major/minor, 0.2 parallel, else 0. */
+export function mirexScore(guess: { tonic: PitchClass; mode: AnalyserMode }, truth: { tonic: PitchClass; mode: AnalyserMode }): number {
+  const up = (guess.tonic - truth.tonic + 12) % 12;
+  if (guess.mode === truth.mode) return up === 0 ? 1 : up === 7 || up === 5 ? 0.5 : 0;
+  if ((guess.mode === 'minor' && truth.mode === 'major' && up === 9) || (guess.mode === 'major' && truth.mode === 'minor' && up === 3)) return 0.3;
+  return up === 0 ? 0.2 : 0;
+}

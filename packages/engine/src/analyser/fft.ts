@@ -42,6 +42,6 @@ export function fftMagnitudes(frame: Float32Array): Float32Array {
     }
   }
   const out = new Float32Array(n / 2 + 1), scale = 4 / n; // Hann coherent gain is 1/2
-  for (let k = 0; k <= n / 2; k++) out[k] = Math.hypot(re[k]!, im[k]!) * scale;
+  for (let k = 0; k <= n / 2; k++) out[k] = Math.sqrt(re[k]! * re[k]! + im[k]! * im[k]!) * scale;
   return out;
 }

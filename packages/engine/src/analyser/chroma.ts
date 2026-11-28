@@ -6,6 +6,7 @@ export interface Chromagram { chroma: Float32Array[]; bass: Float32Array[]; time
 const FRAME = 8192, HOP = 2048;
 const RMS_FLOOR = 1e-4; // -80 dBFS: quieter frames carry no pitch
 const BAND_FLOOR = 1e-3; // summed magnitude below this leaves a band's vector zero
+const PEAK_FLOOR = 0.01;
 const TREBLE: [number, number] = [65, 2000], BASS: [number, number] = [40, 260];
 
 function* frames(samples: Float32Array, frame: number, hop: number, sr: number) {
@@ -23,7 +24,8 @@ function* frames(samples: Float32Array, frame: number, hop: number, sr: number) 
 /** Global tuning offset in cents (-50..50): the mode of the peak deviations from equal temperament. */
 export function estimateTuning(samples: Float32Array, sr: number): number {
   const hist = new Float64Array(100); // 1-cent bins over [-50, 50)
-  for (const { buf, quiet } of frames(samples, FRAME, HOP, sr)) {
+  // every fourth frame is plenty for one global estimate
+  for (const { buf, quiet } of frames(samples, FRAME, HOP * 4, sr)) {
     if (quiet) continue;
     const m = fftMagnitudes(buf);
     const lo = Math.ceil((TREBLE[0] * FRAME) / sr), hi = Math.floor((TREBLE[1] * FRAME) / sr);
@@ -68,9 +70,11 @@ export function chromagram(samples: Float32Array, sr: number, opts: ChromaOption
     const t = new Float32Array(12), b = new Float32Array(12);
     if (!quiet) {
       const m = fftMagnitudes(buf);
-      let tSum = 0, bSum = 0;
-      for (let k = 1; k <= bins; k++) {
-        if (pc[k]! < 0) continue;
+      let tSum = 0, bSum = 0, max = 0;
+      for (let k = 1; k <= bins; k++) if (pc[k]! >= 0 && m[k]! > max) max = m[k]!;
+      // spectral peaks only, down to -40 dB under the loudest: a broadband floor would flatten the chroma
+      for (let k = 1; k < bins; k++) {
+        if (pc[k]! < 0 || m[k]! < max * PEAK_FLOOR || m[k]! <= m[k - 1]! || m[k]! < m[k + 1]!) continue;
         const v = Math.log(1 + 100 * m[k]!);
         if (inTreble[k]) { t[pc[k]!]! += v; tSum += m[k]!; }
         if (inBass[k]) { b[pc[k]!]! += v; bSum += m[k]!; }
