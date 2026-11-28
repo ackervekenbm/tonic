@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type Mode, type NoteEvent, type Roman, type TapBeatQuestion } from '@tonic/engine';
+import { arrangement, beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type Mode, type NoteEvent, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -23,13 +23,20 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } };
+  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } }
+    | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: Style; keys?: number; mode?: Mode; tonic?: number } };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
 const C_MAJOR = [48, 50, 52, 53, 55, 57, 59, 60];
 // A3 to A4, the same white keys from A.
 const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
+
+/** The numeral as it sounds in the mode: lower case for a minor triad (minor's i and iv, but V). */
+function numeral(mode: Mode | undefined, r: Roman): string {
+  const [, root, third] = triad({ tonic: 0, mode: mode ?? 'major' }, r, 60);
+  return third! - root! === 3 ? r.toLowerCase() : r;
+}
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | null; onPlay: () => void }) {
@@ -61,9 +68,9 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
           ))}
         </div>
       )}
-      {play !== 'cadence' && 'chords' in play && (
+      {play !== 'cadence' && ('chords' in play || 'arrangement' in play) && (
         <div className="flex gap-1.5">
-          {[...new Set(play.chords)].map((c) => (
+          {[...new Set('chords' in play ? play.chords : play.arrangement.progression.map((r) => numeral(play.arrangement.mode, r)))].map((c) => (
             <span key={c} className={`${dim(c)} grid h-9 min-w-9 place-content-center rounded-full bg-raised px-2 font-semibold ring-1 ring-line`}>
               {c}
             </span>
@@ -76,9 +83,10 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
 
 /**
  * Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys of its `mode` (none: major), or in `tonic`'s key, back to back; `onLit` follows
- * the sounding degree or chord. `anchor`: the degrees are followed by the learner's anchor note.
+ * the sounding degree or chord. `anchor`: the degrees are followed by the learner's anchor note. An `arrangement` plays
+ * its full-band loop instead, in the same choice of keys.
  */
-function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
+export function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
   if (play !== 'cadence' && 'groove' in play) {
     // A beat-tapping groove as the exercise plays it, on piano.
     const { bpm, bars } = play.groove;
@@ -88,6 +96,25 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     // The count lights along: 1 to 4 in each bar.
     const beats = beatGrid(bpm, bars);
     return [...beats.map((t, i) => setTimeout(() => onLit(String((i % 4) + 1)), at(t))), setTimeout(() => onLit(null), at(beats.length * (60 / bpm)))];
+  }
+  if (play !== 'cadence' && 'arrangement' in play) {
+    // The loop in each key, a breath between keys, its numeral lit bar by bar.
+    const { progression, bpm, bars, style, keys = 1, mode, tonic } = play.arrangement;
+    const rng = createRng(newSeed());
+    const pool = KEYS[mode ?? 'major'].filter((k) => tonic === undefined || k.tonic === tonic);
+    const bar = (4 * 60) / bpm;
+    const events: NoteEvent[] = [];
+    const lights: { time: number; label: string }[] = [];
+    for (let n = 0; n < (tonic === undefined ? keys : 1); n++) {
+      const key = pool.splice(pool.indexOf(rng.pick(pool)), 1)[0]!;
+      const offset = n * (bars * bar + 0.8);
+      const loop = arrangement({ key, progression, bpm, bars, style, seed: rng.int(0, 2 ** 31 - 1), tonicMidi: tonicMidiInRange(key, 48, 76) });
+      events.push(...loop.map((e) => ({ ...e, time: e.time + offset })));
+      for (let b = 0; b < bars; b++) lights.push({ time: offset + b * bar, label: numeral(mode, progression[b % progression.length]!) });
+    }
+    const { startsAt } = audio.play(events, 'piano');
+    const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
+    return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + bar))]);
   }
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it; `chord` is held under them all.

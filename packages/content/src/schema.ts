@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Degree, Mode } from '@tonic/engine';
+import { ROMANS, type Degree, type Mode, type Roman } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
@@ -33,11 +33,18 @@ const page = z.discriminatedUnion('type', [
       // `drone`: no cadence, a low home held under the phrase instead (as mode-id's phrase questions play it).
       z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic, drone: z.literal(true).optional() }),
       // Each chord on its own after a cadence.
-      z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
+      z.object({ chords: z.array(z.enum(ROMANS)).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees. `chord`: held under them all.
       z.object({ notes: z.array(midi).min(1), chord: z.array(midi).min(1).optional() }),
       // A tap-beat groove on piano (a count-in bar of clicks, then kick, clicks and a melody), to listen to before tapping.
       z.object({ groove: z.object({ bpm: z.number().int().min(40).max(200), bars: z.number().int().min(2).max(9) }) }),
+      // A full-band loop (engine `arrangement`), one chord a bar, in `keys` random keys of `mode` or in `tonic`'s key.
+      z.object({
+        arrangement: z.object({
+          progression: z.array(z.enum(ROMANS)).min(1), bpm: z.number().int().min(60).max(140), bars: z.number().int().min(1).max(8),
+          style: z.enum(['pop', 'ballad']), keys: z.number().int().min(1).max(4).optional(), mode, tonic,
+        }),
+      }),
     ]),
   }),
   z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale', 'minor-scale']), lit: z.array(midi).optional() }),
@@ -64,7 +71,7 @@ const noteNameTemplate = z.object({
 });
 const chordIdTemplate = z.object({
   id, kind: z.literal('chord-id'), questionCount,
-  params: z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(2).refine((cs) => new Set(cs).size === cs.length, 'chords must be unique'), register, timbres }),
+  params: z.object({ chords: z.array(z.enum(ROMANS)).min(2).refine((cs) => new Set(cs).size === cs.length, 'chords must be unique'), register, timbres }),
 });
 const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), questionCount, params: z.object({ keys: z.literal('all'), mode: z.enum(['major', 'minor']).optional() }) });
 // `anchor`: hum the learner's anchor note (no key, piano only).
@@ -83,12 +90,11 @@ const tapBeatTemplate = z.object({
     register, timbres,
   }),
 });
-// `material: 'arrangement'` waits for the arrangements (Slice 4).
 const modeIdTemplate = z.object({
   id, kind: z.literal('mode-id'), questionCount,
   params: z.object({
     modes: z.array(z.enum(['major', 'minor', 'mixolydian', 'dorian'])).min(2).refine((ms) => new Set(ms).size === ms.length, 'modes must be unique'),
-    material: z.enum(['cadence', 'phrase']),
+    material: z.enum(['cadence', 'phrase', 'arrangement']),
     register, timbres,
   }),
 });
@@ -146,6 +152,6 @@ export type LessonPage =
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
   | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' }
-  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } } };
+  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } } | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: 'pop' | 'ballad'; keys?: number; mode?: Mode; tonic?: number } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

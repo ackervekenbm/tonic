@@ -21,7 +21,7 @@ import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
 import { Route as Learn } from '../src/routes/learn';
-import { Route as Lesson } from '../src/routes/lesson';
+import { Route as Lesson, playExample } from '../src/routes/lesson';
 import { Route as Today } from '../src/routes/today';
 import { _resetSeen } from '../src/progress/seen';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
@@ -537,6 +537,37 @@ describe('lesson playback', () => {
     await open('/learn/minor-song-lab');
     expect(screen.getByText(/^Is your song major, minor or a mode\? Open it in the Song lab/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the Song lab' })).toBeInTheDocument();
+  });
+
+  it('an arrangement example plays its full-band loop in two keys, in one play(), lighting each bar\'s numeral', () => {
+    vi.useFakeTimers();
+    play.mockClear();
+    const lit: (string | null)[] = [];
+    const timers = playExample({ arrangement: { progression: ['I', 'IV', 'V', 'I'], bpm: 120, bars: 4, style: 'pop', keys: 2 } }, (d) => lit.push(d), 69);
+    expect(play).toHaveBeenCalledTimes(1);
+    const events = play.mock.calls[0]![0] as unknown as { midi: number; time: number; part?: string; voice?: string; timbre?: string }[];
+    const bass = events.filter((e) => e.part === 'bass');
+    expect(bass).toHaveLength(2 * 4 * 2); // two keys, four bars, two notes a bar
+    const roots = bass.filter((_, i) => i % 2 === 0).map((e) => e.midi);
+    expect(roots.slice(0, 4).map((m) => m - roots[0]!).map((d) => (d + 12) % 12)).toEqual([0, 5, 7, 0]); // I IV V I
+    expect(roots[0]).not.toBe(roots[4]); // another key
+    expect(bass[8]!.time).toBeGreaterThanOrEqual(8); // after the first loop (4 bars of 2 s)
+    expect(events.some((e) => e.voice === 'snare') && events.some((e) => e.voice === 'hat')).toBe(true);
+    vi.advanceTimersByTime(17_000);
+    expect(lit.filter(Boolean)).toEqual(['I', 'IV', 'V', 'I', 'I', 'IV', 'V', 'I']);
+    expect(lit.at(-1)).toBeNull();
+    timers.forEach(clearTimeout);
+    vi.useRealTimers();
+  });
+
+  it('a minor arrangement example names its chords as they sound: i, iv, V', () => {
+    vi.useFakeTimers();
+    const lit: (string | null)[] = [];
+    const timers = playExample({ arrangement: { progression: ['I', 'IV', 'V', 'I'], bpm: 120, bars: 4, style: 'ballad', mode: 'minor' } }, (d) => lit.push(d), 69);
+    vi.advanceTimersByTime(9_000);
+    expect(lit.filter(Boolean)).toEqual(['i', 'iv', 'V', 'i']);
+    timers.forEach(clearTimeout);
+    vi.useRealTimers();
   });
 
   it('plays a keys:3 example as three cadences in three keys', async () => {

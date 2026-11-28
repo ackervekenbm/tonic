@@ -243,6 +243,20 @@ describe('content', () => {
     }
   });
 
+  it('an arrangement example: I/IV/V, 60–140 bpm, 1–8 bars, pop or ballad', async () => {
+    const { contentSchema } = await import('../src/schema');
+    const withPlay = (play: unknown) => {
+      const x = structuredClone(c);
+      (x.lessons.find((l) => l.id === 'home-1-vs-5')!.pages.find((p) => p.type === 'example') as { play: unknown }).play = play;
+      return contentSchema.safeParse(x).success;
+    };
+    const ok = { progression: ['I', 'IV', 'V', 'I'], bpm: 90, bars: 4, style: 'pop' };
+    expect(withPlay({ arrangement: ok })).toBe(true);
+    expect(withPlay({ arrangement: { ...ok, style: 'ballad', keys: 2, mode: 'minor' } })).toBe(true);
+    for (const bad of [{ ...ok, bpm: 150 }, { ...ok, bpm: 50 }, { ...ok, bars: 0 }, { ...ok, style: 'rock' }, { ...ok, progression: ['ii'] }, { ...ok, keys: 5 }])
+      expect(withPlay({ arrangement: bad })).toBe(false);
+  });
+
   it('rejects example keys outside 1-4', async () => {
     const { contentSchema } = await import('../src/schema');
     for (const keys of [0, 5, 1.5]) {
@@ -290,7 +304,7 @@ describe('kind-aware schema', () => {
     expect(r.error!.issues.map((i) => i.path.join('.'))).toContain(`lessons.0.exercises.${bad.lessons[0]!.exercises.length - 1}`);
   });
 
-  it('mode-id: two or more distinct modes, cadence or phrase material (no arrangement yet)', async () => {
+  it('mode-id: two or more distinct modes, cadence, phrase or arrangement material', async () => {
     const withTemplate = (params: unknown) => {
       const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
       x.templates.push({ id: 'modes', kind: 'mode-id', questionCount: 5, params });
@@ -300,7 +314,8 @@ describe('kind-aware schema', () => {
     const ok = { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] };
     expect((await parse(withTemplate(ok))).success).toBe(true);
     expect((await parse(withTemplate({ ...ok, material: 'phrase', modes: ['major', 'mixolydian', 'dorian'] }))).success).toBe(true);
-    for (const bad of [{ ...ok, material: 'arrangement' }, { ...ok, modes: ['major'] }, { ...ok, modes: ['minor', 'minor'] }, { ...ok, modes: ['major', 'lydian'] }])
+    expect((await parse(withTemplate({ ...ok, material: 'arrangement' }))).success).toBe(true);
+    for (const bad of [{ ...ok, material: 'drone' }, { ...ok, modes: ['major'] }, { ...ok, modes: ['minor', 'minor'] }, { ...ok, modes: ['major', 'lydian'] }])
       expect((await parse(withTemplate(bad))).success).toBe(false);
   });
 

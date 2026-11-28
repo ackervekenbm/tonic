@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { arrangement, type ArrangementOptions } from '../src/arrangement';
+
+const C = { tonic: 0, mode: 'major' } as const;
+const base: ArrangementOptions = { key: C, progression: ['I', 'IV', 'V', 'I'], bpm: 120, bars: 4, style: 'pop', seed: 7, tonicMidi: 60 };
+const at = (beat: number) => beat * 0.5; // seconds at 120 bpm
+
+describe('arrangement', () => {
+  it('is deterministic for a seed, sorted by time, and nothing sounds past the last bar', () => {
+    for (const style of ['pop', 'ballad'] as const) {
+      const a = arrangement({ ...base, style, melody: ['1', '3', '5', '3', '4', '6', '4', '6', '5', '2', '5', '2', '3', '2', '7', '1', '1'] });
+      expect(arrangement({ ...base, style, melody: ['1', '3', '5', '3', '4', '6', '4', '6', '5', '2', '5', '2', '3', '2', '7', '1', '1'] })).toEqual(a);
+      expect(a.map((e) => e.time)).toEqual(a.map((e) => e.time).sort((x, y) => x - y));
+      for (const e of a) expect(e.time + e.duration).toBeLessThanOrEqual(at(16) + 1e-9);
+      expect(a.filter((e) => e.part === 'melody')).toHaveLength(16); // one a beat, cut at the last bar
+    }
+    const seeds = new Set([1, 2, 3, 4, 5].map((seed) => JSON.stringify(arrangement({ ...base, seed }))));
+    expect(seeds.size).toBeGreaterThan(1); // the seed varies the hats
+  });
+
+  it('the bass plays roots in octave 2: on 1 and the "and" of 2 (pop), on 1 (ballad)', () => {
+    const bass = arrangement(base).filter((e) => e.part === 'bass');
+    expect(bass.map((e) => e.midi)).toEqual([36, 36, 41, 41, 43, 43, 36, 36]); // C C F F G G C C
+    expect(bass.slice(0, 2).map((e) => e.time)).toEqual([0, at(1.5)]);
+    expect(bass.every((e) => e.timbre === 'piano')).toBe(true);
+    const ballad = arrangement({ ...base, style: 'ballad', key: { tonic: 9, mode: 'minor' }, tonicMidi: 57 }).filter((e) => e.part === 'bass');
+    expect(ballad.map((e) => [e.midi, e.time])).toEqual([[45, 0], [38, at(4)], [40, at(8)], [45, at(12)]]); // A D E A
+  });
+
+  it('chords in close voicing around home, from triad(): minor iv and a major V', () => {
+    const notes = (bar: number) => arrangement({ ...base, key: { tonic: 9, mode: 'minor' }, tonicMidi: 57, style: 'ballad' })
+      .filter((e) => e.part === 'chords' && e.time === at(4 * bar)).map((e) => e.midi).sort((a, b) => a - b);
+    expect(notes(0)).toEqual([57, 60, 64]); // A C E
+    expect(notes(1)).toEqual([53, 57, 62]); // D F A, folded: F A D
+    expect(notes(2)).toEqual([56, 59, 64]); // E G# B
+    const pop = arrangement(base).filter((e) => e.part === 'chords');
+    expect(pop).toHaveLength(4 * 4 * 3); // every beat
+    expect(pop.every((e) => e.timbre === 'piano')).toBe(true);
+  });
+
+  it('drums: pop kick 1 and 3, snare 2 and 4, 8th hats; ballad kick 1, snare 3, quarter hats', () => {
+    const one = (style: 'pop' | 'ballad', voice: string) => arrangement({ ...base, style, bars: 1 }).filter((e) => e.voice === voice).map((e) => e.time / 0.5);
+    expect(one('pop', 'kick')).toEqual([0, 2]);
+    expect(one('pop', 'snare')).toEqual([1, 3]);
+    expect(one('pop', 'hat')).toEqual([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]);
+    expect(one('ballad', 'kick')).toEqual([0]);
+    expect(one('ballad', 'snare')).toEqual([2]);
+    expect(one('ballad', 'hat')).toEqual([0, 1, 2, 3]);
+  });
+
+  it('a progression longer than bars is cut; shorter repeats; part timbres can be chosen', () => {
+    const roots = (o: Partial<ArrangementOptions>) => arrangement({ ...base, style: 'ballad', ...o }).filter((e) => e.part === 'bass').map((e) => e.midi);
+    expect(roots({ bars: 2 })).toEqual([36, 41]);
+    expect(roots({ progression: ['I', 'V'], bars: 3 })).toEqual([36, 43, 36]);
+    expect(arrangement({ ...base, timbres: { bass: 'organ' } }).find((e) => e.part === 'bass')!.timbre).toBe('organ');
+  });
+});

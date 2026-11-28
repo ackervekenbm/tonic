@@ -102,7 +102,9 @@ export function keySignature(key: Key): { sharps: number; flats: number } {
 /** Major keys around the circle of fifths, spelled as `KEY_SPELLING`. */
 export const fifthsOrder = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'] as const;
 
-export type Roman = 'I' | 'IV' | 'V';
+/** The chord numerals `triad` knows; content validates against this list. */
+export const ROMANS = ['I', 'IV', 'V'] as const;
+export type Roman = (typeof ROMANS)[number];
 const ROMAN_INDEX: Record<Roman, number> = { I: 0, IV: 3, V: 4 };
 /** The key's triad on that degree, its quality from the mode's scale (minor's V is major, harmonic minor). */
 export function triad(key: Key, roman: Roman, tonicMidi: number): number[] {

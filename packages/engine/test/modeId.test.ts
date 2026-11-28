@@ -58,6 +58,29 @@ describe('mode-id', () => {
     expect(other.some((e, i) => e.midi !== q.prompt[i]!.midi)).toBe(true);
   });
 
+  it('arrangement material: a 4-bar I–IV–V–I loop in the mode, its chords and melody on the question\'s timbre, re-voiced for feedback', () => {
+    const params: ModeIdParams = { ...majorMinor, modes: ['major', 'minor', 'mixolydian', 'dorian'], material: 'arrangement' };
+    const bar = 4 * (60 / 90);
+    const third = { major: 4, minor: 3, mixolydian: 4, dorian: 3 } as const;
+    for (const s of seeds.slice(0, 40)) {
+      const q = gen(params, s);
+      const end = Math.max(...q.prompt.map((e) => e.time + e.duration));
+      expect(end).toBeGreaterThan(3 * bar);
+      expect(end).toBeLessThanOrEqual(4 * bar + 1e-9);
+      expect(q.prompt.at(-1)!.time).toBe(Math.max(...q.prompt.map((e) => e.time))); // the answers open at the last onset
+      const home = q.prompt.filter((e) => e.part === 'chords' && e.time === 0).map((e) => pcOf(q, e.midi)).sort((a, b) => a - b);
+      expect(home).toEqual([0, third[q.answer], 7]);
+      expect(q.prompt.filter((e) => e.part === 'bass').map((e) => pcOf(q, e.midi))).toEqual([0, 0, 5, 5, 7, 7, 0, 0]);
+      const melody = q.prompt.filter((e) => e.part === 'melody').map((e) => pcOf(q, e.midi));
+      expect(melody).toContain(MODE_OFFSETS[q.answer][5]); // its 6
+      expect(melody).toContain(MODE_OFFSETS[q.answer][6]); // its 7
+      expect(q.prompt.filter((e) => e.part === 'chords' || e.part === 'melody').every((e) => e.timbre === q.timbre)).toBe(true);
+      const other = modeMaterial(q, q.answer === 'major' ? 'minor' : 'major');
+      expect(other.map((e) => e.time)).toEqual(q.prompt.map((e) => e.time));
+      expect(other.some((e, i) => e.midi !== q.prompt[i]!.midi)).toBe(true);
+    }
+  });
+
   it('skills: one per taught pair (major-minor, mixolydian, dorian), else mode.modal; graded by the mode', () => {
     expect(KIND_REGISTRY['mode-id'].skills(majorMinor)).toEqual(['mode.major-minor']);
     expect(KIND_REGISTRY['mode-id'].skills({ ...majorMinor, modes: ['mixolydian', 'major'] })).toEqual(['mode.mixolydian']);

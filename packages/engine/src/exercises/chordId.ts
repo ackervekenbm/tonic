@@ -1,11 +1,10 @@
 import { createRng } from '../rng';
-import { MAJOR_KEYS, cadence, tonicMidiInRange, triad, type Key, type Roman } from '../theory';
+import { MAJOR_KEYS, ROMANS, cadence, tonicMidiInRange, triad, type Key, type Roman } from '../theory';
 import type { Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';
 
 export type ChordIdParams = { chords: Roman[]; register: [number, number]; timbres: Timbre[] };
 export const CHORD_ID_GENERATOR_VERSION = 1;
-export const ROMANS: Roman[] = ['I', 'IV', 'V'];
 /** Skill ids are slugs, so the numeral is lower case: `chord.iv.major`. */
 export const chordSkill = (c: Roman) => `chord.${c.toLowerCase()}.major`;
 export interface ChordIdQuestion extends BaseQuestion {
