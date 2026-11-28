@@ -66,15 +66,19 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   and last the song-lab card. `modeSkill` gives one skill per taught pair:
   `mode.major-minor`, `mode.mixolydian` (major vs Mixolydian), `mode.dorian`
   (minor vs Dorian), any other set `mode.modal`. Today reads a mode lesson as
-  "hear degrees 1, 5, and ♭7 in Mixolydian, and tell major from Mixolydian".
+  "hear degrees 1, 5, and ♭7 in Mixolydian, and tell major from Mixolydian"; a line
+  leaves out abilities an earlier lesson's line already gave (the borrowed lesson
+  doesn't repeat I, IV and V).
   `chords.ts` (Chords & progressions): `chords-quality` (triad-quality major/minor,
   then all four, taught with `{ triad: { root, quality } }` examples), `chords-diatonic`
   (the `diatonic-chords` figure; chord-id I IV V vi, then with ii; iii and vii°
   only on the pages), `chords-loops` (progression-id loops: Axis, Doo-wop and
   Three-chord, then all five), `chords-cadences`, `chords-borrowed` (chord-id with
   ♭VII and iv, skills `chord.bvii.major`, `chord.iv-minor.major`, then
-  progression-id borrowed), `chords-rhythm` (tap-beat `downbeat` with `groove:
-  'arrangement'`) and the `which-loop` song-lab card. Every chord, quality and
+  progression-id borrowed; chord skills are shared across lessons, so a borrowed iv
+  answered IV counts against `chord.iv.major` too, as any wrong chord-id answer counts
+  against the chosen chord's skill), `chords-rhythm` (tap-beat `downbeat` with `groove:
+  'arrangement'`, its own skill `rhythm.downbeat-band`) and the `which-loop` song-lab card. Every chord, quality and
   progression an exercise asks is played on its lesson's pages (a content test).
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
@@ -260,7 +264,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   in a random key, and in a phrase's second bar only its last note is 1 or 5; one `play()` mixes them, percussion by a per-event `voice`.
   `groove: 'arrangement'` (none or `'click'`: the above, unchanged, `test/fixtures/tap-beat-v1.json`) keeps the count-in
   and plays the engine's pop I–V–vi–IV `arrangement()` in the key from bar 2 instead (no melody, so not with
-  `phrase-end`; 60–140 bpm), the same targets.
+  `phrase-end`; 60–140 bpm), the same targets, skill `rhythm.<target>-band`.
   Its context and prompt are empty: `tap-beat/TapAnswer.tsx` owns the take
   (calibration first when the device has no tap offset, then Start; taps by
   pointerdown or Space on the audio clock; Replay starts over) and answers once

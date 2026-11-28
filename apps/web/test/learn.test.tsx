@@ -182,6 +182,18 @@ describe('today names skills that are not degrees by their titles', () => {
     expect(screen.getByText('You can hear an authentic cadence (V–I), hear a plagal cadence (IV–I), hear a half cadence (ending on V), and hear a deceptive cadence (V–vi).')).toBeInTheDocument();
   });
 
+  it('the borrowed-chords line lists only what earlier lines did not: not I, IV and V again', async () => {
+    await open('/', [
+      ...['i', 'iv', 'v'].flatMap((x) => mastered(`chord.${x}.major`, 20, 'chord-i-iv-v')),
+      ...['bvii', 'iv-minor'].flatMap((x) => mastered(`chord.${x}.major`, 20, 'chord-borrowed')),
+      ...['mixo-vamp', 'minor-iv', 'aeolian-climb'].flatMap((x) => mastered(`progression.${x}`, 20, 'prog-borrowed')),
+    ]);
+    expect(screen.getByText('You can hear the I chord, hear the IV chord, and hear the V chord.')).toBeInTheDocument();
+    expect(
+      screen.getByText('You can hear the borrowed ♭VII chord, hear the borrowed minor iv chord, hear the I–♭VII–IV–I vamp, hear IV turn minor (I–IV–iv–I), and hear the ♭VI–♭VII climb home.'),
+    ).toBeInTheDocument();
+  });
+
   it('bass and non-degree lessons read as before', async () => {
     await open('/', [...['1', '4', '5'].flatMap((d) => mastered(`bass.${d}.major`, 20, 'bass-1-4-5')), ...mastered('mode.major-minor', 20, 'mode-major-minor-cadence')]);
     expect(screen.getByText('You can hear degrees 1, 4, and 5 in any key.')).toBeInTheDocument();

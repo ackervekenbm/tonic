@@ -9,7 +9,7 @@ import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, keySignatureSkil
 import { MODE_ID_GENERATOR_VERSION, generateModeId, modeSkill, type ModeIdParams, type ModeIdQuestion } from './modeId';
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
 import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, type TonicNameQuestion } from './tonicName';
-import { generateTapBeat, gradeTap, TAP_BEAT_GENERATOR_VERSION, type TapBeatParams, type TapBeatQuestion } from './tapBeat';
+import { generateTapBeat, gradeTap, TAP_BEAT_GENERATOR_VERSION, tapSkill, type TapBeatParams, type TapBeatQuestion } from './tapBeat';
 import { TRIAD_QUALITY_GENERATOR_VERSION, generateTriadQuality, triadSkill, type TriadQualityParams, type TriadQualityQuestion } from './triadQuality';
 import { PROGRESSION_ID_GENERATOR_VERSION, generateProgressionId, progressionSkill, type ProgressionIdParams, type ProgressionIdQuestion } from './progressionId';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
@@ -102,7 +102,7 @@ export const KIND_REGISTRY: {
     version: TAP_BEAT_GENERATOR_VERSION,
     generate: (id, params, seed) => generateTapBeat(id, params as TapBeatParams, seed),
     grade: (q, answer) => gradeTap(q as TapBeatQuestion, answer),
-    skills: (params) => [`rhythm.${(params as TapBeatParams).target}`],
+    skills: (params) => [tapSkill(params as TapBeatParams)],
     testOut: false,
   },
   'mode-id': {

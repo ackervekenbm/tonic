@@ -13,6 +13,8 @@ export type TapTarget = 'beat' | 'downbeat' | 'phrase-end';
  */
 export type TapBeatParams = { target: TapTarget; bpm: [number, number]; bars: number; register: [number, number]; timbres: Timbre[]; groove?: 'click' | 'arrangement' };
 export const TAP_BEAT_GENERATOR_VERSION = 1;
+/** `rhythm.<target>`; over the band its own skill (`rhythm.downbeat-band`), so it never shares mastery with the click groove's. */
+export const tapSkill = (p: Pick<TapBeatParams, 'target' | 'groove'>) => `rhythm.${p.target}${p.groove === 'arrangement' ? '-band' : ''}`;
 /**
  * A groove: a click on every beat, a kick on beats 1 and 3 from bar 2, and a melody in two-bar phrases (one note a beat,
  * the last on beat 1 or 3 of the phrase's second bar, then a rest). `groove` plays it all (percussion by `voice`, the melody
@@ -78,7 +80,7 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
     key, tonicMidi, timbre, context: [], prompt: [],
     bpm, groove, targets,
     answer: tapAnswer({ hits: targets.length, extra: 0, medianErrorMs: 0 }, targets.length),
-    skillIds: [`rhythm.${params.target}`],
+    skillIds: [tapSkill(params)],
   };
 }
 

@@ -60,6 +60,7 @@ describe('tap-beat groove', () => {
     expect(q.targets.map((t) => Math.round(t / (60 / q.bpm)))).toEqual([4, 8, 12, 16]);
     expect(q.skillIds).toEqual(['rhythm.downbeat']);
     expect(KIND_REGISTRY['tap-beat'].skills(params('phrase-end'))).toEqual(['rhythm.phrase-end']);
+    expect(KIND_REGISTRY['tap-beat'].skills({ ...params('downbeat'), groove: 'arrangement' })).toEqual(['rhythm.downbeat-band']);
     expect(KIND_REGISTRY['tap-beat'].testOut).toBe(false);
   });
 
@@ -84,6 +85,7 @@ describe('tap-beat groove', () => {
       const band = arrangement({ key: q.key, progression: ['I', 'V', 'vi', 'IV'], bpm: q.bpm, bars: 8, style: 'pop', seed, tonicMidi: q.tonicMidi, timbres: { chords: q.timbre } });
       expect(q.groove.slice(4)).toEqual(band.map((e) => ({ ...e, time: e.time + bar })));
       expect(q.groove.some((e) => e.part === 'melody')).toBe(false);
+      expect(q.skillIds).toEqual(['rhythm.downbeat-band']);
     }
   });
 

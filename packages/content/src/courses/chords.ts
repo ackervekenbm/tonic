@@ -87,7 +87,7 @@ export const chords: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'ii is the minor chord on degree 2. It often leads to V, and V home: ii, V, I. ii and vi are both minor: listen to the lowest note, a step above home for ii, below it for vi.',
+            'ii is the minor chord on degree 2. It often leads to V, and V home: ii, V, I. ii and vi are both minor, so listen to the lowest note: ii\'s sits low, just a step above the lowest note of I; vi\'s is much higher, just under home.',
           ],
         },
         { type: 'example', label: 'ii, V and I, in two keys', play: { chords: ['ii', 'V', 'I'], keys: 2 } },
@@ -134,7 +134,7 @@ export const chords: ContentInput = {
           type: 'text',
           paragraphs: [
             'In the exercise no chords set the key first: the loop sets it itself. A band plays a loop twice; which one was it? The buttons show each loop\'s numerals.',
-            'The first exercise has the three that differ most: Axis, Doo-wop and Three-chord. Listen to bar 2: V in Axis, the minor vi in Doo-wop, IV in Three-chord. The second has all five. Start with the first chord: home or vi? Then follow the bass.',
+            'The first exercise has the three that differ most: Axis, Doo-wop and Three-chord. Listen to bar 2: V in Axis, the minor vi in Doo-wop, IV in Three-chord. The second has all five. Start with the first chord: is it major or minor? Then follow the bass.',
           ],
         },
       ],
@@ -172,7 +172,7 @@ export const chords: ContentInput = {
     },
     {
       id: 'chords-borrowed',
-      title: 'Borrowed chords: ♭VII and iv',
+      title: 'Borrowed chords: ♭VII, iv and ♭VI',
       pages: [
         {
           type: 'text',
@@ -224,7 +224,7 @@ export const chords: ContentInput = {
           type: 'text',
           paragraphs: [
             'Back to beat 1, now with a full band: drums, bass and chords playing I, V, vi and IV, one chord a bar. Bar 1 still counts you in with four clicks: 1, 2, 3, 4. Then the band starts, on beat 1.',
-            'Beat 1 is where each new chord starts, and where the bass and the kick drum land. The snare, the sharp crack, is on beats 2 and 4. It is loud, but it is not beat 1: don\'t tap it.',
+            'The kick drum plays on 1 and 3, the snare, the sharp crack, on 2 and 4; only beat 1 brings a new chord and a new bass note. The snare is loud, but it is not beat 1: don\'t tap it.',
           ],
         },
         { type: 'example', label: 'Count along: four clicks, then the band. A new chord on each beat 1', play: { groove: { bpm: 90, bars: 5, arrangement: true } } },
@@ -236,7 +236,7 @@ export const chords: ContentInput = {
         },
       ],
       exercises: ['tap-downbeat-band'],
-      skills: ['rhythm.downbeat'],
+      skills: ['rhythm.downbeat-band'],
     },
     {
       id: 'chords-song-lab',
@@ -267,6 +267,7 @@ export const chords: ContentInput = {
     { id: 'tap-downbeat-band', kind: 'tap-beat', params: { target: 'downbeat', bpm: [80, 110], bars: 9, groove: 'arrangement', ...chord }, questionCount: 10 },
   ],
   skills: [
+    { id: 'rhythm.downbeat-band', title: 'Tap beat 1 with a band' },
     { id: 'triad.major', title: 'Hear major chords' },
     { id: 'triad.minor', title: 'Hear minor chords' },
     { id: 'triad.diminished', title: 'Hear diminished chords' },
