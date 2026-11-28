@@ -12,6 +12,19 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `packages/engine` — music theory, the seeded RNG, exercise generators
   (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`) and the Web Audio
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `'click'` and `'kick'` are percussion voices for `play()`, not content timbres; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
+  `analyser/` is the in-house key analyser (pure TS, no DOM or Web Audio types,
+  so it runs in a worker or Node): `chroma.ts` (8192-point FFT at 11025 Hz,
+  spectral peaks log-compressed into treble 65–2000 Hz and bass 40–260 Hz
+  chroma, a ±50-cent tuning estimate), `profiles.ts` (Krumhansl, Temperley,
+  Albrecht, pop; `DEFAULT_PROFILE` picked by the accuracy suite) and `key.ts`
+  (`analyseKey`: 15 s windows with a 5 s hop, tonic and mode separately,
+  mixolydian/dorian only when they beat their parent by 0.02, top 3 with a
+  confidence, a smoothed timeline; `onProgress` spans tuning, chroma and
+  windows, `signal` is checked per window, so cancel with `worker.terminate()`; `clear: false` and `best: null` under 0.35,
+  for near-silence or a flat chroma; `mirexScore`). `test/analyser.accuracy.test.ts`
+  renders 144 synthetic songs and holds MIREX ≥ 0.85 and exact tonic ≥ 90%;
+  `pnpm test:analyser:songs <dir>` (`scripts/analyser-songs.ts`) is the local
+  real-song report.
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, in that order in
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
