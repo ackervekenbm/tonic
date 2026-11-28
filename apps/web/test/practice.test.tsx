@@ -48,6 +48,7 @@ function fakeEngine() {
     playNow: vi.fn(),
     stopAll: vi.fn(),
     pianoAvailable: () => true,
+    drone: () => ({ set() {}, setGain() {}, stop() {} }),
     attachMedia: () => ({ gain() {}, detach() {} }),
   };
   const setState = (s: EngineState) =>
