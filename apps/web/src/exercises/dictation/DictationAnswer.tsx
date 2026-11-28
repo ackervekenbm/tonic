@@ -1,10 +1,11 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { compare, phrase, type Degree, type DictationQuestion } from '@tonic/engine';
+import { compare, phrase, type Degree, type DictationQuestion, type Mode } from '@tonic/engine';
 import { Check, Delete, Play, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnswerPad } from '../../components/AnswerPad';
 import { DegreeBadge } from '../../components/DegreeBadge';
 import { audio } from '../../lib/audio';
+import { degreeName } from '../../lib/degree';
 import type { AnswerProps } from '../registry';
 
 type Badge = Parameters<typeof DegreeBadge>[0]['degree'];
@@ -13,10 +14,10 @@ const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.clo
 const pill = 'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
 const SETTLE_MS = 400; // the second tap of a double tap on Check lands on a Play button
 const ringing = 'ring-4 ring-fg ring-offset-2 ring-offset-bg';
-const badge = (d: Degree, size?: 'sm') => (
+const badge = (mode: Mode, d: Degree, size?: 'sm') => (
   // The slot says its note once, in its own words.
   <span aria-hidden>
-    <DegreeBadge degree={Number(d) as Badge} size={size} />
+    <DegreeBadge degree={Number(d) as Badge} size={size} mode={mode} />
   </span>
 );
 // The player's feedback lights "yours:<i>" or "phrase:<i>" (see SOUND.dictation.lit).
@@ -42,6 +43,7 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
   const { t } = useLingui();
   const q = question as DictationQuestion;
   const n = q.notes.length;
+  const mode = q.key.mode;
   const [notes, setNotes] = useState<(Degree | null)[]>(() => Array<null>(n).fill(null));
   // A slot picked for rewriting; otherwise the pad fills the first empty one.
   const [rewrite, setRewrite] = useState<number | null>(null);
@@ -62,7 +64,8 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
     setNotes((ns) => ns.map((x, i) => (i === active ? d : x)));
     setRewrite(null);
     const pos = active + 1;
-    setSaid(t`Note ${pos} of ${n}: ${d}`);
+    const name = degreeName(mode, d);
+    setSaid(t`Note ${pos} of ${n}: ${name}`);
   };
   // In rewrite, the picked slot (which stays picked); otherwise the last filled one.
   const erase = () => {
@@ -123,29 +126,31 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
     if (feedback && d) {
       const ok = right[i]!;
       const it = q.notes[i]!;
+      const dn = degreeName(mode, d), itn = degreeName(mode, it);
       // The phrase's note i rings its correct badge, or the slot when it was right.
       const mine = sounding?.index === i && (sounding.row === 'yours' || ok);
       const theirs = sounding?.index === i && sounding.row === 'phrase' && !ok;
       return (
         <div key={i} role="listitem" data-result={ok ? 'right' : 'wrong'} data-playing={mine || undefined} className="flex h-24 flex-col items-center gap-1">
-          <span className={`rounded-xl ${mine ? ringing : `ring-2 ${ok ? 'ring-accent' : 'ring-danger'}`}`}>{badge(d)}</span>
+          <span className={`rounded-xl ${mine ? ringing : `ring-2 ${ok ? 'ring-accent' : 'ring-danger'}`}`}>{badge(mode, d)}</span>
           {ok ? <Check aria-hidden className="size-4 text-accent" strokeWidth={3} /> : <X aria-hidden className="size-4 text-danger" strokeWidth={3} />}
-          {!ok && <span data-playing={theirs || undefined} className={`rounded-lg ${theirs ? ringing : ''}`}>{badge(it, 'sm')}</span>}
-          <span className="sr-only">{ok ? t`Note ${pos}: ${d}, right` : t`Note ${pos}: you wrote ${d}, it was ${it}`}</span>
+          {!ok && <span data-playing={theirs || undefined} className={`rounded-lg ${theirs ? ringing : ''}`}>{badge(mode, it, 'sm')}</span>}
+          <span className="sr-only">{ok ? t`Note ${pos}: ${dn}, right` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`}</span>
         </div>
       );
     }
+    const dn = d && degreeName(mode, d);
     return (
       <div key={i} role="listitem">
         <button
           type="button"
-          aria-label={d ? t`Note ${pos}: ${d}, tap to change` : t`Note ${pos}: empty`}
+          aria-label={dn ? t`Note ${pos}: ${dn}, tap to change` : t`Note ${pos}: empty`}
           aria-current={active === i || undefined}
           disabled={!answering}
           onClick={() => setRewrite(i)}
           className={`grid size-10 place-items-center rounded-xl ${active === i ? 'ring-2 ring-fg ring-offset-2 ring-offset-bg' : ''} ${d ? '' : 'border-2 border-dashed border-line'}`}
         >
-          {d && badge(d)}
+          {d && badge(mode, d)}
         </button>
       </div>
     );

@@ -67,10 +67,24 @@ describe('Find notes', () => {
     expect(playNow).toHaveBeenLastCalledWith(57, 'piano');
   });
 
-  it('a minor key says it works with major keys for now', async () => {
+  it('works in minor: the pad shows ♭3 and plays C for 3 in A minor, over a minor cadence', async () => {
     await show('A:minor');
-    expect(screen.getByText('Find notes works with major keys for now; minor keys come with Course 4.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Degree 1' })).toBeNull();
+    expect(screen.getByText('Degrees in A minor, the key you verified.')).toBeInTheDocument();
+    const flat3 = screen.getByRole('button', { name: 'Degree flat 3' });
+    expect(flat3).toHaveTextContent('♭3');
+    expect(flat3.style.backgroundColor).toBe('var(--degree-3)');
+    press('flat 3');
+    expect(playNow).toHaveBeenLastCalledWith(60, 'piano'); // home A3 (57), so ♭3 is C4
+    expect(screen.getByRole('listitem')).toHaveTextContent('♭3');
+    fireEvent.click(screen.getByRole('button', { name: 'Play my notes' }));
+    const [events] = play.mock.calls[0]!;
+    expect(events.slice(0, -1)).toEqual(cadence({ tonic: 9, mode: 'minor' }, 57));
+  });
+
+  it('works in Mixolydian: ♭7 in G Mixolydian plays F', async () => {
+    await show('G:mixolydian');
+    press('flat 7');
+    expect(playNow).toHaveBeenLastCalledWith(65, 'piano'); // home G3 (55)
   });
 
   it('writes the phrase in slots (Backspace, Clear), plays it over a cadence, and keeps it with the song after a reload', async () => {

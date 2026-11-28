@@ -1,11 +1,11 @@
 import { useLingui } from '@lingui/react/macro';
-import { noteName, type Key, type Timbre } from '@tonic/engine';
+import { degreeLabel, MODE_OFFSETS, noteName, type Degree, type Key, type Timbre } from '@tonic/engine';
 import { useEffect, useRef, useState } from 'react';
 import { audio } from '../lib/audio';
+import { degreeName } from '../lib/degree';
 import { getNotation, type Notation } from '../lib/notation';
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
-const MAJOR_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
 const C_MAJOR: Key = { tonic: 0, mode: 'major' };
 const glyphs = (s: string) => s.replace('#', '♯').replace('b', '♭');
 // Scientific pitch (60 = C4), for the accessible name only.
@@ -66,8 +66,9 @@ export function Keyboard({
   const nameOf = (m: number) => (keyRef ? glyphs(noteName(m, keyRef, style)) : pitchName(m, style));
   const degreeOf = (m: number) => {
     if (!keyRef || tonicMidi === undefined) return undefined;
-    const i = MAJOR_OFFSETS.indexOf((((m - tonicMidi) % 12) + 12) % 12);
-    return i < 0 ? undefined : i + 1;
+    // The key's own scale: in minor the ♭3 key is degree 3.
+    const i = MODE_OFFSETS[keyRef.mode].indexOf((((m - tonicMidi) % 12) + 12) % 12);
+    return i < 0 ? undefined : (String(i + 1) as Degree);
   };
 
   const press = (m: number) => {
@@ -87,7 +88,8 @@ export function Keyboard({
       .split(' / ')
       .map((n) => withOctave(n, m))
       .join(' / ');
-    const label = (labels === 'degrees' || (labels === 'tonic' && d === 1)) && d ? t`${name}, degree ${d}` : name;
+    const spoken = d && degreeName(keyRef!.mode, d);
+    const label = (labels === 'degrees' || (labels === 'tonic' && d === '1')) && spoken ? t`${name}, degree ${spoken}` : name;
     const wi = whites.filter((w) => w < m).length; // white keys to the left
     return (
       <button
@@ -125,7 +127,7 @@ export function Keyboard({
       >
         {marked === m && <span aria-hidden className="size-2 rounded-full bg-fg ring-2 ring-bg" />}
         {labels === 'names' && <span aria-hidden>{black ? '' : nameOf(m)}</span>}
-        {(labels === 'degrees' || (labels === 'tonic' && d === 1)) && d && <span aria-hidden>{d}</span>}
+        {(labels === 'degrees' || (labels === 'tonic' && d === '1')) && d && <span aria-hidden>{degreeLabel(keyRef!, d)}</span>}
       </button>
     );
   };

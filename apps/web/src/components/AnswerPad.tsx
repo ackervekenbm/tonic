@@ -1,8 +1,9 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { degreeToMidi, type Degree, type DegreeIdQuestion } from '@tonic/engine';
+import { degreeLabel, degreeToMidi, type Degree, type DegreeIdQuestion } from '@tonic/engine';
 import { Check, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { audio } from '../lib/audio';
+import { degreeName } from '../lib/degree';
 
 type Sound = Pick<DegreeIdQuestion, 'key' | 'tonicMidi' | 'timbre'>;
 
@@ -12,7 +13,7 @@ export const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElem
 
 /**
  * One big button per degree. The note sounds on pointerdown, straight from the handler (no React round-trip),
- * then `onAnswer` runs. Keys: 1–7 answer, Space replays, T plays the tonic.
+ * then `onAnswer` runs. Labels follow the sound's mode (♭3 in minor), coloured by number. Keys: 1–7 answer, Space replays, T plays the tonic.
  * With `onCheck` (warm-up) a tap only selects: `onAnswer` previews and highlights, Enter calls `onCheck`.
  */
 export function AnswerPad({
@@ -83,11 +84,12 @@ export function AnswerPad({
         const isCorrect = correct === d;
         const isWrong = chosen === d && !isCorrect;
         const dim = correct !== undefined && !isCorrect && !isWrong;
+        const name = degreeName(sound.key.mode, d);
         return (
           <button
             key={d}
             type="button"
-            aria-label={t`Degree ${d}`}
+            aria-label={t`Degree ${name}`}
             aria-disabled={disabled}
             aria-pressed={onCheck ? selected === d : undefined}
             onPointerDown={(e) => e.button === 0 && press(d)}
@@ -99,7 +101,7 @@ export function AnswerPad({
             } ${isCorrect || isWrong || (onCheck && selected === d) ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
             style={{ backgroundColor: `var(--degree-${d})`, touchAction: 'manipulation' }}
           >
-            <span className={`${compact ? 'text-3xl' : 'text-6xl'} font-semibold tabular-nums leading-none`}>{d}</span>
+            <span className={`${compact ? 'text-3xl' : 'text-6xl'} font-semibold tabular-nums leading-none`}>{degreeLabel(sound.key, d)}</span>
             {isCorrect && (
               <span className="flex items-center gap-1 text-sm font-semibold">
                 <Check aria-hidden className="size-4" strokeWidth={3} />

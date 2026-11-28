@@ -77,4 +77,28 @@ describe('AnswerPad', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Replay' }), { key: 'Enter' });
     expect(onCheck).toHaveBeenCalledTimes(1);
   });
+
+  it('in minor shows ♭3, ♭6 and ♭7 in their degree colours, said "flat 3"; the flat 3 plays E♭ (Review Focus 2)', () => {
+    calls.length = 0;
+    const minor = { ...sound, key: { tonic: 0, mode: 'minor' } } as const;
+    render(
+      <I18nProvider i18n={i18n}>
+        <AnswerPad choices={['1', '2', '3', '4', '5', '6', '7']} onAnswer={vi.fn()} onReplay={vi.fn()} onTonic={vi.fn()} disabled={false} sound={minor} />
+      </I18nProvider>,
+    );
+    const pad = screen.getAllByRole('button');
+    expect(pad.map((b) => b.textContent)).toEqual(['1', '2', '♭3', '4', '5', '♭6', '♭7']);
+    expect(pad.map((b) => b.getAttribute('aria-label'))).toEqual(['Degree 1', 'Degree 2', 'Degree flat 3', 'Degree 4', 'Degree 5', 'Degree flat 6', 'Degree flat 7']);
+    expect(screen.getByRole('button', { name: 'Degree flat 3' }).style.backgroundColor).toBe('var(--degree-3)');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree flat 3' }), { button: 0 });
+    expect(calls[0]).toBe('playNow:63');
+  });
+
+  it('in major nothing changes: plain numbers, no flats (Review Focus 1)', () => {
+    renderPad(['1', '2', '3', '4', '5', '6', '7']);
+    const pad = screen.getAllByRole('button');
+    expect(pad.map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    expect(pad.map((b) => b.getAttribute('aria-label'))).toEqual(['Degree 1', 'Degree 2', 'Degree 3', 'Degree 4', 'Degree 5', 'Degree 6', 'Degree 7']);
+    expect(document.body.textContent).not.toMatch(/♭|flat/);
+  });
 });

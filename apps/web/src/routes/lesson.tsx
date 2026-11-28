@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { beatGrid, cadence, degreeToMidi, fromAnchor, generate, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman, type TapBeatQuestion } from '@tonic/engine';
+import { beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type Mode, type NoteEvent, type Roman, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -23,7 +23,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: Roman[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } };
+  play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode } | { phrase: Degree[]; keys?: number; mode?: Mode } | { chords: Roman[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
@@ -45,7 +45,7 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
         <div className="flex gap-1.5">
           {('degrees' in play ? [...new Set(play.degrees)] : [...new Set(play.phrase)].sort()).map((d) => (
             <span key={d} className={dim(d)}>
-              <DegreeBadge degree={Number(d) as 1} size="md" />
+              <DegreeBadge degree={Number(d) as 1} size="md" mode={play.mode} />
             </span>
           ))}
         </div>
@@ -73,7 +73,7 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
 }
 
 /**
- * Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys, back to back; `onLit` follows
+ * Plays a cadence (then the degrees, phrase or chords, if any) in `keys` distinct random keys of its `mode` (none: major), back to back; `onLit` follows
  * the sounding degree or chord. `anchor`: the degrees are followed by the learner's anchor note.
  */
 function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
@@ -97,11 +97,13 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
   const degrees = play !== 'cadence' && 'degrees' in play ? play.degrees : phrase ? play.phrase : [];
   const chords = play !== 'cadence' && 'chords' in play ? play.chords : [];
   const bass = play !== 'cadence' && 'voice' in play && play.voice === 'bass';
-  const pool = [...MAJOR_KEYS];
+  const mode = play !== 'cadence' && 'mode' in play ? play.mode : undefined;
+  const pool = [...KEYS[mode ?? 'major']];
   const events: NoteEvent[] = [];
   const lights: { time: number; duration: number; label: string }[] = [];
   let offset = 0;
-  for (let n = play === 'cadence' ? 1 : (play.keys ?? 1); n > 0; n--) {
+  const keys = play === 'cadence' || 'cadence' in play ? 1 : (play.keys ?? 1);
+  for (let n = keys; n > 0; n--) {
     const key = pool.splice(pool.indexOf(rng.pick(pool)), 1)[0]!;
     const tonic = tonicMidiInRange(key, 48, 76);
     const ctx = cadence(key, tonic);

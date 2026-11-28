@@ -150,6 +150,18 @@ describe('content', () => {
     expect(contentSchema.safeParse(bad).success).toBe(false);
   });
 
+  it('takes an optional mode on degree-id, hum and dictation, and only the four modes', async () => {
+    const { contentSchema } = await import('../src/schema');
+    for (const kind of ['degree-id', 'hum', 'dictation'] as const) {
+      for (const [mode, ok] of [['minor', true], ['dorian', true], [undefined, true], ['lydian', false]] as const) {
+        const next = structuredClone(c);
+        const t = next.templates.find((x) => x.kind === kind && 'degrees' in x.params)!;
+        (t.params as { mode?: string }).mode = mode;
+        expect(contentSchema.safeParse(next).success).toBe(ok);
+      }
+    }
+  });
+
   it('rejects template timbres without piano', async () => {
     const { contentSchema } = await import('../src/schema');
     for (const timbres of [[], ['synth', 'organ']] as const) {

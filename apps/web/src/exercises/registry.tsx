@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
+  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
@@ -52,7 +52,7 @@ export interface Coach {
   /** One line on the right answer, shown with the feedback (`chosen`: the learner's answer, e.g. a self-grade). */
   explain(q: Question, answer: string, chosen?: string | null): string;
   /** The answer as the feedback names it ("Not quite: it was …"); the answer string itself without this; '' for just "Not quite". */
-  name?(answer: string): string;
+  name?(answer: string, q: Question): string;
 }
 
 export interface Sound {
@@ -77,13 +77,14 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'tap-beat': TapAnswer,
 };
 
-const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const GAP = 0.5; // seconds between "yours" and the correct resolution
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 // After answering, hear the two notes again.
 const twoNotes: Sound = { feedback: (q) => q.prompt.map((e) => ({ ...e, time: e.time - q.prompt[0]!.time })), lit: (q) => q.answer };
 const chord = (q: Question, r: Roman, time = 0): NoteEvent[] =>
   triad(q.key!, r, q.tonicMidi!).map((midi) => ({ midi, time, duration: 1.2, velocity: 0.8 }));
+// Only 3, 6 and 7 can be flat in the modes taught (♭3, ♭6, ♭7); lines name them as the key shows them.
+const flats = (q: Question) => ({ three: degreeLabel(q.key!, '3'), six: degreeLabel(q.key!, '6'), seven: degreeLabel(q.key!, '7') });
 const span = (q: Question) => Math.abs(q.prompt[1]!.midi - q.prompt[0]!.midi);
 // One spelling for a black key: the sharp going up, the flat going down.
 const spelled = (midi: number, up: boolean) => {
@@ -102,7 +103,7 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       const mine = resolution(d, answer as Degree);
       return correct ? mine : [...mine, ...resolution(d, d.answer).map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
     },
-    lit: (q, midi) => String(MAJOR.indexOf((((midi - q.tonicMidi!) % 12) + 12) % 12) + 1),
+    lit: (q, midi) => String(MODE_OFFSETS[q.key!.mode].indexOf((((midi - q.tonicMidi!) % 12) + 12) % 12) + 1),
     preview: (q, answer) => degreeToMidi(q.key!, answer as Degree, promptTonic(q as DegreeIdQuestion)),
   },
   // The chosen chord; when wrong, then the right one.
@@ -148,14 +149,15 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
 export const COACH: Record<Kind, Coach> = {
   'degree-id': {
     first(q, preview) {
+      const { three, six, seven } = flats(q);
       const names: Record<Degree, string> = {
         1: t`home (1)`,
         2: t`the second (2)`,
-        3: t`the third (3)`,
+        3: t`the third (${three})`,
         4: t`the fourth (4)`,
         5: t`the fifth (5)`,
-        6: t`the sixth (6)`,
-        7: t`the seventh (7)`,
+        6: t`the sixth (${six})`,
+        7: t`the seventh (${seven})`,
       };
       const options = new Intl.ListFormat(i18n.locale, { type: 'disjunction' }).format((q as DegreeIdQuestion).choices.map((d) => names[d]));
       return {
@@ -167,16 +169,19 @@ export const COACH: Record<Kind, Coach> = {
     },
     ask: () => t`Which degree was it?`,
     /** How the answer resolves home; mirrors `resolution()` in the engine (2-4 walk down, 5-7 climb up). */
-    explain: (_q, answer) =>
-      ({
+    explain: (q, answer) => {
+      const { three, six, seven } = flats(q);
+      return {
         '1': t`1 is home: nothing left to resolve.`,
         '2': t`2 steps down to 1: hear it settle.`,
-        '3': t`3 walks down through 2 to home.`,
-        '4': t`4 walks down through 3 and 2 to home.`,
-        '5': t`5 climbs through 6 and 7 up to home: hear how it pulls there.`,
-        '6': t`6 climbs through 7 up to home.`,
-        '7': t`7 leans straight up into home.`,
-      })[answer as Degree],
+        '3': t`${three} walks down through 2 to home.`,
+        '4': t`4 walks down through ${three} and 2 to home.`,
+        '5': t`5 climbs through ${six} and ${seven} up to home: hear how it pulls there.`,
+        '6': t`${six} climbs through ${seven} up to home.`,
+        '7': t`${seven} leans straight up into home.`,
+      }[answer as Degree];
+    },
+    name: (answer, q) => degreeLabel(q.key!, answer as Degree),
   },
   compare: {
     first: () => ({
@@ -259,21 +264,25 @@ export const COACH: Record<Kind, Coach> = {
         const name = displayNoteName(d);
         return revealed ? t`How close were you to your anchor?` : t`Hum your anchor note (${name})`;
       }
-      return revealed ? t`How close were you to degree ${d}?` : t`Hum degree ${d}, then reveal`;
+      const label = degreeLabel(q.key, d as Degree);
+      return revealed ? t`How close were you to degree ${label}?` : t`Hum degree ${label}, then reveal`;
     },
     explain: (q, answer, chosen) => {
       if (!q.key) {
         const name = displayNoteName(answer);
         return chosen === 'nailed' ? t`Nailed it: that was your anchor, ${name}.` : t`Your anchor is ${name}: hear it again in Profile and hum along. A few times a day and it sticks.`;
       }
-      return chosen === 'nailed' ? t`Nailed it: that was degree ${answer}.` : ({
+      const { three, six, seven } = flats(q);
+      const label = degreeLabel(q.key, answer as Degree);
+      return chosen === 'nailed' ? t`Nailed it: that was degree ${label}.` : ({
         '1': t`Degree 1 is home itself: next time, hum the note the chords came to rest on.`,
         '2': t`Degree 2 sits one step above home: next time, hum up from 1.`,
-        '3': t`Degree 3 sits a third above home: next time, hum up from 1.`,
+        '3': t`Degree ${three} sits a third above home: next time, hum up from 1.`,
         '4': t`Degree 4 sits a fourth above home: next time, hum up from 1.`,
         '5': t`Degree 5 sits a fifth above home: next time, hum up from 1.`,
-        '6': t`Degree 6 sits a step above 5: next time, hum up from 1 through 5.`,
-        '7': t`Degree 7 sits a half step below the next home up: next time, hum down from the high 1.`,
+        '6': t`Degree ${six} sits a step above 5: next time, hum up from 1 through 5.`,
+        // ♭7 is a whole step below home.
+        '7': seven === '7' ? t`Degree 7 sits a half step below the next home up: next time, hum down from the high 1.` : t`Degree ${seven} sits a whole step below the next home up: next time, hum down from the high 1.`,
       })[answer as Degree];
     },
   },
@@ -293,7 +302,7 @@ export const COACH: Record<Kind, Coach> = {
         ? t`All ${n} notes right: you heard every step from home.`
         : `${plural(n, { one: `${right} of # note right.`, other: `${right} of # notes right.` })} ${t`Play yours, then the phrase, to hear where they part.`}`;
     },
-    name: (answer) => answer.split('-').join(' '),
+    name: (answer, q) => answer.split('-').map((d) => degreeLabel(q.key!, d as Degree)).join(' '),
   },
   'tonic-name': {
     first: () => ({

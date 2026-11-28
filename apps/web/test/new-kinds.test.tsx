@@ -165,7 +165,7 @@ describe('key-signature answer', () => {
     ui(find('Ab'));
     expect(screen.getByText('4 flats')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'la♭ major' })).toBeInTheDocument();
-    expect(COACH['key-signature'].name!('F#')).toBe('fa♯ major');
+    expect(COACH['key-signature'].name!('F#', find('F#'))).toBe('fa♯ major');
   });
 });
 

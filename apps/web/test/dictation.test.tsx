@@ -86,6 +86,17 @@ describe('dictation answer', () => {
     expect(onTonic).toHaveBeenCalledOnce();
   });
 
+  it('in minor the slots show ♭3 in degree 3\'s colour, said "flat 3", and the feedback names it ♭3', () => {
+    const minor = generate({ id: 'm', kind: 'dictation', params: { ...params, length: [3, 3], degrees: ['1', '2', '3'], maxLeap: 2, mode: 'minor' } }, 2) as DictationQuestion;
+    ui({}, minor);
+    fireEvent.keyDown(window, { key: '3' });
+    const slot = screen.getByRole('button', { name: 'Note 1: flat 3, tap to change' });
+    expect(slot).toHaveTextContent('♭3');
+    expect(slot.querySelector<HTMLElement>('[role="img"]')!.style.backgroundColor).toBe('var(--degree-3)');
+    expect(COACH.dictation.name!('1-3-2', minor)).toBe('1 ♭3 2');
+    expect(COACH.dictation.name!('1-3-2', q)).toBe('1 3 2');
+  });
+
   it('coach lines: the note count and how many were right', () => {
     expect(COACH.dictation.ask(q, false)).toBe('Write the phrase: 16 notes');
     expect(COACH.dictation.explain(q, q.answer, wrong.join('-'))).toMatch(/^15 of 16 notes right\. Play yours/);

@@ -77,7 +77,7 @@ export const KIND_REGISTRY: {
     grade: () => null,
     skills: (params) => {
       const p = params as HumParams;
-      return 'anchor' in p ? ['anchor.recall'] : p.degrees.map((d) => `degree.${d}.major`);
+      return 'anchor' in p ? ['anchor.recall'] : p.degrees.map((d) => `degree.${d}.${p.mode ?? 'major'}`);
     },
     selfGraded: true,
   },

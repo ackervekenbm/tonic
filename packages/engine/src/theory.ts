@@ -1,7 +1,7 @@
 import { Key as TonalKey } from 'tonal';
 import type { NoteEvent } from './events';
 
-export type Mode = 'major';
+export type Mode = 'major' | 'minor' | 'mixolydian' | 'dorian';
 export type PitchClass = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 export interface Key { tonic: PitchClass; mode: Mode }
 export type Degree = '1' | '2' | '3' | '4' | '5' | '6' | '7';
@@ -9,17 +9,51 @@ export type Degree = '1' | '2' | '3' | '4' | '5' | '6' | '7';
 export const KEY_SPELLING: Record<PitchClass, string> = {
   0: 'C', 1: 'Db', 2: 'D', 3: 'Eb', 4: 'E', 5: 'F', 6: 'F#', 7: 'G', 8: 'Ab', 9: 'A', 10: 'Bb', 11: 'B',
 };
-export const MAJOR_KEYS: readonly Key[] = ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const).map((tonic) => ({ tonic, mode: 'major' }));
+/** Minor keys spelled as the usual key signatures (C# and G# minor, Eb and Bb minor). */
+export const MINOR_SPELLING: Record<PitchClass, string> = {
+  0: 'C', 1: 'C#', 2: 'D', 3: 'Eb', 4: 'E', 5: 'F', 6: 'F#', 7: 'G', 8: 'G#', 9: 'A', 10: 'Bb', 11: 'B',
+};
+const keysOf = (mode: Mode): readonly Key[] => ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const).map((tonic) => ({ tonic, mode }));
+export const MAJOR_KEYS = keysOf('major');
+export const MINOR_KEYS = keysOf('minor');
+/** The 12 keys of each mode, the pool a generator draws from. */
+export const KEYS: Record<Mode, readonly Key[]> = { major: MAJOR_KEYS, minor: MINOR_KEYS, mixolydian: keysOf('mixolydian'), dorian: keysOf('dorian') };
 
-const MAJOR_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
+export const MODE_OFFSETS: Record<Mode, number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+};
+const MAJOR_OFFSETS = MODE_OFFSETS.major;
+// Mixolydian and Dorian are spelled from their parent major: the degree of it they start on.
+const PARENT_DEGREE = { mixolydian: 4, dorian: 1 } as const;
 const SYLLABLE: Record<string, string> = { C: 'do', D: 're', E: 'mi', F: 'fa', G: 'sol', A: 'la', B: 'si' };
 const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
-export const keyId = (key: Key): string => `${KEY_SPELLING[key.tonic]}:${key.mode}`;
+/** The key's seven notes from home, spelled (A minor: A B C D E F G; G Mixolydian from C major). */
+export function scaleOf(key: Key): string[] {
+  if (key.mode === 'major') return TonalKey.majorKey(KEY_SPELLING[key.tonic]).scale.slice();
+  if (key.mode === 'minor') return TonalKey.minorKey(MINOR_SPELLING[key.tonic]).natural.scale.slice();
+  const i = PARENT_DEGREE[key.mode];
+  const parent = TonalKey.majorKey(KEY_SPELLING[(((key.tonic - MAJOR_OFFSETS[i]!) % 12 + 12) % 12) as PitchClass]).scale;
+  return [...parent.slice(i), ...parent.slice(0, i)];
+}
 
-export const degreeToMidi = (_key: Key, degree: Degree, tonicMidi: number): number =>
-  tonicMidi + MAJOR_OFFSETS[Number(degree) - 1]!;
+export const keyId = (key: Key): string => `${scaleOf(key)[0]}:${key.mode}`;
+
+export const degreeToMidi = (key: Key, degree: Degree, tonicMidi: number): number =>
+  tonicMidi + MODE_OFFSETS[key.mode][Number(degree) - 1]!;
+
+/** A degree as shown: '♭3' where the mode's degree is a half step below major's, else '3'. */
+export function degreeLabel(key: Key | Mode, d: Degree): string {
+  const mode = typeof key === 'string' ? key : key.mode;
+  const i = Number(d) - 1;
+  return MODE_OFFSETS[mode][i]! < MAJOR_OFFSETS[i]! ? `♭${d}` : d;
+}
+/** A degree as said ("flat 3", "3"); the web translates around it. */
+export const degreeSpoken = (key: Key | Mode, d: Degree): string => degreeLabel(key, d).replace('♭', 'flat ');
 
 export function tonicMidiInRange(key: Key, low: number, high: number): number {
   const m = low + ((key.tonic - low) % 12 + 12) % 12;
@@ -29,8 +63,10 @@ export function tonicMidiInRange(key: Key, low: number, high: number): number {
 
 export function noteName(midi: number, key: Key, style: 'letter' | 'fixed-do'): string {
   const pc = ((midi % 12) + 12) % 12;
-  const scale = TonalKey.majorKey(KEY_SPELLING[key.tonic]).scale;
-  const inKey = scale.find((n) => spellPc(n) === pc);
+  const scale = scaleOf(key);
+  // Minor's raised 7th (harmonic minor) is the 7th letter sharpened: C# in D minor, not Db.
+  const names = key.mode === 'minor' ? [...scale, TonalKey.minorKey(MINOR_SPELLING[key.tonic]).harmonic.scale[6]!] : scale;
+  const inKey = names.find((n) => spellPc(n) === pc);
   // Out-of-scale notes: flats in flat keys, sharps otherwise.
   const name = inKey ?? ((scale.some((n) => n.includes('b')) ? FLATS : SHARPS)[pc] as string);
   return style === 'letter' ? name : SYLLABLE[name[0]!]! + name.slice(1);
@@ -42,24 +78,37 @@ function spellPc(n: string): number {
   return (((base + acc) % 12) + 12) % 12;
 }
 
+// [root offset, third] per chord. Minor: i–iv–V–i (harmonic V); Mixolydian I–♭VII–I and Dorian i–IV–i, the middle chord held for two.
+const CADENCES: Record<Mode, [number, number][]> = {
+  major: [[0, 4], [5, 4], [7, 4], [0, 4]],
+  minor: [[0, 3], [5, 3], [7, 4], [0, 3]],
+  mixolydian: [[0, 4], [10, 4], [10, 4], [0, 4]],
+  dorian: [[0, 3], [5, 4], [5, 4], [0, 3]],
+};
 export function cadence(key: Key, tonicMidi: number): NoteEvent[] {
-  return (['I', 'IV', 'V', 'I'] as const).flatMap((roman, i) =>
-    triad(key, roman, tonicMidi).map((midi) => ({ midi, time: i * 0.6, duration: 0.55, velocity: 0.7 })));
+  return CADENCES[key.mode].flatMap(([root, third], i) =>
+    chord(tonicMidi, root, third).map((midi) => ({ midi, time: i * 0.6, duration: 0.55, velocity: 0.7 })));
 }
 
-/** The major key's signature, from its spelling (`KEY_SPELLING`: F# is 6 sharps, Db 5 flats). */
+/** The key's signature, from its spelling (`KEY_SPELLING`: F# is 6 sharps, Db 5 flats); minor and the modes share their parent major's. */
 export function keySignature(key: Key): { sharps: number; flats: number } {
-  const alt = TonalKey.majorKey(KEY_SPELLING[key.tonic]).alteration;
-  return { sharps: Math.max(alt, 0), flats: Math.max(-alt, 0) };
+  const scale = scaleOf(key);
+  return { sharps: scale.filter((n) => n.includes('#')).length, flats: scale.filter((n) => n.includes('b')).length };
 }
 
 /** Major keys around the circle of fifths, spelled as `KEY_SPELLING`. */
 export const fifthsOrder = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'] as const;
 
 export type Roman = 'I' | 'IV' | 'V';
-const ROMAN_ROOT: Record<Roman, number> = { I: 0, IV: 5, V: 7 };
-/** A root-position triad as the cadence voices it: the root an octave below the tonic, then root, third and fifth above it. */
-export function triad(_key: Key, roman: Roman, tonicMidi: number): number[] {
-  const bass = tonicMidi - 12 + ROMAN_ROOT[roman];
-  return [bass, bass + 12, bass + 16, bass + 19];
+const ROMAN_INDEX: Record<Roman, number> = { I: 0, IV: 3, V: 4 };
+/** The key's triad on that degree, its quality from the mode's scale (minor's V is major, harmonic minor). */
+export function triad(key: Key, roman: Roman, tonicMidi: number): number[] {
+  const s = MODE_OFFSETS[key.mode], i = ROMAN_INDEX[roman];
+  const third = key.mode === 'minor' && roman === 'V' ? 4 : (s[(i + 2) % 7]! - s[i]! + 12) % 12;
+  return chord(tonicMidi, s[i]!, third);
 }
+/** A root-position triad as the cadence voices it: the root an octave below the tonic, then root, third and fifth above it. */
+const chord = (tonicMidi: number, root: number, third: number) => {
+  const bass = tonicMidi - 12 + root;
+  return [bass, bass + 12, bass + 12 + third, bass + 19];
+};

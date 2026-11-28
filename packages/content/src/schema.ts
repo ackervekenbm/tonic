@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Degree } from '@tonic/engine';
+import type { Degree, Mode } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
@@ -7,9 +7,11 @@ const degree = z.enum(['1', '2', '3', '4', '5', '6', '7']);
 // Piano is where every skill starts (timbre staging), so each template offers it.
 const timbres = z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts) => ts.includes('piano'), 'timbres must include piano');
 const midi = z.number().int().min(0).max(127);
+// No `mode` is major.
+const mode = z.enum(['major', 'minor', 'mixolydian', 'dorian']).optional();
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
 const paramsSchema = z
-  .object({ mode: z.literal('major'), degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional() })
+  .object({ mode, degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional() })
   .refine((p) => p.voice !== 'bass' || p.register[0] >= 40, 'a bass template needs register[0] >= 40');
 
 const page = z.discriminatedUnion('type', [
@@ -19,11 +21,13 @@ const page = z.discriminatedUnion('type', [
     label: z.string().min(1),
     play: z.union([
       z.literal('cadence'),
+      // A cadence in a mode (none: major), as the `mode` below on degrees and phrases: keys drawn from that mode.
+      z.object({ cadence: z.literal(true), mode }),
       // Degrees after a cadence; the line only rises, so a 1 after 7 is home an octave up. `bass`: an octave lower.
       // `anchor`: then the learner's anchor note, to hear how far home is from it.
-      z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional(), anchor: z.literal(true).optional() }),
+      z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional(), anchor: z.literal(true).optional(), mode }),
       // A melody after a cadence, in the order given, each degree in the octave above the tonic (as in dictation).
-      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional() }),
+      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode }),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
@@ -62,7 +66,7 @@ const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), qu
 // `anchor`: hum the learner's anchor note (no key, piano only).
 const humTemplate = z.object({
   id, kind: z.literal('hum'), questionCount,
-  params: z.union([z.object({ degrees: z.array(degree).min(1), register, timbres }), z.object({ anchor: z.literal(true) })]),
+  params: z.union([z.object({ degrees: z.array(degree).min(1), register, timbres, mode }), z.object({ anchor: z.literal(true) })]),
 });
 const tonicNameTemplate = z.object({ id, kind: z.literal('tonic-name'), questionCount, params: z.object({ register, timbres }) });
 // `bars`: the whole groove, bar 1 a count-in; at least one two-bar phrase after it.
@@ -86,6 +90,7 @@ const dictationTemplate = z.object({
     maxLeap: z.number().int().min(1).max(6),
     register, timbres,
     skill: z.enum(['melody.short', 'melody.medium', 'melody.long', 'melody.pentatonic']),
+    mode,
   })
     .refine(({ skill, length: [a, b] }) => a >= SKILL_LENGTHS[skill][0] && b <= SKILL_LENGTHS[skill][1], 'length outside the skill\'s band')
     .refine(({ degrees, maxLeap }) => degrees.map(Number).sort((a, b) => a - b).every((d, i, ds) => !i || d - ds[i - 1]! <= maxLeap), 'every degree must be within maxLeap of the next')
@@ -127,6 +132,6 @@ export type LessonPage =
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
   | { type: 'song-lab'; task: 'find-home' | 'find-notes' }
-  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true } | { phrase: Degree[]; keys?: number } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } } };
+  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode } | { phrase: Degree[]; keys?: number; mode?: Mode } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } | { groove: { bpm: number; bars: number } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

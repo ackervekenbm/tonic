@@ -69,4 +69,12 @@ describe('Keyboard', () => {
     expect(e).toHaveAttribute('aria-current', 'true');
     expect(e.className).toContain('ring-4');
   });
+
+  it('in C minor the E♭ key is degree ♭3, in degree 3\'s colour, said "flat 3"', () => {
+    render(ui({ labels: 'degrees', keyRef: { tonic: 0, mode: 'minor' }, tonicMidi: 60, lit: [63] }));
+    const eb = screen.getByRole('button', { name: 'E♭4, degree flat 3' });
+    expect(eb).toHaveTextContent('♭3');
+    expect(eb.style.backgroundColor).toBe('var(--degree-3)');
+    expect(screen.getByRole('button', { name: 'E4' })).toBeInTheDocument(); // not in the key
+  });
 });
