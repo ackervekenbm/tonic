@@ -115,8 +115,12 @@ describe('today', () => {
     expect(screen.queryByRole('link', { name: /^(Start|Learn)/ })).toBeNull();
   });
 
-  it('an owner who tested out of Notes & keyboard and mastered 1, 3 and 5 is sent to the major scale', async () => {
-    await open('/', [...testedOut, ...mastered('degree.1.major'), ...mastered('degree.5.major'), ...mastered('degree.3.major', 20, 'deg-1-3-5-major')]);
+  it('an owner who tested out of Notes & keyboard and mastered 1, 3 and 5 is sent to the hum lesson, then the major scale', async () => {
+    const before = [...testedOut, ...mastered('degree.1.major'), ...mastered('degree.5.major'), ...mastered('degree.3.major', 20, 'deg-1-3-5-major')];
+    await open('/', before);
+    expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-hum');
+    cleanup();
+    await open('/', [...before, ...mastered('degree.1.major', 1, 'hum-1-3-5')]);
     expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-major-scale');
   });
 

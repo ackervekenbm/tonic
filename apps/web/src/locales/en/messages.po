@@ -65,7 +65,7 @@ msgstr "{done}/{0} skills mastered · {pct}% right recently"
 msgid "{flats, plural, one {# flat} other {# flats}}"
 msgstr "{flats, plural, one {# flat} other {# flats}}"
 
-#: src/components/Keyboard.tsx:96
+#: src/components/Keyboard.tsx:100
 msgid "{label} (marked)"
 msgstr "{label} (marked)"
 
@@ -81,7 +81,7 @@ msgstr "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn'
 msgid "{n, plural, one {# answer} other {# answers}}"
 msgstr "{n, plural, one {# answer} other {# answers}}"
 
-#: src/components/Keyboard.tsx:86
+#: src/components/Keyboard.tsx:90
 msgid "{name}, degree {d}"
 msgstr "{name}, degree {d}"
 
@@ -204,7 +204,7 @@ msgstr "Back to Learn"
 msgid "Back to Today"
 msgstr "Back to Today"
 
-#: src/components/Keyboard.tsx:96
+#: src/components/Keyboard.tsx:100
 msgid "Black key"
 msgstr "Black key"
 
@@ -423,7 +423,7 @@ msgstr "IV is built on 4: hear its root in the bass."
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
 
-#: src/components/Keyboard.tsx:131
+#: src/components/Keyboard.tsx:135
 msgid "Keyboard"
 msgstr "Keyboard"
 
@@ -469,7 +469,7 @@ msgstr "Lower"
 msgid "Main"
 msgstr "Main"
 
-#: src/components/Keyboard.tsx:96
+#: src/components/Keyboard.tsx:100
 msgid "Marked key"
 msgstr "Marked key"
 
@@ -489,6 +489,10 @@ msgstr "Missed"
 #: src/exercises/hum/HumAnswer.tsx:39
 msgid "Nailed it"
 msgstr "Nailed it"
+
+#: src/exercises/registry.tsx:223
+msgid "Nailed it: that was degree {answer}."
+msgstr "Nailed it: that was degree {answer}."
 
 #: src/routes/practice.tsx:351
 msgid "New skill mastered!"
@@ -618,7 +622,7 @@ msgstr "Remove this passkey? You can still sign in with your password."
 msgid "Replay"
 msgstr "Replay"
 
-#: src/exercises/hum/HumAnswer.tsx:62
+#: src/exercises/hum/HumAnswer.tsx:66
 msgid "Reveal"
 msgstr "Reveal"
 
@@ -833,7 +837,7 @@ msgstr "Two notes play, one after the other."
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 
-#: src/exercises/hum/HumAnswer.tsx:66
+#: src/exercises/hum/HumAnswer.tsx:70
 msgid "Use the keyboard instead"
 msgstr "Use the keyboard instead"
 
@@ -912,7 +916,7 @@ msgstr "Which note has the dot?"
 msgid "Which note is the key with the dot? Tap its name; then you hear it."
 msgstr "Which note is the key with the dot? Tap its name; then you hear it."
 
-#: src/components/Keyboard.tsx:96
+#: src/components/Keyboard.tsx:100
 msgid "White key"
 msgstr "White key"
 

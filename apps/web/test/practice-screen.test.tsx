@@ -46,7 +46,7 @@ async function open(path: string, history: 'practised' | 'seen' | 'new' = 'pract
   localStorage.clear();
   clearAudioChecked();
   if (checked) setAudioChecked();
-  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5', 'home-hum']));
+  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5', 'home-hum', 'home-6-and-7']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
@@ -257,10 +257,16 @@ describe('practice screen', () => {
     expect(lastPlay()).toHaveLength(16);
     fireEvent.click(screen.getByRole('button', { name: 'Reveal' }));
     expect(lastPlay()).toHaveLength(1);
+    expect(lastPlay()[0]!.time).toBeCloseTo(2.35); // after the cadence (still sounding at the fake clock's 0), not over it
+    // The second tap of a double tap on Reveal lands on a grade: ignored, the target is still to be heard.
+    fireEvent.pointerDown(screen.getByRole('button', { name: grade }), { button: 0 });
+    expect(screen.getByRole('button', { name: grade })).toBeInTheDocument();
+    expect(screen.queryByText('Tap anywhere to continue')).toBeNull();
+    await settle();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Replay' }), { button: 0 });
     expect(lastPlay()).toHaveLength(17); // after Reveal: cadence and target
     fireEvent.pointerDown(screen.getByRole('button', { name: grade }), { button: 0 });
-    expect(screen.getByRole('status')).toHaveTextContent(/It was degree [135]/);
+    expect(screen.getByRole('status')).toHaveTextContent(grade === 'Nailed it' ? /Nailed it: that was degree [1-7]\./ : /next time, hum/);
     await settle();
     proceed();
   };
@@ -288,5 +294,18 @@ describe('practice screen', () => {
     await act(async () => {});
     expect(records).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  });
+
+  it('a warm-up guides the first question of each template: the hum one in degrees 6 and 7', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-6-and-7', 'seen');
+    await prompt();
+    expect(screen.getByText(/^Is it home \(1\)/)).toHaveAttribute('aria-live', 'polite');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    await settle();
+    proceed();
+    await prompt();
+    expect(screen.getByText(/grade yourself honestly/)).toHaveAttribute('aria-live', 'polite');
   });
 });

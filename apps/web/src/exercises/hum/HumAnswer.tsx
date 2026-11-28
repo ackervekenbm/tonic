@@ -43,16 +43,20 @@ export function HumAnswer({ q, phase, onAnswer, onReplay, onReveal, revealed = f
   return (
     <div className="grid gap-4">
       {(keys || revealed) && (
-        <Keyboard
-          from={48}
-          to={72}
-          labels="tonic"
-          keyRef={key}
-          tonicMidi={tonicMidi}
-          lit={revealed ? [prompt[0]!.midi] : []}
-          playOnPress
-          timbre={timbre}
-        />
+        // Taps play in the feedback too, without "tap anywhere to continue".
+        <div onPointerDown={(e) => e.stopPropagation()}>
+          <Keyboard
+            from={48}
+            to={72}
+            labels="tonic"
+            keyRef={key}
+            tonicMidi={tonicMidi}
+            lit={revealed ? [prompt[0]!.midi] : []}
+            scrollTo={revealed ? prompt[0]!.midi : tonicMidi}
+            playOnPress
+            timbre={timbre}
+          />
+        </div>
       )}
       {revealed ? (
         answering && <Choices choices={grades} answer="" phase={phase} onAnswer={onAnswer} onReplay={onReplay} chosen={null} replay={false} />

@@ -29,6 +29,7 @@ export function Keyboard({
   tonicMidi,
   lit = [],
   marked,
+  scrollTo,
   onKey,
   playOnPress,
   timbre = 'piano',
@@ -42,6 +43,8 @@ export function Keyboard({
   tonicMidi?: number;
   lit?: number[];
   marked?: number;
+  /** Brought into view on a narrow screen (default: the marked key). */
+  scrollTo?: number;
   onKey?: (midi: number) => void;
   playOnPress?: boolean;
   timbre?: Timbre;
@@ -55,9 +58,10 @@ export function Keyboard({
   const [focus, setFocus] = useState(from);
   const refs = useRef(new Map<number, HTMLButtonElement>());
   // On a narrow screen the keyboard scrolls: bring the marked key into view. (jsdom has no scrollIntoView.)
+  const into = scrollTo ?? marked;
   useEffect(() => {
-    if (marked !== undefined) refs.current.get(marked)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
-  }, [marked]);
+    if (into !== undefined) refs.current.get(into)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [into]);
 
   const nameOf = (m: number) => (keyRef ? glyphs(noteName(m, keyRef, style)) : pitchName(m, style));
   const degreeOf = (m: number) => {

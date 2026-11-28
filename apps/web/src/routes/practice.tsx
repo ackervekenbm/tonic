@@ -180,7 +180,7 @@ export function PracticeRun({
       ) : (
         <div className="mt-6 flex flex-1 flex-col">
           <SoundGate>
-            <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={warmup ? s.index === 0 : !!testOut && s.firstOfTemplate} />
+            <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && s.firstOfTemplate} />
           </SoundGate>
         </div>
       )}
@@ -261,7 +261,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
                   </>
                 )}
               </span>
-              <span className="text-base font-normal">{coachLines.explain(q, answer)}</span>
+              <span className="text-base font-normal">{coachLines.explain(q, answer, s.chosen)}</span>
               {key && (
                 <span className="text-base font-normal text-muted">
                   <Trans>Key: {key} major</Trans>

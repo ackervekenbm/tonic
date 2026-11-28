@@ -30,9 +30,9 @@ export function todayPlan(
 ): { items: PlanItem[]; newLessonId: string | null } {
   const mastery = new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)]));
   const practiced = practicedTemplates(attempts);
-  const done = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, testedOut, content);
+  const done = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, testedOut, practiced, content);
   // Reviews and the fallback only use lessons learnt for real: a tested-out lesson is skipped, not reviewed.
-  const learnt = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, new Set(), content);
+  const learnt = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, new Set(), practiced, content);
   const reviewable = content.lessons.filter((l) => learnt(l) || (!done(l) && l.exercises.some((t) => practiced.has(t))));
   // Reviews are listening practice: a template asking only theory skills, or self-graded (hum), stays out of them.
   const theory = new Set(content.skills.filter((s) => s.mastery === 'theory').map((s) => s.id));

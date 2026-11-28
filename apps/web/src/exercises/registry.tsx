@@ -46,8 +46,8 @@ export interface Coach {
   first(q: Question, preview: boolean): { listening: string; answering: string };
   /** The question asked while answering (`revealed`: a self-graded kind's target has played). */
   ask(q: Question, revealed: boolean): string;
-  /** One line on the right answer, shown with the feedback. */
-  explain(q: Question, answer: string): string;
+  /** One line on the right answer, shown with the feedback (`chosen`: the learner's answer, e.g. a self-grade). */
+  explain(q: Question, answer: string, chosen?: string | null): string;
   /** The answer as the feedback names it ("Not quite: it was …"); the answer string itself without this. */
   name?(answer: string): string;
 }
@@ -219,8 +219,8 @@ export const COACH: Record<Kind, Coach> = {
       const d = q.answer;
       return revealed ? t`How close were you to degree ${d}?` : t`Hum degree ${d}, then reveal`;
     },
-    explain: (_q, answer) =>
-      ({
+    explain: (_q, answer, chosen) =>
+      chosen === 'nailed' ? t`Nailed it: that was degree ${answer}.` : ({
         '1': t`Degree 1 is home itself: next time, hum the note the chords came to rest on.`,
         '2': t`Degree 2 sits one step above home: next time, hum up from 1.`,
         '3': t`Degree 3 sits a third above home: next time, hum up from 1.`,

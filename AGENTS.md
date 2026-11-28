@@ -75,7 +75,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   logged as `correct: null` + `selfGrade`, weighing 0.5 in mastery; skills
   `degree.<d>.major`). A kind with `selfGraded: true` has `grade` return null,
   its prompt waits for `reveal()` in the hook, and test-outs and reviews
-  (`plan.ts`) leave it out. `components/CircleOfFifths.tsx` draws the
+  (`plan.ts`) leave it out; a lesson with one is done only once practised for
+  real (`isLessonDone`), as its skills are learnt elsewhere too. `components/CircleOfFifths.tsx` draws the
   `circle-of-fifths` lesson figure. The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with

@@ -51,5 +51,5 @@ export function useMastery(): Progress {
 export const isMastered = (m: Map<string, Mastery>, skillId: string) => m.get(skillId)?.mastered === true;
 
 /** First lesson not done (see `isLessonDone`), else the last lesson. */
-export const nextLessonId = (m: Map<string, Mastery>, seen: Set<string>, testedOut: Set<string> = new Set()) =>
-  (content.lessons.find((l) => !isLessonDone(l, m, seen, testedOut)) ?? content.lessons.at(-1)!).id;
+export const nextLessonId = (m: Map<string, Mastery>, seen: Set<string>, testedOut: Set<string>, practiced: Set<string>) =>
+  (content.lessons.find((l) => !isLessonDone(l, m, seen, testedOut, practiced)) ?? content.lessons.at(-1)!).id;

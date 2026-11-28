@@ -58,5 +58,6 @@ describe('hum answer', () => {
   it('coach lines name the degree', () => {
     expect(COACH.hum.ask(q, false)).toBe('Hum degree 5, then reveal');
     expect(COACH.hum.explain(q, '5')).toBe('Degree 5 sits a fifth above home: next time, hum up from 1.');
+    expect(COACH.hum.explain(q, '5', 'nailed')).toBe('Nailed it: that was degree 5.');
   });
 });

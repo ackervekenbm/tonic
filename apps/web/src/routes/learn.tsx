@@ -29,7 +29,7 @@ function Learn() {
           courseTemplates(course.id).length > 0 &&
           course.lessons.some((id) => {
             const l = content.lessons.find((l) => l.id === id);
-            return l && !isLessonDone(l, mastery, seen, testedOut);
+            return l && !isLessonDone(l, mastery, seen, testedOut, practiced);
           });
         return (
           <div key={course.id} className="mt-8">

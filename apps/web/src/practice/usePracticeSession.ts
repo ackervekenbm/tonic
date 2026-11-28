@@ -72,6 +72,9 @@ export function usePracticeSession(
   const [revealed, setRevealed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const promptOnset = useRef(0);
+  const revealedAt = useRef(0);
+  // Engine time the last cadence ends: a Reveal during it waits, so the chord isn't cut off.
+  const cadenceEnd = useRef(0);
   const answeredAt = useRef(0);
   // After an interruption the listener has lost the key, so the next playback includes the cadence.
   const forceCadence = useRef(false);
@@ -92,6 +95,7 @@ export function usePracticeSession(
   useEffect(() => {
     if (ready || (phaseRef.current !== 'answering' && phaseRef.current !== 'listening')) return;
     forceCadence.current = true;
+    setRevealed(false); // the target is heard again on the next Reveal
     setPhase('listening');
   }, [ready]);
 
@@ -110,6 +114,7 @@ export function usePracticeSession(
       return setPhase('answering');
     }
     const { startsAt, stop } = engine.play(events, q.timbre ?? 'piano');
+    cadenceEnd.current = startsAt + end(q.context);
     const onset = startsAt + events.at(-1)!.time - engine.currentTime();
     const timer = setTimeout(() => {
       promptOnset.current = now();
@@ -135,7 +140,8 @@ export function usePracticeSession(
     const correct = KIND_REGISTRY[q.kind].grade(q, d);
     // Self-graded: the answer is the grade, given only after Reveal.
     const selfGrade = correct === null ? SELF_GRADES.find((g) => g === d) : null;
-    if (selfGrade === undefined || (hidden && !revealed)) return;
+    // Not before the target is heard: the second tap of a double tap on Reveal lands here.
+    if (selfGrade === undefined || (hidden && (!revealed || now() - revealedAt.current < SETTLE_MS))) return;
     setPhase('feedback');
     const t = now();
     answeredAt.current = t;
@@ -214,14 +220,15 @@ export function usePracticeSession(
     engine.stopAll();
     clearLights();
     // With the cadence: a bare prompt carries no key, and for degree 1 it would equal "play tonic".
-    engine.play(hidden && !revealed ? q.context : [...q.context, ...q.prompt], q.timbre ?? 'piano');
+    const { startsAt } = engine.play(hidden && !revealed ? q.context : [...q.context, ...q.prompt], q.timbre ?? 'piano');
+    cadenceEnd.current = startsAt + end(q.context);
   }
 
   /** Self-graded kinds: play the target now; the grade buttons follow. */
   function reveal() {
     if (phaseRef.current !== 'answering' || !hidden || revealed) return;
-    engine.stopAll();
-    engine.play(promptOnly(q), q.timbre ?? 'piano');
+    engine.play(shift(promptOnly(q), Math.max(0, cadenceEnd.current - engine.currentTime())), q.timbre ?? 'piano');
+    revealedAt.current = now();
     setRevealed(true);
   }
 
