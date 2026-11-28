@@ -30,7 +30,8 @@ export interface AudioEngine {
    */
   drone(pc: PitchClass, opts: { gain: number; timbre?: 'organ' | 'synth' }): Drone;
 }
-export interface Drone { set(pc: PitchClass): void; setGain(g: number): void; stop(): void }
+/** `stopped` turns true on `stop()` or `stopAll()`; a stopped drone ignores `set` and `setGain`. */
+export interface Drone { set(pc: PitchClass): void; setGain(g: number): void; stop(): void; readonly stopped: boolean }
 /** Structural, so the engine needs no DOM: an HTMLAudioElement fits. */
 export type MediaElement = Parameters<AudioContext['createMediaElementSource']>[0];
 
@@ -332,6 +333,9 @@ export function createAudioEngine(opts: {
         },
         setGain: (g) => void (stopped || rampTo(out.gain, g, c.currentTime)),
         stop: v.stop,
+        get stopped() {
+          return stopped;
+        },
       };
     },
   };

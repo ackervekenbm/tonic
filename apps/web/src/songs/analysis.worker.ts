@@ -1,4 +1,5 @@
-import { trackBeats, type BeatTrack } from '@tonic/engine';
+// The analyser modules directly, not the engine barrel, so this chunk stays small.
+import { trackBeats, type BeatTrack } from '@tonic/engine/src/analyser/beats';
 
 /** Main thread → worker. `samples` (mono at `sr`) is transferred. Slice 4 adds `'key'`. */
 export type AnalysisRequest = { id: number; kind: 'beats'; samples: Float32Array; sr: number };

@@ -19,7 +19,8 @@ export function DronePicker() {
   useEffect(() => () => drone.current?.stop(), []);
 
   const start = (p: PitchClass) => {
-    if (drone.current) drone.current.set(p);
+    // A drone stopped elsewhere (stopAll) is replaced, not moved.
+    if (drone.current && !drone.current.stopped) drone.current.set(p);
     else drone.current = audio.drone(p, { gain: volume / 100 });
     setOn(true);
   };

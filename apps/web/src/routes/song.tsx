@@ -15,6 +15,7 @@ const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.clo
 const INTRO = 'tonic.songTools.intro';
 const SPEEDS = [1, 0.85, 0.7, 0.5];
 const NUDGE = 0.5; // seconds per arrow on a loop handle when not snapping
+const END_MARGIN = 0.05; // a loop ends this far before the song, so `ended` can't fire before the wrap
 const nearest = (beats: number[], sec: number) => beats.reduce((b, x) => (Math.abs(x - sec) < Math.abs(b - sec) ? x : b));
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
@@ -67,17 +68,19 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const { setLoop } = player;
   useEffect(() => setLoop(loop.start !== undefined && loop.end !== undefined ? { start: loop.start, end: loop.end } : null), [loop, setLoop]);
   // A handle never crosses the other one.
+  const lastEnd = song.durationSec - END_MARGIN;
   const moveEdge = (edge: LoopEdge, sec: number) => {
-    const at = snap(sec);
+    const at = Math.min(snap(sec), lastEnd);
     if (edge === 'start' ? loop.end === undefined || at < loop.end : loop.start === undefined || at > loop.start) setLoopState({ ...loop, [edge]: at });
   };
-  // Set A starts over when it passes B; Set B before A swaps them.
+  // Set A starts over when it passes B; Set B before A swaps them, and on A's beat takes the next beat.
   const setA = () => {
-    const at = snap(player.position);
+    const at = Math.min(snap(player.position), lastEnd);
     setLoopState({ start: at, end: loop.end !== undefined && loop.end > at ? loop.end : undefined });
   };
   const setB = () => {
-    const at = snap(player.position);
+    let at = Math.min(snap(player.position), lastEnd);
+    if (snapping && at === loop.start) at = Math.min(beats.find((b) => b > at) ?? at, lastEnd);
     if (loop.start === undefined || at > loop.start) setLoopState({ ...loop, end: at });
     else if (at < loop.start) setLoopState({ start: at, end: loop.start });
   };
@@ -175,6 +178,8 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
         <p role="status" className="text-sm text-muted">
           {analysis.status === 'finding' ? (
             <Trans>Finding the beat…</Trans>
+          ) : analysis.status === 'failed' ? (
+            <Trans>Couldn't find the beat this time. Loops won't snap.</Trans>
           ) : beats.length === 0 ? (
             <Trans>No steady beat found, so the loop isn't snapped.</Trans>
           ) : null}

@@ -75,7 +75,9 @@ export function trackBeats(samples: Float32Array, sr: number): BeatTrack {
   if (!(sd > 1e-9)) return none;
   const o = Float64Array.from(env, (v) => v / sd);
 
-  const period = tempoLag(o, fps);
+  // The tempo comes from the centred envelope: with its mean kept, a dense mix's autocorrelation is flat and the prior alone picks.
+  // Half or double tempo above ~165 bpm is inherent to the prior at 110; half-tempo beats still land on beats.
+  const period = tempoLag(Float64Array.from(env, (v) => (v - mean) / sd), fps);
   // score[t] = o[t] + max over t - 2p..t - p/2 of score[prev] - tightness * log((t - prev) / p)^2
   const score = new Float64Array(o.length);
   const back = new Int32Array(o.length).fill(-1);
@@ -110,6 +112,6 @@ export function trackBeats(samples: Float32Array, sr: number): BeatTrack {
     return (f * HOP + OFFSET) / sr;
   });
   if (beats.length < 2) return none;
-  const bpm = (60 * (beats.length - 1)) / (beats.at(-1)! - beats[0]!);
+  const bpm = Math.min(MAX_BPM, Math.max(MIN_BPM, (60 * (beats.length - 1)) / (beats.at(-1)! - beats[0]!)));
   return { bpm, beats };
 }

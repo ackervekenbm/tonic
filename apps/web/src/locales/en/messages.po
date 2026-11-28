@@ -211,8 +211,8 @@ msgstr "Added {0}"
 msgid "All {n} notes right: you heard every step from home."
 msgstr "All {n} notes right: you heard every step from home."
 
-#: src/routes/song.tsx:119
-#: src/routes/song.tsx:243
+#: src/routes/song.tsx:122
+#: src/routes/song.tsx:248
 msgid "All songs"
 msgstr "All songs"
 
@@ -305,7 +305,7 @@ msgstr "Check"
 msgid "Circle of fifths. {summary}."
 msgstr "Circle of fifths. {summary}."
 
-#: src/routes/song.tsx:168
+#: src/routes/song.tsx:171
 msgid "Clear loop"
 msgstr "Clear loop"
 
@@ -335,6 +335,10 @@ msgstr "Couldn't add the passkey. Try again."
 msgid "Couldn't delete this song. Try again."
 msgstr "Couldn't delete this song. Try again."
 
+#: src/routes/song.tsx:182
+msgid "Couldn't find the beat this time. Loops won't snap."
+msgstr "Couldn't find the beat this time. Loops won't snap."
+
 #: src/routes/profile.tsx:322
 msgid "Couldn't load your passkeys."
 msgstr "Couldn't load your passkeys."
@@ -343,7 +347,7 @@ msgstr "Couldn't load your passkeys."
 msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
-#: src/routes/song.tsx:152
+#: src/routes/song.tsx:155
 #: src/routes/songlab.tsx:43
 msgid "Couldn't read this file. Try an MP3, M4A, WAV or FLAC."
 msgstr "Couldn't read this file. Try an MP3, M4A, WAV or FLAC."
@@ -422,12 +426,12 @@ msgstr "Did you hear a chord?"
 msgid "Done by test-out"
 msgstr "Done by test-out"
 
-#: src/components/DronePicker.tsx:41
-#: src/routes/song.tsx:206
+#: src/components/DronePicker.tsx:42
+#: src/routes/song.tsx:211
 msgid "Drone"
 msgstr "Drone"
 
-#: src/components/DronePicker.tsx:50
+#: src/components/DronePicker.tsx:51
 msgid "Drone volume"
 msgstr "Drone volume"
 
@@ -451,7 +455,7 @@ msgstr "End practice"
 msgid "Find your song's first note on the keyboard: tap keys until one matches it."
 msgstr "Find your song's first note on the keyboard: tap keys until one matches it."
 
-#: src/routes/song.tsx:177
+#: src/routes/song.tsx:180
 msgid "Finding the beat…"
 msgstr "Finding the beat…"
 
@@ -471,7 +475,7 @@ msgstr "Fixed do"
 msgid "Go to the first lesson"
 msgstr "Go to the first lesson"
 
-#: src/routes/song.tsx:49
+#: src/routes/song.tsx:50
 msgid "Got it"
 msgstr "Got it"
 
@@ -499,7 +503,7 @@ msgstr "higher"
 msgid "Higher"
 msgstr "Higher"
 
-#: src/routes/song.tsx:209
+#: src/routes/song.tsx:214
 msgid "Hold a note under the song. When it sounds like home, at rest, you've found the tonic."
 msgstr "Hold a note under the song. When it sounds like home, at rest, you've found the tonic."
 
@@ -621,11 +625,11 @@ msgstr "Listen…"
 msgid "Loading sounds…"
 msgstr "Loading sounds…"
 
-#: src/routes/song.tsx:158
+#: src/routes/song.tsx:161
 msgid "Loop"
 msgstr "Loop"
 
-#: src/routes/song.tsx:35
+#: src/routes/song.tsx:36
 msgid "Loop a phrase and slow it down to hear each note. The pitch stays the same."
 msgstr "Loop a phrase and slow it down to hear each note. The pitch stays the same."
 
@@ -708,7 +712,7 @@ msgstr "no answers"
 msgid "No sharps or flats"
 msgstr "No sharps or flats"
 
-#: src/routes/song.tsx:179
+#: src/routes/song.tsx:184
 msgid "No steady beat found, so the loop isn't snapped."
 msgstr "No steady beat found, so the loop isn't snapped."
 
@@ -812,12 +816,12 @@ msgstr "Passkeys"
 msgid "Password"
 msgstr "Password"
 
-#: src/routes/song.tsx:143
+#: src/routes/song.tsx:146
 msgid "Pause"
 msgstr "Pause"
 
 #: src/routes/lesson.tsx:40
-#: src/routes/song.tsx:143
+#: src/routes/song.tsx:146
 msgid "Play"
 msgstr "Play"
 
@@ -916,11 +920,11 @@ msgstr "Scale degrees are always shown as numbers."
 msgid "Session complete"
 msgstr "Session complete"
 
-#: src/routes/song.tsx:162
+#: src/routes/song.tsx:165
 msgid "Set A"
 msgstr "Set A"
 
-#: src/routes/song.tsx:165
+#: src/routes/song.tsx:168
 msgid "Set B"
 msgstr "Set B"
 
@@ -961,7 +965,7 @@ msgstr "Skip for now"
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/routes/song.tsx:173
+#: src/routes/song.tsx:176
 msgid "Snap to beats"
 msgstr "Snap to beats"
 
@@ -986,7 +990,7 @@ msgstr "Song lab"
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
-#: src/routes/song.tsx:185
+#: src/routes/song.tsx:190
 msgid "Speed"
 msgstr "Speed"
 
@@ -1140,11 +1144,11 @@ msgstr "This file is too big: up to 50 MB"
 msgid "This file is too long: songs up to 10 minutes"
 msgstr "This file is too long: songs up to 10 minutes"
 
-#: src/routes/song.tsx:240
+#: src/routes/song.tsx:245
 msgid "This song isn't on this device."
 msgstr "This song isn't on this device."
 
-#: src/routes/song.tsx:122
+#: src/routes/song.tsx:125
 msgid "Title"
 msgstr "Title"
 
@@ -1203,7 +1207,7 @@ msgstr "V (built on 5)"
 msgid "V is built on 5: hear its root in the bass."
 msgstr "V is built on 5: hear its root in the bass."
 
-#: src/components/DronePicker.tsx:44
+#: src/components/DronePicker.tsx:45
 msgid "Volume"
 msgstr "Volume"
 

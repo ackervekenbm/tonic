@@ -91,10 +91,12 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     ['stop()', (d: Drone) => d.stop()],
     ['stopAll()', (_: Drone, e: ReturnType<typeof createAudioEngine>) => e.stopAll()],
   ] as const)('a drone stops on %s', async (_, end) => {
+    let d: Drone | undefined;
     const x = await render((e, ctx) => {
-      const d = e.drone(9, { gain: 0.5, timbre: 'synth' });
-      at(ctx, 0.5, () => end(d, e));
+      const drone = (d = e.drone(9, { gain: 0.5, timbre: 'synth' }));
+      at(ctx, 0.5, () => end(drone, e));
     });
+    expect(d!.stopped).toBe(true);
     expect(rms(x, 0.1, 0.5)).toBeGreaterThan(0.02);
     expect(rms(x, 0.6, 1)).toBeLessThan(0.001);
   });
