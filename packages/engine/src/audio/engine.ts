@@ -17,6 +17,8 @@ export interface AudioEngine {
   currentTime(): number;
   /** An input event's `timeStamp` (performance.now() ms) on the audio clock as heard, via getOutputTimestamp; else currentTime(). */
   audioTimeAt(eventTimeStamp: number): number;
+  /** Seconds from a scheduled time to when it is heard (AudioContext.outputLatency), 0 when unknown. */
+  outputLatency(): number;
   /** False until piano samples are decoded, or if loading failed; piano requests then use the synth. */
   pianoAvailable(): boolean;
 }
@@ -223,10 +225,16 @@ export function createAudioEngine(opts: {
     stopAll: () => [...voices].forEach((v) => v.stop()),
     currentTime: () => ctx?.currentTime ?? 0,
     audioTimeAt(eventTimeStamp) {
+      const now = ctx?.currentTime ?? 0;
+      // Fallback: the clock now, minus how long the event waited for its handler.
+      const fallback = now - Math.max(0, performance.now() - eventTimeStamp) / 1000;
       const ts = (ctx as AudioContext | null)?.getOutputTimestamp?.();
-      if (ts?.contextTime === undefined || ts.performanceTime === undefined) return ctx?.currentTime ?? 0;
-      return ts.contextTime + (eventTimeStamp - ts.performanceTime) / 1000;
+      // Before running or right after a resume the timestamp can be zeros or stale.
+      if (ts?.contextTime === undefined || !(ts.performanceTime! > 0)) return fallback;
+      const t = ts.contextTime + (eventTimeStamp - ts.performanceTime!) / 1000;
+      return Math.abs(t - now) > 1 ? fallback : t;
     },
+    outputLatency: () => (ctx as AudioContext | null)?.outputLatency ?? 0,
     pianoAvailable: () => piano.size > 0,
   };
 }

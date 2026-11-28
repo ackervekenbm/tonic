@@ -17,11 +17,14 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
   const taps = useRef<number[]>([]);
   const cleanup = useRef<() => void>(() => {});
   const tapButton = useRef<HTMLButtonElement>(null);
+  const again = useRef<HTMLButtonElement>(null);
   const running = phase.at === 'running';
   useEffect(() => () => cleanup.current(), []);
+  // The focused control unmounts at each switch: Tap while running, then Try again.
   useEffect(() => {
     if (running) tapButton.current?.focus();
-  }, [running]);
+    else if (phase.at === 'done') again.current?.focus();
+  }, [running, phase.at]);
 
   const start = () => {
     cleanup.current();
@@ -29,8 +32,9 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
     const handle = audio.play(CLICKS, 'click');
     const clicks = CLICKS.map((e) => handle.startsAt + e.time);
     const delay = (t: number) => Math.max(0, (t - audio.currentTime()) * 1000);
-    // The flash follows the audio clock; timers only wake it up.
-    const timers = clicks.map((t, i) => setTimeout(() => setPhase({ at: 'running', beat: i + 1 }), delay(t)));
+    // The flash follows the audio clock, shifted to when the click is heard; timers only wake it up.
+    const heard = audio.outputLatency();
+    const timers = clicks.map((t, i) => setTimeout(() => setPhase({ at: 'running', beat: i + 1 }), delay(t + heard)));
     timers.push(
       setTimeout(() => {
         const offset = calibrateOffset(taps.current, clicks);
@@ -43,6 +47,9 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
     );
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' && e.key !== ' ') return;
+      // Space on another control (Skip for now, a field) keeps its own meaning.
+      const el = e.target instanceof Element ? e.target : null;
+      if (el !== tapButton.current && el?.closest('button, input, textarea, select, [contenteditable]')) return;
       e.preventDefault(); // no page scroll, no button click
       if (!e.repeat) taps.current.push(audio.audioTimeAt(e.timeStamp));
     };
@@ -77,7 +84,7 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
         </>
       ) : (
         <p>
-          <Trans>Tap along with 12 clicks — on the tap area or with Space.</Trans>
+          <Trans>Tap along to the click you hear, 12 times — on the tap area or with Space.</Trans>
         </p>
       )}
       <p role="status" aria-live="polite">
@@ -92,7 +99,7 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
       </p>
       {!running && (
         <div>
-          <button type="button" className={`${btn} bg-accent text-on-accent`} onClick={start}>
+          <button ref={again} type="button" className={`${btn} bg-accent text-on-accent`} onClick={start}>
             {phase.at === 'done' ? <Trans>Try again</Trans> : <Trans>Start</Trans>}
           </button>
         </div>

@@ -43,10 +43,17 @@ describe('audio engine', () => {
     const { ctx } = fakeContext();
     const engine = make(ctx, async () => new ArrayBuffer(8));
     engine.playNow(60, 'synth'); // creates the context
-    ctx.currentTime = 7;
-    expect(engine.audioTimeAt(1000)).toBe(7);
-    Object.assign(ctx, { getOutputTimestamp: () => ({ contextTime: 2, performanceTime: 900 }) });
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1020);
+    ctx.currentTime = 2.2;
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.18); // currentTime less the 20 ms handler delay
+    const ts = { contextTime: 2, performanceTime: 900 };
+    Object.assign(ctx, { getOutputTimestamp: () => ts });
     expect(engine.audioTimeAt(1000)).toBeCloseTo(2.1);
+    Object.assign(ts, { contextTime: 0, performanceTime: 0 }); // not running yet
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.18);
+    Object.assign(ts, { contextTime: 9, performanceTime: 900 }); // more than 1 s off the clock
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.18);
+    now.mockRestore();
   });
 
   it('organ plays three sine partials per note', () => {

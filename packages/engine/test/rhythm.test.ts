@@ -31,8 +31,13 @@ describe('calibrateOffset', () => {
   it('taps 180 ms late give 180', () => {
     expect(calibrateOffset(clicks.map((t) => t + 0.18), clicks)).toBe(180);
   });
-  it('clamps to [-50, 400] and ignores the first four clicks', () => {
-    expect(calibrateOffset(clicks.map((t) => t - 0.1), clicks)).toBe(-50);
+  it('a late device (+350 ms) is not matched to the next click; early taps (-40 ms) count', () => {
+    expect(calibrateOffset(clicks.map((t) => t + 0.35), clicks)).toBe(350);
+    expect(calibrateOffset(clicks.map((t) => t - 0.04), clicks)).toBe(-40);
+  });
+  it('matches only within [-50, +400] ms and ignores the first four clicks', () => {
+    expect(calibrateOffset(clicks.map((t) => t - 0.1), clicks)).toBeNull();
+    expect(calibrateOffset(clicks.map((t) => t + 0.45), clicks)).toBeNull();
     expect(calibrateOffset(clicks.slice(4).map((t) => t + 0.02), clicks)).toBe(20);
   });
   it('fewer than 6 matched taps asks again', () => {

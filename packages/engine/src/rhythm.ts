@@ -36,11 +36,16 @@ export function scoreTaps(
   return { hits: errors.length, misses: targetsSec.length - errors.length, extra: taps.length - errors.length, medianErrorMs: median(errors) };
 }
 
-export const CALIBRATION = { bpm: 90, clicks: 12, scoreFrom: 4, minHits: 6, windowMs: 400, clamp: [-50, 400] } as const;
+// A calibration tap belongs to a click when it lands in [click - early, click + late]: narrower than a beat
+// at 90 bpm (667 ms), so a late device is never matched to the next click.
+export const CALIBRATION = { bpm: 90, clicks: 12, scoreFrom: 4, minHits: 6, early: 50, late: 400, clamp: [-50, 400] } as const;
 
 /** The tap offset in whole ms from taps along the calibration clicks (scored from the 5th), or null to try again. */
 export function calibrateOffset(tapsSec: number[], clicksSec: number[]): number | null {
-  const { hits, medianErrorMs } = scoreTaps(tapsSec, clicksSec.slice(CALIBRATION.scoreFrom), 0, CALIBRATION.windowMs);
+  // scoreTaps' window is symmetric: centre it on the asymmetric one, then shift the error back.
+  const centre = (CALIBRATION.late - CALIBRATION.early) / 2;
+  const half = (CALIBRATION.late + CALIBRATION.early) / 2;
+  const { hits, medianErrorMs } = scoreTaps(tapsSec, clicksSec.slice(CALIBRATION.scoreFrom), centre, half);
   if (hits < CALIBRATION.minHits || medianErrorMs === null) return null;
-  return Math.round(Math.min(CALIBRATION.clamp[1], Math.max(CALIBRATION.clamp[0], medianErrorMs)));
+  return Math.round(Math.min(CALIBRATION.clamp[1], Math.max(CALIBRATION.clamp[0], medianErrorMs + centre)));
 }

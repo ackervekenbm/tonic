@@ -514,7 +514,7 @@ msgstr "Learn the next lesson"
 #~ msgid "Lesson"
 #~ msgstr "Lesson"
 
-#: src/components/TapCalibration.tsx:86
+#: src/components/TapCalibration.tsx:93
 msgid "Let's try that again"
 msgstr "Let's try that again"
 
@@ -829,7 +829,7 @@ msgstr "Song lab"
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
-#: src/components/TapCalibration.tsx:96
+#: src/components/TapCalibration.tsx:103
 #: src/routes/practice.tsx:175
 #: src/routes/testout.tsx:103
 msgid "Start"
@@ -852,13 +852,17 @@ msgstr "Start your first lesson"
 msgid "System"
 msgstr "System"
 
-#: src/components/TapCalibration.tsx:72
+#: src/components/TapCalibration.tsx:79
 msgid "Tap"
 msgstr "Tap"
 
+#: src/components/TapCalibration.tsx:87
+msgid "Tap along to the click you hear, 12 times — on the tap area or with Space."
+msgstr "Tap along to the click you hear, 12 times — on the tap area or with Space."
+
 #: src/components/TapCalibration.tsx:80
-msgid "Tap along with 12 clicks — on the tap area or with Space."
-msgstr "Tap along with 12 clicks — on the tap area or with Space."
+#~ msgid "Tap along with 12 clicks — on the tap area or with Space."
+#~ msgstr "Tap along with 12 clicks — on the tap area or with Space."
 
 #: src/routes/practice.tsx:312
 msgid "Tap anywhere to continue"
@@ -967,7 +971,7 @@ msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 
 #: src/components/Shell.tsx:52
-#: src/components/TapCalibration.tsx:96
+#: src/components/TapCalibration.tsx:103
 #: src/router.tsx:12
 msgid "Try again"
 msgstr "Try again"
@@ -1126,10 +1130,10 @@ msgid "Your progress shows up here once you've practised."
 msgstr "Your progress shows up here once you've practised."
 
 #. placeholder {0}: -ms
-#: src/components/TapCalibration.tsx:88
+#: src/components/TapCalibration.tsx:95
 msgid "Your taps land about {0} ms before the click. Saved for this device."
 msgstr "Your taps land about {0} ms before the click. Saved for this device."
 
-#: src/components/TapCalibration.tsx:90
+#: src/components/TapCalibration.tsx:97
 msgid "Your taps land about {ms} ms after the click. Saved for this device."
 msgstr "Your taps land about {ms} ms after the click. Saved for this device."

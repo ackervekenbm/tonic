@@ -7,6 +7,7 @@ const fake = vi.hoisted(() => ({
   play: vi.fn(() => ({ startsAt: 0, endsAt: 9, stop: fake.stop })),
   currentTime: () => 0,
   audioTimeAt: () => fake.now,
+  outputLatency: () => 0,
 }));
 vi.mock('../src/lib/audio', () => ({ audio: fake }));
 
@@ -56,6 +57,7 @@ describe('TapCalibration', () => {
     expect(localStorage.getItem('tonic.tapOffsetMs')).toBe('180');
     expect(onDone).toHaveBeenCalledWith(180);
     expect(screen.getByRole('status')).toHaveTextContent('Your taps land about 180 ms after the click. Saved for this device.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
   });
 
   it('Space taps count, without scrolling the page', () => {
@@ -67,6 +69,22 @@ describe('TapCalibration', () => {
     });
     act(() => void vi.advanceTimersByTime(10_000));
     expect(getTapOffset()).toBe(100);
+  });
+
+  it('Space on another button is that button\'s, not a tap', () => {
+    show();
+    const space = (el: EventTarget) => {
+      const e = new KeyboardEvent('keydown', { code: 'Space', key: ' ', cancelable: true, bubbles: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    tapAt([4, 5, 6, 7, 8], 0.1, () => space(window));
+    const other = document.body.appendChild(document.createElement('button'));
+    fake.now = 9 * BEAT + 0.1;
+    expect(space(other)).toBe(false); // a sixth tap would calibrate
+    other.remove();
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(getTapOffset()).toBeNull();
   });
 
   it('fewer than 6 matched taps asks again and keeps the old offset', () => {
