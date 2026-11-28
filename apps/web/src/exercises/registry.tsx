@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
+  compare, DEFAULT_ANCHOR_MIDI, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
@@ -17,6 +17,7 @@ import { HumAnswer } from './hum/HumAnswer';
 import { KeySignatureAnswer } from './key-signature/KeySignatureAnswer';
 import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
+import { TapAnswer } from './tap-beat/TapAnswer';
 import { TonicNameAnswer } from './tonic-name/TonicNameAnswer';
 
 /**
@@ -50,7 +51,7 @@ export interface Coach {
   ask(q: Question, revealed: boolean): string;
   /** One line on the right answer, shown with the feedback (`chosen`: the learner's answer, e.g. a self-grade). */
   explain(q: Question, answer: string, chosen?: string | null): string;
-  /** The answer as the feedback names it ("Not quite: it was …"); the answer string itself without this. */
+  /** The answer as the feedback names it ("Not quite: it was …"); the answer string itself without this; '' for just "Not quite". */
   name?(answer: string): string;
 }
 
@@ -73,6 +74,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   hum: HumAnswer,
   dictation: DictationAnswer,
   'tonic-name': TonicNameAnswer,
+  'tap-beat': TapAnswer,
 };
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -313,5 +315,39 @@ export const COACH: Record<Kind, Coach> = {
       })}${select(dir, { same: '', other: ` ${anchor}` })}.`;
     },
     name: displayNoteName,
+  },
+  'tap-beat': {
+    first: (q) => {
+      const target = (q as TapBeatQuestion).params.target;
+      const what = select(target, {
+        beat: 'Tap the big area, or press Space, on every beat until it stops: stay with the clicks.',
+        downbeat: 'Tap the big area, or press Space, only on beat 1 of each bar, once every four beats.',
+        other: 'Tap the big area, or press Space, once for each phrase, just as its last note starts.',
+      });
+      return {
+        listening: t`A groove plays after four clicks that count you in.`,
+        answering: t`Tap Start: four clicks count you in (1, 2, 3, 4), then the groove plays. ${what} Replay starts over; Play tonic plays home.`,
+      };
+    },
+    ask: (q) =>
+      ({ beat: t`Tap every beat`, downbeat: t`Tap beat 1 of each bar`, 'phrase-end': t`Tap where each phrase ends` })[(q as TapBeatQuestion).params.target],
+    // `chosen` is the take ("14/16 x1 -35ms"); the late or early line uses its median.
+    explain(q, _answer, chosen) {
+      const a = parseTapAnswer(chosen ?? '');
+      if (!a || a.hits + a.extra === 0) return t`No taps heard — tap the big area, or press Space`;
+      if (!a.hits) return t`None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio`;
+      if (a.medianMs !== null && Math.abs(a.medianMs) > TAP_PASS.medianMs) {
+        const ms = Math.abs(a.medianMs);
+        return a.medianMs > 0 ? t`Your taps were about ${ms} ms late — try leaning in` : t`Your taps were about ${ms} ms early — try holding back`;
+      }
+      const { hits, targets: n, extra } = a;
+      const count = select((q as TapBeatQuestion).params.target, {
+        beat: plural(n, { one: `${hits} of # beat`, other: `${hits} of # beats` }),
+        downbeat: plural(n, { one: `${hits} of # first beat`, other: `${hits} of # first beats` }),
+        other: plural(n, { one: `${hits} of # phrase ending`, other: `${hits} of # phrase endings` }),
+      });
+      return extra > extraAllowed(n) ? `${count}, ${plural(extra, { one: '# extra tap', other: '# extra taps' })}` : count;
+    },
+    name: () => '',
   },
 };

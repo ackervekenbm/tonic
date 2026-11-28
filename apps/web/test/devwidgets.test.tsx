@@ -26,6 +26,7 @@ describe('/dev/widgets', () => {
     expect(screen.getByText('chord-id, warm-up with IV selected')).toBeInTheDocument();
     expect(screen.getByText('hum, revealed')).toBeInTheDocument();
     expect(screen.getByText('dictation, checked with mistakes')).toBeInTheDocument();
+    expect(screen.getByText('tap-beat, answering')).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: /^Circle of fifths/ })).toHaveLength(2);
   });
 });

@@ -39,6 +39,8 @@ function fakeEngine() {
     },
     unlock: async () => {},
     currentTime: () => 0,
+    audioTimeAt: () => 0,
+    outputLatency: () => 0,
     play(events, timbre) {
       plays.push({ events, timbre });
       return { startsAt: 0, endsAt: end(events), stop: () => {} };

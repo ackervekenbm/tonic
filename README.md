@@ -24,17 +24,18 @@ invited people.
 ## Highlights
 
 - ⌨️ **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
-- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, humming degrees yourself, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, and the chords I, IV and V.
-- 🎼 **Melody.** Write down phrases by ear, from three notes to sixteen.
+- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, humming degrees yourself, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, the chords I, IV and V, and tapping the beat.
+- 🎼 **Melody.** Write down phrases by ear, from three notes to sixteen; then find beat 1 and tap where phrases end.
 - 🎤 **Hum it, then reveal.** Sing the note, hear the answer, grade yourself — or find it on the keyboard.
 - 📍 **Pitch anchors.** Remember one note (the tuning A, the low E string, middle C or your own song's first note) and name any key's home without an instrument.
+- 🥁 **Rhythm, lightly.** Tap the beat, find beat 1, hear where phrases end — calibrated to your device.
 - 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first practice on a device, a quick audio check plays a chord and asks if you heard it, with tips if not.
 - ⏭️ **Test out.** Already know a course? Answer 20 questions from it; get 18 right and the whole course is marked done.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
 - 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
 - 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently; Profile adds a 12-week practice calendar and weekly accuracy.
-- 🌗 **Your way.** Note names, System / Light / Dark appearance and your anchor note, saved on this device.
+- 🌗 **Your way.** Note names, System / Light / Dark appearance, your anchor note and **Calibrate taps** (Profile → Settings → Audio: tap along 12 clicks so rhythm lessons know your device's delay; also offered after the first sound check), saved on this device.
 - 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space, T and R (reveal) on a keyboard.
 - 📴 **Works offline.** Install it to your home screen and practise without a network; your answers stay on the device and sync when you are back online.
 - 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.

@@ -2,17 +2,23 @@ import type { NoteEvent } from '../events';
 import type { Timbre } from '../exercises/degreeId';
 import { nearestSample, PIANO_MANIFEST } from './samples';
 
+/** Unpitched voices for rhythm: `midi` is ignored and each hit has its own fixed length. Not a content timbre. */
+export type Percussion = 'click' | 'kick';
 export type EngineState = 'locked' | 'loading' | 'ready' | 'interrupted';
 export interface AudioEngine {
   getState(): EngineState;
   subscribe(fn: () => void): () => void;
   unlock(): Promise<void>;
   /** `startsAt` (event time 0) and `endsAt` (after the release) are on the audio clock, see `currentTime()`. */
-  play(events: NoteEvent[], timbre: Timbre): { startsAt: number; endsAt: number; stop(): void };
+  play(events: NoteEvent[], timbre: Timbre | Percussion): { startsAt: number; endsAt: number; stop(): void };
   playNow(midi: number, timbre: Timbre): void;
   stopAll(): void;
   /** The audio clock (seconds), the time base of `endsAt`; 0 before the first unlock or play. */
   currentTime(): number;
+  /** An input event's `timeStamp` (performance.now() ms) on the audio clock as heard, via getOutputTimestamp; else currentTime(). */
+  audioTimeAt(eventTimeStamp: number): number;
+  /** Seconds from a scheduled time to when it is heard (AudioContext.outputLatency), 0 when unknown. */
+  outputLatency(): number;
   /** False until piano samples are decoded, or if loading failed; piano requests then use the synth. */
   pianoAvailable(): boolean;
 }
@@ -26,6 +32,9 @@ const ORGAN_ATTACK = 0.01;
 const ORGAN_RELEASE = 0.05;
 const PLUCK = { from: 4000, to: 600, sweep: 0.3, decay: 0.6 };
 const PLUCK_RELEASE = 0.05; // a note shorter than the decay is cut over this long
+const CLICK = { hz: 1000, length: 0.03 };
+const KICK = { from: 150, to: 50, length: 0.12 };
+const HIT_ATTACK = 0.002;
 const NOW_DURATION = 0.6; // playNow() has no note-off
 
 type Voice = { stop(): void };
@@ -77,7 +86,7 @@ export function createAudioEngine(opts: {
 
   // Gain starts at 0 and moves only continuously, so no source starts or stops at a non-zero level. Every
   // segment has an explicit anchor: setTargetAtTime after a held value misrenders in node-web-audio-api 2.2.0.
-  function voice(c: BaseAudioContext, midi: number, timbre: Timbre, at: number, duration: number, velocity: number): Voice {
+  function voice(c: BaseAudioContext, midi: number, timbre: Timbre | Percussion, at: number, duration: number, velocity: number): Voice {
     const g = c.createGain();
     g.gain.value = 0;
     g.connect(c.destination);
@@ -96,6 +105,19 @@ export function createAudioEngine(opts: {
       g.gain.setValueAtTime(peak, rel);
       srcs.push(s);
       s.connect(g);
+    } else if (timbre === 'click' || timbre === 'kick') {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      const { length } = timbre === 'click' ? CLICK : KICK;
+      if (timbre === 'click') o.frequency.value = CLICK.hz;
+      else {
+        o.frequency.setValueAtTime(KICK.from, at);
+        o.frequency.exponentialRampToValueAtTime(KICK.to, at + length);
+      }
+      o.connect(g);
+      srcs.push(o);
+      g.gain.linearRampToValueAtTime((timbre === 'click' ? 0.5 : 0.8) * velocity, at + HIT_ATTACK);
+      stopAt = at + length;
     } else if (timbre === 'organ') {
       // Partials 1, 2, 3 at 1, 1/2, 1/4, scaled so the sum peaks like the synth.
       const peak = 0.3 * velocity;
@@ -192,7 +214,7 @@ export function createAudioEngine(opts: {
     play(events, timbre) {
       const c = getCtx();
       const t0 = c.currentTime + LEAD;
-      const vs = events.map((e) => voice(c, e.midi, timbre, t0 + e.time, e.duration, e.velocity));
+      const vs = events.map((e) => voice(c, e.midi, e.voice ?? timbre, t0 + e.time, e.duration, e.velocity));
       const endsAt = Math.max(t0, ...events.map((e) => t0 + e.time + e.duration)) + RELEASE;
       return { startsAt: t0, endsAt, stop: () => vs.forEach((v) => voices.has(v) && v.stop()) };
     },
@@ -202,6 +224,17 @@ export function createAudioEngine(opts: {
     },
     stopAll: () => [...voices].forEach((v) => v.stop()),
     currentTime: () => ctx?.currentTime ?? 0,
+    audioTimeAt(eventTimeStamp) {
+      const now = ctx?.currentTime ?? 0;
+      // Fallback: the clock now, minus how long the event waited for its handler.
+      const fallback = now - Math.max(0, performance.now() - eventTimeStamp) / 1000;
+      const ts = (ctx as AudioContext | null)?.getOutputTimestamp?.();
+      // Before running or right after a resume the timestamp can be zeros or stale.
+      if (ts?.contextTime === undefined || !(ts.performanceTime! > 0)) return fallback;
+      const t = ts.contextTime + (eventTimeStamp - ts.performanceTime!) / 1000;
+      return Math.abs(t - now) > 1 ? fallback : t;
+    },
+    outputLatency: () => (ctx as AudioContext | null)?.outputLatency ?? 0,
     pianoAvailable: () => piano.size > 0,
   };
 }

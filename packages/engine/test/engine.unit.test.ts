@@ -3,7 +3,7 @@ import { createAudioEngine } from '../src/audio/engine';
 
 // Minimal BaseAudioContext stand-in: records which source types were created.
 function fakeContext() {
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelAndHoldAtTime() {} });
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, exponentialRampToValueAtTime() {}, cancelAndHoldAtTime() {} });
   const node = <T extends object>(extra: T) => ({ connect() {}, disconnect() {}, ...extra });
   const sources: string[] = [];
   const filters: { type: string; frequency: { calls: string[] } }[] = [];
@@ -32,6 +32,36 @@ const make = (ctx: ReturnType<typeof fakeContext>['ctx'], fetchBuffer: (url: str
   createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer });
 
 describe('audio engine', () => {
+  it('click and kick are one sine each', () => {
+    const { ctx, sources } = fakeContext();
+    make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 0, time: 0, duration: 0.03, velocity: 1 }], 'click');
+    make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 0, time: 0, duration: 0.12, velocity: 1 }], 'kick');
+    expect(sources).toEqual(['osc', 'osc']);
+  });
+
+  it('an event\'s voice overrides the timbre: a groove mixes a click with organ in one play()', () => {
+    const { ctx, sources } = fakeContext();
+    make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 0, time: 0, duration: 0.03, velocity: 1, voice: 'click' }, { midi: 60, time: 0, duration: 0.5, velocity: 1 }], 'organ');
+    expect(sources).toEqual(['osc', 'osc', 'osc', 'osc']); // the click's sine, then three partials
+  });
+
+  it('audioTimeAt maps an event timestamp through getOutputTimestamp, else currentTime', () => {
+    const { ctx } = fakeContext();
+    const engine = make(ctx, async () => new ArrayBuffer(8));
+    engine.playNow(60, 'synth'); // creates the context
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1020);
+    ctx.currentTime = 2.2;
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.18); // currentTime less the 20 ms handler delay
+    const ts = { contextTime: 2, performanceTime: 900 };
+    Object.assign(ctx, { getOutputTimestamp: () => ts });
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.1);
+    Object.assign(ts, { contextTime: 0, performanceTime: 0 }); // not running yet
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.18);
+    Object.assign(ts, { contextTime: 9, performanceTime: 900 }); // more than 1 s off the clock
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.18);
+    now.mockRestore();
+  });
+
   it('organ plays three sine partials per note', () => {
     const { ctx, sources } = fakeContext();
     make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 60, time: 0, duration: 0.5, velocity: 0.8 }, { midi: 64, time: 0, duration: 0.5, velocity: 0.8 }], 'organ');

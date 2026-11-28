@@ -28,6 +28,7 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
   await page.getByRole('button', { name: 'Tap to enable sound' }).click();
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip for now' }).click(); // the optional tap calibration
   for (let i = 0; i < 5; i++) {
     await expect(page.getByText('Which note has the dot?')).toBeVisible();
     await page.keyboard.press('1');

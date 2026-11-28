@@ -10,8 +10,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 
 - `packages/shared` — zod schemas shared by API and web (`AttemptRecord`, the attempts batch).
 - `packages/engine` — music theory, the seeded RNG, exercise generators
-  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), weekly-goal days (`week.ts`) and the Web Audio
-  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
+  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`) and the Web Audio
+  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `'click'` and `'kick'` are percussion voices for `play()`, not content timbres; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, in that order in
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
@@ -24,7 +24,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   examples play a cadence, degrees after a cadence (a rising line, so a 1 after
   7 is home an octave up; `voice: 'bass'` an octave lower), `chords` (I, IV, V
   each on its own after a cadence, its numeral lit), or fixed `notes`
-  (midi, in pairs, on piano); a `keyboard` figure is an explorable on-screen
+  (midi, in pairs, on piano) or a `groove` (`{ bpm, bars }`, a tap-beat groove
+  on piano, its count 1–4 lit); a `tap-calibration` page calibrates taps (or shows the offset, with
+  Recalibrate); a `keyboard` figure is an explorable on-screen
   keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
   its W-W-H-W-W-W-H steps as a caption, `circle-of-fifths` the twelve keys.
   Ids are lower-case slugs, numerals too (`chord.iv.major`, `home-i-iv-v`).
@@ -41,7 +43,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
   extract` after changing UI text), Tailwind tokens. Attempts are written to a
   per-user IndexedDB log first and synced to the API (`src/sync/`; records the server rejects on their own are set aside, `synced: 2`, and counted in Profile → Account); mastery is
-  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account lists, adds and removes passkeys and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. `src/progress/seen.ts` tracks lessons seen
+  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account lists, adds and removes passkeys and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. After "Yes" it offers `components/TapCalibration.tsx` (12 clicks at 90 bpm, tap area or Space, scored from the 5th: a tap counts within −50…+400 ms of its click, the offset is the median, needs 6 hits) unless the device has an offset; "Skip for now" finishes the check. The offset is `lib/tapOffset.ts` (`getTapOffset`/`setTapOffset`, key `tonic.tapOffsetMs`, per device), also set from Profile → Settings → Audio → Calibrate taps. `src/progress/seen.ts` tracks lessons seen
   per user (localStorage, or already practised); unseen lessons open the lesson
   page first, and warm-up answers are never logged. A course can be skipped by a test-out
   (route `/test-out/$courseId`, linked from Learn, and from Today once the learner practises a later course):
@@ -87,7 +89,20 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   pitch class `C`/`C#/Db`…; feedback plays home at the anchor plus the counted distance (`fromAnchor`, −5…+6), then the anchor;
   skill `anchor.tonic-name`; `testOut: false` keeps it out of test-outs,
   which ask `testOutTemplates` in `src/progress/testOut.ts`; `mel-anchors` is
-  Melody's last lesson so it blocks nothing). A `hum` template with `anchor: true` hums the
+  Melody's last lesson so it blocks nothing) and `tap-beat` (`exercises/tapBeat.ts`:
+  a seeded groove of `bars` bars, bar 1 a count-in of clicks, then a kick on 1
+  and 3, a click on every beat and a melody in two-bar phrases ending on 1 or 5
+  in a random key, and in a phrase's second bar only its last note is 1 or 5; one `play()` mixes them, percussion by a per-event `voice`.
+  Its context and prompt are empty: `tap-beat/TapAnswer.tsx` owns the take
+  (calibration first when the device has no tap offset, then Start; taps by
+  pointerdown or Space on the audio clock; Replay starts over) and answers once
+  with `"<hits>/<targets> x<extra> <median>ms"`, scored with the offset (count-in
+  taps not scored); right at ≥ 80% hits, extra taps ≤ max(1, 15% of targets) and
+  |median| ≤ 60 ms; tap-to-continue waits 1 s after a take. Targets `beat`,
+  `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
+  skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
+  device. Lesson `rhythm-beat` (with calibration) ends Finding home;
+  `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`). A `hum` template with `anchor: true` hums the
   anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory).
   The learner's anchor is `src/lib/anchor.ts` (per user `tonic.anchor.<userId>`,
   `{ midi, label }`, default A4 = 69), chosen on the `anchor-picker` lesson page

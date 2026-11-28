@@ -31,6 +31,7 @@ import { I18nProvider } from '@lingui/react';
 import { SoundGate } from '../src/components/SoundGate';
 import { i18n } from '../src/i18n';
 import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
+import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 
 const renderGate = () =>
   render(
@@ -127,11 +128,23 @@ describe('SoundGate', () => {
       expect(stop).toHaveBeenCalledTimes(1); // the first chord is cut off
     });
 
-    it('Yes remembers the device and shows the player', () => {
+    it('Yes offers tap calibration; Skip for now remembers the device and shows the player', () => {
+      renderGate();
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+      expect(screen.getByRole('heading', { name: /Calibrate taps — needed for rhythm lessons/ })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+      expect(localStorage.getItem('tonic.audioChecked')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+      expect(screen.getByText('player')).toBeInTheDocument();
+      expect(localStorage.getItem('tonic.audioChecked')).toBe('1');
+    });
+
+    it('a calibrated device skips the offer', () => {
+      setTapOffset(120);
       renderGate();
       fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
       expect(screen.getByText('player')).toBeInTheDocument();
-      expect(localStorage.getItem('tonic.audioChecked')).toBe('1');
+      clearTapOffset();
     });
 
     it('No shows tips (Silent mode on iPhone) and a way to continue', () => {
@@ -143,6 +156,7 @@ describe('SoundGate', () => {
       expect(screen.getByText(/Silent mode/i)).toBeInTheDocument();
       expect(screen.getByText('Headphones help you hear small differences.')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Yes, I hear it now' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
       expect(screen.getByText('player')).toBeInTheDocument();
       spy.mockRestore();
     });
