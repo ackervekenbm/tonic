@@ -87,6 +87,9 @@ describe('todayPlan', () => {
 
 // One real (not test-out) hum attempt: the hum lesson counts as practised.
 const hummed = () => master('hum-1-3-5', ['degree.1.major']).slice(0, 1);
+// One real attempt per template: a lesson with exercises is done only once one of its own is practised.
+const tried = (...templateIds: string[]) => templateIds.flatMap((t) => master(t, ['degree.1.major']).slice(0, 1));
+const toAllDegrees = () => tried('deg-1-5-major', 'deg-1-3-5-major', 'deg-1-to-5-major');
 
 describe('the full Finding home course', () => {
   const full = { ...all, courses: [found], lessons: all.lessons.filter((l) => found.lessons.includes(l.id)) };
@@ -94,15 +97,15 @@ describe('the full Finding home course', () => {
 
   it('never reviews a self-graded (hum) template, nor offers one when everything is learnt', () => {
     const hum = (items: { templateId: string }[]) => items.filter((i) => i.templateId.startsWith('hum-'));
-    expect(hum(todayPlan(full, [...master('deg-all-major', degrees), ...hummed()], D + 1, 0, new Set(['home-major-scale'])).items)).toEqual([]);
+    expect(hum(todayPlan(full, [...master('deg-all-major', degrees), ...hummed(), ...toAllDegrees()], D + 1, 0, new Set(['home-major-scale'])).items)).toEqual([]);
     // Finding home up to the hum lesson, everything mastered and nothing due: the fallback session.
     const three = { ...found, lessons: found.lessons.slice(0, 3) };
     const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
-    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed()], D, 0).items.map((i) => i.templateId)).toEqual([
+    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...tried('deg-1-5-major')], D, 0).items.map((i) => i.templateId)).toEqual([
       'deg-1-5-major', 'deg-1-3-5-major',
     ]);
     // Due after the hum lesson: reviewed from the latest lesson that has a listening template.
-    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed()], D + 1, 0).items).toEqual([
+    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...tried('deg-1-5-major')], D + 1, 0).items).toEqual([
       { templateId: 'deg-1-3-5-major', count: 10 },
     ]);
   });
@@ -110,7 +113,7 @@ describe('the full Finding home course', () => {
   it('1, 3 and 5 mastered but never hummed: the hum lesson is next, opened on its page', () => {
     const three = { ...found, lessons: found.lessons.slice(0, 3) };
     const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
-    const attempts = master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']);
+    const attempts = [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...tried('deg-1-5-major')];
     expect(todayPlan(upToHum, attempts, D, 0)).toEqual({ items: [], newLessonId: 'home-hum' });
     // A test-out hum attempt doesn't count as practising it.
     const testOut = hummed().map((a) => ({ ...a, params: { testOut: 'run' } }));
@@ -118,7 +121,7 @@ describe('the full Finding home course', () => {
   });
 
   it('once degrees 6 and 7 are learnt, due degree reviews come from the all-degrees template; the next lesson is key signatures', () =>
-    expect(todayPlan(full, [...master('deg-all-major', degrees), ...hummed()], D + 1, 0, new Set(['home-major-scale']))).toEqual({
+    expect(todayPlan(full, [...master('deg-all-major', degrees), ...hummed(), ...toAllDegrees()], D + 1, 0, new Set(['home-major-scale']))).toEqual({
       items: [{ templateId: 'deg-all-major', count: 10 }],
       newLessonId: 'home-key-signatures',
     }));
@@ -127,8 +130,25 @@ describe('the full Finding home course', () => {
 describe('after Finding home', () => {
   it('every Finding home skill mastered, the hum lesson practised and the scale read: Melody\'s first lesson is next', () => {
     const skills = all.skills.filter((s) => all.lessons.some((l) => found.lessons.includes(l.id) && l.skills.includes(s.id))).map((s) => s.id);
-    expect(todayPlan(all, [...master('deg-all-major', skills), ...hummed()], D, 0, new Set(['home-major-scale']), new Set(['notes-keyboard'])).newLessonId).toBe('mel-first-phrases');
+    const own = tried(...all.lessons.filter((l) => found.lessons.includes(l.id)).flatMap((l) => l.exercises.slice(0, 1)));
+    expect(todayPlan(all, [...master('deg-all-major', skills), ...own], D, 0, new Set(['home-major-scale']), new Set(['notes-keyboard'])).newLessonId).toBe('mel-first-phrases');
   });
+
+  // Melody's lessons share skills: mastering one elsewhere doesn't skip a lesson's own theory and exercises.
+  const melody = all.courses.find((c) => c.id === 'melody')!;
+  const mel = { ...all, courses: [melody], lessons: all.lessons.filter((l) => melody.lessons.includes(l.id)) };
+  const phrases = (templateId: string, skill: string) => master(templateId, [skill]).map((a) => ({ ...a, answer: '1-3-1' }));
+
+  it('melody.short mastered on dict-3-135 alone: mel-intervals is next, opened on its page', () =>
+    expect(todayPlan(mel, phrases('dict-3-135', 'melody.short'), D, 0).newLessonId).toBe('mel-intervals'));
+
+  it('melody.long mastered on dict-9-12 alone: mel-long is next', () => {
+    const before = [...phrases('dict-3-135', 'melody.short'), ...tried('dict-4-all'), ...phrases('dict-5-penta', 'melody.pentatonic'), ...phrases('dict-6-8', 'melody.medium')];
+    expect(todayPlan(mel, [...before, ...phrases('dict-9-12', 'melody.long')], D, 0).newLessonId).toBe('mel-long');
+  });
+
+  it('a Finding home learner who practised its first two lessons is unaffected', () =>
+    expect(todayPlan({ ...all, courses: [found], lessons: all.lessons.filter((l) => found.lessons.includes(l.id)) }, [...L1, ...L2], D, 0).newLessonId).toBe('home-hum'));
 });
 
 describe('theory templates', () => {

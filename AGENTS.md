@@ -84,8 +84,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   and the schema checks its length band and that every degree is within
   `maxLeap` of the next). A kind with `selfGraded: true` has `grade` return null,
   its prompt waits for `reveal()` in the hook, and test-outs and reviews
-  (`plan.ts`) leave it out; a lesson with one is done only once practised for
-  real (`isLessonDone`), as its skills are learnt elsewhere too. `components/CircleOfFifths.tsx` draws the
+  (`plan.ts`) leave it out. Lessons share skills (hum, melody), so a lesson with
+  exercises is done only when its skills are mastered and one of its own
+  templates was practised for real, not in a test-out (`isLessonDone`). `components/CircleOfFifths.tsx` draws the
   `circle-of-fifths` lesson figure. The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with
