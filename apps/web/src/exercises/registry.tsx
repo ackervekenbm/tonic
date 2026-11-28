@@ -397,7 +397,9 @@ export const COACH: Record<Kind, Coach> = {
       return {
         listening: (q as ModeIdQuestion).phrase
           ? t`A low note holds home while a short tune plays over it.`
-          : t`These chords set a key, then its home chord rings on.`,
+          : (q as ModeIdQuestion).params.material === 'arrangement'
+            ? t`A band plays a short loop: drums, bass, chords and a tune.`
+            : t`These chords set a key, then its home chord rings on.`,
         answering: t`Was it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
       };
     },

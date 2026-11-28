@@ -1,12 +1,16 @@
+import { arrangement } from '../arrangement';
 import type { NoteEvent } from '../events';
 import { createRng, type Rng } from '../rng';
-import { KEYS, MODE_OFFSETS, cadence, tonicMidiInRange, triad, type Key, type Mode } from '../theory';
+import { KEYS, MODE_OFFSETS, cadence, tonicMidiInRange, triad, type Degree, type Key, type Mode } from '../theory';
 import type { Timbre } from './degreeId';
 import { NOTE_GAP, NOTE_LENGTH } from './dictation';
 import type { BaseQuestion } from './kinds';
 
-/** `cadence`: the mode's cadence, then its home chord held; `phrase`: a short tune in the mode over a held low home. */
-export type ModeIdParams = { modes: Mode[]; material: 'cadence' | 'phrase'; register: [number, number]; timbres: Timbre[] };
+/**
+ * `cadence`: the mode's cadence, then its home chord held; `phrase`: a short tune in the mode over a held low home;
+ * `arrangement`: a 4-bar pop loop of I–IV–V–I in the mode (`triad` gives each its quality) with a melody on 1-3-5, 6 and 7.
+ */
+export type ModeIdParams = { modes: Mode[]; material: 'cadence' | 'phrase' | 'arrangement'; register: [number, number]; timbres: Timbre[] };
 export const MODE_ID_GENERATOR_VERSION = 1;
 export const MODE_ORDER: Mode[] = ['major', 'minor', 'mixolydian', 'dorian'];
 const isPair = (modes: Mode[], a: Mode, b: Mode) => modes.length === 2 && modes.includes(a) && modes.includes(b);
@@ -22,6 +26,8 @@ export interface ModeIdQuestion extends BaseQuestion {
   choices: Mode[]; answer: Mode; phrase: number[] | null;
 }
 
+// The mode's defining degrees all sound: 3 over I, 6 over IV, 7 over the closing I (not over V, minor's raised 7).
+const LOOP_MELODY: Degree[] = ['1', '3', '5', '3', '4', '6', '4', '6', '5', '2', '5', '2', '3', '2', '7', '1'];
 const DRONE_LEAD = 1; // seconds of drone alone before the tune
 const LOWEST = -2, HIGHEST = 6; // scale steps from home: 6 and 7 below it, up to 7 above
 
@@ -49,8 +55,13 @@ function makePhrase(rng: Rng, modes: Mode[]): number[] {
 const stepMidi = (key: Key, tonicMidi: number, s: number) => tonicMidi + MODE_OFFSETS[key.mode][(s + 7) % 7]! + (s < 0 ? -12 : 0);
 
 /** The question's material voiced in `mode` (same home, same tune): the question itself, or feedback in another mode. */
-export function modeMaterial(q: Pick<ModeIdQuestion, 'params' | 'key' | 'tonicMidi' | 'phrase'>, mode: Mode): NoteEvent[] {
+export function modeMaterial(q: Pick<ModeIdQuestion, 'params' | 'key' | 'tonicMidi' | 'phrase' | 'seed' | 'timbre'>, mode: Mode): NoteEvent[] {
   const key: Key = { tonic: q.key.tonic, mode };
+  if (q.params.material === 'arrangement')
+    return arrangement({
+      key, progression: ['I', 'IV', 'V', 'I'], bpm: 90, bars: 4, style: 'pop', melody: LOOP_MELODY, seed: q.seed, tonicMidi: q.tonicMidi,
+      timbres: { chords: q.timbre, melody: q.timbre },
+    });
   if (!q.phrase) {
     const ctx = cadence(key, q.tonicMidi);
     const at = Math.max(...ctx.map((e) => e.time + e.duration)) + 0.4;
@@ -74,7 +85,7 @@ export function generateModeId(templateId: string, params: ModeIdParams, seed: n
     key, tonicMidi, timbre, phrase,
     // All in the prompt: the cadence is the question, so it plays even when the previous question was in the same key.
     context: [],
-    prompt: modeMaterial({ params, key, tonicMidi, phrase }, answer),
+    prompt: modeMaterial({ params, key, tonicMidi, phrase, seed, timbre }, answer),
     choices: MODE_ORDER.filter((m) => params.modes.includes(m)),
     skillIds: [modeSkill(params.modes)],
     answer,
