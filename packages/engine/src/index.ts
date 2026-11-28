@@ -16,3 +16,4 @@ export * from './audio/samples';
 export * from './audio/engine';
 export * from './review';
 export * from './week';
+export * from './rhythm';

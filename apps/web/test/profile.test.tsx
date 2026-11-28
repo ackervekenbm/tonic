@@ -22,6 +22,7 @@ import { i18n } from '../src/i18n';
 import { content } from '../src/practice/usePracticeSession';
 import { Route } from '../src/routes/profile';
 import { getTheme } from '../src/lib/theme';
+import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 
 const Profile = Route.options.component as () => React.ReactElement;
 const skill = content.skills[0]!.id;
@@ -74,6 +75,22 @@ describe('profile progress', () => {
     const cells = screen.getAllByText(/: (no answers|\d+ answers?)$/).length;
     const future = (7 - ((new Date().getDay() + 6) % 7) - 1);
     expect(cells).toBe(84 - future);
+  });
+});
+
+describe('profile audio', () => {
+  afterEach(clearTapOffset);
+
+  it('Calibrate taps shows the offset and opens the calibration behind the sound gate', async () => {
+    show([]);
+    expect(await screen.findByText('Not calibrated yet')).toBeInTheDocument();
+    const gates = screen.queryAllByRole('button', { name: 'Tap to enable sound' }).length;
+    await userEvent.click(screen.getByRole('button', { name: 'Calibrate taps' }));
+    expect(screen.getAllByRole('button', { name: 'Tap to enable sound' })).toHaveLength(gates + 1);
+    cleanup();
+    setTapOffset(180);
+    show([]);
+    expect(await screen.findByText('180 ms')).toBeInTheDocument();
   });
 });
 

@@ -1,0 +1,46 @@
+/** Beat times in seconds: `bars * beatsPerBar` beats from `start`. */
+export function beatGrid(bpm: number, bars: number, beatsPerBar = 4, start = 0): number[] {
+  return Array.from({ length: bars * beatsPerBar }, (_, i) => start + (i * 60) / bpm);
+}
+
+export function median(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/**
+ * Each target takes its nearest unmatched tap within `windowMs`, after the tap is moved back by `offsetMs`.
+ * `medianErrorMs` is the median signed error (tap late is positive) of the hits.
+ */
+export function scoreTaps(
+  tapsSec: number[],
+  targetsSec: number[],
+  offsetMs: number,
+  windowMs = 120,
+): { hits: number; misses: number; extra: number; medianErrorMs: number | null } {
+  const taps = tapsSec.map((t) => t - offsetMs / 1000);
+  const used = new Set<number>();
+  const errors: number[] = [];
+  for (const target of targetsSec) {
+    let best = -1;
+    for (let i = 0; i < taps.length; i++) {
+      const d = Math.abs(taps[i]! - target);
+      if (!used.has(i) && d * 1000 <= windowMs && (best < 0 || d < Math.abs(taps[best]! - target))) best = i;
+    }
+    if (best < 0) continue;
+    used.add(best);
+    errors.push((taps[best]! - target) * 1000);
+  }
+  return { hits: errors.length, misses: targetsSec.length - errors.length, extra: taps.length - errors.length, medianErrorMs: median(errors) };
+}
+
+export const CALIBRATION = { bpm: 90, clicks: 12, scoreFrom: 4, minHits: 6, windowMs: 400, clamp: [-50, 400] } as const;
+
+/** The tap offset in whole ms from taps along the calibration clicks (scored from the 5th), or null to try again. */
+export function calibrateOffset(tapsSec: number[], clicksSec: number[]): number | null {
+  const { hits, medianErrorMs } = scoreTaps(tapsSec, clicksSec.slice(CALIBRATION.scoreFrom), 0, CALIBRATION.windowMs);
+  if (hits < CALIBRATION.minHits || medianErrorMs === null) return null;
+  return Math.round(Math.min(CALIBRATION.clamp[1], Math.max(CALIBRATION.clamp[0], medianErrorMs)));
+}

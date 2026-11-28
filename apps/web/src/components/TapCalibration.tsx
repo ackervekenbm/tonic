@@ -1,0 +1,102 @@
+import { Trans } from '@lingui/react/macro';
+import { beatGrid, CALIBRATION, calibrateOffset, type NoteEvent } from '@tonic/engine';
+import { useEffect, useRef, useState } from 'react';
+import { audio } from '../lib/audio';
+import { setTapOffset } from '../lib/tapOffset';
+
+const CLICKS: NoteEvent[] = beatGrid(CALIBRATION.bpm, CALIBRATION.clicks / 4).map((time) => ({ midi: 0, time, duration: 0.03, velocity: 1 }));
+const TAIL = 0.6; // s after the last click before scoring, so a late last tap still counts
+const btn =
+  'h-11 rounded-full px-5 font-medium ring-1 ring-line focus-visible:outline-2 focus-visible:outline-ring';
+
+type Phase = { at: 'idle' } | { at: 'running'; beat: number } | { at: 'done'; offset: number | null };
+
+/** Tap along 12 clicks at 90 bpm; saves this device's tap offset (scored from the 5th click). Needs audio unlocked. */
+export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void }) {
+  const [phase, setPhase] = useState<Phase>({ at: 'idle' });
+  const taps = useRef<number[]>([]);
+  const cleanup = useRef<() => void>(() => {});
+  const tapButton = useRef<HTMLButtonElement>(null);
+  const running = phase.at === 'running';
+  useEffect(() => () => cleanup.current(), []);
+  useEffect(() => {
+    if (running) tapButton.current?.focus();
+  }, [running]);
+
+  const start = () => {
+    cleanup.current();
+    taps.current = [];
+    const handle = audio.play(CLICKS, 'click');
+    const clicks = CLICKS.map((e) => handle.startsAt + e.time);
+    const delay = (t: number) => Math.max(0, (t - audio.currentTime()) * 1000);
+    // The flash follows the audio clock; timers only wake it up.
+    const timers = clicks.map((t, i) => setTimeout(() => setPhase({ at: 'running', beat: i + 1 }), delay(t)));
+    timers.push(
+      setTimeout(() => {
+        const offset = calibrateOffset(taps.current, clicks);
+        if (offset !== null) {
+          setTapOffset(offset);
+          onDone?.(offset);
+        }
+        setPhase({ at: 'done', offset });
+      }, delay(clicks.at(-1)! + TAIL)),
+    );
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return;
+      e.preventDefault(); // no page scroll, no button click
+      if (!e.repeat) taps.current.push(audio.audioTimeAt(e.timeStamp));
+    };
+    window.addEventListener('keydown', onKey);
+    cleanup.current = () => {
+      timers.forEach(clearTimeout);
+      handle.stop();
+      window.removeEventListener('keydown', onKey);
+      cleanup.current = () => {};
+    };
+    setPhase({ at: 'running', beat: 0 });
+  };
+
+  const beat = running ? phase.beat : 0;
+  const ms = phase.at === 'done' ? phase.offset : null;
+  return (
+    <div className="grid gap-4">
+      {running ? (
+        <>
+          <button
+            ref={tapButton}
+            type="button"
+            onPointerDown={(e) => taps.current.push(audio.audioTimeAt(e.timeStamp))}
+            className="flex h-40 w-full touch-manipulation items-center justify-center gap-4 rounded-2xl bg-raised text-xl font-semibold ring-1 ring-line select-none focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span key={beat} aria-hidden className={`size-6 rounded-full bg-line motion-reduce:hidden ${beat ? 'animate-beat' : ''}`} />
+            <Trans>Tap</Trans>
+          </button>
+          <p aria-hidden className="text-muted motion-safe:hidden">
+            {beat} / {CALIBRATION.clicks}
+          </p>
+        </>
+      ) : (
+        <p>
+          <Trans>Tap along with 12 clicks — on the tap area or with Space.</Trans>
+        </p>
+      )}
+      <p role="status" aria-live="polite">
+        {phase.at === 'done' &&
+          (ms === null ? (
+            <Trans>Let's try that again</Trans>
+          ) : ms < 0 ? (
+            <Trans>Your taps land about {-ms} ms before the click. Saved for this device.</Trans>
+          ) : (
+            <Trans>Your taps land about {ms} ms after the click. Saved for this device.</Trans>
+          ))}
+      </p>
+      {!running && (
+        <div>
+          <button type="button" className={`${btn} bg-accent text-on-accent`} onClick={start}>
+            {phase.at === 'done' ? <Trans>Try again</Trans> : <Trans>Start</Trans>}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -44,6 +44,15 @@
   --color-degree-6: #8f9fff;
   --color-degree-7: #c586b7;
   --color-on-degree: #0b0b0d;
+
+  /* One flash per calibration click (keyed remount restarts it). */
+  --animate-beat: beat 150ms ease-out;
+  @keyframes beat {
+    from {
+      transform: scale(1.2);
+      background-color: var(--color-accent);
+    }
+  }
 }
 
 :root {

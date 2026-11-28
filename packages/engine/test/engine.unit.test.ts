@@ -3,7 +3,7 @@ import { createAudioEngine } from '../src/audio/engine';
 
 // Minimal BaseAudioContext stand-in: records which source types were created.
 function fakeContext() {
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelAndHoldAtTime() {} });
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, exponentialRampToValueAtTime() {}, cancelAndHoldAtTime() {} });
   const node = <T extends object>(extra: T) => ({ connect() {}, disconnect() {}, ...extra });
   const sources: string[] = [];
   const filters: { type: string; frequency: { calls: string[] } }[] = [];
@@ -32,6 +32,23 @@ const make = (ctx: ReturnType<typeof fakeContext>['ctx'], fetchBuffer: (url: str
   createAudioEngine({ contextFactory: () => ctx as unknown as BaseAudioContext, fetchBuffer });
 
 describe('audio engine', () => {
+  it('click and kick are one sine each', () => {
+    const { ctx, sources } = fakeContext();
+    make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 0, time: 0, duration: 0.03, velocity: 1 }], 'click');
+    make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 0, time: 0, duration: 0.12, velocity: 1 }], 'kick');
+    expect(sources).toEqual(['osc', 'osc']);
+  });
+
+  it('audioTimeAt maps an event timestamp through getOutputTimestamp, else currentTime', () => {
+    const { ctx } = fakeContext();
+    const engine = make(ctx, async () => new ArrayBuffer(8));
+    engine.playNow(60, 'synth'); // creates the context
+    ctx.currentTime = 7;
+    expect(engine.audioTimeAt(1000)).toBe(7);
+    Object.assign(ctx, { getOutputTimestamp: () => ({ contextTime: 2, performanceTime: 900 }) });
+    expect(engine.audioTimeAt(1000)).toBeCloseTo(2.1);
+  });
+
   it('organ plays three sine partials per note', () => {
     const { ctx, sources } = fakeContext();
     make(ctx, async () => new ArrayBuffer(8)).play([{ midi: 60, time: 0, duration: 0.5, velocity: 0.8 }, { midi: 64, time: 0, duration: 0.5, velocity: 0.8 }], 'organ');

@@ -10,8 +10,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 
 - `packages/shared` — zod schemas shared by API and web (`AttemptRecord`, the attempts batch).
 - `packages/engine` — music theory, the seeded RNG, exercise generators
-  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), weekly-goal days (`week.ts`) and the Web Audio
-  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
+  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`) and the Web Audio
+  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `'click'` and `'kick'` are percussion voices for `play()`, not content timbres; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`).
 - `packages/content` — courses, lessons and exercise templates as data
   (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, in that order in
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
@@ -41,7 +41,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
   extract` after changing UI text), Tailwind tokens. Attempts are written to a
   per-user IndexedDB log first and synced to the API (`src/sync/`; records the server rejects on their own are set aside, `synced: 2`, and counted in Profile → Account); mastery is
-  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account lists, adds and removes passkeys and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. `src/progress/seen.ts` tracks lessons seen
+  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (`src/progress/history.ts`: practice calendar, weekly accuracy) and device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account lists, adds and removes passkeys and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first practice on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); the flag is `lib/audioCheck.ts`, key `tonic.audioChecked`. After "Yes" it offers `components/TapCalibration.tsx` (12 clicks at 90 bpm, tap area or Space, scored from the 5th: median tap − click, clamped to [-50, 400] ms, needs 6 hits) unless the device has an offset; "Skip for now" finishes the check. The offset is `lib/tapOffset.ts` (`getTapOffset`/`setTapOffset`, key `tonic.tapOffsetMs`, per device), also set from Profile → Settings → Audio → Calibrate taps. `src/progress/seen.ts` tracks lessons seen
   per user (localStorage, or already practised); unseen lessons open the lesson
   page first, and warm-up answers are never logged. A course can be skipped by a test-out
   (route `/test-out/$courseId`, linked from Learn, and from Today once the learner practises a later course):

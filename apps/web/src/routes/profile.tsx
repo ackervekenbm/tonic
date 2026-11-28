@@ -4,6 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLazyRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
+import { SoundGate } from '../components/SoundGate';
+import { TapCalibration } from '../components/TapCalibration';
+import { getTapOffset } from '../lib/tapOffset';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { MasteryRing } from '../components/MasteryRing';
 import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession } from '../lib/auth';
@@ -99,6 +102,36 @@ function ThemeSetting() {
         ))}
       </div>
     </fieldset>
+  );
+}
+
+function AudioSetting() {
+  const [offset, setOffset] = useState(getTapOffset);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="grid gap-3">
+      <h3 className="font-medium">
+        <Trans>Audio</Trans>
+      </h3>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="h-11 rounded-full bg-raised px-5 font-medium ring-1 ring-line focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Trans>Calibrate taps</Trans>
+        </button>
+        <span className="text-muted">
+          {offset === null ? <Trans>Not calibrated yet</Trans> : <Trans>{offset} ms</Trans>}
+        </span>
+      </div>
+      {open && (
+        <SoundGate size="compact">
+          <TapCalibration onDone={setOffset} />
+        </SoundGate>
+      )}
+    </div>
   );
 }
 
@@ -354,6 +387,9 @@ function Profile() {
         </div>
         <div className="mt-6">
           <AnchorPicker userId={data?.user.id ?? ''} />
+        </div>
+        <div className="mt-6">
+          <AudioSetting />
         </div>
       </Section>
       <Section title={<Trans>Account</Trans>}>
