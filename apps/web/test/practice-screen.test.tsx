@@ -214,12 +214,16 @@ describe('practice screen', () => {
 
   it('a first visit warms up (unscored), then plays a short scored session', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Hold animation frames: with real time advancing, a slow runner could otherwise fill the region before we look.
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (frames.push(cb), frames.length));
     await open('/practice/home-1-vs-5', 'seen');
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
     // The live region exists empty first: text that arrives with its region is usually not announced.
     const coach = document.querySelector('[aria-live="polite"]');
     expect(coach).toBeEmptyDOMElement();
-    await act(async () => void vi.advanceTimersByTime(20));
+    raf.mockRestore();
+    await act(async () => frames.splice(0).forEach((cb) => cb(performance.now())));
     expect(coach).toHaveTextContent('These chords set the key. Then one note plays.');
     for (let i = 0; i < 5; i++) {
       await prompt();
