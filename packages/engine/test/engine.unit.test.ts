@@ -231,3 +231,19 @@ describe('audio engine stopAll', () => {
     for (const s of stops) expect(s.at(-1)).toBe(0.28);
   });
 });
+
+describe('audio engine attachMedia', () => {
+  it('routes the element through a gain to the output, and detach disconnects both', () => {
+    const { ctx } = fakeContext();
+    const links: string[] = [];
+    const named = (name: string) => ({ connect: (to: { name?: string }) => links.push(`${name}->${to.name ?? 'out'}`), disconnect: () => links.push(`${name} off`) });
+    const gain = { ...named('gain'), name: 'gain', gain: { setValueAtTime: vi.fn() } };
+    const el = {};
+    Object.assign(ctx, { createMediaElementSource: (e: unknown) => (expect(e).toBe(el), named('media')), createGain: () => gain });
+    const link = make(ctx, async () => new ArrayBuffer(8)).attachMedia(el as HTMLMediaElement);
+    link.gain(0.5);
+    expect(gain.gain.setValueAtTime).toHaveBeenCalledWith(0.5, 0);
+    link.detach();
+    expect(links).toEqual(['media->gain', 'gain->out', 'media off', 'gain off']);
+  });
+});

@@ -21,7 +21,11 @@ export interface AudioEngine {
   outputLatency(): number;
   /** False until piano samples are decoded, or if loading failed; piano requests then use the synth. */
   pianoAvailable(): boolean;
+  /** Routes a media element (a song) through the context, so it shares the unlock and the output. Once per element. */
+  attachMedia(el: MediaElement): { gain(level: number): void; detach(): void };
 }
+/** Structural, so the engine needs no DOM: an HTMLAudioElement fits. */
+export type MediaElement = Parameters<AudioContext['createMediaElementSource']>[0];
 
 const LEAD = 0.05; // scheduling headroom for play()
 const RELEASE = 0.25;
@@ -236,5 +240,19 @@ export function createAudioEngine(opts: {
     },
     outputLatency: () => (ctx as AudioContext | null)?.outputLatency ?? 0,
     pianoAvailable: () => piano.size > 0,
+    attachMedia(el) {
+      const c = getCtx() as AudioContext;
+      const src = c.createMediaElementSource(el);
+      const g = c.createGain();
+      src.connect(g);
+      g.connect(c.destination);
+      return {
+        gain: (level) => g.gain.setValueAtTime(level, c.currentTime),
+        detach() {
+          src.disconnect();
+          g.disconnect();
+        },
+      };
+    },
   };
 }
