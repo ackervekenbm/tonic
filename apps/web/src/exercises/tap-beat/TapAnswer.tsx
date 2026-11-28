@@ -34,6 +34,12 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
   answer.current = onAnswer;
   const running = beat !== null;
   useEffect(() => () => cleanup.current(), []);
+  // Sound lost mid-take (the player goes back to listening): drop the take and its scheduled groove.
+  useEffect(() => {
+    if (phase === 'answering') return;
+    cleanup.current();
+    setBeat(null);
+  }, [phase]);
   useEffect(() => {
     if (running) tapButton.current?.focus();
   }, [running]);
@@ -108,7 +114,7 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
           </span>
         )}
         {[1, 2, 3, 4].map((n) => (
-          <span key={n} data-on={n === inBar || undefined} className={n === inBar ? '' : 'text-muted opacity-40'}>
+          <span key={n} data-on={n === inBar || undefined} className={n === inBar ? '' : 'text-muted'}>
             {n}
           </span>
         ))}

@@ -129,6 +129,37 @@ describe('tap-beat answer', () => {
     expect(onAnswer.mock.calls).toEqual([['16/16 x0 0ms']]);
   });
 
+  it('the count-in taps are not scored: tapping along with them and then every beat is all hit, none extra', () => {
+    setTapOffset(0);
+    const onAnswer = ui();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    tapAt([0, 1, 2, 3].map((i) => (i * 60) / q.bpm), 0, pointer);
+    tapAt(q.targets, 0, pointer);
+    act(() => void vi.advanceTimersByTime(30_000));
+    expect(onAnswer.mock.calls).toEqual([['16/16 x0 0ms']]);
+  });
+
+  it('leaving the answering phase mid-take (sound lost) stops the groove and never answers', () => {
+    setTapOffset(0);
+    const stop = vi.fn();
+    fake.play.mockReturnValueOnce({ startsAt: 0, endsAt: 20, stop });
+    const Answer = ANSWER_UI['tap-beat'];
+    const onAnswer = vi.fn();
+    const el = (phase: AnswerProps['phase']) => (
+      <I18nProvider i18n={i18n}>
+        <Answer q={q} phase={phase} onAnswer={onAnswer} onReplay={() => {}} onTonic={() => {}} selected={null} chosen={null} correct={null} lit={null} />
+      </I18nProvider>
+    );
+    const { rerender } = render(el('answering'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    rerender(el('listening'));
+    expect(stop).toHaveBeenCalled();
+    rerender(el('answering'));
+    act(() => void vi.advanceTimersByTime(30_000));
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  });
+
   it('coach lines: what to tap, hits by target, late or early, no taps', () => {
     const phrase = generate({ id: 'p', kind: 'tap-beat', params: { ...params, target: 'phrase-end' } }, 7);
     const down = generate({ id: 'd', kind: 'tap-beat', params: { ...params, target: 'downbeat' } }, 7);
@@ -141,8 +172,7 @@ describe('tap-beat answer', () => {
     expect(c.explain(q, q.answer, '12/16 x4 10ms')).toBe('12 of 16 beats, 4 extra taps');
     expect(c.explain(down, down.answer, '4/4 x0 5ms')).toBe('4 of 4 first beats');
     expect(c.explain(phrase, phrase.answer, '1/2 x0 5ms')).toBe('1 of 2 phrase endings');
-    expect(c.explain(q, q.answer, '15/16 x0 90ms')).toBe('Calibrate taps in Profile → Audio for fairer timing');
-    setTapOffset(0);
+    expect(c.explain(q, q.answer, '0/16 x6 -ms')).toBe('None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio');
     expect(c.explain(q, q.answer, '15/16 x0 90ms')).toBe('Your taps were about 90 ms late — try leaning in');
     expect(c.explain(q, q.answer, '15/16 x0 -75ms')).toBe('Your taps were about 75 ms early — try holding back');
   });
@@ -185,10 +215,14 @@ describe('tap-beat in the player', () => {
       }
       fireEvent.click(screen.getByRole('button', { name: 'Start' }));
       tapAt(q.targets, 0, pointer);
-      await act(async () => void vi.advanceTimersByTime(30_000));
+      await act(async () => void vi.advanceTimersByTime((5 * 4 * 60 * 1000) / q.bpm + 610)); // just past the groove and its tail
       expect(screen.getByRole('status')).toHaveTextContent('Correct');
       expect(screen.getByRole('status')).toHaveTextContent('16 of 16 beats');
-      await act(async () => void vi.advanceTimersByTime(400));
+      // A late tap right after the take doesn't skip the result; after a second it continues.
+      await act(async () => void vi.advanceTimersByTime(500));
+      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+      expect(screen.getByRole('status')).toHaveTextContent('16 of 16 beats');
+      await act(async () => void vi.advanceTimersByTime(600));
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
     }
     expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();

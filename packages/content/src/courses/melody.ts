@@ -10,7 +10,7 @@ export const melody: ContentInput = {
       id: 'melody',
       title: 'Melody',
       summary: 'Write down phrases by ear, degree by degree: from three notes around home to whole sixteen-note tunes.',
-      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'rhythm-phrase-ends', 'mel-9-12', 'mel-long', 'mel-anchors'],
+      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors'],
     },
   ],
   lessons: [
@@ -126,28 +126,6 @@ export const melody: ContentInput = {
       skills: ['melody.medium'],
     },
     {
-      id: 'rhythm-phrase-ends',
-      title: 'Where phrases end',
-      pages: [
-        {
-          type: 'text',
-          paragraphs: [
-            'A tune moves in phrases, like sentences. In these grooves each phrase lasts two bars, eight beats, and ends on a longer note followed by a short silence, often on home or on 5.',
-            'Listen for the moment the tune comes to rest: the note that sounds like a full stop.',
-          ],
-        },
-        { type: 'example', label: 'Two phrases after the count-in: hear each one come to rest', play: { groove: { bpm: 90, bars: 5 } } },
-        {
-          type: 'text',
-          paragraphs: [
-            'In the exercise, tap once for each phrase, just as its last note starts. Keep counting the beats: the ending lands on a beat too, beat 1 or 3 of the phrase\'s second bar.',
-          ],
-        },
-      ],
-      exercises: ['tap-phrase-end'],
-      skills: ['rhythm.phrase-end'],
-    },
-    {
       id: 'mel-9-12',
       title: 'Nine to twelve notes',
       pages: [
@@ -182,6 +160,50 @@ export const melody: ContentInput = {
       ],
       exercises: ['dict-12-16'],
       skills: ['melody.long'],
+    },
+    {
+      id: 'rhythm-downbeat',
+      title: 'Find beat 1',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Back to the beat you tapped in Finding home. Not every beat weighs the same. Beat 1, the first of each bar, is the strongest: the bar starts there, and the kick and the tune often land on it.',
+            'Count along under your breath, 1, 2, 3, 4, and feel where 1 comes round again.',
+          ],
+        },
+        { type: 'example', label: 'Count along: 1, 2, 3, 4. The count starts over on each beat 1', play: { groove: { bpm: 90, bars: 5 } } },
+        {
+          type: 'text',
+          paragraphs: [
+            'In the exercise, eight bars follow the count-in. Tap only on beat 1 of each bar: once every four beats. The four clicks of the count-in tell you where 1 is.',
+          ],
+        },
+      ],
+      exercises: ['tap-downbeat'],
+      skills: ['rhythm.downbeat'],
+    },
+    {
+      id: 'rhythm-phrase-ends',
+      title: 'Where phrases end',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'A tune moves in phrases, like sentences. In these grooves each phrase lasts two bars, eight beats, and ends on a longer note followed by a short silence, always on home or on 5.',
+            'Listen for the moment the tune comes to rest: the note that sounds like a full stop. In a phrase\'s second bar, home and 5 only come at the very end, so hearing one there means the phrase is ending.',
+          ],
+        },
+        { type: 'example', label: 'Two phrases after the count-in: hear each one come to rest', play: { groove: { bpm: 90, bars: 5 } } },
+        {
+          type: 'text',
+          paragraphs: [
+            'In the exercise, four phrases follow the count-in. Tap once for each phrase, just as its last note starts. Keep counting the beats: the ending lands on a beat too, beat 1 or 3 of the phrase\'s second bar.',
+          ],
+        },
+      ],
+      exercises: ['tap-phrase-end'],
+      skills: ['rhythm.phrase-end'],
     },
     {
       id: 'mel-anchors',
@@ -228,7 +250,8 @@ export const melody: ContentInput = {
     { id: 'dict-4-all', kind: 'dictation', params: { length: [4, 4], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
     { id: 'dict-5-penta', kind: 'dictation', params: { length: [5, 5], degrees: ['1', '2', '3', '5', '6'], start: 'any', maxLeap: 3, skill: 'melody.pentatonic', ...dictation }, questionCount: 10 },
     { id: 'dict-6-8', kind: 'dictation', params: { length: [6, 8], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.medium', ...dictation }, questionCount: 10 },
-    { id: 'tap-phrase-end', kind: 'tap-beat', params: { target: 'phrase-end', bpm: [80, 100], bars: 5, timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
+    { id: 'tap-downbeat', kind: 'tap-beat', params: { target: 'downbeat', bpm: [80, 110], bars: 9, timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
+    { id: 'tap-phrase-end', kind: 'tap-beat', params: { target: 'phrase-end', bpm: [80, 100], bars: 9, timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
     { id: 'dict-9-12', kind: 'dictation', params: { length: [9, 12], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.long', ...dictation }, questionCount: 10 },
     { id: 'dict-12-16', kind: 'dictation', params: { length: [12, 16], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.long', ...dictation }, questionCount: 10 },
   ],
@@ -239,6 +262,7 @@ export const melody: ContentInput = {
     { id: 'melody.short', title: 'Write down a short phrase (3 to 4 notes)', mastery: 'ear' },
     { id: 'melody.pentatonic', title: 'Write down a pentatonic phrase', mastery: 'ear' },
     { id: 'melody.medium', title: 'Write down a longer phrase (5 to 8 notes)', mastery: 'ear' },
+    { id: 'rhythm.downbeat', title: 'Find beat 1 of each bar', mastery: 'ear' },
     { id: 'rhythm.phrase-end', title: 'Hear where a phrase ends', mastery: 'ear' },
     { id: 'melody.long', title: 'Write down a whole phrase (9 to 16 notes)', mastery: 'ear' },
   ],

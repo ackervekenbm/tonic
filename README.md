@@ -24,8 +24,8 @@ invited people.
 ## Highlights
 
 - ⌨️ **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
-- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, humming degrees yourself, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, and the chords I, IV and V.
-- 🎼 **Melody.** Write down phrases by ear, from three notes to sixteen.
+- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, humming degrees yourself, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, the chords I, IV and V, and tapping the beat.
+- 🎼 **Melody.** Write down phrases by ear, from three notes to sixteen; then find beat 1 and tap where phrases end.
 - 🎤 **Hum it, then reveal.** Sing the note, hear the answer, grade yourself — or find it on the keyboard.
 - 📍 **Pitch anchors.** Remember one note (the tuning A, the low E string, middle C or your own song's first note) and name any key's home without an instrument.
 - 🥁 **Rhythm, lightly.** Tap the beat, find beat 1, hear where phrases end — calibrated to your device.

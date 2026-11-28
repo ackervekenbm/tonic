@@ -42,6 +42,18 @@ describe('tap-beat groove', () => {
     }
   });
 
+  it('Review fix: over 300 seeds no note before the last in a phrase\'s second bar is a 1 or 5', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const q = tap('phrase-end', seed, { ...params('phrase-end'), bars: 9 });
+      const beat = 60 / q.bpm;
+      const melody = q.groove.filter((e) => !e.voice);
+      for (let p = 0; p < 4; p++) {
+        const second = melody.filter((e) => e.time >= (8 + 8 * p) * beat - 1e-9 && e.time < (12 + 8 * p) * beat - 1e-9);
+        for (const e of second.slice(0, -1)) expect([0, 7]).not.toContain((((e.midi - q.tonicMidi) % 12) + 12) % 12);
+      }
+    }
+  });
+
   it('downbeat targets beat 1 of bars 2 to 5; skills by target', () => {
     const q = tap('downbeat', 3);
     expect(q.targets.map((t) => Math.round(t / (60 / q.bpm)))).toEqual([4, 8, 12, 16]);
@@ -72,7 +84,24 @@ describe('tap-beat grading', () => {
     expect(grade(q, q.answer)).toBe(true);
   });
 
-  it('parses the answer: 80% hits, at most 2 extra, median within 60 ms', () => {
+  it('Review fix: taps along the count-in are not scored', () => {
+    const beat = 60 / q.bpm;
+    const countIn = [0, 1, 2, 3].map((i) => startsAt + i * beat + 0.18);
+    expect(scoreTake(q, [...countIn, ...q.targets.map((t) => startsAt + t + 0.18)], startsAt, 180)).toBe('16/16 x0 0ms');
+  });
+
+  it('Review fix: tapping beat 1 and beat 3 of every second bar fails phrase endings at 9 bars', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const p = tap('phrase-end', seed, { ...params('phrase-end'), bars: 9 });
+      const beat = 60 / p.bpm;
+      const taps = [0, 1, 2, 3].flatMap((i) => [8 + 8 * i, 10 + 8 * i]).map((b) => startsAt + b * beat);
+      const a = scoreTake(p, taps, startsAt, 0);
+      expect(a).toBe('4/4 x4 0ms');
+      expect(grade(p, a)).toBe(false);
+    }
+  });
+
+  it('parses the answer: 80% hits, extra taps up to 15% of the targets (at least 1), median within 60 ms', () => {
     expect(parseTapAnswer('14/16 x1 -35ms')).toEqual({ hits: 14, targets: 16, extra: 1, medianMs: -35 });
     expect(grade(q, '13/16 x0 0ms')).toBe(true);
     expect(grade(q, '12/16 x0 0ms')).toBe(false);
@@ -80,6 +109,9 @@ describe('tap-beat grading', () => {
     expect(grade(q, '16/16 x2 60ms')).toBe(true);
     expect(grade(q, '16/16 x0 -61ms')).toBe(false);
     expect(grade(q, '4/4 x0 0ms')).toBe(false); // not this question's targets
+    const down = tap('downbeat', 1, { ...params('downbeat'), bars: 9 });
+    expect(grade(down, '8/8 x1 0ms')).toBe(true);
+    expect(grade(down, '8/8 x2 0ms')).toBe(false);
     expect(grade(q, 'nonsense')).toBe(false);
   });
 });

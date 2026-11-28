@@ -12,10 +12,10 @@ describe('content', () => {
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
-  it('Finding home has its 11 lessons in order, and the movable-do note', () => {
+  it('Finding home has its 10 lessons in order, and the movable-do note', () => {
     expect(c.courses.find((x) => x.id === 'finding-home')!.lessons).toEqual([
       'home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v',
-      'rhythm-beat', 'rhythm-downbeat',
+      'rhythm-beat',
     ]);
     const scale = c.lessons.find((l) => l.id === 'home-major-scale')!;
     expect(scale.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : []))).toContain("Some teachers call home 'do' (movable do). In this app, do is always the note C.");
@@ -42,7 +42,7 @@ describe('content', () => {
     expect(c.skills.find((s) => s.id === 'anchor.recall')!.mastery).toBe('theory');
   });
 
-  it('rhythm: beat and beat 1 end Finding home (calibration in the first), phrase endings follow Melody\'s longer phrases', () => {
+  it('rhythm: the beat ends Finding home (with calibration); beat 1 and phrase endings come late in Melody, 8 scored bars each', () => {
     const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
     expect(lessons['rhythm-beat']).toMatchObject({ title: 'Feel the beat', exercises: ['tap-beat-70-110'], skills: ['rhythm.beat'] });
     expect(lessons['rhythm-beat']!.pages.some((p) => p.type === 'tap-calibration')).toBe(true);
@@ -53,11 +53,14 @@ describe('content', () => {
       ['tap-beat-70-110', 'beat', 10], ['tap-downbeat', 'downbeat', 10], ['tap-phrase-end', 'phrase-end', 10],
     ]);
     expect(tap[0]!.params.bpm).toEqual([70, 110]);
+    expect(tap.map((t) => t.params.bars)).toEqual([5, 9, 9]);
+    const phrase = lessons['rhythm-phrase-ends']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
+    expect(phrase).toContain('always on home or on 5');
     for (const id of ['rhythm.beat', 'rhythm.downbeat', 'rhythm.phrase-end']) expect(c.skills.find((s) => s.id === id)!.mastery).toBe('ear');
   });
 
   it('Melody: its lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
-    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'rhythm-phrase-ends', 'mel-9-12', 'mel-long', 'mel-anchors']);
+    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors']);
     const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] };
     const dict = c.templates.filter((t) => t.kind === 'dictation');
     expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16']);

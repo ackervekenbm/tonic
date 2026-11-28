@@ -24,15 +24,18 @@ const BEATS = 4;
 const PHRASE_BARS = 2;
 const STEPS = ['1', '2', '3', '4', '5', '6', '7'] as const;
 
-// Notes a step or two apart, ending on 1 or 5: `n` degrees, each next one still able to reach the end.
+const ENDINGS = [1, 5];
+// Notes a step or two apart, ending on 1 or 5. In the second bar (from note 5) only the last note is a 1 or 5, so a 1 or 5
+// there always means the end. Each note's options are the degrees that can still reach the ending.
 function phraseDegrees(rng: ReturnType<typeof createRng>, n: number): Degree[] {
-  const last = Number(rng.pick(['1', '5'] as const));
+  const last = rng.pick(ENDINGS);
+  const allowed = (i: number) => (i === n - 1 ? [last] : [1, 2, 3, 4, 5, 6, 7].filter((d) => i < BEATS || !ENDINGS.includes(d)));
+  const reach: number[][] = [];
+  for (let i = n - 1; i >= 0; i--) reach[i] = i === n - 1 ? [last] : allowed(i).filter((d) => reach[i + 1]!.some((e) => Math.abs(d - e) <= 2));
   const out: number[] = [];
   for (let i = 0; i < n; i++) {
-    const left = n - 1 - i;
     const prev = out[i - 1];
-    const options = i === n - 1 ? [last] : [1, 2, 3, 4, 5, 6, 7].filter((d) => (prev === undefined || Math.abs(d - prev) <= 2) && Math.abs(d - last) <= 2 * left);
-    out.push(rng.pick(options));
+    out.push(rng.pick(reach[i]!.filter((d) => prev === undefined || Math.abs(d - prev) <= 2)));
   }
   return out.map((d) => STEPS[d - 1]!);
 }
@@ -77,15 +80,24 @@ export function parseTapAnswer(a: string): { hits: number; targets: number; extr
   return m ? { hits: Number(m[1]), targets: Number(m[2]), extra: Number(m[3]), medianMs: m[4] === '-' ? null : Number(m[4]) } : null;
 }
 
-/** Taps (audio clock) against a groove that started at `startsAt`, moved back by this device's offset. */
-export const scoreTake = (q: TapBeatQuestion, tapsSec: number[], startsAt: number, offsetMs: number) =>
-  tapAnswer(scoreTaps(tapsSec, q.targets.map((t) => startsAt + t), offsetMs), q.targets.length);
+const WINDOW_S = 0.12; // scoreTaps' default window
 
-export const TAP_PASS = { hits: 0.8, extra: 2, medianMs: 60 } as const;
+/**
+ * Taps (audio clock) against a groove that started at `startsAt`, moved back by this device's offset. Taps along the
+ * count-in are not scored: only those from the window before bar 2 on.
+ */
+export function scoreTake(q: TapBeatQuestion, tapsSec: number[], startsAt: number, offsetMs: number): string {
+  const from = startsAt + (BEATS * 60) / q.bpm - WINDOW_S + offsetMs / 1000;
+  return tapAnswer(scoreTaps(tapsSec.filter((t) => t >= from), q.targets.map((t) => startsAt + t), offsetMs), q.targets.length);
+}
 
-/** Right when 80% of the targets were hit, with at most 2 extra taps and the median within 60 ms. */
+export const TAP_PASS = { hits: 0.8, medianMs: 60 } as const;
+/** Extra taps allowed: 15% of the targets, at least one. */
+export const extraAllowed = (targets: number) => Math.max(1, Math.floor(0.15 * targets));
+
+/** Right when 80% of the targets were hit, with few extra taps (`extraAllowed`) and the median within 60 ms. */
 export function gradeTap(q: TapBeatQuestion, answer: string): boolean {
   const a = parseTapAnswer(answer);
-  return !!a && a.targets === q.targets.length && a.targets > 0 && a.hits / a.targets >= TAP_PASS.hits && a.extra <= TAP_PASS.extra
+  return !!a && a.targets === q.targets.length && a.targets > 0 && a.hits / a.targets >= TAP_PASS.hits && a.extra <= extraAllowed(a.targets)
     && a.medianMs !== null && Math.abs(a.medianMs) <= TAP_PASS.medianMs;
 }

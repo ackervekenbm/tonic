@@ -1,14 +1,13 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
+  compare, DEFAULT_ANCHOR_MIDI, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
 import { keyLabel, signatureText } from '../components/CircleOfFifths';
 import { pitchName } from '../components/Keyboard';
 import { getNotation } from '../lib/notation';
-import { getTapOffset } from '../lib/tapOffset';
 import type { Phase } from '../practice/usePracticeSession';
 import { ChordAnswer } from './chord-id/ChordAnswer';
 import { CompareAnswer } from './compare/CompareAnswer';
@@ -336,8 +335,8 @@ export const COACH: Record<Kind, Coach> = {
     explain(q, _answer, chosen) {
       const a = parseTapAnswer(chosen ?? '');
       if (!a || a.hits + a.extra === 0) return t`No taps heard — tap the big area, or press Space`;
+      if (!a.hits) return t`None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio`;
       if (a.medianMs !== null && Math.abs(a.medianMs) > TAP_PASS.medianMs) {
-        if (getTapOffset() === null) return t`Calibrate taps in Profile → Audio for fairer timing`;
         const ms = Math.abs(a.medianMs);
         return a.medianMs > 0 ? t`Your taps were about ${ms} ms late — try leaning in` : t`Your taps were about ${ms} ms early — try holding back`;
       }
@@ -347,7 +346,7 @@ export const COACH: Record<Kind, Coach> = {
         downbeat: plural(n, { one: `${hits} of # first beat`, other: `${hits} of # first beats` }),
         other: plural(n, { one: `${hits} of # phrase ending`, other: `${hits} of # phrase endings` }),
       });
-      return extra > TAP_PASS.extra ? `${count}, ${plural(extra, { one: '# extra tap', other: '# extra taps' })}` : count;
+      return extra > extraAllowed(n) ? `${count}, ${plural(extra, { one: '# extra tap', other: '# extra taps' })}` : count;
     },
     name: () => '',
   },

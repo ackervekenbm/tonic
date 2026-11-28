@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { cadence, degreeToMidi, fromAnchor, generate, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman, type TapBeatQuestion } from '@tonic/engine';
+import { beatGrid, cadence, degreeToMidi, fromAnchor, generate, MAJOR_KEYS, newSeed, createRng, tonicMidiInRange, triad, type Degree, type NoteEvent, type Roman, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -50,6 +50,15 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
           ))}
         </div>
       )}
+      {play !== 'cadence' && 'groove' in play && (
+        <div aria-hidden className="flex gap-2 text-lg font-semibold tabular-nums">
+          {['1', '2', '3', '4'].map((n) => (
+            <span key={n} className={lit === n ? '' : 'text-muted'}>
+              {n}
+            </span>
+          ))}
+        </div>
+      )}
       {play !== 'cadence' && 'chords' in play && (
         <div className="flex gap-1.5">
           {[...new Set(play.chords)].map((c) => (
@@ -72,8 +81,11 @@ function playExample(play: Example['play'], onLit: (d: string | null) => void, a
     // A beat-tapping groove as the exercise plays it, on piano.
     const { bpm, bars } = play.groove;
     const q = generate({ id: 'example', kind: 'tap-beat', params: { target: 'beat', bpm: [bpm, bpm], bars, register: [48, 76], timbres: ['piano'] } }, newSeed()) as TapBeatQuestion;
-    audio.play(q.groove, 'piano');
-    return [];
+    const { startsAt } = audio.play(q.groove, 'piano');
+    const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
+    // The count lights along: 1 to 4 in each bar.
+    const beats = beatGrid(bpm, bars);
+    return [...beats.map((t, i) => setTimeout(() => onLit(String((i % 4) + 1)), at(t))), setTimeout(() => onLit(null), at(beats.length * (60 / bpm)))];
   }
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it.

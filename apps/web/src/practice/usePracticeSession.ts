@@ -29,6 +29,7 @@ export interface SkillResult {
 
 const MAX_LATENCY_MS = 600_000; // AttemptRecord.latencyMs limit
 const SETTLE_MS = 400; // next() ignores taps this soon after answer(): the second tap of a double tap
+const TAP_SETTLE_MS = 1000; // after a tap-beat take: late taps in the groove's rhythm mustn't skip the result
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 const shift = (es: NoteEvent[], by: number) => es.map((e) => ({ ...e, time: e.time + by }));
 const promptOnly = (q: Question) => shift(q.prompt, -q.prompt[0]!.time);
@@ -201,7 +202,7 @@ export function usePracticeSession(
   }
 
   function next() {
-    if (phaseRef.current !== 'feedback' || now() - answeredAt.current < SETTLE_MS) return;
+    if (phaseRef.current !== 'feedback' || now() - answeredAt.current < (q.kind === 'tap-beat' ? TAP_SETTLE_MS : SETTLE_MS)) return;
     engine.stopAll();
     clearLights();
     setChosen(null);

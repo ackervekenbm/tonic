@@ -176,22 +176,26 @@ describe('learn', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home', 'Melody']);
   });
 
-  it('lists Finding home\'s 11 lessons, then Melody\'s 8, in order', async () => {
+  it('lists Finding home\'s 10 lessons, then Melody\'s 9, in order', async () => {
     await open('/learn');
-    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(15).map((a) => a.getAttribute('href'))).toEqual(
-      ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'rhythm-phrase-ends', 'mel-9-12', 'mel-long', 'mel-anchors'].map((id) => `/learn/${id}`),
+    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(14).map((a) => a.getAttribute('href'))).toEqual(
+      ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors'].map((id) => `/learn/${id}`),
     );
-    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(4, 15).map((a) => a.getAttribute('href'))).toEqual(
-      ['home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v', 'rhythm-beat', 'rhythm-downbeat']
+    expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(4, 14).map((a) => a.getAttribute('href'))).toEqual(
+      ['home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v', 'rhythm-beat']
         .map((id) => `/learn/${id}`),
     );
   });
 
-  it('Feel the beat: a groove example, and calibration on the page (then its offset, with Recalibrate)', async () => {
+  it('Feel the beat: a groove example (its count lit along), and calibration on the page (then its offset, with Recalibrate)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/learn/rhythm-beat');
     fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[0]!);
     const events = play.mock.calls.at(-1)![0] as { voice?: string }[];
     expect(events.filter((e) => e.voice === 'click')).toHaveLength(20);
+    await act(async () => void vi.advanceTimersByTime(60_000 / 90 + 10)); // the second beat: its count is lit
+    expect(screen.getByText('2')).not.toHaveClass('text-muted');
+    expect(screen.getByText('1')).toHaveClass('text-muted');
     expect(screen.getByText(/Tap along to the click you hear/)).toBeInTheDocument();
     cleanup();
     setTapOffset(180);
