@@ -166,6 +166,7 @@ describe('kind-aware schema', () => {
     const ok = { length: [5, 8], degrees: ['1', '2', '3', '5'], start: 'tonic', maxLeap: 2, register: [48, 76], timbres: ['piano'], skill: 'melody.medium' };
     expect((await parse(withT(ok))).success).toBe(true);
     expect((await parse(withT({ ...ok, length: [9, 16], degrees: ['3', '4', '5'], start: 'any', skill: 'melody.long' }))).success).toBe(true);
+    expect((await parse(withT({ ...ok, length: [3, 16], degrees: ['1', '2', '3', '5', '6'], skill: 'melody.pentatonic' }))).success).toBe(true);
     for (const bad of [
       { ...ok, length: [3, 8] }, // outside melody.medium's 5-8
       { ...ok, length: [8, 5] },
@@ -174,6 +175,7 @@ describe('kind-aware schema', () => {
       { ...ok, degrees: ['2', '3', '4'] }, // starts on 1
       { ...ok, degrees: ['2', '3', '4'], start: 'any' }, // a 5-note phrase ends on 1
       { ...ok, skill: 'melody.huge' },
+      { ...ok, degrees: ['1', '2', '3', '4', '5'], skill: 'melody.pentatonic' }, // 4 is not pentatonic
     ])
       expect((await parse(withT(bad))).success).toBe(false);
   });

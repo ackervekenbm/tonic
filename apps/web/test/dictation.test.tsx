@@ -71,7 +71,13 @@ describe('dictation answer', () => {
     type(['1']);
     expect(check).toBeEnabled();
     type(['Backspace', '3']);
+    expect(screen.getByText('Note 3 of 3: 3')).toBeInTheDocument(); // the polite live region
+    // Backspace in rewrite clears the picked slot, which stays picked.
     fireEvent.click(screen.getByRole('button', { name: 'Note 1: 3, tap to change' }));
+    type(['Backspace']);
+    expect(screen.getByRole('button', { name: 'Note 1: empty' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Note 3: 3, tap to change' })).toBeInTheDocument();
+    expect(check).toBeDisabled();
     type(['2']);
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(onAnswer).toHaveBeenCalledWith('2-2-3');
@@ -133,12 +139,27 @@ describe('dictation in the player', () => {
     expect(screen.getByRole('status')).toHaveTextContent('15 of 16 notes right.');
     await act(async () => {});
     expect(records.slice(1)).toEqual([expect.objectContaining({ templateId: 'dict-t', correct: false, answer: wrong.join('-') })]);
-    await act(async () => void vi.advanceTimersByTime(400));
+    // The second tap of a double tap on Check: ignored.
     fake.play.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Play the phrase' }));
+    expect(fake.play).not.toHaveBeenCalled();
+    // The feedback lights your note 3 at its time (1 s).
+    await act(async () => void vi.advanceTimersByTime(1100));
+    expect(slots[2]).toHaveAttribute('data-playing');
     const yours = screen.getByRole('button', { name: 'Play yours' });
     fireEvent.pointerDown(yours, { button: 0 });
     fireEvent.click(yours);
     expect(fake.play.mock.calls[0]![0].map((e) => e.midi)).toEqual(wrong.map((d) => q.tonicMidi + [0, 2, 4, 5, 7, 9, 11][Number(d) - 1]!));
+    await act(async () => void vi.advanceTimersByTime(500));
+    expect(slots[1]).toHaveAttribute('data-playing');
+    await act(async () => void vi.advanceTimersByTime(500));
+    expect(slots[2]).toHaveAttribute('data-playing');
+    expect(slots[1]).not.toHaveAttribute('data-playing');
+    // The phrase rings note 7's correct badge at 3 s.
+    fireEvent.click(screen.getByRole('button', { name: 'Play the phrase' }));
+    await act(async () => void vi.advanceTimersByTime(3100));
+    expect(slots[6]!.querySelector('[data-playing]')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-playing]')).toHaveLength(1);
     // Still on the feedback: the tap did not continue.
     expect(screen.getByRole('button', { name: 'Play the phrase' })).toBeInTheDocument();
   });

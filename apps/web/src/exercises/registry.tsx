@@ -56,8 +56,8 @@ export interface Coach {
 export interface Sound {
   /** Played after an answer, e.g. how the chosen note resolves home. */
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
-  /** The answer a feedback note lights. */
-  lit(q: Question, midi: number): string;
+  /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note). */
+  lit(q: Question, midi: number, index: number): string;
   /** The note (or notes, e.g. a chord) a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
   preview?(q: Question, answer: string): number | NoteEvent[];
 }
@@ -120,7 +120,12 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
       const mine = phraseOf(q as DictationQuestion, answer);
       return [...mine, ...phrase.map((e) => ({ ...e, time: e.time + end(mine) + GAP }))];
     },
-    lit: (q, midi) => String(MAJOR.indexOf((((midi - q.tonicMidi!) % 12) + 12) % 12) + 1),
+    // By place, as degrees repeat: "yours:<i>" for your notes, "phrase:<i>" for the phrase after them. Right, the
+    // phrase alone plays, and lights your (identical) slots.
+    lit: (q, _midi, index) => {
+      const n = (q as DictationQuestion).notes.length;
+      return index < n ? `yours:${index}` : `phrase:${index - n}`;
+    },
   },
 };
 

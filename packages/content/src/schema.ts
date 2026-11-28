@@ -63,6 +63,7 @@ const dictationTemplate = z.object({
   })
     .refine(({ skill, length: [a, b] }) => a >= SKILL_LENGTHS[skill][0] && b <= SKILL_LENGTHS[skill][1], 'length outside the skill\'s band')
     .refine(({ degrees, maxLeap }) => degrees.map(Number).sort((a, b) => a - b).every((d, i, ds) => !i || d - ds[i - 1]! <= maxLeap), 'every degree must be within maxLeap of the next')
+    .refine(({ skill, degrees }) => skill !== 'melody.pentatonic' || degrees.every((d) => ['1', '2', '3', '5', '6'].includes(d)), 'pentatonic degrees are 1, 2, 3, 5 and 6')
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
