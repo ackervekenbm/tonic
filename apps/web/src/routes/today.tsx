@@ -19,7 +19,7 @@ function Today() {
   const userId = useSession().data?.user.id ?? '';
   const seenSet = seenLessons(userId);
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
-  const lessonId = nextLessonId(mastery, seenSet, testedOut);
+  const lessonId = nextLessonId(mastery, seenSet, testedOut, practiced);
   const tz = new Date().getTimezoneOffset();
   const today = localDay(Date.now(), tz);
   const plan = useMemo(() => todayPlan(content, attempts, today, tz, seenLessons(userId), testedOut), [attempts, today, tz, userId, testedOut]);

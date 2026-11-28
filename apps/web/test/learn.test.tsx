@@ -115,8 +115,12 @@ describe('today', () => {
     expect(screen.queryByRole('link', { name: /^(Start|Learn)/ })).toBeNull();
   });
 
-  it('an owner who tested out of Notes & keyboard and mastered 1, 3 and 5 is sent to the major scale', async () => {
-    await open('/', [...testedOut, ...mastered('degree.1.major'), ...mastered('degree.5.major'), ...mastered('degree.3.major', 20, 'deg-1-3-5-major')]);
+  it('an owner who tested out of Notes & keyboard and mastered 1, 3 and 5 is sent to the hum lesson, then the major scale', async () => {
+    const before = [...testedOut, ...mastered('degree.1.major'), ...mastered('degree.5.major'), ...mastered('degree.3.major', 20, 'deg-1-3-5-major')];
+    await open('/', before);
+    expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-hum');
+    cleanup();
+    await open('/', [...before, ...mastered('degree.1.major', 1, 'hum-1-3-5')]);
     expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-major-scale');
   });
 
@@ -171,10 +175,10 @@ describe('learn', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Notes & keyboard', 'Finding home']);
   });
 
-  it('lists Finding home\'s 8 lessons in order', async () => {
+  it('lists Finding home\'s 9 lessons in order', async () => {
     await open('/learn');
     expect(screen.getAllByRole('link', { name: /^Learn: / }).slice(4).map((a) => a.getAttribute('href'))).toEqual(
-      ['home-1-vs-5', 'home-1-3-5', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'].map((id) => `/learn/${id}`),
+      ['home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v'].map((id) => `/learn/${id}`),
     );
   });
 
@@ -186,7 +190,7 @@ describe('learn', () => {
     await open('/learn', testedOut);
     expect(screen.getByText('Done by test-out')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
-    expect(screen.getAllByText('Not started')).toHaveLength(8); // only Finding home's lessons
+    expect(screen.getAllByText('Not started')).toHaveLength(9); // only Finding home's lessons
   });
 
   it('shows skills mastered per lesson', async () => {
@@ -201,13 +205,13 @@ describe('learn', () => {
     expect(screen.getAllByRole('link', { name: /^Practice/ })).toHaveLength(1);
     const start = screen.getByRole('link', { name: 'Start lesson: The home chord: 1, 3 and 5' });
     expect(start).toHaveAttribute('href', '/learn/home-1-3-5');
-    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(12);
+    expect(screen.getAllByRole('link', { name: /^Learn: / })).toHaveLength(13);
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
     await open('/learn', mastered('degree.1.major'));
     expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
-    expect(screen.getAllByText('Not started')).toHaveLength(11); // Notes & keyboard, the later Finding home lessons, and home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.getAllByText('Not started')).toHaveLength(12); // Notes & keyboard, the later Finding home lessons, and home-1-3-5 shares degree.1 but has no attempts of its own
     expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
   });
 

@@ -57,6 +57,17 @@ answers.push(
   </div>,
 );
 
+// Hum: waiting for Reveal, and revealed (grade buttons).
+const HumAnswer = ANSWER_UI.hum;
+const hum = generate({ id: 'hum', kind: 'hum', params: { degrees: ['1', '3', '5'], register: [48, 76], timbres: ['piano'] } }, 7);
+for (const revealed of [false, true])
+  answers.push(
+    <div key={`hum-${revealed}`} className="w-full">
+      <p className="mb-2 text-sm text-muted">{revealed ? 'hum, revealed' : 'hum, before reveal'}</p>
+      <HumAnswer q={hum} phase="answering" onAnswer={noop} onReveal={noop} onReplay={noop} onTonic={noop} selected={null} chosen={null} correct={null} lit={null} revealed={revealed} />
+    </div>,
+  );
+
 // ~12 weeks of mixed counts (0 to 12 a day) so every shade shows.
 const day = 86_400_000;
 const attempts: AttemptRecord[] = Array.from({ length: 84 }, (_, d) =>

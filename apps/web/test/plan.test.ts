@@ -85,12 +85,40 @@ describe('todayPlan', () => {
     }));
 });
 
+// One real (not test-out) hum attempt: the hum lesson counts as practised.
+const hummed = () => master('hum-1-3-5', ['degree.1.major']).slice(0, 1);
+
 describe('the full Finding home course', () => {
   const full = { ...all, courses: [found], lessons: all.lessons.filter((l) => found.lessons.includes(l.id)) };
   const degrees = ['1', '2', '3', '4', '5', '6', '7'].map((d) => `degree.${d}.major`);
 
+  it('never reviews a self-graded (hum) template, nor offers one when everything is learnt', () => {
+    const hum = (items: { templateId: string }[]) => items.filter((i) => i.templateId.startsWith('hum-'));
+    expect(hum(todayPlan(full, [...master('deg-all-major', degrees), ...hummed()], D + 1, 0, new Set(['home-major-scale'])).items)).toEqual([]);
+    // Finding home up to the hum lesson, everything mastered and nothing due: the fallback session.
+    const three = { ...found, lessons: found.lessons.slice(0, 3) };
+    const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
+    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed()], D, 0).items.map((i) => i.templateId)).toEqual([
+      'deg-1-5-major', 'deg-1-3-5-major',
+    ]);
+    // Due after the hum lesson: reviewed from the latest lesson that has a listening template.
+    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed()], D + 1, 0).items).toEqual([
+      { templateId: 'deg-1-3-5-major', count: 10 },
+    ]);
+  });
+
+  it('1, 3 and 5 mastered but never hummed: the hum lesson is next, opened on its page', () => {
+    const three = { ...found, lessons: found.lessons.slice(0, 3) };
+    const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
+    const attempts = master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']);
+    expect(todayPlan(upToHum, attempts, D, 0)).toEqual({ items: [], newLessonId: 'home-hum' });
+    // A test-out hum attempt doesn't count as practising it.
+    const testOut = hummed().map((a) => ({ ...a, params: { testOut: 'run' } }));
+    expect(todayPlan(upToHum, [...attempts, ...testOut], D, 0).newLessonId).toBe('home-hum');
+  });
+
   it('once degrees 6 and 7 are learnt, due degree reviews come from the all-degrees template; the next lesson is key signatures', () =>
-    expect(todayPlan(full, master('deg-all-major', degrees), D + 1, 0, new Set(['home-major-scale']))).toEqual({
+    expect(todayPlan(full, [...master('deg-all-major', degrees), ...hummed()], D + 1, 0, new Set(['home-major-scale']))).toEqual({
       items: [{ templateId: 'deg-all-major', count: 10 }],
       newLessonId: 'home-key-signatures',
     }));

@@ -46,7 +46,7 @@ async function open(path: string, history: 'practised' | 'seen' | 'new' = 'pract
   localStorage.clear();
   clearAudioChecked();
   if (checked) setAudioChecked();
-  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5']));
+  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5', 'home-hum', 'home-6-and-7']));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
@@ -214,12 +214,16 @@ describe('practice screen', () => {
 
   it('a first visit warms up (unscored), then plays a short scored session', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Hold animation frames: with real time advancing, a slow runner could otherwise fill the region before we look.
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (frames.push(cb), frames.length));
     await open('/practice/home-1-vs-5', 'seen');
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
     // The live region exists empty first: text that arrives with its region is usually not announced.
     const coach = document.querySelector('[aria-live="polite"]');
     expect(coach).toBeEmptyDOMElement();
-    await act(async () => void vi.advanceTimersByTime(20));
+    raf.mockRestore();
+    await act(async () => frames.splice(0).forEach((cb) => cb(performance.now())));
     expect(coach).toHaveTextContent('These chords set the key. Then one note plays.');
     for (let i = 0; i < 5; i++) {
       await prompt();
@@ -246,5 +250,66 @@ describe('practice screen', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
     await act(async () => {});
     expect(records).toHaveLength(1);
+  });
+
+  const lastPlay = () => fake.play.mock.calls.at(-1)![0];
+  const humOne = async (grade: string) => {
+    await prompt();
+    expect(lastPlay()).toHaveLength(16); // the cadence only: the target waits for Reveal
+    expect(screen.queryByRole('button', { name: 'Nailed it' })).toBeNull();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Replay' }), { button: 0 });
+    expect(lastPlay()).toHaveLength(16);
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal' }));
+    expect(lastPlay()).toHaveLength(1);
+    expect(lastPlay()[0]!.time).toBeCloseTo(2.35); // after the cadence (still sounding at the fake clock's 0), not over it
+    // The second tap of a double tap on Reveal lands on a grade: ignored, the target is still to be heard.
+    fireEvent.pointerDown(screen.getByRole('button', { name: grade }), { button: 0 });
+    expect(screen.getByRole('button', { name: grade })).toBeInTheDocument();
+    expect(screen.queryByText('Tap anywhere to continue')).toBeNull();
+    await settle();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Replay' }), { button: 0 });
+    expect(lastPlay()).toHaveLength(17); // after Reveal: cadence and target
+    fireEvent.pointerDown(screen.getByRole('button', { name: grade }), { button: 0 });
+    expect(screen.getByRole('status')).toHaveTextContent(grade === 'Nailed it' ? /Nailed it: that was degree [1-7]\./ : /next time, hum/);
+    await settle();
+    proceed();
+  };
+
+  it('hum: a scored run plays the cadence, reveals on request and logs self-grades', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fake.play.mockClear();
+    await open('/practice/home-hum', 'new', [{ ...earlier, templateId: 'hum-1-3-5' }]);
+    expect(screen.getByText('1/10')).toBeInTheDocument();
+    for (let i = 0; i < 10; i++) await humOne(i % 2 ? 'Missed' : 'Nailed it');
+    expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
+    const mine = (records as { templateId: string; correct: unknown; selfGrade: unknown; answer: string }[]).slice(1);
+    expect(mine).toHaveLength(10);
+    for (const [i, r] of mine.entries()) expect(r).toMatchObject({ correct: null, selfGrade: i % 2 ? 'missed' : 'nailed', answer: i % 2 ? 'missed' : 'nailed' });
+    expect(screen.getAllByText(/^Hummed \d+: \d+ nailed, 0 close$/).length).toBeGreaterThan(0);
+  });
+
+  it('hum: the warm-up explains humming and self-grading, and logs nothing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-hum', 'seen');
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    await prompt();
+    expect(screen.getByText(/grade yourself honestly/)).toHaveTextContent(/Use the keyboard instead/);
+    for (let i = 0; i < 5; i++) await humOne('Close');
+    await act(async () => {});
+    expect(records).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  });
+
+  it('a warm-up guides the first question of each template: the hum one in degrees 6 and 7', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-6-and-7', 'seen');
+    await prompt();
+    expect(screen.getByText(/^Is it home \(1\)/)).toHaveAttribute('aria-live', 'polite');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    await settle();
+    proceed();
+    await prompt();
+    expect(screen.getByText(/grade yourself honestly/)).toHaveAttribute('aria-live', 'polite');
   });
 });

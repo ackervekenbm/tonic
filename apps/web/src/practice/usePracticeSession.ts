@@ -1,5 +1,5 @@
 import { contentVersion, loadContent } from '@tonic/content';
-import { keyId, KIND_REGISTRY, newSeed, type AudioEngine, type NoteEvent, type Question } from '@tonic/engine';
+import { keyId, KIND_REGISTRY, newSeed, SELF_GRADES, type AudioEngine, type NoteEvent, type Question } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { v7 } from 'uuid';
@@ -17,10 +17,14 @@ export const WARMUP_COUNT = 5;
 export const FIRST_SESSION_COUNT = 10;
 
 export type Phase = 'listening' | 'answering' | 'feedback' | 'summary';
+/** `correct` of `total` graded answers; self-graded (hummed) ones are counted apart, by grade. */
 export interface SkillResult {
   skillId: string;
   correct: number;
   total: number;
+  hummed: number;
+  nailed: number;
+  close: number;
 }
 
 const MAX_LATENCY_MS = 600_000; // AttemptRecord.latencyMs limit
@@ -63,9 +67,14 @@ export function usePracticeSession(
   const [chosen, setChosen] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [lit, setLit] = useState<string | null>(null);
-  const [answered, setAnswered] = useState<{ skillIds: string[]; correct: boolean }[]>([]);
+  const [answered, setAnswered] = useState<{ skillIds: string[]; correct: boolean | null; selfGrade: AttemptRecord['selfGrade'] }[]>([]);
+  // A self-graded kind's prompt (the target) waits for Reveal.
+  const [revealed, setRevealed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const promptOnset = useRef(0);
+  const revealedAt = useRef(0);
+  // Engine time the last cadence ends: a Reveal during it waits, so the chord isn't cut off.
+  const cadenceEnd = useRef(0);
   const answeredAt = useRef(0);
   // After an interruption the listener has lost the key, so the next playback includes the cadence.
   const forceCadence = useRef(false);
@@ -74,6 +83,7 @@ export function usePracticeSession(
   const checked = useAudioChecked();
   const ready = useSyncExternalStore(engine.subscribe, engine.getState) === 'ready' && checked;
   const q = questions[index]!;
+  const hidden = !!KIND_REGISTRY[q.kind].selfGraded;
 
   const clearLights = () => {
     lights.current.forEach(clearTimeout);
@@ -85,6 +95,7 @@ export function usePracticeSession(
   useEffect(() => {
     if (ready || (phaseRef.current !== 'answering' && phaseRef.current !== 'listening')) return;
     forceCadence.current = true;
+    setRevealed(false); // the target is heard again on the next Reveal
     setPhase('listening');
   }, [ready]);
 
@@ -96,13 +107,14 @@ export function usePracticeSession(
     // The key carries over only from a question that set it (played a cadence) in the same key.
     const cadence = forceCadence.current || !prev?.context.length || !prev.key || !q.key || keyId(prev.key) !== keyId(q.key);
     forceCadence.current = false;
-    const events = cadence ? [...q.context, ...q.prompt] : promptOnly(q);
+    const events = hidden ? q.context : cadence ? [...q.context, ...q.prompt] : promptOnly(q);
     // Nothing to hear (e.g. naming a marked key): straight to answering.
     if (!events.length) {
       promptOnset.current = now();
       return setPhase('answering');
     }
     const { startsAt, stop } = engine.play(events, q.timbre ?? 'piano');
+    cadenceEnd.current = startsAt + end(q.context);
     const onset = startsAt + events.at(-1)!.time - engine.currentTime();
     const timer = setTimeout(() => {
       promptOnset.current = now();
@@ -126,8 +138,10 @@ export function usePracticeSession(
   function answer(d: string, sounding = false) {
     if (phaseRef.current !== 'answering') return;
     const correct = KIND_REGISTRY[q.kind].grade(q, d);
-    // shortcut: no kind self-grades yet, so a null grade can't be logged; the hum slice (slice 5) adds selfGrade here.
-    if (correct === null) throw new Error(`${q.kind} answers need a self-grade`);
+    // Self-graded: the answer is the grade, given only after Reveal.
+    const selfGrade = correct === null ? SELF_GRADES.find((g) => g === d) : null;
+    // Not before the target is heard: the second tap of a double tap on Reveal lands here.
+    if (selfGrade === undefined || (hidden && (!revealed || now() - revealedAt.current < SETTLE_MS))) return;
     setPhase('feedback');
     const t = now();
     answeredAt.current = t;
@@ -146,7 +160,7 @@ export function usePracticeSession(
         timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : (q.timbre ?? '-'),
         answer: d,
         correct,
-        selfGrade: null,
+        selfGrade,
         latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
         clientTs: new Date(t).toISOString(),
       };
@@ -158,12 +172,12 @@ export function usePracticeSession(
     setChosen(d);
 
     setCorrect(correct);
-    setAnswered((a) => [...a, { skillIds: q.skillIds, correct }]);
+    setAnswered((a) => [...a, { skillIds: q.skillIds, correct, selfGrade }]);
 
     clearLights();
     const sound = SOUND[q.kind];
     if (!sound) return;
-    const events = sound.feedback(q, d, correct);
+    const events = sound.feedback(q, d, !!correct);
     const played = sounding ? events.slice(1) : events;
     const { startsAt } = engine.play(played, q.timbre ?? 'piano');
     const at = (time: number) => (startsAt + time - engine.currentTime()) * 1000;
@@ -191,6 +205,7 @@ export function usePracticeSession(
     setChosen(null);
     setCorrect(null);
     setSelected(null);
+    setRevealed(false);
     if (index + 1 >= questions.length) {
       // The device now holds progress worth keeping. Asked here, once per device, because Firefox shows a prompt.
       if (!warmup) void requestPersistence();
@@ -205,7 +220,16 @@ export function usePracticeSession(
     engine.stopAll();
     clearLights();
     // With the cadence: a bare prompt carries no key, and for degree 1 it would equal "play tonic".
-    engine.play([...q.context, ...q.prompt], q.timbre ?? 'piano');
+    const { startsAt } = engine.play(hidden && !revealed ? q.context : [...q.context, ...q.prompt], q.timbre ?? 'piano');
+    cadenceEnd.current = startsAt + end(q.context);
+  }
+
+  /** Self-graded kinds: play the target now; the grade buttons follow. */
+  function reveal() {
+    if (phaseRef.current !== 'answering' || !hidden || revealed) return;
+    engine.play(shift(promptOnly(q), Math.max(0, cadenceEnd.current - engine.currentTime())), q.timbre ?? 'piano');
+    revealedAt.current = now();
+    setRevealed(true);
   }
 
   function playTonic() {
@@ -215,12 +239,17 @@ export function usePracticeSession(
   const asked = content.skills.map((k) => k.id).filter((id) => questions.some((x) => x.skillIds.includes(id)));
   const results: SkillResult[] = asked.map((skillId) => {
     const mine = answered.filter((a) => a.skillIds.includes(skillId));
-    return { skillId, correct: mine.filter((a) => a.correct).length, total: mine.length };
+    const graded = mine.filter((a) => a.correct !== null);
+    const hummed = mine.filter((a) => a.selfGrade);
+    return {
+      skillId, correct: graded.filter((a) => a.correct).length, total: graded.length,
+      hummed: hummed.length, nailed: hummed.filter((a) => a.selfGrade === 'nailed').length, close: hummed.filter((a) => a.selfGrade === 'close').length,
+    };
   });
 
   // This question is its template's first in the run: a test-out guides it (a bass degree-id differs from a melody one).
   const firstOfTemplate = questions.findIndex((x) => x.templateId === q.templateId) === index;
   const right = answered.filter((a) => a.correct).length;
 
-  return { phase, question: q, index, total: questions.length, firstOfTemplate, right, chosen, correct, selected, lit, saveFailed, replay, playTonic, select, answer, next, results };
+  return { phase, question: q, index, total: questions.length, firstOfTemplate, right, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
 }

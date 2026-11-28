@@ -23,7 +23,8 @@ invited people.
 ## Highlights
 
 - ⌨️ **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
-- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, and the chords I, IV and V.
+- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, humming degrees yourself, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, and the chords I, IV and V.
+- 🎤 **Hum it, then reveal.** Sing the note, hear the answer, grade yourself — or find it on the keyboard.
 - 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first practice on a device, a quick audio check plays a chord and asks if you heard it, with tips if not.
 - ⏭️ **Test out.** Already know a course? Answer 20 questions from it; get 18 right and the whole course is marked done.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored.
@@ -31,7 +32,7 @@ invited people.
 - 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
 - 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently; Profile adds a 12-week practice calendar and weekly accuracy.
 - 🌗 **Your way.** Note names and System / Light / Dark appearance, saved on this device.
-- 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space and T on a keyboard.
+- 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space, T and R (reveal) on a keyboard.
 - 📴 **Works offline.** Install it to your home screen and practise without a network; your answers stay on the device and sync when you are back online.
 - 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.
 - 🔑 **Passkeys.** Add one on Profile, then sign in with your fingerprint, face or device PIN; your password keeps working.

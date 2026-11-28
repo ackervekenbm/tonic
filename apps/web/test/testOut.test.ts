@@ -47,8 +47,8 @@ describe('testedOutCourses', () => {
   });
   it('skips tested-out lessons for the next lesson and the plan', () => {
     const out = testedOutCourses(run(same(20), 20));
-    expect(content.courses[0]!.lessons).toContain(nextLessonId(new Map(), new Set()));
-    const next = nextLessonId(new Map(), new Set(), out);
+    expect(content.courses[0]!.lessons).toContain(nextLessonId(new Map(), new Set(), new Set(), new Set()));
+    const next = nextLessonId(new Map(), new Set(), out, new Set());
     expect(c1!.lessons).not.toContain(next);
     expect(c2!.lessons).toContain(next);
     expect(todayPlan(content, [], 20_000, 0, new Set(), out).newLessonId).toBe(next);

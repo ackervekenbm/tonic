@@ -7,6 +7,7 @@ export * from './exercises/stepSize';
 export * from './exercises/noteName';
 export * from './exercises/chordId';
 export * from './exercises/keySignature';
+export * from './exercises/hum';
 export * from './exercises/kinds';
 export * from './mastery';
 export * from './audio/samples';
