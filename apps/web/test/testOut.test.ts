@@ -54,6 +54,16 @@ describe('Minor & modes test-out', () => {
   });
 });
 
+describe('Chords & progressions test-out', () => {
+  it('asks the chord, triad and progression templates, never the tap-beat one, and a 20-question run passes the course', () => {
+    expect(courseTemplates('chords')).toContain('tap-downbeat-band');
+    const asked = testOutTemplates('chords');
+    expect(asked).toEqual(['triad-major-minor', 'triad-all', 'chord-i-iv-v-vi', 'chord-diatonic', 'prog-loops-3', 'prog-loops-all', 'prog-cadences', 'chord-borrowed', 'prog-borrowed']);
+    const templates = Array.from({ length: 20 }, (_, i) => asked[i % asked.length]!);
+    expect([...testedOutCourses(run(templates, 18))]).toEqual(['chords']);
+  });
+});
+
 describe('testedOutCourses', () => {
   it('an unknown-course run is ignored', () => expect(testedOutCourses(run(Array<string>(20).fill('nope'), 20)).size).toBe(0));
   it('ungraded attempts do not count', () => {

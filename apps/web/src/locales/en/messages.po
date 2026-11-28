@@ -317,7 +317,7 @@ msgstr "A key signature: the sharps or flats a minor key shares with its relativ
 msgid "A low note holds home while a short tune plays over it."
 msgstr "A low note holds home while a short tune plays over it."
 
-#: src/routes/lesson.tsx:261
+#: src/routes/lesson.tsx:267
 msgid "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 msgstr "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 
@@ -383,6 +383,7 @@ msgstr "Appearance"
 msgid "Audio"
 msgstr "Audio"
 
+#: src/components/DiatonicChords.tsx:14
 #: src/exercises/registry.tsx:104
 msgid "augmented"
 msgstr "augmented"
@@ -419,8 +420,8 @@ msgstr "Axis from vi: it starts on vi, the minor chord, not on home."
 msgid "Axis: home first, and V goes to vi."
 msgstr "Axis: home first, and V goes to vi."
 
-#: src/routes/lesson.tsx:223
-#: src/routes/lesson.tsx:230
+#: src/routes/lesson.tsx:229
+#: src/routes/lesson.tsx:236
 #: src/routes/practice.tsx:73
 #: src/routes/practice.tsx:367
 #: src/routes/testout.tsx:31
@@ -446,7 +447,7 @@ msgstr "Black key"
 #~ msgid "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 #~ msgstr "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
-#: src/routes/lesson.tsx:253
+#: src/routes/lesson.tsx:259
 msgid "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 msgstr "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
@@ -467,7 +468,7 @@ msgstr "Calibrate taps — needed for rhythm lessons, 20 seconds"
 #~ msgstr "Calibrate taps in Profile → Audio for fairer timing"
 
 #: src/exercises/tap-beat/TapAnswer.tsx:132
-#: src/routes/lesson.tsx:176
+#: src/routes/lesson.tsx:182
 msgid "Calibrated: about {offset} ms"
 msgstr "Calibrated: about {offset} ms"
 
@@ -669,6 +670,7 @@ msgstr "Delete {0} from this device?"
 msgid "Did you hear a chord?"
 msgstr "Did you hear a chord?"
 
+#: src/components/DiatonicChords.tsx:14
 #: src/exercises/registry.tsx:104
 msgid "diminished"
 msgstr "diminished"
@@ -949,7 +951,7 @@ msgstr "Is it {options}? Tap your answer. Replay plays it all again; Play tonic 
 #~ msgid "Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too."
 #~ msgstr "Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too."
 
-#: src/routes/lesson.tsx:284
+#: src/routes/lesson.tsx:297
 msgid "Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too."
 msgstr "Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too."
 
@@ -1061,7 +1063,7 @@ msgstr "Loop a phrase and slow it down to hear each note. The pitch stays the sa
 msgid "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home."
 msgstr "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home."
 
-#: src/routes/lesson.tsx:286
+#: src/routes/lesson.tsx:299
 msgid "Loop a short phrase, slow it down, and find its notes one by one."
 msgstr "Loop a short phrase, slow it down, and find its notes one by one."
 
@@ -1072,6 +1074,10 @@ msgstr "Loop end"
 #: src/components/Waveform.tsx:66
 msgid "Loop start"
 msgstr "Loop start"
+
+#: src/routes/lesson.tsx:295
+msgid "Loop your chorus and listen to the bass: which loop is it?"
+msgstr "Loop your chorus and listen to the bass: which loop is it?"
 
 #: src/exercises/registry.tsx:248
 msgid "lower"
@@ -1085,6 +1091,7 @@ msgstr "Lower"
 msgid "Main"
 msgstr "Main"
 
+#: src/components/DiatonicChords.tsx:14
 #: src/exercises/registry.tsx:104
 #: src/exercises/registry.tsx:107
 #: src/songs/FindKey.tsx:23
@@ -1128,6 +1135,7 @@ msgstr "Mastered"
 msgid "Mastery {pct}% of last {trials}"
 msgstr "Mastery {pct}% of last {trials}"
 
+#: src/components/DiatonicChords.tsx:14
 #: src/exercises/registry.tsx:104
 #: src/exercises/registry.tsx:107
 #: src/songs/FindKey.tsx:23
@@ -1356,11 +1364,11 @@ msgstr "Only once you've checked it against a source you trust, like sheet music
 msgid "Open a song"
 msgstr "Open a song"
 
-#: src/routes/lesson.tsx:290
+#: src/routes/lesson.tsx:303
 msgid "Open a song file you have: it stays on this device."
 msgstr "Open a song file you have: it stays on this device."
 
-#: src/routes/lesson.tsx:282
+#: src/routes/lesson.tsx:293
 msgid "Open a song you know in the Song lab, loop the chorus, and find home with the drone."
 msgstr "Open a song you know in the Song lab, loop the chorus, and find home with the drone."
 
@@ -1368,7 +1376,7 @@ msgstr "Open a song you know in the Song lab, loop the chorus, and find home wit
 msgid "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 msgstr "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 
-#: src/routes/lesson.tsx:293
+#: src/routes/lesson.tsx:306
 msgid "Open the Song lab"
 msgstr "Open the Song lab"
 
@@ -1409,10 +1417,14 @@ msgid "Plagal: IV goes straight home to I, the soft \"amen\" ending."
 msgstr "Plagal: IV goes straight home to I, the soft \"amen\" ending."
 
 #: src/exercises/progression-id/ProgressionAnswer.tsx:48
-#: src/routes/lesson.tsx:44
+#: src/routes/lesson.tsx:45
 #: src/routes/song.tsx:170
 msgid "Play"
 msgstr "Play"
+
+#: src/components/DiatonicChords.tsx:28
+msgid "Play {label}: {root} {quality}"
+msgstr "Play {label}: {root} {quality}"
 
 #: src/components/AudioCheck.tsx:81
 msgid "Play again"
@@ -1476,7 +1488,7 @@ msgstr "Reading the song…"
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
-#: src/routes/lesson.tsx:180
+#: src/routes/lesson.tsx:186
 msgid "Recalibrate"
 msgstr "Recalibrate"
 
@@ -1636,7 +1648,7 @@ msgstr "Start"
 msgid "Start lesson"
 msgstr "Start lesson"
 
-#: src/routes/lesson.tsx:309
+#: src/routes/lesson.tsx:322
 #: src/routes/today.tsx:77
 msgid "Start practice"
 msgstr "Start practice"
@@ -1710,6 +1722,10 @@ msgstr "That passkey didn't work. Use your password instead."
 #: src/songs/FindNotes.tsx:160
 msgid "That's 16 notes, the most a phrase can hold here."
 msgstr "That's 16 notes, the most a phrase can hold here."
+
+#: src/components/DiatonicChords.tsx:41
+msgid "The chords of C major, one on each degree of the scale: {list}. Capital numerals are major, small ones minor, ° diminished."
+msgstr "The chords of C major, one on each degree of the scale: {list}. Capital numerals are major, small ones minor, ° diminished."
 
 #: src/exercises/registry.tsx:207
 msgid "the fifth (5)"
@@ -1843,7 +1859,7 @@ msgstr "Too many attempts. Wait a minute and try again."
 msgid "Try again"
 msgstr "Try again"
 
-#: src/routes/lesson.tsx:278
+#: src/routes/lesson.tsx:289
 msgid "Try it on your music"
 msgstr "Try it on your music"
 
@@ -1888,7 +1904,7 @@ msgstr "Use the keyboard instead"
 msgid "Volume"
 msgstr "Volume"
 
-#: src/routes/lesson.tsx:309
+#: src/routes/lesson.tsx:322
 #: src/routes/today.tsx:81
 msgid "Warm up"
 msgstr "Warm up"
@@ -1938,7 +1954,7 @@ msgstr "Waveform"
 msgid "We couldn't find that course."
 msgstr "We couldn't find that course."
 
-#: src/routes/lesson.tsx:220
+#: src/routes/lesson.tsx:226
 #: src/routes/practice.tsx:70
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."

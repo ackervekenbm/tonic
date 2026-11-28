@@ -44,7 +44,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   prior at 110, Ellis dynamic programming with tightness 100, weak beats at
   either end trimmed; silence gives `{ bpm: 0, beats: [] }`).
 - `packages/content` — courses, lessons and exercise templates as data
-  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, `minor-modes`, in that order in
+  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, `minor-modes`, `chords`, in that order in
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
   examples play `'cadence'`, `{ degrees }` (after a cadence, always rising),
   `{ phrase }` (a melody after a cadence in the order given, in the octave above
@@ -67,23 +67,33 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `mode.major-minor`, `mode.mixolydian` (major vs Mixolydian), `mode.dorian`
   (minor vs Dorian), any other set `mode.modal`. Today reads a mode lesson as
   "hear degrees 1, 5, and ♭7 in Mixolydian, and tell major from Mixolydian".
+  `chords.ts` (Chords & progressions): `chords-quality` (triad-quality major/minor,
+  then all four, taught with `{ triad: { root, quality } }` examples), `chords-diatonic`
+  (the `diatonic-chords` figure; chord-id I IV V vi, then with ii; iii and vii°
+  only on the pages), `chords-loops` (progression-id loops: Axis, Doo-wop and
+  Three-chord, then all five), `chords-cadences`, `chords-borrowed` (chord-id with
+  ♭VII and iv, skills `chord.bvii.major`, `chord.iv-minor.major`, then
+  progression-id borrowed), `chords-rhythm` (tap-beat `downbeat` with `groove:
+  'arrangement'`) and the `which-loop` song-lab card. Every chord, quality and
+  progression an exercise asks is played on its lesson's pages (a content test).
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
   examples play a cadence, degrees after a cadence (a rising line, so a 1 after
   7 is home an octave up; `voice: 'bass'` an octave lower), `chords` (any of
   `ROMANS`, each on its own after a cadence, its numeral lit as `romanLabel`), or fixed `notes`
-  (midi, in pairs, on piano) or a `groove` (`{ bpm, bars }`, a tap-beat groove
-  on piano, its count 1–4 lit) or an `arrangement` (`{ progression, bpm 60–140, bars 1–8, style: 'pop' | 'ballad',
+  (midi, in pairs, on piano) or a `triad` (`{ root, quality }`, as triad-quality plays it) or a `groove` (`{ bpm, bars, arrangement? }`, a tap-beat groove
+  on piano, `arrangement: true` the band groove, its count 1–4 lit) or an `arrangement` (`{ progression, bpm 60–140, bars 1–8, style: 'pop' | 'ballad',
   keys?, mode?, tonic? }`, the engine's full-band loop in `keys` random keys of `mode` or in `tonic`'s, each bar's
   numeral lit as it sounds in the mode: `i`, `iv`, `V` in minor); a `tap-calibration` page calibrates taps (or shows the offset, with
-  Recalibrate); a `song-lab` page (`task: 'find-home' | 'find-notes' | 'major-or-minor'`) is a
+  Recalibrate); a `song-lab` page (`task: 'find-home' | 'find-notes' | 'major-or-minor' | 'which-loop'`) is a
   "Try it on your music" card with the task and a link to the Song lab (not
   scored; it ends `home-1-vs-5`, `home-major-scale`, `mel-first-phrases`,
-  `mel-longer` and `minor-song-lab`); a `keyboard` figure is an explorable on-screen
+  `mel-longer`, `minor-song-lab` and `chords-song-lab`); a `keyboard` figure is an explorable on-screen
   keyboard (`lit` outlines keys), `major-scale` the same with C major lit and
   its W-W-H-W-W-W-H steps as a caption, `minor-scale` A minor (W-H-W-W-H-W-W),
-  `circle-of-fifths` the twelve keys.
+  `circle-of-fifths` the twelve keys, `diatonic-chords` (`components/DiatonicChords.tsx`)
+  C major's I ii iii IV V vi vii° with their qualities, each a button that plays it, listed in its caption.
   Ids are lower-case slugs, numerals too (`chord.iv.major`, `home-i-iv-v`).
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
   disabled**; users come from `src/cli.ts create-user`; the passkey plugin
@@ -248,6 +258,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   a seeded groove of `bars` bars, bar 1 a count-in of clicks, then a kick on 1
   and 3, a click on every beat and a melody in two-bar phrases ending on 1 or 5
   in a random key, and in a phrase's second bar only its last note is 1 or 5; one `play()` mixes them, percussion by a per-event `voice`.
+  `groove: 'arrangement'` (none or `'click'`: the above, unchanged, `test/fixtures/tap-beat-v1.json`) keeps the count-in
+  and plays the engine's pop I–V–vi–IV `arrangement()` in the key from bar 2 instead (no melody, so not with
+  `phrase-end`; 60–140 bpm), the same targets.
   Its context and prompt are empty: `tap-beat/TapAnswer.tsx` owns the take
   (calibration first when the device has no tap offset, then Start; taps by
   pointerdown or Space on the audio clock; Replay starts over) and answers once
@@ -257,7 +270,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
   skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
   device. Lesson `rhythm-beat` (with calibration) ends Finding home;
-  `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`) and `mode-id`
+  `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`; `chords-rhythm` taps beat 1 over the band) and `mode-id`
   (`exercises/modeId.ts`: is it major or minor, or another of `modes`; a random tonic and mode, `material:
   'cadence'` plays that mode's cadence then its home chord held, `'phrase'` a 5–8 note line from 1 to 1, moving at most two scale steps (6 and 7 may sit below home), holding 3
   (and 7 with Mixolydian, 6 with Dorian in `modes`) over a low drone on home, `'arrangement'` a 4-bar pop loop of

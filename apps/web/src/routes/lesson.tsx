@@ -1,11 +1,12 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { arrangement, beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, type Degree, type Mode, type NoteEvent, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
+import { arrangement, beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
 import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DegreeBadge } from '../components/DegreeBadge';
+import { DiatonicChords } from '../components/DiatonicChords';
 import { Keyboard } from '../components/Keyboard';
 import { SoundGate } from '../components/SoundGate';
 import { TapCalibration } from '../components/TapCalibration';
@@ -23,7 +24,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number } }
+  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } }
     | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: Style; keys?: number; mode?: Mode; tonic?: number } };
 };
 
@@ -84,8 +85,9 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
 export function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
   if (play !== 'cadence' && 'groove' in play) {
     // A beat-tapping groove as the exercise plays it, on piano.
-    const { bpm, bars } = play.groove;
-    const q = generate({ id: 'example', kind: 'tap-beat', params: { target: 'beat', bpm: [bpm, bpm], bars, register: [48, 76], timbres: ['piano'] } }, newSeed()) as TapBeatQuestion;
+    const { bpm, bars, arrangement: band } = play.groove;
+    const params = { target: 'beat', bpm: [bpm, bpm], bars, register: [48, 76], timbres: ['piano'], ...(band && { groove: 'arrangement' }) };
+    const q = generate({ id: 'example', kind: 'tap-beat', params }, newSeed()) as TapBeatQuestion;
     const { startsAt } = audio.play(q.groove, 'piano');
     const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
     // The count lights along: 1 to 4 in each bar.
@@ -110,6 +112,10 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     const { startsAt } = audio.play(events, 'piano');
     const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
     return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + bar))]);
+  }
+  if (play !== 'cadence' && 'triad' in play) {
+    audio.play(triadNotes(play.triad.root, play.triad.quality), 'piano');
+    return [];
   }
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it; `chord` is held under them all.
@@ -261,6 +267,11 @@ function LessonPage({ lessonId }: { lessonId: string }) {
                   <Trans>A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major.</Trans>
                 </figcaption>
               </figure>
+            ) : p.figure === 'diatonic-chords' ? (
+              <div key={i} className="grid justify-items-start gap-3">
+                <SoundGate size="compact">{null}</SoundGate>
+                <DiatonicChords />
+              </div>
             ) : p.figure === 'circle-of-fifths' ? (
               <div key={i} className="grid justify-items-center">
                 <CircleOfFifths />
@@ -280,6 +291,8 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               <p>
                 {p.task === 'find-home' ? (
                   <Trans>Open a song you know in the Song lab, loop the chorus, and find home with the drone.</Trans>
+                ) : p.task === 'which-loop' ? (
+                  <Trans>Loop your chorus and listen to the bass: which loop is it?</Trans>
                 ) : p.task === 'major-or-minor' ? (
                   <Trans>Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too.</Trans>
                 ) : (

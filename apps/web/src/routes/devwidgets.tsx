@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
 import { AudioCheck } from '../components/AudioCheck';
 import { CircleOfFifths } from '../components/CircleOfFifths';
+import { DiatonicChords } from '../components/DiatonicChords';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
 import { MasteryRing } from '../components/MasteryRing';
@@ -156,6 +157,9 @@ function DevWidgets() {
       <Section title="CircleOfFifths">
         <CircleOfFifths />
         <CircleOfFifths highlight="Eb" />
+      </Section>
+      <Section title="DiatonicChords">
+        <DiatonicChords />
       </Section>
       <Section title="MasteryRing">
         <MasteryRing mastered={0} total={2} />
