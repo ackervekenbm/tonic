@@ -7,9 +7,11 @@ const degree = z.enum(['1', '2', '3', '4', '5', '6', '7']);
 // Piano is where every skill starts (timbre staging), so each template offers it.
 const timbres = z.array(z.enum(['piano', 'synth', 'organ', 'pluck'])).refine((ts) => ts.includes('piano'), 'timbres must include piano');
 const midi = z.number().int().min(0).max(127);
+// No `mode` is major.
+const mode = z.enum(['major', 'minor', 'mixolydian', 'dorian']).optional();
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
 const paramsSchema = z
-  .object({ mode: z.literal('major'), degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional() })
+  .object({ mode, degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional() })
   .refine((p) => p.voice !== 'bass' || p.register[0] >= 40, 'a bass template needs register[0] >= 40');
 
 const page = z.discriminatedUnion('type', [
@@ -62,7 +64,7 @@ const keySignatureTemplate = z.object({ id, kind: z.literal('key-signature'), qu
 // `anchor`: hum the learner's anchor note (no key, piano only).
 const humTemplate = z.object({
   id, kind: z.literal('hum'), questionCount,
-  params: z.union([z.object({ degrees: z.array(degree).min(1), register, timbres }), z.object({ anchor: z.literal(true) })]),
+  params: z.union([z.object({ degrees: z.array(degree).min(1), register, timbres, mode }), z.object({ anchor: z.literal(true) })]),
 });
 const tonicNameTemplate = z.object({ id, kind: z.literal('tonic-name'), questionCount, params: z.object({ register, timbres }) });
 // `bars`: the whole groove, bar 1 a count-in; at least one two-bar phrase after it.
@@ -86,6 +88,7 @@ const dictationTemplate = z.object({
     maxLeap: z.number().int().min(1).max(6),
     register, timbres,
     skill: z.enum(['melody.short', 'melody.medium', 'melody.long', 'melody.pentatonic']),
+    mode,
   })
     .refine(({ skill, length: [a, b] }) => a >= SKILL_LENGTHS[skill][0] && b <= SKILL_LENGTHS[skill][1], 'length outside the skill\'s band')
     .refine(({ degrees, maxLeap }) => degrees.map(Number).sort((a, b) => a - b).every((d, i, ds) => !i || d - ds[i - 1]! <= maxLeap), 'every degree must be within maxLeap of the next')

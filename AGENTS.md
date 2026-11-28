@@ -9,7 +9,12 @@ note, and asks which degree it was. Runs on the home server for a few invited us
 A pnpm monorepo (Node 22, TypeScript, ESM):
 
 - `packages/shared` — zod schemas shared by API and web (`AttemptRecord`, the attempts batch).
-- `packages/engine` — music theory, the seeded RNG, exercise generators
+- `packages/engine` — music theory (`theory.ts`; modes `major`, `minor`,
+  `mixolydian`, `dorian` with `MODE_OFFSETS`, `KEYS`/`MINOR_KEYS`, `scaleOf`
+  spelling minor by `MINOR_SPELLING` and the modes by their parent major,
+  `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode: i–iv–V–i,
+  I–♭VII–♭VII–I, i–IV–IV–i; degree-id, hum and dictation take an optional
+  `mode`, none meaning major, skills `degree.<d>.<mode>`), the seeded RNG, exercise generators
   (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`) and the Web Audio
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `'click'` and `'kick'` are percussion voices for `play()`, not content timbres; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
   `analyser/` is the in-house key analyser (pure TS, no DOM or Web Audio types,

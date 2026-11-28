@@ -1,11 +1,11 @@
-import type { Degree, Key } from '../theory';
+import type { Degree, Key, Mode } from '../theory';
 import { generateDegreeId, type Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';
 import { PC_NAMES } from './noteName';
 
 /** `anchor`: hum the learner's anchor note (`anchorMidi`, filled in from their setting when the question is built). */
 export type HumParams =
-  | { degrees: Degree[]; register: [number, number]; timbres: Timbre[] }
+  | { degrees: Degree[]; register: [number, number]; timbres: Timbre[]; mode?: Mode }
   | { anchor: true; anchorMidi?: number };
 export const HUM_GENERATOR_VERSION = 1;
 export const SELF_GRADES = ['nailed', 'close', 'missed'] as const;
@@ -30,6 +30,6 @@ export function generateHum(templateId: string, params: HumParams, seed: number)
       answer: PC_NAMES[midi % 12]!, skillIds: ['anchor.recall'],
     };
   }
-  const { key, tonicMidi, timbre, context, prompt, answer, skillIds } = generateDegreeId(templateId, { mode: 'major', ...params }, seed);
+  const { key, tonicMidi, timbre, context, prompt, answer, skillIds } = generateDegreeId(templateId, params, seed);
   return { kind: 'hum', templateId, generatorVersion: HUM_GENERATOR_VERSION, seed, params, key, tonicMidi, timbre, context, prompt, answer, skillIds };
 }

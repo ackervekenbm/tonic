@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import {
+  KEYS, MINOR_KEYS, MODE_OFFSETS, cadence, degreeLabel, degreeSpoken, degreeToMidi, generateDegreeId, generateDictation, generateHum,
+  KIND_REGISTRY, keyId, keySignature, noteName, scaleOf, triad, type DegreeIdParams, type DictationParams, type HumParams, type Mode,
+} from '../src';
+
+const Am = { tonic: 9, mode: 'minor' } as const;
+const Ddor = { tonic: 2, mode: 'dorian' } as const;
+const Gmix = { tonic: 7, mode: 'mixolydian' } as const;
+const all = ['piano', 'synth', 'organ', 'pluck'] as const;
+const at = (ev: ReturnType<typeof cadence>, t: number) => ev.filter((e) => Math.abs(e.time - t) < 1e-9).map((e) => e.midi);
+
+describe('modes in theory', () => {
+  it('degrees, labels and spoken names', () => {
+    expect(degreeToMidi(Am, '3', 57)).toBe(60);
+    expect(degreeLabel('minor', '3')).toBe('♭3');
+    expect(degreeLabel('mixolydian', '7')).toBe('♭7');
+    expect(degreeLabel('dorian', '6')).toBe('6');
+    expect(degreeLabel(Am, '6')).toBe('♭6');
+    expect(degreeLabel('major', '7')).toBe('7');
+    expect(degreeSpoken('minor', '3')).toBe('flat 3');
+    expect(degreeSpoken('minor', '5')).toBe('5');
+    // Never a sharp: every mode degree is the major one or a half step below.
+    (Object.keys(MODE_OFFSETS) as Mode[]).forEach((m) => MODE_OFFSETS[m].forEach((o, i) => expect(MODE_OFFSETS.major[i]! - o).toBeGreaterThanOrEqual(0)));
+  });
+  it('keys, spelling and signatures', () => {
+    expect(MINOR_KEYS).toHaveLength(12);
+    expect(keyId(Am)).toBe('A:minor');
+    expect(keyId({ tonic: 0, mode: 'major' })).toBe('C:major');
+    expect(MINOR_KEYS.map((k) => keyId(k).split(':')[0])).toEqual(['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']);
+    expect(keyId(Gmix)).toBe('G:mixolydian');
+    expect(scaleOf(Gmix)).toEqual(['G', 'A', 'B', 'C', 'D', 'E', 'F']);
+    expect(scaleOf(Ddor)).toEqual(['D', 'E', 'F', 'G', 'A', 'B', 'C']);
+    expect(keySignature(Am)).toEqual({ sharps: 0, flats: 0 });
+    expect(keySignature(Ddor)).toEqual({ sharps: 0, flats: 0 });
+    expect(keySignature(Gmix)).toEqual({ sharps: 0, flats: 0 });
+    expect(keySignature({ tonic: 4, mode: 'minor' })).toEqual({ sharps: 1, flats: 0 });
+    expect(keySignature({ tonic: 3, mode: 'minor' })).toEqual({ sharps: 0, flats: 6 });
+    expect(noteName(72, Am, 'letter')).toBe('C');
+    expect([60, 62, 64, 65, 67, 69, 71].map((m) => noteName(m, Ddor, 'letter'))).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+    expect(noteName(70, { tonic: 7, mode: 'minor' }, 'letter')).toBe('Bb');
+  });
+  it('cadences: minor i–iv–V–i with G♯, Mixolydian I–♭VII–I, Dorian i–IV–i', () => {
+    const am = cadence(Am, 57);
+    expect(at(am, 0)).toEqual([45, 57, 60, 64]);
+    expect(at(am, 0.6)).toEqual([50, 62, 65, 69]);
+    expect(at(am, 1.2)).toEqual([52, 64, 68, 71]); // E G♯ B
+    expect(at(am, 1.8)).toEqual([45, 57, 60, 64]);
+    const g = cadence(Gmix, 55);
+    expect(at(g, 0.6).map((m) => m % 12)).toEqual([5, 5, 9, 0]); // F major
+    expect(at(g, 1.2)).toEqual(at(g, 0.6));
+    const d = cadence(Ddor, 50);
+    expect(at(d, 0)).toEqual([38, 50, 53, 57]);
+    expect(at(d, 0.6).map((m) => m % 12)).toEqual([7, 7, 11, 2]); // G major
+    [am, g, d].forEach((ev) => expect(ev).toHaveLength(16));
+    expect(triad(Am, 'V', 57)).toEqual([52, 64, 68, 71]);
+    expect(triad(Am, 'I', 57)).toEqual([45, 57, 60, 64]);
+  });
+});
+
+describe('modes in the generators', () => {
+  const base: DegreeIdParams = { degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: [...all], register: [48, 72] };
+  it('degree-id in minor: minor keys, cadence and skills', () => {
+    for (let s = 0; s < 50; s++) {
+      const q = generateDegreeId('t', { ...base, mode: 'minor' }, s);
+      expect(q.key.mode).toBe('minor');
+      expect(q.skillIds).toEqual([`degree.${q.answer}.minor`]);
+      expect(q.context).toEqual(cadence(q.key, q.tonicMidi));
+      expect(q.prompt[0]!.midi).toBe(degreeToMidi(q.key, q.answer, q.tonicMidi));
+      // The same draws as major: only the mode changes.
+      const major = generateDegreeId('t', base, s);
+      expect([q.key.tonic, q.answer, q.timbre, q.tonicMidi]).toEqual([major.key.tonic, major.answer, major.timbre, major.tonicMidi]);
+      expect((q.params as { skillOf: Record<string, string> }).skillOf['3']).toBe('degree.3.minor');
+    }
+    expect(new Set(Array.from({ length: 200 }, (_, s) => keyId(generateDegreeId('t', { ...base, mode: 'dorian' }, s).key))).size).toBe(12);
+    expect(generateDegreeId('t', { ...base, mode: 'minor', voice: 'bass' }, 1).skillIds[0]).toMatch(/^bass\.[1-7]\.minor$/);
+    expect(KIND_REGISTRY['degree-id'].skills({ ...base, mode: 'mixolydian' })).toContain('degree.7.mixolydian');
+  });
+  it('staged on piano, a minor question is the same question', () => {
+    for (let s = 0; s < 50; s++) {
+      const full = generateDegreeId('t', { ...base, mode: 'minor' }, s);
+      const piano = generateDegreeId('t', { ...base, mode: 'minor', timbres: ['piano'] }, s);
+      expect({ ...piano, timbre: 0, params: 0 }).toEqual({ ...full, timbre: 0, params: 0 });
+    }
+  });
+  const hum: HumParams = { degrees: ['1', '3', '5', '7'], register: [48, 76], timbres: [...all] };
+  const dict: DictationParams = { length: [9, 16], degrees: ['1', '2', '3', '4', '5', '6', '7'], start: 'any', maxLeap: 3, register: [48, 76], timbres: [...all], skill: 'melody.long' };
+  it('without a mode, hum and dictation are unchanged (values from before modes)', () => {
+    expect([0, 1, 2, 3, 4].map((s) => { const q = generateHum('h', hum, s); return [q.key!.tonic, q.answer, q.timbre]; }))
+      .toEqual([[3, '1', 'piano'], [7, '5', 'piano'], [8, '3', 'synth'], [8, '3', 'piano'], [11, '1', 'synth']]);
+    expect([0, 1, 2].map((s) => { const q = generateDictation('d', dict, s); return [q.key.tonic, q.answer]; }))
+      .toEqual([[3, '2-3-4-5-5-4-5-3-1-4'], [7, '7-7-5-5-6-5-7-5-4-1-2-2-1'], [8, '4-7-6-5-4-6-3-5-3-3-6']]);
+    for (let s = 0; s < 30; s++) {
+      expect({ ...generateHum('h', { ...hum, mode: 'major' }, s), params: 0 }).toEqual({ ...generateHum('h', hum, s), params: 0 });
+      expect({ ...generateDictation('d', { ...dict, mode: 'major' }, s), params: 0 }).toEqual({ ...generateDictation('d', dict, s), params: 0 });
+    }
+  });
+  it('hum and dictation in a mode', () => {
+    const h = generateHum('h', { ...hum, mode: 'minor' }, 3);
+    expect(h.key!.mode).toBe('minor');
+    expect(h.skillIds).toEqual([`degree.${h.answer}.minor`]);
+    expect(KIND_REGISTRY.hum.skills({ ...hum, mode: 'dorian' })).toEqual(['degree.1.dorian', 'degree.3.dorian', 'degree.5.dorian', 'degree.7.dorian']);
+    const q = generateDictation('d', { ...dict, mode: 'mixolydian' }, 2);
+    expect(q.key.mode).toBe('mixolydian');
+    expect(q.skillIds).toEqual(['melody.long']);
+    expect(q.context).toEqual(cadence(q.key, q.tonicMidi));
+    expect(q.prompt.map((e) => e.midi)).toEqual(q.notes.map((d) => degreeToMidi(q.key, d, q.tonicMidi)));
+    expect(KEYS.mixolydian).toHaveLength(12);
+  });
+});

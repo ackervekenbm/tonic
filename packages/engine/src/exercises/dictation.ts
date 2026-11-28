@@ -1,16 +1,16 @@
 import { createRng } from '../rng';
-import { MAJOR_KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key } from '../theory';
+import { KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key, type Mode } from '../theory';
 import type { Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';
 
 export type MelodySkill = 'melody.short' | 'melody.medium' | 'melody.long' | 'melody.pentatonic';
 /**
  * `length`: [min, max] notes; `maxLeap`: the largest move in scale steps (degree numbers, one octave above the tonic);
- * `start: 'tonic'` begins on 1. The content schema checks that every degree is reachable within `maxLeap`.
+ * `start: 'tonic'` begins on 1; `mode` (default major) picks the keys and what each degree means. The content schema checks that every degree is reachable within `maxLeap`.
  */
 export type DictationParams = {
   length: [number, number]; degrees: Degree[]; start: 'tonic' | 'any'; maxLeap: number;
-  register: [number, number]; timbres: Timbre[]; skill: MelodySkill;
+  register: [number, number]; timbres: Timbre[]; skill: MelodySkill; mode?: Mode;
 };
 export const DICTATION_GENERATOR_VERSION = 1;
 export const NOTE_GAP = 0.5;
@@ -40,7 +40,7 @@ function hopsToHome(degrees: Degree[], maxLeap: number): Map<Degree, number> {
 
 export function generateDictation(templateId: string, params: DictationParams, seed: number): DictationQuestion {
   const rng = createRng(seed);
-  const key = rng.pick(MAJOR_KEYS);
+  const key = rng.pick(KEYS[params.mode ?? 'major']);
   const timbre = rng.pick(params.timbres); // one draw, so a piano-staged question keeps its phrase
   const n = rng.int(params.length[0], params.length[1]);
   const choices = ORDER.filter((d) => params.degrees.includes(d));
