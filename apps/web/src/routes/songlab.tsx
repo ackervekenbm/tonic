@@ -1,31 +1,48 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { FolderOpen, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatTime } from '../components/Waveform';
 import { useSession } from '../lib/auth';
-import { decodeSong, peaks, SongError, type SongErrorCode } from '../songs/decode';
+import { decodeSong, MAX_BYTES, peaks, SongError, type SongErrorCode } from '../songs/decode';
 import { fingerprint } from '../songs/fingerprint';
-import { deleteSong, listSongs, putSong, TITLE_MAX, type SongMeta } from '../songs/store';
+import { deleteSong, getSong, listSongs, putSong, TITLE_MAX, type SongMeta } from '../songs/store';
 
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
+
+type Problem = SongErrorCode | 'no-space' | 'delete-failed';
 
 function SongLab() {
   const { t } = useLingui();
   const userId = useSession().data?.user.id;
   const [songs, setSongs] = useState<SongMeta[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<SongErrorCode | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
+  const alive = useRef(true); // a song still opening when the page is left is dropped, not stored
+  useEffect(() => {
+    alive.current = true; // again after a StrictMode remount
+    return () => void (alive.current = false);
+  }, []);
+  const list = useRef<HTMLUListElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const focusAt = useRef<number | null>(null); // after a delete: the next row's link, else "Open a song"
   const reload = useCallback(async () => {
     if (userId) setSongs(await listSongs(userId));
   }, [userId]);
   useEffect(() => void reload().catch((err: unknown) => console.error('song list failed', err)), [reload]);
+  useEffect(() => {
+    if (focusAt.current === null) return;
+    (list.current?.querySelectorAll('a')[focusAt.current] ?? picker.current)?.focus();
+    focusAt.current = null;
+  }, [songs]);
 
-  const messages: Record<SongErrorCode, string> = {
+  const messages: Record<Problem, string> = {
     'too-big': t`This file is too big: up to 50 MB`,
     'too-long': t`This file is too long: songs up to 10 minutes`,
     unreadable: t`Couldn't read this file. Try an MP3, M4A, WAV or FLAC.`,
+    'no-space': t`Not enough space on this device for this song.`,
+    'delete-failed': t`Couldn't delete this song. Try again.`,
   };
 
   async function open(file: File) {
@@ -33,24 +50,37 @@ function SongLab() {
     setBusy(true);
     setError(null);
     try {
-      // Decoding first also checks the size before anything reads the file; nothing is stored unless it decodes.
-      const { samples, durationSec } = await decodeSong(file);
+      if (file.size > MAX_BYTES) throw new SongError('too-big'); // before anything reads the file
       const fp = await fingerprint(file);
-      const title = (file.name.replace(/\.[^.]+$/, '').trim() || file.name).slice(0, TITLE_MAX);
-      await putSong(userId, { fingerprint: fp, title, addedAt: Date.now(), durationSec, peaks: peaks(samples) }, file);
-      await reload();
+      // A file already here keeps its record; nothing is stored unless it decodes.
+      if (!(await getSong(userId, fp))) {
+        const { samples, durationSec } = await decodeSong(file);
+        if (!alive.current) return;
+        const title = (file.name.replace(/\.[^.]+$/, '').trim() || file.name).slice(0, TITLE_MAX);
+        await putSong(userId, { fingerprint: fp, title, addedAt: Date.now(), durationSec, peaks: peaks(samples) }, file);
+      }
+      if (alive.current) await reload();
     } catch (err) {
-      if (!(err instanceof SongError)) console.error('opening a song failed', err);
-      setError(err instanceof SongError ? err.code : 'unreadable');
+      if (!alive.current) return;
+      const full = err instanceof DOMException && err.name === 'QuotaExceededError';
+      if (!(err instanceof SongError) && !full) console.error('opening a song failed', err);
+      setError(err instanceof SongError ? err.code : full ? 'no-space' : 'unreadable');
     } finally {
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   }
 
-  async function remove(song: SongMeta) {
+  async function remove(song: SongMeta, index: number) {
     if (!userId || !window.confirm(t`Delete ${song.title} from this device?`)) return;
-    await deleteSong(userId, song.fingerprint);
-    await reload();
+    setError(null);
+    try {
+      await deleteSong(userId, song.fingerprint);
+      focusAt.current = index;
+      await reload();
+    } catch (err) {
+      console.error('deleting a song failed', err);
+      setError('delete-failed');
+    }
   }
 
   return (
@@ -68,6 +98,7 @@ function SongLab() {
           <FolderOpen aria-hidden className="size-4" />
           <Trans>Open a song</Trans>
           <input
+            ref={picker}
             type="file"
             accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus"
             disabled={busy}
@@ -79,11 +110,9 @@ function SongLab() {
             }}
           />
         </label>
-        {busy && (
-          <p role="status" className="text-sm text-muted">
-            <Trans>Reading the song…</Trans>
-          </p>
-        )}
+        <p role="status" className="text-sm text-muted">
+          {busy && <Trans>Reading the song…</Trans>}
+        </p>
       </div>
       {error && (
         <p role="alert" className="text-danger">
@@ -91,8 +120,8 @@ function SongLab() {
         </p>
       )}
       {songs.length > 0 && (
-        <ul className="grid gap-2">
-          {songs.map((song) => (
+        <ul ref={list} className="grid gap-2">
+          {songs.map((song, i) => (
             <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl bg-surface p-3 pl-5 ring-1 ring-line">
               <Link
                 to="/song-lab/$fingerprint"
@@ -104,7 +133,7 @@ function SongLab() {
               </Link>
               <button
                 type="button"
-                onClick={() => void remove(song)}
+                onClick={() => void remove(song, i)}
                 aria-label={t`Delete ${song.title}`}
                 className="grid size-11 place-items-center rounded-full text-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
               >

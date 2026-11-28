@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft, Pause, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundGate } from '../components/SoundGate';
 import { formatTime, Waveform } from '../components/Waveform';
 import { useAudioState } from '../lib/audio';
@@ -19,26 +19,33 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const sound = useAudioState();
   const [title, setTitle] = useState(song.title);
   const saved = useRef(song.title);
+  const typed = useRef(song.title);
+  typed.current = title;
 
-  // Space plays and pauses, except where it types or presses a focused control.
+  // Space plays and pauses; on a focused link, button or field it keeps its own meaning.
   const { toggle } = player;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.code !== 'Space' && e.key !== ' ') || isControl(e.target) || sound !== 'ready') return;
+      if ((e.code !== 'Space' && e.key !== ' ') || isControl(e.target)) return;
       e.preventDefault();
-      toggle();
+      if (!e.repeat && sound === 'ready') toggle();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [toggle, sound]);
 
-  const saveTitle = () => {
-    const next = title.trim();
-    if (!next) return setTitle(saved.current);
-    setTitle(next);
-    if (next === saved.current) return;
+  // Saves on blur, Enter and leaving the page; an emptied title goes back to the last one.
+  const save = useCallback(() => {
+    const next = typed.current.trim();
+    if (!next || next === saved.current) return false;
     saved.current = next;
     renameSong(userId, song.fingerprint, next).catch((err: unknown) => console.error('rename failed', err));
+    return true;
+  }, [userId, song.fingerprint]);
+  useEffect(() => () => void save(), [save]);
+  const saveTitle = () => {
+    save();
+    setTitle(saved.current);
   };
 
   return (
@@ -59,7 +66,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
       <Waveform peaks={song.peaks} durationSec={song.durationSec} position={player.position} onSeek={player.seek} />
       <div className="flex items-center gap-4">
         <SoundGate size="compact">
-          <button type="button" onClick={toggle} disabled={!player.ready} className={pill}>
+          <button type="button" onClick={toggle} disabled={player.failed} className={pill}>
             {player.playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
             {player.playing ? <Trans>Pause</Trans> : <Trans>Play</Trans>}
           </button>
@@ -80,16 +87,18 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
 function SongPage() {
   const { fingerprint } = Route.useParams();
   const userId = useSession().data?.user.id;
-  const [song, setSong] = useState<Awaited<ReturnType<typeof getSong>> | undefined>(undefined);
+  // Kept with the fingerprint it was loaded for, so another song's page never shows this one.
+  const [loaded, setLoaded] = useState<{ fp: string; song: Awaited<ReturnType<typeof getSong>> } | null>(null);
   useEffect(() => {
     if (!userId) return;
     let live = true;
     getSong(userId, fingerprint).then(
-      (s) => live && setSong(s),
-      (err: unknown) => (console.error('song load failed', err), live && setSong(null)),
+      (s) => live && setLoaded({ fp: fingerprint, song: s }),
+      (err: unknown) => (console.error('song load failed', err), live && setLoaded({ fp: fingerprint, song: null })),
     );
     return () => void (live = false);
   }, [userId, fingerprint]);
+  const song = loaded && loaded.fp === fingerprint ? loaded.song : undefined;
 
   if (song === undefined || !userId) return null;
   if (song === null)
@@ -104,7 +113,7 @@ function SongPage() {
       </section>
     );
   const { file, ...meta } = song;
-  return <SongView key={fingerprint} song={meta} file={file} userId={userId} />;
+  return <SongView key={meta.fingerprint} song={meta} file={file} userId={userId} />;
 }
 
 export const Route = createLazyRoute('/_app/song-lab/$fingerprint')({ component: SongPage });

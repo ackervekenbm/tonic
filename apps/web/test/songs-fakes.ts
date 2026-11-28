@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
-/** Stubs OfflineAudioContext: decodeAudioData gives `duration` seconds (or rejects), rendering a sine. */
-export function stubDecoder({ duration = 3, fail = false } = {}) {
+/** Stubs OfflineAudioContext: decodeAudioData waits for `wait`, then gives `duration` seconds (or rejects); rendering gives a sine. Rates under `minRate` throw. */
+export function stubDecoder({ duration = 3, fail = false, minRate = 0, wait = Promise.resolve() as Promise<unknown> } = {}) {
   const made: Fake[] = [];
   class Fake {
     destination = {};
@@ -10,9 +10,11 @@ export function stubDecoder({ duration = 3, fail = false } = {}) {
       readonly length: number,
       readonly sampleRate: number,
     ) {
+      if (sampleRate < minRate) throw new DOMException('sample rate not supported', 'NotSupportedError');
       made.push(this);
     }
     async decodeAudioData() {
+      await wait;
       if (fail) throw new DOMException('Unable to decode audio data', 'EncodingError');
       return { duration, length: Math.round(duration * this.sampleRate), numberOfChannels: 2 };
     }

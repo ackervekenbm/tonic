@@ -232,35 +232,18 @@ describe('audio engine stopAll', () => {
   });
 });
 
-describe('audio engine playBuffer', () => {
-  const buf = { duration: 10 } as AudioBuffer;
-  it('position() moves at the rate and wraps inside the loop [start, end)', () => {
+describe('audio engine attachMedia', () => {
+  it('routes the element through a gain to the output, and detach disconnects both', () => {
     const { ctx } = fakeContext();
-    const engine = make(ctx, async () => new ArrayBuffer(8));
-    const h = engine.playBuffer(buf, { offset: 2, loop: { start: 2, end: 4 }, rate: 0.5 });
-    expect(h.startsAt).toBeCloseTo(0.05);
-    for (const [t, want] of [[0, 2], [1.05, 2.5], [4.05, 2], [5.05, 2.5], [7.95, 3.95]] as const) {
-      ctx.currentTime = t;
-      expect(h.position()).toBeCloseTo(want);
-      expect(h.position()).toBeGreaterThanOrEqual(2);
-      expect(h.position()).toBeLessThan(4);
-    }
-  });
-
-  it('without a loop, position() stops at the end; stopAll stops it', () => {
-    const { ctx } = fakeContext();
-    const stop = vi.fn();
-    const create = ctx.createBufferSource;
-    ctx.createBufferSource = () => Object.assign(create(), { stop });
-    const engine = make(ctx, async () => new ArrayBuffer(8));
-    const h = engine.playBuffer(buf, { offset: 8 });
-    ctx.currentTime = 1.05;
-    expect(h.position()).toBeCloseTo(9);
-    ctx.currentTime = 60;
-    expect(h.position()).toBe(10);
-    engine.stopAll();
-    expect(stop).toHaveBeenCalledTimes(1);
-    h.stop(); // already stopped: nothing more
-    expect(stop).toHaveBeenCalledTimes(1);
+    const links: string[] = [];
+    const named = (name: string) => ({ connect: (to: { name?: string }) => links.push(`${name}->${to.name ?? 'out'}`), disconnect: () => links.push(`${name} off`) });
+    const gain = { ...named('gain'), name: 'gain', gain: { setValueAtTime: vi.fn() } };
+    const el = {};
+    Object.assign(ctx, { createMediaElementSource: (e: unknown) => (expect(e).toBe(el), named('media')), createGain: () => gain });
+    const link = make(ctx, async () => new ArrayBuffer(8)).attachMedia(el as HTMLMediaElement);
+    link.gain(0.5);
+    expect(gain.gain.setValueAtTime).toHaveBeenCalledWith(0.5, 0);
+    link.detach();
+    expect(links).toEqual(['media->gain', 'gain->out', 'media off', 'gain off']);
   });
 });

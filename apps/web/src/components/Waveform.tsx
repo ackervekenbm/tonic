@@ -3,6 +3,7 @@ import { useMemo, useState, type PointerEvent } from 'react';
 
 const H = 100;
 const STEP = 5; // seconds per arrow key
+const PAGE = 30; // seconds per PageUp/PageDown
 
 export const formatTime = (sec: number) => {
   const s = Math.max(0, Math.floor(sec));
@@ -24,7 +25,7 @@ function path(peaks: Float32Array): string {
 }
 
 /**
- * The song's waveform as a seek slider: drag or tap to move the playhead, arrows ±5 s, Home/End.
+ * The song's waveform as a seek slider: drag or tap to move the playhead, arrows ±5 s, PageUp/PageDown ±30 s, Home/End.
  * SVG rather than canvas, so it follows the theme colours without a redraw.
  */
 export function Waveform({
@@ -46,7 +47,7 @@ export function Waveform({
     const r = e.currentTarget.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width || 1))) * durationSec;
   };
-  const keys: Record<string, number> = { ArrowLeft: shown - STEP, ArrowDown: shown - STEP, ArrowRight: shown + STEP, ArrowUp: shown + STEP, Home: 0, End: durationSec };
+  const keys: Record<string, number> = { ArrowLeft: shown - STEP, ArrowDown: shown - STEP, ArrowRight: shown + STEP, ArrowUp: shown + STEP, PageDown: shown - PAGE, PageUp: shown + PAGE, Home: 0, End: durationSec };
   const now = formatTime(shown);
   const total = formatTime(durationSec);
   return (

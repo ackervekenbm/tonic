@@ -1,77 +1,78 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { audio } from '../lib/audio';
 
-type Handle = ReturnType<typeof audio.playBuffer>;
+export type Loop = { start: number; end: number };
 
-/** Plays a stored song at the device's rate. Unmounting (leaving the page) stops it. */
+/**
+ * Streams a stored song through an <audio> element routed into the app's AudioContext, so a long song is
+ * never decoded in full. Play from a user gesture after SoundGate unlocked the context (iOS). Unmounting
+ * (leaving the page) stops it, detaches it and frees the object URL.
+ */
 export function useSongPlayer(file: Blob) {
-  const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
-  const handle = useRef<Handle | null>(null);
-  const offset = useRef(0); // where the next play starts
+  const el = useRef<HTMLAudioElement | null>(null);
+  const loop = useRef<Loop | null>(null);
 
   useEffect(() => {
-    let live = true;
-    file
-      .arrayBuffer()
-      .then((data) => audio.loadBuffer(data))
-      .then(
-        (b) => live && setBuffer(b),
-        (err: unknown) => (console.error('song decode failed', err), live && setFailed(true)),
-      );
-    return () => void (live = false);
+    const a = new Audio();
+    const url = URL.createObjectURL(file);
+    // Slowing down (playbackRate) keeps the pitch.
+    a.preservesPitch = true;
+    (a as { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+    a.onplay = () => setPlaying(true);
+    a.onpause = () => setPlaying(false);
+    a.onended = () => {
+      a.currentTime = 0;
+      setPosition(0);
+    };
+    a.onerror = () => setFailed(true);
+    a.src = url;
+    const link = audio.attachMedia(a);
+    el.current = a;
+    setFailed(false);
+    setPosition(0);
+    return () => {
+      a.pause();
+      link.detach();
+      a.removeAttribute('src');
+      URL.revokeObjectURL(url);
+      el.current = null;
+    };
   }, [file]);
 
-  const start = useCallback(
-    (from: number) => {
-      if (!buffer) return;
-      handle.current?.stop();
-      handle.current = audio.playBuffer(buffer, { offset: from });
-      setPlaying(true);
-    },
-    [buffer],
-  );
-  const pause = useCallback(() => {
-    if (handle.current) offset.current = handle.current.position();
-    handle.current?.stop();
-    handle.current = null;
-    setPlaying(false);
-    setPosition(offset.current);
+  // Called from the click or key handler: the user gesture iOS needs for play().
+  const toggle = useCallback(() => {
+    const a = el.current;
+    if (!a) return;
+    if (a.paused) a.play()?.catch((err: unknown) => console.error('song play failed', err));
+    else a.pause();
   }, []);
-  const toggle = useCallback(() => (handle.current ? pause() : start(offset.current)), [pause, start]);
-  const seek = useCallback(
-    (sec: number) => {
-      offset.current = Math.min(Math.max(0, sec), buffer?.duration ?? 0);
-      setPosition(offset.current);
-      if (handle.current) start(offset.current);
-    },
-    [buffer, start],
-  );
+  const seek = useCallback((sec: number) => {
+    const a = el.current;
+    if (!a) return;
+    a.currentTime = Math.max(0, sec);
+    setPosition(a.currentTime);
+  }, []);
+  const setLoop = useCallback((l: Loop | null) => void (loop.current = l), []);
+  const setRate = useCallback((r: number) => void (el.current && (el.current.playbackRate = r)), []);
 
-  // The playhead follows the audio clock, one read per frame.
+  // The playhead follows the element, one read per frame; a loop jumps back here.
   useEffect(() => {
-    if (!playing || !buffer) return;
+    if (!playing) return;
     let id = 0;
     const tick = () => {
-      const p = handle.current?.position() ?? 0;
-      if (p >= buffer.duration) {
-        handle.current?.stop();
-        handle.current = null;
-        offset.current = 0; // the next Play starts over
-        setPlaying(false);
-        setPosition(0);
-        return;
-      }
-      setPosition(p);
+      const a = el.current;
+      if (!a) return;
+      const l = loop.current;
+      if (l && a.currentTime >= l.end) a.currentTime = l.start;
+      setPosition(a.currentTime);
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [playing, buffer]);
+  }, [playing]);
 
-  useEffect(() => () => handle.current?.stop(), []);
-
-  return { ready: !!buffer, failed, playing, position, toggle, seek };
+  return { failed, playing, position, toggle, seek, setLoop, setRate };
 }

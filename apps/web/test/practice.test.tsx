@@ -48,8 +48,7 @@ function fakeEngine() {
     playNow: vi.fn(),
     stopAll: vi.fn(),
     pianoAvailable: () => true,
-    loadBuffer: () => Promise.reject(new Error('unused')),
-    playBuffer: () => ({ startsAt: 0, position: () => 0, stop() {} }),
+    attachMedia: () => ({ gain() {}, detach() {} }),
   };
   const setState = (s: EngineState) =>
     act(() => {

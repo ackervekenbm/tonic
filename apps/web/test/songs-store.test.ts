@@ -73,7 +73,16 @@ describe('decodeSong', () => {
     const out = await decodeSong(blob([1]));
     expect(out).toMatchObject({ sr: 11025, durationSec: 2 });
     expect(out.samples).toHaveLength(22050);
-    expect(made.every((c) => c.channels === 1 && c.sampleRate === 11025)).toBe(true);
+    expect(made.map((c) => [c.channels, c.sampleRate])).toEqual([[1, 11025], [1, 11025]]);
+  });
+
+  it('where 11025 Hz contexts are refused (older WebKit), decodes at 22050 and halves to 11025', async () => {
+    const made = stubDecoder({ duration: 2, minRate: 22050 });
+    const out = await decodeSong(blob([1]));
+    expect(made.map((c) => c.sampleRate)).toEqual([22050, 22050]);
+    expect(out).toMatchObject({ sr: 11025, durationSec: 2 });
+    expect(out.samples).toHaveLength(22050);
+    expect(out.samples[0]).toBeCloseTo((Math.sin(0) + Math.sin(0.1)) / 2);
   });
 });
 

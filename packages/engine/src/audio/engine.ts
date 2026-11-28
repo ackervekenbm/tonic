@@ -21,17 +21,11 @@ export interface AudioEngine {
   outputLatency(): number;
   /** False until piano samples are decoded, or if loading failed; piano requests then use the synth. */
   pianoAvailable(): boolean;
-  /** Decodes a file at the device's rate (a song plays from this, never from the 11 kHz analysis copy). */
-  loadBuffer(data: ArrayBuffer): Promise<AudioBuffer>;
-  /** Plays a buffer from `offset` (s). `position()` is in buffer seconds, wrapping inside a loop. stopAll() stops it too. */
-  playBuffer(buf: AudioBuffer, opts: PlayBufferOptions): { startsAt: number; position(): number; stop(): void };
+  /** Routes a media element (a song) through the context, so it shares the unlock and the output. Once per element. */
+  attachMedia(el: MediaElement): { gain(level: number): void; detach(): void };
 }
-export interface PlayBufferOptions {
-  offset: number;
-  loop?: { start: number; end: number };
-  rate?: number;
-  gain?: number;
-}
+/** Structural, so the engine needs no DOM: an HTMLAudioElement fits. */
+export type MediaElement = Parameters<AudioContext['createMediaElementSource']>[0];
 
 const LEAD = 0.05; // scheduling headroom for play()
 const RELEASE = 0.25;
@@ -48,20 +42,6 @@ const HIT_ATTACK = 0.002;
 const NOW_DURATION = 0.6; // playNow() has no note-off
 
 type Voice = { stop(): void };
-
-/** Ramps a gain to 0 over FADE from its current level; returns the time the fade starts. */
-function fadeOut(c: BaseAudioContext, g: GainNode): number {
-  const now = c.currentTime;
-  // Firefox has no cancelAndHoldAtTime: hold the current level by hand.
-  if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now);
-  else {
-    const level = g.gain.value;
-    g.gain.cancelScheduledValues(now);
-    g.gain.setValueAtTime(level, now);
-  }
-  g.gain.linearRampToValueAtTime(0, now + FADE);
-  return now;
-}
 
 export function createAudioEngine(opts: {
   contextFactory: () => BaseAudioContext;
@@ -197,7 +177,15 @@ export function createAudioEngine(opts: {
     }
     const v: Voice = {
       stop() {
-        const now = fadeOut(c, g);
+        const now = c.currentTime;
+        // Firefox has no cancelAndHoldAtTime: hold the current level by hand.
+        if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now);
+        else {
+          const level = g.gain.value;
+          g.gain.cancelScheduledValues(now);
+          g.gain.setValueAtTime(level, now);
+        }
+        g.gain.linearRampToValueAtTime(0, now + FADE);
         srcs.forEach((s) => s.stop(now + FADE));
         voices.delete(v);
       },
@@ -252,40 +240,18 @@ export function createAudioEngine(opts: {
     },
     outputLatency: () => (ctx as AudioContext | null)?.outputLatency ?? 0,
     pianoAvailable: () => piano.size > 0,
-    loadBuffer: (data) => getCtx().decodeAudioData(data),
-    playBuffer(buf, { offset, loop, rate = 1, gain = 1 }) {
-      const c = getCtx();
-      const t0 = c.currentTime + LEAD;
+    attachMedia(el) {
+      const c = getCtx() as AudioContext;
+      const src = c.createMediaElementSource(el);
       const g = c.createGain();
-      g.gain.value = 0;
-      g.gain.setValueAtTime(0, t0);
-      g.gain.linearRampToValueAtTime(gain, t0 + FADE); // fade in: starting mid-song never clicks
+      src.connect(g);
       g.connect(c.destination);
-      const s = c.createBufferSource();
-      s.buffer = buf;
-      s.playbackRate.value = rate;
-      if (loop) Object.assign(s, { loop: true, loopStart: loop.start, loopEnd: loop.end });
-      s.connect(g);
-      s.start(t0, offset);
-      const v: Voice = {
-        stop() {
-          s.stop(fadeOut(c, g) + FADE);
-          voices.delete(v);
-        },
-      };
-      s.onended = () => {
-        voices.delete(v);
-        g.disconnect();
-      };
-      voices.add(v);
       return {
-        startsAt: t0,
-        position() {
-          const p = offset + Math.max(0, c.currentTime - t0) * rate;
-          if (loop && p >= loop.end) return loop.start + ((p - loop.start) % (loop.end - loop.start));
-          return Math.min(p, buf.duration);
+        gain: (level) => g.gain.setValueAtTime(level, c.currentTime),
+        detach() {
+          src.disconnect();
+          g.disconnect();
         },
-        stop: () => voices.has(v) && v.stop(),
       };
     },
   };
