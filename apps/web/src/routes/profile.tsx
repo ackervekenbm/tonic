@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLazyRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
+import { AnchorPicker } from '../components/AnchorPicker';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { MasteryRing } from '../components/MasteryRing';
 import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession } from '../lib/auth';
@@ -350,6 +351,9 @@ function Profile() {
         <NotationSetting />
         <div className="mt-6">
           <ThemeSetting />
+        </div>
+        <div className="mt-6">
+          <AnchorPicker userId={data?.user.id ?? ''} />
         </div>
       </Section>
       <Section title={<Trans>Account</Trans>}>

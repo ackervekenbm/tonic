@@ -143,7 +143,7 @@ describe('after Finding home', () => {
     expect(todayPlan(mel, phrases('dict-3-135', 'melody.short'), D, 0).newLessonId).toBe('mel-intervals'));
 
   it('melody.long mastered on dict-9-12 alone: mel-long is next', () => {
-    const before = [...phrases('dict-3-135', 'melody.short'), ...tried('dict-4-all'), ...phrases('dict-5-penta', 'melody.pentatonic'), ...phrases('dict-6-8', 'melody.medium')];
+    const before = [...phrases('dict-3-135', 'melody.short'), ...tried('dict-4-all'), ...master('anchor-hum', ['anchor.recall']), ...master('tonic-name-all', ['anchor.tonic-name']), ...phrases('dict-5-penta', 'melody.pentatonic'), ...phrases('dict-6-8', 'melody.medium')];
     expect(todayPlan(mel, [...before, ...phrases('dict-9-12', 'melody.long')], D, 0).newLessonId).toBe('mel-long');
   });
 

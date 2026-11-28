@@ -7,9 +7,10 @@ import { DICTATION_GENERATOR_VERSION, generateDictation, type DictationParams, t
 import { HUM_GENERATOR_VERSION, generateHum, type HumParams, type HumQuestion } from './hum';
 import { KEY_SIGNATURE_GENERATOR_VERSION, generateKeySignature, type KeySignatureParams, type KeySignatureQuestion } from './keySignature';
 import { NOTE_NAME_GENERATOR_VERSION, generateNoteName, type NoteNameParams, type NoteNameQuestion } from './noteName';
+import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, type TonicNameQuestion } from './tonicName';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -17,7 +18,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -71,7 +72,10 @@ export const KIND_REGISTRY: {
     version: HUM_GENERATOR_VERSION,
     generate: (id, params, seed) => generateHum(id, params as HumParams, seed),
     grade: () => null,
-    skills: (params) => (params as HumParams).degrees.map((d) => `degree.${d}.major`),
+    skills: (params) => {
+      const p = params as HumParams;
+      return 'anchor' in p ? ['anchor.recall'] : p.degrees.map((d) => `degree.${d}.major`);
+    },
     selfGraded: true,
   },
   dictation: {
@@ -79,6 +83,12 @@ export const KIND_REGISTRY: {
     generate: (id, params, seed) => generateDictation(id, params as DictationParams, seed),
     grade: (q, answer) => answer === q.answer,
     skills: (params) => [(params as DictationParams).skill],
+  },
+  'tonic-name': {
+    version: TONIC_NAME_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateTonicName(id, params as TonicNameParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: () => ['anchor.tonic-name'],
   },
 };
 

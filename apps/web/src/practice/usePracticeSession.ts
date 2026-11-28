@@ -1,5 +1,5 @@
 import { contentVersion, loadContent } from '@tonic/content';
-import { keyId, KIND_REGISTRY, newSeed, SELF_GRADES, type AudioEngine, type NoteEvent, type Question } from '@tonic/engine';
+import { DEFAULT_ANCHOR_MIDI, keyId, KIND_REGISTRY, newSeed, SELF_GRADES, type AudioEngine, type NoteEvent, type Question } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { v7 } from 'uuid';
@@ -33,12 +33,13 @@ const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duratio
 const shift = (es: NoteEvent[], by: number) => es.map((e) => ({ ...e, time: e.time + by }));
 const promptOnly = (q: Question) => shift(q.prompt, -q.prompt[0]!.time);
 
-// Round-robin across the plan's templates, each generated `count` times.
-function buildQuestions(plan: PlanItem[], seed: () => number): Question[] {
+// Round-robin across the plan's templates, each generated `count` times. Anchor questions get the learner's
+// anchor in their params, so the logged params say which anchor was asked and the question replays from its seed.
+function buildQuestions(plan: PlanItem[], seed: () => number, anchorMidi: number): Question[] {
   const templates = plan.map(({ templateId }) => {
     const t = content.templates.find((t) => t.id === templateId);
     if (!t) throw new Error(`unknown template ${templateId}`);
-    return t;
+    return t.kind === 'tonic-name' || 'anchor' in t.params ? Object.assign({}, t, { params: { ...t.params, anchorMidi } }) : t;
   });
   const qs: Question[] = [];
   for (let i = 0; i < Math.max(0, ...plan.map((p) => p.count)); i++)
@@ -55,9 +56,10 @@ export function usePracticeSession(
     seed = newSeed,
     warmup = false,
     testOut,
-  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; testOut?: string },
+    anchorMidi = DEFAULT_ANCHOR_MIDI,
+  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; testOut?: string; anchorMidi?: number },
 ) {
-  const [questions] = useState(() => buildQuestions(plan, seed));
+  const [questions] = useState(() => buildQuestions(plan, seed, anchorMidi));
   const [index, setIndex] = useState(0);
   const [phase, setPhaseState] = useState<Phase>('listening');
   // The ref is the guard: two taps in one tick both see the same rendered `phase`.

@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core';
 import { plural, t } from '@lingui/core/macro';
 import {
-  compare, degreeToMidi, promptTonic, resolution, ROMANS, triad,
+  compare, DEFAULT_ANCHOR_MIDI, degreeToMidi, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, ROMANS, triad,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Roman,
 } from '@tonic/engine';
 import type { JSX } from 'react';
@@ -17,6 +17,7 @@ import { HumAnswer } from './hum/HumAnswer';
 import { KeySignatureAnswer } from './key-signature/KeySignatureAnswer';
 import { displayNoteName, NoteNameAnswer } from './note-name/NoteNameAnswer';
 import { StepSizeAnswer } from './step-size/StepSizeAnswer';
+import { TonicNameAnswer } from './tonic-name/TonicNameAnswer';
 
 /**
  * The web side of an exercise kind. To add a kind: register its generator and grader in the engine
@@ -71,6 +72,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
   'key-signature': KeySignatureAnswer,
   hum: HumAnswer,
   dictation: DictationAnswer,
+  'tonic-name': TonicNameAnswer,
 };
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -86,6 +88,9 @@ const spelled = (midi: number, up: boolean) => {
   const [sharp, flat] = pitchName(midi, getNotation()).split(' / ');
   return (up ? sharp : flat) ?? sharp!;
 };
+
+const anchorOf = (q: Question) => (q as TonicNameQuestion).params.anchorMidi ?? DEFAULT_ANCHOR_MIDI;
+const pcName = (midi: number) => displayNoteName(PC_NAMES[midi % 12]!);
 
 /** Optional: kinds without feedback sound just show the result. */
 export const SOUND: Partial<Record<Kind, Sound>> = {
@@ -112,6 +117,14 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
   'step-size': twoNotes,
   // The marked key, heard once.
   'note-name': { feedback: (q) => [{ midi: (q as NoteNameQuestion).midi, time: 0, duration: 1, velocity: 0.8 }], lit: (q) => q.answer },
+  // Home, then the anchor: hear the distance between them.
+  'tonic-name': {
+    feedback: (q) => [
+      { midi: q.tonicMidi!, time: 0, duration: 1, velocity: 0.8 },
+      { midi: anchorOf(q), time: 1.2, duration: 1.2, velocity: 0.8 },
+    ],
+    lit: (_q, midi) => PC_NAMES[midi % 12]!,
+  },
   // Yours, then the phrase; right, the phrase once.
   dictation: {
     feedback(q, answer, correct) {
@@ -228,16 +241,30 @@ export const COACH: Record<Kind, Coach> = {
     name: (answer) => t`${keyLabel(answer)} major`,
   },
   hum: {
-    first: () => ({
-      listening: t`These chords set the key. Then nothing plays: it's your turn.`,
-      answering: t`Hum the degree, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap where you think it is. No microphone listens: grade yourself honestly, Nailed it, Close or Missed.`,
-    }),
+    first: (q) =>
+      q.key
+        ? {
+            listening: t`These chords set the key. Then nothing plays: it's your turn.`,
+            answering: t`Hum the degree, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap where you think it is. No microphone listens: grade yourself honestly, Nailed it, Close or Missed.`,
+          }
+        : {
+            listening: t`Nothing plays: hum your anchor note from memory.`,
+            answering: t`Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed.`,
+          },
     ask: (q, revealed) => {
       const d = q.answer;
+      if (!q.key) {
+        const name = displayNoteName(d);
+        return revealed ? t`How close were you to your anchor?` : t`Hum your anchor note (${name})`;
+      }
       return revealed ? t`How close were you to degree ${d}?` : t`Hum degree ${d}, then reveal`;
     },
-    explain: (_q, answer, chosen) =>
-      chosen === 'nailed' ? t`Nailed it: that was degree ${answer}.` : ({
+    explain: (q, answer, chosen) => {
+      if (!q.key) {
+        const name = displayNoteName(answer);
+        return chosen === 'nailed' ? t`Nailed it: that was your anchor, ${name}.` : t`Your anchor is ${name}: hear it again in Profile and hum along. A few times a day and it sticks.`;
+      }
+      return chosen === 'nailed' ? t`Nailed it: that was degree ${answer}.` : ({
         '1': t`Degree 1 is home itself: next time, hum the note the chords came to rest on.`,
         '2': t`Degree 2 sits one step above home: next time, hum up from 1.`,
         '3': t`Degree 3 sits a third above home: next time, hum up from 1.`,
@@ -245,7 +272,8 @@ export const COACH: Record<Kind, Coach> = {
         '5': t`Degree 5 sits a fifth above home: next time, hum up from 1.`,
         '6': t`Degree 6 sits a step above 5: next time, hum up from 1 through 5.`,
         '7': t`Degree 7 sits a half step below the next home up: next time, hum down from the high 1.`,
-      })[answer as Degree],
+      })[answer as Degree];
+    },
   },
   dictation: {
     first: () => ({
@@ -264,5 +292,27 @@ export const COACH: Record<Kind, Coach> = {
         : `${plural(n, { one: `${right} of # note right.`, other: `${right} of # notes right.` })} ${t`Play yours, then the phrase, to hear where they part.`}`;
     },
     name: (answer) => answer.split('-').join(' '),
+  },
+  'tonic-name': {
+    first: () => ({
+      listening: t`These chords set a key. Then home plays once.`,
+      answering: t`Hum your anchor and compare it with home: how many half steps apart are they? Tap home's letter on the keyboard; the keys stay silent until you answer. Replay plays it all again; Play tonic plays home.`,
+    }),
+    ask: () => t`Which letter is home?`,
+    // From the anchor's pitch class: up to six half steps above, else below.
+    explain(q, answer) {
+      const home = displayNoteName(answer);
+      const anchor = pcName(anchorOf(q));
+      const up = (PC_NAMES.indexOf(answer as (typeof PC_NAMES)[number]) - anchorOf(q) + 120) % 12;
+      const above = [
+        t`one half step above`, t`two half steps above`, t`three half steps above`,
+        t`four half steps above`, t`five half steps above`, t`six half steps above`,
+      ];
+      const below = [t`one half step below`, t`two half steps below`, t`three half steps below`, t`four half steps below`, t`five half steps below`];
+      if (up === 0) return t`Home was ${home}: your anchor itself.`;
+      const steps = up <= 6 ? above[up - 1]! : below[12 - up - 1]!;
+      return t`Home was ${home}: ${steps} ${anchor}.`;
+    },
+    name: displayNoteName,
   },
 };

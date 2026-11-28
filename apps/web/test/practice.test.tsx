@@ -68,7 +68,7 @@ const seq = (...seeds: number[]) => {
 const q = (seed: number) => generateDegreeId('deg-1-5-major', PARAMS, seed);
 const onset = (seed: number) => q(seed).prompt[0]!.time * 1000; // ms from play() to the prompt note
 
-function setup(seed: () => number, now = () => Date.now(), l = memoryLog(), opts: { warmup?: boolean } = {}, plan = PLAN) {
+function setup(seed: () => number, now = () => Date.now(), l = memoryLog(), opts: { warmup?: boolean; anchorMidi?: number } = {}, plan = PLAN) {
   const e = fakeEngine();
   const hook = renderHook(() => usePracticeSession(plan, { engine: e.engine, log: l.log, now, seed, ...opts }));
   return { ...e, ...l, hook };
@@ -275,6 +275,30 @@ describe('usePracticeSession', () => {
     await flush();
     expect(records[0]!.params).toEqual({ ...PARAMS, timbres: ['piano'] });
     expect(generateDegreeId('deg-1-5-major', records[0]!.params as unknown as DegreeIdParams, records[0]!.seed)).toEqual(q1);
+  });
+
+  it('anchor questions: the anchor is the hum target, recorded in the logged params, and a new anchor changes the target', async () => {
+    const hum = [{ templateId: 'anchor-hum', count: 2 }];
+    const { records, plays, hook } = setup(seq(1, 2), undefined, undefined, { anchorMidi: 40 }, hum);
+    expect(hook.result.current.question).toMatchObject({ key: null, context: [], prompt: [{ midi: 40 }], answer: 'E' });
+    expect(hook.result.current.phase).toBe('answering'); // nothing to hear before Reveal
+    act(() => hook.result.current.reveal());
+    expect(plays.at(-1)!.events.map((e) => e.midi)).toEqual([40]);
+    act(() => void vi.advanceTimersByTime(400));
+    act(() => hook.result.current.answer('nailed'));
+    await flush();
+    expect(records[0]).toMatchObject({ params: { anchor: true, anchorMidi: 40 }, key: '-', correct: null, selfGrade: 'nailed' });
+    expect(setup(seq(1), undefined, undefined, { anchorMidi: 60 }, hum).hook.result.current.question.prompt[0]!.midi).toBe(60);
+  });
+
+  it('tonic-name: the feedback plays home, then the anchor', async () => {
+    const { records, plays, hook } = setup(seq(5), undefined, undefined, { anchorMidi: 60 }, [{ templateId: 'tonic-name-all', count: 1 }]);
+    const q = hook.result.current.question;
+    finishPrompt();
+    act(() => hook.result.current.answer(q.answer));
+    await flush();
+    expect(records[0]).toMatchObject({ params: { anchorMidi: 60 }, correct: true, skillIds: ['anchor.tonic-name'] });
+    expect(plays.at(-1)!.events.map((e) => e.midi)).toEqual([q.tonicMidi, 60]);
   });
 
   it('records the timbre actually played: synth when the piano is unavailable', async () => {

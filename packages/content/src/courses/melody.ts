@@ -10,7 +10,7 @@ export const melody: ContentInput = {
       id: 'melody',
       title: 'Melody',
       summary: 'Write down phrases by ear, degree by degree: from three notes around home to whole sixteen-note tunes.',
-      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long'],
+      lessons: ['mel-first-phrases', 'mel-intervals', 'mel-anchors', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long'],
     },
   ],
   lessons: [
@@ -89,6 +89,43 @@ export const melody: ContentInput = {
       skills: ['melody.short'],
     },
     {
+      id: 'mel-anchors',
+      title: 'Pitch anchors',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Some people can name any note they hear with nothing to compare it with. That is called perfect pitch. Most who have it learnt music very young; adults rarely gain it, however much they practise.',
+            'You do not need it. Instead, memorise one or two reference notes: your anchors. With an anchor in your head you can name the letter of home in any key, without an instrument.',
+          ],
+        },
+        {
+          type: 'text',
+          paragraphs: [
+            'Choose a note you already know well. A is the tuning note an orchestra plays before a concert. The low E string is the deepest note of a guitar. Middle C sits in the middle of a piano. Or take the first note of a song you know by heart, the way you always hear it.',
+            'Play your anchor a few times and hum along. You can change it later in Profile.',
+          ],
+        },
+        { type: 'anchor-picker' },
+        {
+          type: 'text',
+          paragraphs: [
+            'To use it: hum your anchor. Then compare it with home: is home higher or lower? Count the half steps between them, as you did on the keyboard. Home two half steps above A is B.',
+          ],
+        },
+        { type: 'example', label: 'The chords, then home, then your anchor', play: { degrees: ['1'], anchor: true } },
+        {
+          type: 'text',
+          paragraphs: [
+            'There are two exercises. In the first, nothing plays: hum your anchor from memory, then tap Reveal to hear it, and grade yourself honestly.',
+            'In the second, chords set a key. Tap the letter of home on the keyboard; the keys make no sound until you answer. Then you hear home, then your anchor, so you can count the distance.',
+          ],
+        },
+      ],
+      exercises: ['anchor-hum', 'tonic-name-all'],
+      skills: ['anchor.recall', 'anchor.tonic-name'],
+    },
+    {
       id: 'mel-pentatonic',
       title: 'The pentatonic scale',
       pages: [
@@ -163,6 +200,8 @@ export const melody: ContentInput = {
     },
   ],
   templates: [
+    { id: 'anchor-hum', kind: 'hum', params: { anchor: true }, questionCount: 10 },
+    { id: 'tonic-name-all', kind: 'tonic-name', params: { register: [48, 76], timbres: [...timbres] }, questionCount: 10 },
     { id: 'dict-3-135', kind: 'dictation', params: { length: [3, 3], degrees: ['1', '3', '5'], start: 'tonic', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
     { id: 'dict-4-all', kind: 'dictation', params: { length: [4, 4], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
     { id: 'dict-5-penta', kind: 'dictation', params: { length: [5, 5], degrees: ['1', '2', '3', '5', '6'], start: 'any', maxLeap: 3, skill: 'melody.pentatonic', ...dictation }, questionCount: 10 },
@@ -171,6 +210,9 @@ export const melody: ContentInput = {
     { id: 'dict-12-16', kind: 'dictation', params: { length: [12, 16], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.long', ...dictation }, questionCount: 10 },
   ],
   skills: [
+    // Self-graded at one fixed pitch: no key or timbre spread to ask for.
+    { id: 'anchor.recall', title: 'Hum your anchor note from memory', mastery: 'theory' },
+    { id: 'anchor.tonic-name', title: 'Name the letter of home by ear', mastery: 'ear' },
     { id: 'melody.short', title: 'Write down a short phrase (3 to 4 notes)', mastery: 'ear' },
     { id: 'melody.pentatonic', title: 'Write down a pentatonic phrase', mastery: 'ear' },
     { id: 'melody.medium', title: 'Write down a longer phrase (5 to 8 notes)', mastery: 'ear' },

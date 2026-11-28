@@ -10,6 +10,7 @@ import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
 import { ANSWER_UI, COACH, SOUND } from '../exercises/registry';
 import { audio } from '../lib/audio';
+import { getAnchor } from '../lib/anchor';
 import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
 import { stageTimbres, type PlanItem } from '../practice/plan';
@@ -126,7 +127,8 @@ export function PracticeRun({
 }) {
   const { t } = useLingui();
   const log = useAttemptLog();
-  const s = usePracticeSession(plan, { engine: audio, log, warmup, testOut });
+  const userId = useSession().data?.user.id ?? '';
+  const s = usePracticeSession(plan, { engine: audio, log, warmup, testOut, anchorMidi: getAnchor(userId).midi });
   // Attempts before this session, to tell which skills become mastered in it.
   const [before] = useState(() => log.all());
   const done = s.phase === 'summary' ? s.total : s.index + (s.phase === 'feedback' ? 1 : 0);
@@ -220,7 +222,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     <div className="flex flex-1 flex-col" onPointerDown={() => feedback && s.next()}>
       <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
         <div className="grid h-24 place-items-center">
-          {feedback && (q.kind === 'degree-id' || q.kind === 'hum') && (
+          {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
             <m.div
               key={s.lit ?? 'rest'}
               initial={{ scale: 0.85, opacity: 0.5 }}
@@ -248,7 +250,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
             <span className="flex flex-col items-center gap-1">
               <span className="flex items-center gap-2">
                 {s.correct === null ? (
-                  <Trans>It was degree {answer}</Trans>
+                  q.key ? <Trans>It was degree {answer}</Trans> : <Trans>It was your anchor</Trans>
                 ) : right ? (
                   <>
                     <Check aria-hidden className="size-6 text-accent" strokeWidth={3} />
@@ -273,7 +275,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
       </div>
 
       <div className="mb-4 flex items-center justify-center gap-3">
-        {q.prompt.length > 0 && (
+        {/* An anchor hum has nothing to replay until Reveal. */}
+        {q.prompt.length > 0 && (q.context.length > 0 || s.revealed || q.kind !== 'hum') && (
           <button type="button" className={pill} disabled={s.phase === 'listening'} {...tap(s.replay)}>
             <RotateCcw aria-hidden className="size-4" />
             <Trans>Replay</Trans>
