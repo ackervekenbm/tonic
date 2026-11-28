@@ -21,6 +21,8 @@ const page = z.discriminatedUnion('type', [
       z.literal('cadence'),
       // Degrees after a cadence; the line only rises, so a 1 after 7 is home an octave up. `bass`: an octave lower.
       z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional() }),
+      // A melody after a cadence, in the order given, each degree in the octave above the tonic (as in dictation).
+      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(['I', 'IV', 'V'])).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // Fixed pitches on piano, no cadence: for lessons before keys and degrees.
@@ -98,6 +100,6 @@ export type ExerciseTemplate = Content['templates'][number];
 export type LessonPage =
   | { type: 'text'; paragraphs: string[] }
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale'; lit?: number[] }
-  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } };
+  | { type: 'example'; label: string; play: 'cadence' | { degrees: Degree[]; keys?: number; voice?: 'bass' } | { phrase: Degree[]; keys?: number } | { chords: ('I' | 'IV' | 'V')[]; keys?: number } | { notes: number[] } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

@@ -8,7 +8,7 @@ describe('content', () => {
   const c = loadContent();
 
   it('loads the courses in order, lessons in course order', () => {
-    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home']);
+    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody']);
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
@@ -28,6 +28,26 @@ describe('content', () => {
     expect(text).toContain('Use the keyboard instead');
     expect(c.lessons.find((l) => l.id === 'home-6-and-7')!.exercises).toEqual(['deg-all-major', 'hum-all-major']);
     for (const id of ['hum-1-3-5', 'hum-all-major']) expect(c.templates.find((t) => t.id === id)).toMatchObject({ kind: 'hum', questionCount: 10 });
+  });
+
+  it('Melody: its 5 lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
+    expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-long']);
+    const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16] };
+    const dict = c.templates.filter((t) => t.kind === 'dictation');
+    expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-12-16']);
+    for (const t of dict) {
+      expect(t.questionCount).toBe(10);
+      const [lo, hi] = band[t.params.skill];
+      for (let seed = 0; seed < 300; seed++) {
+        const q = KIND_REGISTRY.dictation.generate(t.id, t.params as never, seed) as unknown as { notes: string[]; skillIds: string[] };
+        expect(q.notes.length).toBeGreaterThanOrEqual(Math.max(lo!, t.params.length[0]));
+        expect(q.notes.length).toBeLessThanOrEqual(Math.min(hi!, t.params.length[1]));
+        expect(q.notes.every((d) => t.params.degrees.includes(d as never))).toBe(true);
+        expect(q.skillIds).toEqual([t.params.skill]);
+      }
+    }
+    const text = c.lessons.find((l) => l.id === 'mel-intervals')!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
+    expect(text).toContain('practitioner consensus, not a proven method');
   });
 
   it('every template generates 50 seeds without throwing', () => {

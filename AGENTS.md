@@ -13,7 +13,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`), the review schedule (`review.ts`), weekly-goal days (`week.ts`) and the Web Audio
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock).
 - `packages/content` — courses, lessons and exercise templates as data
-  (`courses/*.ts`), validated by `contentSchema`; `contentVersion` hashes it.
+  (`courses/*.ts`: `notes-keyboard`, `finding-home`, `melody`, in that order in
+  `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
+  examples play `'cadence'`, `{ degrees }` (after a cadence, always rising),
+  `{ phrase }` (a melody after a cadence in the order given, in the octave above
+  home, as dictation plays it), `{ chords }` or `{ notes }` (fixed pitches).
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
   `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson

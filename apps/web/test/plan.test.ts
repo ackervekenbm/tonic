@@ -124,6 +124,13 @@ describe('the full Finding home course', () => {
     }));
 });
 
+describe('after Finding home', () => {
+  it('every Finding home skill mastered, the hum lesson practised and the scale read: Melody\'s first lesson is next', () => {
+    const skills = all.skills.filter((s) => all.lessons.some((l) => found.lessons.includes(l.id) && l.skills.includes(s.id))).map((s) => s.id);
+    expect(todayPlan(all, [...master('deg-all-major', skills), ...hummed()], D, 0, new Set(['home-major-scale']), new Set(['notes-keyboard'])).newLessonId).toBe('mel-first-phrases');
+  });
+});
+
 describe('theory templates', () => {
   // Lesson 1 also names its keys: a theory template beside its ear one.
   const names = { id: 'names', kind: 'note-name' as const, params: { set: 'naturals' as const, range: [48, 71] as [number, number] }, questionCount: 5 };
