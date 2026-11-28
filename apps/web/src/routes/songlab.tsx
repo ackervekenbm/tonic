@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatTime } from '../components/Waveform';
 import { useSession } from '../lib/auth';
 import { decodeSong, MAX_BYTES, peaks, SongError, type SongErrorCode } from '../songs/decode';
+import { useKeyName } from '../songs/FindKey';
 import { fingerprint } from '../songs/fingerprint';
+import { parseKey } from '../songs/songAttempt';
 import { deleteSong, getSong, listSongs, putSong, TITLE_MAX, type SongMeta } from '../songs/store';
 
 const pill =
@@ -15,6 +17,8 @@ type Problem = SongErrorCode | 'no-space' | 'delete-failed';
 
 function SongLab() {
   const { t } = useLingui();
+  const keyName = useKeyName();
+  const verified = (s: SongMeta) => (s.verifiedKey ? parseKey(s.verifiedKey) : null);
   const userId = useSession().data?.user.id;
   const [songs, setSongs] = useState<SongMeta[]>([]);
   const [busy, setBusy] = useState(false);
@@ -130,6 +134,11 @@ function SongLab() {
               >
                 <span className="truncate font-medium">{song.title}</span>
                 <span className="shrink-0 text-sm text-muted tabular-nums">{formatTime(song.durationSec)}</span>
+                {verified(song) && (
+                  <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs text-muted ring-1 ring-line">
+                    <Trans>Verified: {keyName(verified(song)!)}</Trans>
+                  </span>
+                )}
               </Link>
               <button
                 type="button"

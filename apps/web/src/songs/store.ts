@@ -1,3 +1,4 @@
+import type { KeyAnalysis } from '@tonic/engine';
 import { openDB } from 'idb';
 
 /** Song audio stays in this per-user database on the device: it is never uploaded, synced or cached by the service worker. */
@@ -11,6 +12,10 @@ export interface SongMeta {
   /** Beat times (seconds) and tempo from the analysis worker, once found; `beats: []` when the song has no clear beat. */
   beats?: number[];
   bpm?: number;
+  /** The analyser's opinion (top 3 and the timeline), once found. Stays on the device. */
+  key?: KeyAnalysis;
+  /** A key the learner checked against a trusted source, `A:minor`; null once cleared. */
+  verifiedKey?: string | null;
 }
 type Row = SongMeta & { file: Blob };
 const STORE = 'songs';
@@ -54,8 +59,8 @@ export const renameSong = (userId: string, fp: string, title: string) =>
     await tx.done;
   });
 
-/** Merges analysis results (beats, bpm) into a stored song; a song deleted meanwhile stays deleted. */
-export const updateSong = (userId: string, fp: string, patch: Pick<SongMeta, 'beats' | 'bpm'>) =>
+/** Merges analysis results or a verified key into a stored song; a song deleted meanwhile stays deleted. */
+export const updateSong = (userId: string, fp: string, patch: Partial<Pick<SongMeta, 'beats' | 'bpm' | 'key' | 'verifiedKey'>>) =>
   withDb(userId, async (db) => {
     const tx = db.transaction(STORE, 'readwrite');
     const row = (await tx.store.get(fp)) as Row | undefined;

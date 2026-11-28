@@ -1,5 +1,5 @@
 import { File as NodeFile } from 'node:buffer';
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const detach = vi.hoisted(() => vi.fn());
@@ -11,6 +11,8 @@ vi.mock('../src/lib/audio', () => ({
   useAudioState: () => 'ready',
 }));
 const session = vi.hoisted(() => ({ id: 'u1' }));
+const attempts = vi.hoisted(() => [] as unknown[]);
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => ({ add: async (a: unknown) => void attempts.push(a) }) }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: session.id } } }) }));
 // The real store, except a test can make the next put or delete fail.
 const fail = vi.hoisted(() => ({ put: null as Error | null, del: null as Error | null }));
@@ -107,6 +109,13 @@ const choose = async (f: File) => {
   await act(() => new Promise((r) => setTimeout(r, 50)));
 };
 
+const KEY = {
+  best: { tonic: 9, mode: 'minor', confidence: 0.6 },
+  candidates: [{ tonic: 9, mode: 'minor', confidence: 0.6 }, { tonic: 0, mode: 'major', confidence: 0.3 }, { tonic: 4, mode: 'minor', confidence: 0.05 }],
+  tuningCents: 0,
+  timeline: [{ start: 0, end: 80, tonic: 9, mode: 'minor', confidence: 0.6 }, { start: 80, end: 200, tonic: 11, mode: 'minor', confidence: 0.5 }],
+  clear: true,
+} as const;
 const meta = (fingerprint: string, title: string, addedAt = 1) => ({ fingerprint, title, addedAt, durationSec: 200, peaks: new Float32Array(1200) });
 
 describe('song lab', () => {
@@ -301,16 +310,22 @@ describe('song tools', () => {
     expect(screen.getByText('Finding the beat…')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Snap to beats' })).toBeDisabled();
     const w = workers.at(-1)!;
-    const req = w.posted[0]!;
+    const [req, keyReq] = w.posted as [FakeWorker['posted'][number], FakeWorker['posted'][number]];
     expect(req).toMatchObject({ kind: 'beats', sr: 11025 });
-    expect(w.transfers).toEqual([req.samples.buffer]);
+    expect(keyReq).toMatchObject({ kind: 'key', sr: 11025 });
+    // Each request transfers its own copy of the decoded song.
+    expect(w.transfers).toEqual([req.samples.buffer, keyReq.samples.buffer]);
+    expect(req.samples.buffer).not.toBe(keyReq.samples.buffer);
     w.reply({ id: req.id - 1, result: { bpm: 60, beats: [1, 2] } }); // an older request's answer
     expect(screen.getByText('Finding the beat…')).toBeInTheDocument();
     w.reply({ id: req.id, result: { bpm: 100, beats: BEATS } });
     expect(screen.queryByText('Finding the beat…')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Snap to beats' })).toBeChecked();
+    expect(w.terminated).toBe(false); // the key is still being found
+    w.reply({ id: keyReq.id, result: KEY });
     expect(w.terminated).toBe(true);
     await waitFor(async () => expect((await getSong(session.id, 'fp'))?.bpm).toBe(100));
+    await waitFor(async () => expect((await getSong(session.id, 'fp'))?.key).toEqual(KEY));
     await act(() => router.navigate({ to: '/song-lab' }));
     await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp' } }));
     await act(() => new Promise((r) => setTimeout(r, 50)));
@@ -329,8 +344,62 @@ describe('song tools', () => {
     expect((await getSong(session.id, 'fp'))?.beats).toBeUndefined();
   });
 
-  it('Set A and Set B snap to the nearest beat, the handles step a beat, and the loop wraps there; unsnapped they keep the time', async () => {
+  it('finds the key in the worker, holds it back until Check, keeps it on the record, and a revisit asks no worker', async () => {
     await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100 }, file('a'));
+    const router = await open('/song-lab/fp');
+    const w = workers.at(-1)!;
+    expect(w.posted.map((p) => p.kind)).toEqual(['key']); // beats are cached
+    w.reply({ id: w.posted[0]!.id - 1, result: { ...KEY, candidates: [{ tonic: 2, mode: 'major', confidence: 0.9 }] } }); // stale
+    w.reply({ id: w.posted[0]!.id, progress: 0.5 });
+    w.reply({ id: w.posted[0]!.id, result: KEY });
+    expect(w.terminated).toBe(true);
+    expect(screen.queryByText(/Likely/)).toBeNull();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'A4' }), { button: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Minor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(screen.getByText('Likely A minor; could be C major')).toBeInTheDocument();
+    await waitFor(async () => expect((await getSong(session.id, 'fp'))?.key).toEqual(KEY));
+    await act(() => router.navigate({ to: '/song-lab' }));
+    await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp' } }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(workers).toHaveLength(1);
+  });
+
+  it('opening another song mid-analysis drops the first one\'s key (Review Focus 4)', async () => {
+    await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100 }, file('a'));
+    await putSong(session.id, { ...meta('fp2', 'Other'), beats: BEATS, bpm: 100 }, file('b'));
+    const router = await open('/song-lab/fp');
+    const first = workers.at(-1)!;
+    await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp2' } }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(first.terminated).toBe(true);
+    first.reply({ id: first.posted[0]!.id, result: KEY });
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'A4' }), { button: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Minor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(screen.getByText('Still listening to the song…')).toBeInTheDocument();
+    expect((await getSong(session.id, 'fp'))?.key).toBeUndefined();
+    expect((await getSong(session.id, 'fp2'))?.key).toBeUndefined();
+  });
+
+  it('picking home moves a drone that is on, and the list shows a verified key', async () => {
+    await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100, key: structuredClone(KEY) as never, verifiedKey: 'A:minor' }, file('a'));
+    const router = await open('/song-lab/fp');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'A4' }), { button: 0 });
+    expect(drone).not.toHaveBeenCalled(); // off: only a click on the drone starts it
+    fireEvent.click(screen.getByRole('button', { name: 'Drone' }));
+    expect(drone).toHaveBeenLastCalledWith(9, { gain: 0.4 });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'G3' }), { button: 0 });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'A4' }), { button: 0 }); // the same home again
+    expect(droneHandle.set).toHaveBeenLastCalledWith(9);
+    await act(() => router.navigate({ to: '/song-lab' }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.getByRole('link', { name: /Tune/ })).toHaveTextContent('Verified: A minor');
+  });
+
+  it('Set A and Set B snap to the nearest beat, the handles step a beat, and the loop wraps there; unsnapped they keep the time', async () => {
+    await putSong(session.id, { ...meta('fp', 'Tune'), beats: BEATS, bpm: 100, key: structuredClone(KEY) as never }, file('a'));
     await open('/song-lab/fp');
     expect(workers).toHaveLength(0);
     const slider = screen.getByRole('slider', { name: 'Waveform' });
@@ -363,6 +432,8 @@ describe('song tools', () => {
     w.reply({ id: w.posted[0]!.id, error: 'boom' });
     expect(screen.getByText("Couldn't find the beat this time. Loops won't snap.")).toBeInTheDocument();
     expect(screen.queryByText(/No steady beat/)).toBeNull();
+    expect(w.terminated).toBe(false);
+    w.reply({ id: w.posted[1]!.id, error: 'boom' });
     expect(w.terminated).toBe(true);
   });
 
@@ -391,16 +462,23 @@ describe('song tools', () => {
     expect(screen.getByRole('button', { name: '100%' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('explains the loop and slow-down once per device', async () => {
+  it('explains the loop and slow-down, and finding the key, once per device each', async () => {
     await putSong(session.id, meta('fp', 'Tune'), file('a'));
     const router = await open('/song-lab/fp');
+    const gotIt = (text: RegExp) => within(screen.getByText(text).parentElement!).getByRole('button', { name: 'Got it' });
     expect(screen.getByText('Loop a phrase and slow it down to hear each note. The pitch stays the same.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(
+      screen.getByText('Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks.'),
+    ).toBeInTheDocument();
+    fireEvent.click(gotIt(/Loop a phrase/));
     expect(screen.queryByText(/Loop a phrase/)).toBeNull();
+    expect(screen.getByText(/Find home by ear first/)).toBeInTheDocument();
+    fireEvent.click(gotIt(/Find home by ear first/));
     await act(() => router.navigate({ to: '/song-lab' }));
     await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp' } }));
     await act(() => new Promise((r) => setTimeout(r, 50)));
     expect(screen.queryByText(/Loop a phrase/)).toBeNull();
+    expect(screen.queryByText(/Find home by ear first/)).toBeNull();
   });
 
   it('picking a key starts or moves the drone, the slider sets its volume, and leaving the page stops it', async () => {

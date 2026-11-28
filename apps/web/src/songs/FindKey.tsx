@@ -1,0 +1,262 @@
+import { Trans, useLingui } from '@lingui/react/macro';
+import type { KeyGuess, PitchClass } from '@tonic/engine';
+import { useRef, useState } from 'react';
+import { Keyboard } from '../components/Keyboard';
+import { useAttemptLog } from '../components/Shell';
+import { formatTime } from '../components/Waveform';
+import { getNotation } from '../lib/notation';
+import { gradeSong, keyString, parseKey, songAttempt, spell, type AnswerMode, type SongKey } from './songAttempt';
+import { updateSong, type SongMeta } from './store';
+import type { Analysis } from './useAnalysis';
+
+const FROM = 60; // C4: an octave apart from the drone's keyboard
+const SECOND_MIN = 0.15; // a runner-up less likely than this isn't worth naming
+const SYLLABLE: Record<string, string> = { C: 'do', D: 're', E: 'mi', F: 'fa', G: 'sol', A: 'la', B: 'si' };
+const pill =
+  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60 aria-pressed:bg-accent aria-pressed:text-on-accent';
+
+/** "A minor", "re♭ major": the key's usual spelling in the notation setting. */
+export function useKeyName() {
+  const { t } = useLingui();
+  const modes = { major: t`major`, minor: t`minor`, mixolydian: t`Mixolydian`, dorian: t`Dorian` };
+  return (k: SongKey) => {
+    const s = spell(k.tonic, k.mode);
+    const name = getNotation() === 'letter' ? s : SYLLABLE[s[0]!]! + s.slice(1);
+    return `${name.replace('#', '♯').replace('b', '♭')} ${modes[k.mode]}`;
+  };
+}
+
+/**
+ * "Find the key": the learner names home and the mode first; the analyser's opinion (found meanwhile in the worker)
+ * appears only after Check. Graded against the song's verified key when there is one, else self-graded.
+ */
+export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; userId: string; analysis: Analysis; onHome: (pc: PitchClass) => void }) {
+  const { t } = useLingui();
+  const log = useAttemptLog();
+  const keyName = useKeyName();
+  const [tonic, setTonic] = useState<PitchClass | null>(null);
+  const [mode, setMode] = useState<AnswerMode | null>(null);
+  const [checked, setChecked] = useState<{ tonic: PitchClass; mode: AnswerMode } | null>(null);
+  const [logged, setLogged] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [verifiedKey, setVerifiedKey] = useState(song.verifiedKey ?? null);
+  const shownAt = useRef(Date.now());
+  const verified = verifiedKey ? parseKey(verifiedKey) : null;
+
+  const record = (a: { tonic: PitchClass; mode: AnswerMode }, grade: Parameters<typeof songAttempt>[0]['grade']) => {
+    setLogged(true);
+    const attempt = songAttempt({ fingerprint: song.fingerprint, ...a, verifiedKey: verified ? verifiedKey : null, grade, latencyMs: Date.now() - shownAt.current });
+    log.add(attempt).catch((err: unknown) => {
+      console.error('attempt not saved', err);
+      setSaveFailed(true);
+    });
+  };
+  const check = () => {
+    if (tonic === null || mode === null) return;
+    const a = { tonic, mode };
+    setChecked(a);
+    if (verified) record(a, { correct: gradeSong(tonic, mode, verified) });
+  };
+  const again = () => {
+    setChecked(null);
+    setLogged(false);
+    setTonic(null);
+    setMode(null);
+    shownAt.current = Date.now();
+  };
+  const setVerified = (k: string | null) => {
+    setVerifiedKey(k);
+    updateSong(userId, song.fingerprint, { verifiedKey: k }).catch((err: unknown) => console.error('saving the verified key failed', err));
+  };
+
+  const modes: [AnswerMode, string][] = [
+    ['major', t`Major`],
+    ['minor', t`Minor`],
+    ['?', t`Not sure`],
+  ];
+  return (
+    <div className="grid gap-4">
+      <div role="group" aria-labelledby="home-h" className="grid gap-2">
+        <h3 id="home-h" className="font-semibold">
+          <Trans>Where's home?</Trans>
+        </h3>
+        <Keyboard
+          from={FROM}
+          to={FROM + 11}
+          labels="names"
+          playOnPress
+          lit={tonic === null ? [] : [FROM + tonic]}
+          onKey={(m) => {
+            const pc = (m % 12) as PitchClass;
+            onHome(pc);
+            if (!checked) setTonic(pc);
+          }}
+        />
+      </div>
+      <div className="grid gap-2">
+        <h3 id="mode-h" className="font-semibold">
+          <Trans>Major or minor?</Trans>
+        </h3>
+        <div role="group" aria-labelledby="mode-h" className="flex flex-wrap gap-2">
+          {modes.map(([m, label]) => (
+            <button key={m} type="button" aria-pressed={mode === m} disabled={!!checked} onClick={() => setMode(m)} className={pill}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-muted">
+          <Trans>Some songs use other modes, like Mixolydian or Dorian. They come in Course 4.</Trans>
+        </p>
+      </div>
+      {!checked && (
+        <button type="button" onClick={check} disabled={tonic === null || mode === null} className={`${pill} justify-self-start`}>
+          <Trans>Check</Trans>
+        </button>
+      )}
+      {checked && (
+        <div className="grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+          {verified && <VerifiedResult answer={checked} verified={verified} keyName={keyName} />}
+          <Opinion analysis={analysis} durationSec={song.durationSec} keyName={keyName} />
+          {!verified && !logged && analysis.keyStatus !== 'finding' && (
+            <div className="grid gap-2">
+              <p>
+                <Trans>Compare with the drone: does your home feel like rest?</Trans>
+              </p>
+              <div role="group" aria-label={t`How did you do?`} className="flex flex-wrap gap-2">
+                <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'nailed' })}>
+                  <Trans>Nailed it</Trans>
+                </button>
+                <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'close' })}>
+                  <Trans>Close</Trans>
+                </button>
+                <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'missed' })}>
+                  <Trans>Missed</Trans>
+                </button>
+              </div>
+            </div>
+          )}
+          {saveFailed && (
+            <p role="alert" className="text-danger">
+              <Trans>Couldn't save this answer on this device.</Trans>
+            </p>
+          )}
+          {logged && checked.mode !== '?' && keyString(checked.tonic, checked.mode) !== verifiedKey && (
+            <div className="grid gap-1">
+              <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(keyString(checked.tonic, checked.mode as 'major' | 'minor'))}>
+                <Trans>Mark {keyName({ tonic: checked.tonic, mode: checked.mode })} as verified</Trans>
+              </button>
+              <p className="text-sm text-muted">
+                <Trans>Only once you've checked it against a source you trust, like sheet music.</Trans>
+              </p>
+            </div>
+          )}
+          {verifiedKey && (
+            <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(null)}>
+              <Trans>Clear verified key</Trans>
+            </button>
+          )}
+          {logged && (
+            <button type="button" className={`${pill} justify-self-start`} onClick={again}>
+              <Trans>Try again</Trans>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VerifiedResult({ answer, verified, keyName }: { answer: { tonic: PitchClass; mode: AnswerMode }; verified: SongKey; keyName: (k: SongKey) => string }) {
+  const { t } = useLingui();
+  const name = keyName(verified);
+  const right = gradeSong(answer.tonic, answer.mode, verified);
+  const modal = verified.mode === 'mixolydian' || verified.mode === 'dorian';
+  return (
+    <div className="grid gap-1">
+      <p className="font-semibold">
+        <Trans>You marked this song as {name}.</Trans>
+      </p>
+      <p role="status">
+        {right ? (
+          <Trans>Right: that's home.</Trans>
+        ) : answer.tonic !== verified.tonic ? (
+          <Trans>Not quite: this song is in {name}.</Trans>
+        ) : modal ? (
+          verified.mode === 'mixolydian' ? (
+            <Trans>Home is right. This song is in {name}: like major with a lowered 7. Modes come in Course 4.</Trans>
+          ) : (
+            <Trans>Home is right. This song is in {name}: like minor with a raised 6. Modes come in Course 4.</Trans>
+          )
+        ) : (
+          <Trans>Home is right; the mode is {verified.mode === 'major' ? t`major` : t`minor`}.</Trans>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** The analyser's opinion in plain words, with its key timeline; waits for the worker when it isn't done yet. */
+function Opinion({ analysis, durationSec, keyName }: { analysis: Analysis; durationSec: number; keyName: (k: SongKey) => string }) {
+  const { t } = useLingui();
+  if (analysis.keyStatus === 'finding')
+    return (
+      <div className="grid gap-2">
+        <p role="status">
+          <Trans>Still listening to the song…</Trans>
+        </p>
+        <div
+          role="progressbar"
+          aria-label={t`Listening`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(analysis.progress * 100)}
+          className="h-1.5 overflow-hidden rounded-full bg-raised"
+        >
+          <div className="h-full origin-left rounded-full bg-accent transition-transform duration-200" style={{ transform: `scaleX(${analysis.progress})` }} />
+        </div>
+      </div>
+    );
+  const k = analysis.key;
+  if (!k)
+    return (
+      <p role="status">
+        <Trans>Couldn't find the key this time. Trust your ear here.</Trans>
+      </p>
+    );
+  const [first, second] = k.candidates as [KeyGuess, KeyGuess | undefined];
+  const likely = keyName(first);
+  const segs = k.timeline;
+  const total = durationSec || segs.at(-1)?.end || 1;
+  return (
+    <div className="grid gap-2">
+      <p role="status" className="text-lg">
+        {!k.clear ? (
+          <Trans>No clear key: trust your ear here</Trans>
+        ) : second && second.confidence >= SECOND_MIN ? (
+          <Trans>
+            Likely {likely}; could be {keyName(second)}
+          </Trans>
+        ) : (
+          <Trans>Likely {likely}</Trans>
+        )}
+      </p>
+      {k.clear && segs.length > 0 && (
+        <>
+          {/* One accent for every key: degree colours mean degrees, not keys. The list below says the same in words. */}
+          <div aria-hidden className="flex h-8 gap-px overflow-hidden rounded-lg">
+            {segs.map((s) => (
+              <div
+                key={s.start}
+                className="truncate bg-accent/25 px-1 text-xs leading-8 ring-1 ring-accent/40"
+                style={{ width: `${((s.end - s.start) / total) * 100}%` }}
+              >
+                {keyName(s)}
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-muted">{segs.map((s) => `${formatTime(s.start)}–${formatTime(s.end)} ${keyName(s)}`).join(', ')}</p>
+        </>
+      )}
+    </div>
+  );
+}
