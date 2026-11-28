@@ -73,7 +73,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   signature; silent, theory) and `hum` (self-graded: hum the asked degree, then
   Reveal plays the target; the answer is the grade `nailed`/`close`/`missed`,
   logged as `correct: null` + `selfGrade`, weighing 0.5 in mastery; skills
-  `degree.<d>.major`). A kind with `selfGraded: true` has `grade` return null,
+  `degree.<d>.major`) and `dictation` (write a 3–16 note phrase heard after the
+  cadence by degree, in slots filled from the degree pad; the answer is the
+  degrees joined by `-`, right only when all match, and `compare()` marks each
+  note for feedback; the template picks its skill, `melody.short|medium|long|pentatonic`,
+  and the schema checks its length band and that every degree is within
+  `maxLeap` of the next). A kind with `selfGraded: true` has `grade` return null,
   its prompt waits for `reveal()` in the hook, and test-outs and reviews
   (`plan.ts`) leave it out; a lesson with one is done only once practised for
   real (`isLessonDone`), as its skills are learnt elsewhere too. `components/CircleOfFifths.tsx` draws the

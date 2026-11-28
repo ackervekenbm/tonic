@@ -156,6 +156,28 @@ describe('kind-aware schema', () => {
       expect((await parse(withKinds([bad]))).success).toBe(false);
   });
 
+  it('dictation: accepts a phrase template; checks the length band, leap gaps and home', async () => {
+    const withT = (params: object) => {
+      const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
+      x.templates.push({ id: 'dict', kind: 'dictation', questionCount: 5, params });
+      x.lessons[0]!.exercises.push('dict');
+      return x;
+    };
+    const ok = { length: [5, 8], degrees: ['1', '2', '3', '5'], start: 'tonic', maxLeap: 2, register: [48, 76], timbres: ['piano'], skill: 'melody.medium' };
+    expect((await parse(withT(ok))).success).toBe(true);
+    expect((await parse(withT({ ...ok, length: [9, 16], degrees: ['3', '4', '5'], start: 'any', skill: 'melody.long' }))).success).toBe(true);
+    for (const bad of [
+      { ...ok, length: [3, 8] }, // outside melody.medium's 5-8
+      { ...ok, length: [8, 5] },
+      { ...ok, length: [9, 17], skill: 'melody.pentatonic' },
+      { ...ok, maxLeap: 1 }, // 3 to 5 is two steps
+      { ...ok, degrees: ['2', '3', '4'] }, // starts on 1
+      { ...ok, degrees: ['2', '3', '4'], start: 'any' }, // a 5-note phrase ends on 1
+      { ...ok, skill: 'melody.huge' },
+    ])
+      expect((await parse(withT(bad))).success).toBe(false);
+  });
+
   it('rejects a template no lesson uses', async () => {
     const bad = structuredClone(c);
     bad.templates.push({ ...bad.templates[0]!, id: 'orphan' });

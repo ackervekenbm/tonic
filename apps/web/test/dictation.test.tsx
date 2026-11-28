@@ -1,0 +1,161 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { NoteEvent } from '@tonic/engine';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+const fake = vi.hoisted(() => ({
+  getState: () => 'ready',
+  subscribe: () => () => {},
+  unlock: async () => {},
+  currentTime: () => 0,
+  play: vi.fn((es: NoteEvent[]) => ({ startsAt: 0, endsAt: Math.max(...es.map((e) => e.time + e.duration)), stop() {} })),
+  playNow: vi.fn(),
+  stopAll() {},
+  pianoAvailable: () => true,
+}));
+const records = vi.hoisted(() => [] as { templateId: string; correct: boolean | null; answer: string }[]);
+vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }));
+const log = vi.hoisted(() => ({ add: async (a: never) => void records.push(a), all: async () => [...records], subscribe: () => () => {} }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
+vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
+// Every question from seed 7, so the test knows the phrase.
+vi.mock('@tonic/engine', async (orig) => ({ ...(await orig<object>()), newSeed: () => 7 }));
+
+import { I18nProvider } from '@lingui/react';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { generate, type DictationParams, type DictationQuestion } from '@tonic/engine';
+import { ANSWER_UI, COACH, SOUND, type AnswerProps } from '../src/exercises/registry';
+import { i18n } from '../src/i18n';
+import { setAudioChecked } from '../src/lib/audioCheck';
+import { content } from '../src/practice/usePracticeSession';
+import { _resetSeen } from '../src/progress/seen';
+import { Route as Practice } from '../src/routes/practice';
+
+const params: DictationParams = { length: [16, 16], degrees: ['1', '2', '3', '4', '5', '6', '7'], start: 'any', maxLeap: 3, register: [48, 76], timbres: ['piano'], skill: 'melody.long' };
+const q = generate({ id: 'dict-t', kind: 'dictation', params }, 7) as DictationQuestion;
+// The phrase with note 7 changed.
+const other = (d: string) => (d === '1' ? '2' : '1');
+const wrong = q.notes.map((d, i) => (i === 6 ? other(d) : d));
+
+beforeAll(() => {
+  content.skills.push({ id: 'melody.long', title: 'Long phrases', mastery: 'ear' });
+  content.templates.push({ id: 'dict-t', kind: 'dictation', params, questionCount: 1 });
+  content.lessons.push({ id: 'dict-lesson', title: 'Dictation', pages: [], exercises: ['dict-t'], skills: ['melody.long'] });
+});
+
+const ui = (p: Partial<AnswerProps> = {}, question: DictationQuestion = q) => {
+  const Answer = ANSWER_UI.dictation;
+  const fns = { onAnswer: vi.fn(), onReplay: vi.fn(), onTonic: vi.fn() };
+  render(
+    <I18nProvider i18n={i18n}>
+      <Answer q={question} phase="answering" selected={null} chosen={null} correct={null} lit={null} {...fns} {...p} />
+    </I18nProvider>,
+  );
+  return fns;
+};
+const type = (ds: string[]) => ds.forEach((key) => fireEvent.keyDown(window, { key }));
+
+describe('dictation answer', () => {
+  it('slots fill from the pad (each tap previews), Check waits for every slot; Backspace, rewrite and Enter', () => {
+    const short = generate({ id: 's', kind: 'dictation', params: { ...params, length: [3, 3], degrees: ['1', '2', '3'], maxLeap: 2 } }, 2) as DictationQuestion;
+    const { onAnswer, onReplay, onTonic } = ui({}, short);
+    const check = screen.getByRole('button', { name: 'Check' });
+    expect(screen.getAllByRole('button', { name: /^Note \d: empty$/ })).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Degree 4' })).toBeNull();
+    fake.playNow.mockClear();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 3' }), { button: 0 });
+    expect(fake.playNow.mock.calls[0]![0]).toBe(short.tonicMidi + 4);
+    type(['4', '2']); // 4 is not in the set
+    expect(check).toBeDisabled();
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(onAnswer).not.toHaveBeenCalled();
+    type(['1']);
+    expect(check).toBeEnabled();
+    type(['Backspace', '3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Note 1: 3, tap to change' }));
+    type(['2']);
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(onAnswer).toHaveBeenCalledWith('2-2-3');
+    type([' ', 't']);
+    expect(onReplay).toHaveBeenCalledOnce();
+    expect(onTonic).toHaveBeenCalledOnce();
+  });
+
+  it('coach lines: the note count and how many were right', () => {
+    expect(COACH.dictation.ask(q, false)).toBe('Write the phrase: 16 notes');
+    expect(COACH.dictation.explain(q, q.answer, wrong.join('-'))).toMatch(/^15 of 16 notes right\. Play yours/);
+    expect(COACH.dictation.explain(q, q.answer, q.answer)).toMatch(/^All 16 notes right/);
+    expect(SOUND.dictation!.feedback(q, wrong.join('-'), false)).toHaveLength(32);
+    expect(SOUND.dictation!.feedback(q, q.answer, true)).toHaveLength(16);
+  });
+});
+
+async function open(practised: boolean) {
+  vi.stubGlobal('scrollTo', vi.fn());
+  records.length = 0;
+  localStorage.clear();
+  _resetSeen();
+  setAudioChecked();
+  localStorage.setItem('tonic.seen.u1', JSON.stringify(['dict-lesson']));
+  if (practised) records.push({ templateId: 'dict-t', skillIds: ['melody.long'], correct: true, selfGrade: null, answer: q.answer, clientTs: new Date(0).toISOString() } as never);
+  const root = createRootRoute();
+  const app = createRoute({ getParentRoute: () => root, id: '_app' });
+  const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
+  const router = createRouter({
+    routeTree: root.addChildren([app.addChildren([practice])]),
+    history: createMemoryHistory({ initialEntries: ['/practice/dict-lesson'] }),
+  });
+  render(
+    <I18nProvider i18n={i18n}>
+      <RouterProvider router={router as never} />
+    </I18nProvider>,
+  );
+  await act(async () => {});
+}
+
+describe('dictation in the player', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('Review Focus 3: 16 notes with note 7 wrong shows one ✗ at slot 7, logs one wrong attempt, Play yours plays 16 notes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open(true);
+    await act(async () => void vi.advanceTimersByTime(20_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Write the phrase: 16 notes');
+    fake.play.mockClear();
+    type([...wrong, 'Enter']);
+    expect(fake.play.mock.calls[0]![0]).toHaveLength(32); // yours, then the phrase
+    const slots = within(screen.getByRole('list', { name: 'Your phrase' })).getAllByRole('listitem');
+    expect(slots.map((s) => s.dataset.result).filter((r) => r === 'wrong')).toHaveLength(1);
+    expect(slots[6]).toHaveAttribute('data-result', 'wrong');
+    expect(slots[6]).toHaveTextContent(`Note 7: you wrote ${wrong[6]}, it was ${q.notes[6]}`);
+    expect(screen.getByRole('status')).toHaveTextContent('15 of 16 notes right.');
+    await act(async () => {});
+    expect(records.slice(1)).toEqual([expect.objectContaining({ templateId: 'dict-t', correct: false, answer: wrong.join('-') })]);
+    await act(async () => void vi.advanceTimersByTime(400));
+    fake.play.mockClear();
+    const yours = screen.getByRole('button', { name: 'Play yours' });
+    fireEvent.pointerDown(yours, { button: 0 });
+    fireEvent.click(yours);
+    expect(fake.play.mock.calls[0]![0].map((e) => e.midi)).toEqual(wrong.map((d) => q.tonicMidi + [0, 2, 4, 5, 7, 9, 11][Number(d) - 1]!));
+    // Still on the feedback: the tap did not continue.
+    expect(screen.getByRole('button', { name: 'Play the phrase' })).toBeInTheDocument();
+  });
+
+  it('the warm-up guides the slots and logs nothing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open(false);
+    expect(screen.getByText(/Warm-up/)).toBeInTheDocument();
+    for (let i = 0; i < 5; i++) {
+      await act(async () => void vi.advanceTimersByTime(20_000));
+      if (i === 0) expect(screen.getByText(/Write the phrase in the slots/)).toBeInTheDocument();
+      type([...q.notes, 'Enter']);
+      expect(screen.getByRole('status')).toHaveTextContent('All 16 notes right');
+      await act(async () => void vi.advanceTimersByTime(400));
+      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+    }
+    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
+    expect(records).toHaveLength(0);
+  });
+});

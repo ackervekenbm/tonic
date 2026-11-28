@@ -4,7 +4,7 @@ import { I18nProvider } from '@lingui/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/lib/audio', () => ({
-  audio: { playNow: vi.fn(), play: () => ({ stop: vi.fn() }) },
+  audio: { playNow: vi.fn(), play: () => ({ stop: vi.fn() }), stopAll: vi.fn() },
   useAudioState: () => 'ready',
 }));
 
@@ -25,6 +25,7 @@ describe('/dev/widgets', () => {
     expect(screen.getByText('key-signature, wrong answer')).toBeInTheDocument();
     expect(screen.getByText('chord-id, warm-up with IV selected')).toBeInTheDocument();
     expect(screen.getByText('hum, revealed')).toBeInTheDocument();
+    expect(screen.getByText('dictation, checked with mistakes')).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: /^Circle of fifths/ })).toHaveLength(2);
   });
 });

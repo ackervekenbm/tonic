@@ -1,5 +1,5 @@
 import { createLazyRoute } from '@tanstack/react-router';
-import { generate, type Degree } from '@tonic/engine';
+import { generate, type Degree, type DictationQuestion } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import type { ReactNode } from 'react';
 import { AnswerPad } from '../components/AnswerPad';
@@ -65,6 +65,21 @@ for (const revealed of [false, true])
     <div key={`hum-${revealed}`} className="w-full">
       <p className="mb-2 text-sm text-muted">{revealed ? 'hum, revealed' : 'hum, before reveal'}</p>
       <HumAnswer q={hum} phase="answering" onAnswer={noop} onReveal={noop} onReplay={noop} onTonic={noop} selected={null} chosen={null} correct={null} lit={null} revealed={revealed} />
+    </div>,
+  );
+
+// Dictation: empty slots while answering, and checked with two notes wrong.
+const DictationAnswer = ANSWER_UI.dictation;
+const dictation = generate(
+  { id: 'dictation', kind: 'dictation', params: { length: [8, 8], degrees: ['1', '2', '3', '4', '5'], start: 'tonic', maxLeap: 2, register: [48, 76], timbres: ['piano'], skill: 'melody.medium' } },
+  7,
+) as DictationQuestion;
+const misheard = dictation.notes.map((d, i) => (i === 2 || i === 5 ? (d === '3' ? '4' : '3') : d)).join('-');
+for (const checked of [false, true])
+  answers.push(
+    <div key={`dictation-${checked}`} className="w-full">
+      <p className="mb-2 text-sm text-muted">{checked ? 'dictation, checked with mistakes' : 'dictation, answering'}</p>
+      <DictationAnswer q={dictation} phase={checked ? 'feedback' : 'answering'} onAnswer={noop} onReplay={noop} onTonic={noop} selected={null} chosen={checked ? misheard : null} correct={checked ? false : null} lit={null} />
     </div>,
   );
 
