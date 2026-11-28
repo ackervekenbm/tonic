@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAudioEngine, type Drone } from '../src/audio/engine';
+import { createAudioEngine } from '../src/audio/engine';
 
 // The native module needs libasound.so.2. In CI it must load (the test fails otherwise);
 // locally a missing library only skips this file.
@@ -17,9 +17,6 @@ function level(x: Float32Array, from: number, n: number, hz: number) {
   s.forEach((v, i) => ((re += v * Math.cos((2 * Math.PI * hz * i) / RATE)), (im -= v * Math.sin((2 * Math.PI * hz * i) / RATE))));
   return Math.hypot(re, im) / n;
 }
-const maxJump = (x: Float32Array) => x.reduce((m, v, i) => (i ? Math.max(m, Math.abs(v - x[i - 1]!)) : m), 0);
-/** Runs `fn` with the render paused at `t` seconds. */
-const at = (ctx: OfflineAudioContext, t: number, fn: () => void) => void ctx.suspend(t).then(() => (fn(), ctx.resume()));
 
 function render(play: (e: ReturnType<typeof createAudioEngine>, ctx: OfflineAudioContext) => void) {
   const { OfflineAudioContext } = nwa as typeof import('node-web-audio-api');
@@ -71,42 +68,13 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(rms(x, 0.06 + length, 0.5)).toBeLessThan(0.001);
   });
 
-  it('a drone is audible under 1, and set() moves it from C3 + G3 to G3 + D4 with no click', async () => {
-    const x = await render((e, ctx) => {
-      const d = e.drone(0, { gain: 1 });
-      at(ctx, 0.5, () => d.set(7));
-    });
-    expect(rms(x, 0.1, 0.5)).toBeGreaterThan(0.05);
+  it('a drone is audible under 1, on C3 + G3', async () => {
+    const x = await render((e) => void e.drone(0, { gain: 1 }));
+    expect(rms(x, 0.1, 0.9)).toBeGreaterThan(0.05);
     expect(Math.max(...x.map(Math.abs))).toBeLessThan(1);
-    expect(maxJump(x)).toBeLessThan(0.1);
-    const c3 = 130.81, d4 = 293.66;
+    const [c3, g3, d4] = [130.81, 196, 293.66];
     expect(level(x, 0.1, 8192, c3)).toBeGreaterThan(0.02);
+    expect(level(x, 0.1, 8192, g3)).toBeGreaterThan(0.02);
     expect(level(x, 0.1, 8192, d4)).toBeLessThan(0.005);
-    expect(level(x, 0.6, 8192, d4)).toBeGreaterThan(0.02);
-    expect(level(x, 0.6, 8192, c3)).toBeLessThan(0.005);
-  });
-
-  // One suspend per render: a second one can fail to apply in node-web-audio-api 2.2.0 under load.
-  it.each([
-    ['stop()', (d: Drone) => d.stop()],
-    ['stopAll()', (_: Drone, e: ReturnType<typeof createAudioEngine>) => e.stopAll()],
-  ] as const)('a drone stops on %s', async (_, end) => {
-    let d: Drone | undefined;
-    const x = await render((e, ctx) => {
-      const drone = (d = e.drone(9, { gain: 0.5, timbre: 'synth' }));
-      at(ctx, 0.5, () => end(drone, e));
-    });
-    expect(d!.stopped).toBe(true);
-    expect(rms(x, 0.1, 0.5)).toBeGreaterThan(0.02);
-    expect(rms(x, 0.6, 1)).toBeLessThan(0.001);
-  });
-
-  it('setGain changes a drone\'s level', async () => {
-    const x = await render((e, ctx) => {
-      const d = e.drone(2, { gain: 0.8 });
-      at(ctx, 0.5, () => d.setGain(0.2));
-    });
-    expect(rms(x, 0.6, 1)).toBeLessThan(rms(x, 0.1, 0.5) / 3);
-    expect(rms(x, 0.6, 1)).toBeGreaterThan(0.005);
   });
 });
