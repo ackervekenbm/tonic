@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CHORD_ROMANS, PROGRESSIONS, QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type Quality, type Roman } from '@tonic/engine';
+import { CHORD_ROMANS, MODULATION_MOVES, PROGRESSIONS, QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type ModulationMove, type Quality, type Roman } from '@tonic/engine';
 
 const id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/);
 
@@ -10,6 +10,8 @@ const midi = z.number().int().min(0).max(127);
 // No `mode` is major.
 const mode = z.enum(['major', 'minor', 'mixolydian', 'dorian']).optional();
 const inMode = (r: Roman, m: Mode | undefined) => CHORD_ROMANS[m ?? 'major'].includes(r);
+const move = z.enum(MODULATION_MOVES as [ModulationMove, ...ModulationMove[]]);
+const style = z.enum(['pop', 'ballad']);
 const tonic = z.number().int().min(0).max(11).optional();
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
 const paramsSchema = z
@@ -52,6 +54,8 @@ const page = z.discriminatedUnion('type', [
           style: z.enum(['pop', 'ballad']), keys: z.number().int().min(1).max(4).optional(), mode, tonic,
         }).refine(({ progression, mode }) => progression.every((r) => inMode(r, mode)), 'progression: only chords true in the mode (CHORD_ROMANS)'),
       }),
+      // A key change as the modulation exercise plays it (engine `modulationMaterial`), from a random major key.
+      z.object({ modulation: z.object({ move, bpm: z.number().int().min(60).max(140), style }) }),
     ]),
   }),
   z.object({ type: z.literal('figure'), figure: z.enum(['circle-of-fifths', 'keyboard', 'major-scale', 'minor-scale', 'diatonic-chords']), lit: z.array(midi).optional() }),
@@ -60,7 +64,7 @@ const page = z.discriminatedUnion('type', [
   // Calibrate this device's tap timing (or see it, and recalibrate).
   z.object({ type: z.literal('tap-calibration') }),
   // A card sending the learner to the Song lab with a task (not scored).
-  z.object({ type: z.literal('song-lab'), task: z.enum(['find-home', 'find-notes', 'major-or-minor', 'which-loop']) }),
+  z.object({ type: z.literal('song-lab'), task: z.enum(['find-home', 'find-notes', 'major-or-minor', 'which-loop', 'full-workflow', 'check-analyser']) }),
 ]);
 
 const questionCount = z.number().int().positive();
@@ -122,6 +126,15 @@ const progressionIdTemplate = z.object({
     })
     .refine(({ set, choices }) => choices.every((c) => c in PROGRESSIONS[set]), 'choices must be progressions of the set'),
 });
+// Two or more distinct moves; arrangements only play 60–140 bpm.
+const modulationTemplate = z.object({
+  id, kind: z.literal('modulation'), questionCount,
+  params: z.object({
+    moves: z.array(move).min(2).refine((ms) => new Set(ms).size === ms.length, 'moves must be unique'),
+    bpm: z.tuple([z.number().int().min(60), z.number().int().max(140)]).refine(([a, b]) => a <= b, 'bpm: min ≤ max'),
+    style, timbres,
+  }),
+});
 const modeIdTemplate = z.object({
   id, kind: z.literal('mode-id'), questionCount,
   params: z.object({
@@ -150,7 +163,7 @@ const dictationTemplate = z.object({
     .refine(({ degrees, start, length }) => degrees.includes('1') || (start === 'any' && length[0] > 5), 'degrees must include 1 (the start, or the end of a phrase ≤ 5 notes)'),
 });
 // One member per exercise kind.
-const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate, triadQualityTemplate, progressionIdTemplate]);
+const template = z.discriminatedUnion('kind', [degreeIdTemplate, compareTemplate, stepSizeTemplate, noteNameTemplate, chordIdTemplate, keySignatureTemplate, humTemplate, dictationTemplate, tonicNameTemplate, tapBeatTemplate, modeIdTemplate, triadQualityTemplate, progressionIdTemplate, modulationTemplate]);
 
 export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
@@ -183,7 +196,7 @@ export type LessonPage =
   | { type: 'figure'; figure: 'circle-of-fifths' | 'keyboard' | 'major-scale' | 'minor-scale' | 'diatonic-chords'; lit?: number[] }
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
-  | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' | 'which-loop' }
-  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } } | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: 'pop' | 'ballad'; keys?: number; mode?: Mode; tonic?: number } } };
+  | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' | 'which-loop' | 'full-workflow' | 'check-analyser' }
+  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } } | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: 'pop' | 'ballad'; keys?: number; mode?: Mode; tonic?: number } } | { modulation: { move: ModulationMove; bpm: number; style: 'pop' | 'ballad' } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

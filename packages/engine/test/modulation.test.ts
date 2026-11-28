@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import {
+  generate, KIND_REGISTRY, MODULATION_MOVES, modulationMaterial, modulationTarget, ROMAN_ROOT,
+  type ModulationParams, type ModulationQuestion,
+} from '../src';
+
+const params = (p: Partial<ModulationParams> = {}): ModulationParams =>
+  ({ moves: [...MODULATION_MOVES], bpm: [70, 120], style: 'pop', timbres: ['piano', 'synth'], ...p });
+const gen = (p: ModulationParams, seed: number) => generate({ id: 'mod', kind: 'modulation', params: p }, seed) as ModulationQuestion;
+const seeds = Array.from({ length: 300 }, (_, s) => s);
+const barOf = (q: ModulationQuestion, time: number) => Math.floor((time * q.bpm) / 240 + 1e-9);
+const pc = (m: number) => ((m % 12) + 12) % 12;
+
+describe('modulation', () => {
+  it('each move lands on the right new home and mode', () => {
+    const c = { tonic: 0, mode: 'major' } as const;
+    expect(modulationTarget(c, 60, 'up-half')).toEqual({ key: { tonic: 1, mode: 'major' }, tonicMidi: 61 });
+    expect(modulationTarget(c, 60, 'up-whole')).toEqual({ key: { tonic: 2, mode: 'major' }, tonicMidi: 62 });
+    expect(modulationTarget(c, 60, 'to-relative-minor')).toEqual({ key: { tonic: 9, mode: 'minor' }, tonicMidi: 57 });
+    expect(modulationTarget(c, 60, 'up-fourth')).toEqual({ key: { tonic: 5, mode: 'major' }, tonicMidi: 65 });
+    expect(modulationTarget({ tonic: 11, mode: 'major' }, 59, 'up-half').key.tonic).toBe(0);
+    expect(modulationTarget({ tonic: 1, mode: 'major' }, 61, 'to-relative-minor').key.tonic).toBe(10);
+  });
+
+  it('every move is asked; skill modulation.<move>; a major first key; all in the prompt, ending in bar 8', () => {
+    const many = seeds.map((s) => gen(params(), s));
+    expect(new Set(many.map((q) => q.answer))).toEqual(new Set(MODULATION_MOVES));
+    for (const q of many) {
+      expect(q.skillIds).toEqual([`modulation.${q.answer}`]);
+      expect(q.key.mode).toBe('major');
+      expect(q.context).toEqual([]);
+      expect(q.prompt).toEqual(modulationMaterial(q, q.answer));
+      expect(barOf(q, q.prompt.at(-1)!.time)).toBe(7);
+      expect(Math.max(...q.prompt.map((e) => e.time + e.duration))).toBeLessThanOrEqual((8 * 240) / q.bpm + 1e-9);
+      expect(q.prompt.some((e) => e.part === 'melody')).toBe(false);
+    }
+    expect(KIND_REGISTRY.modulation.skills(params({ moves: ['up-whole', 'to-relative-minor'] }))).toEqual(['modulation.up-whole', 'modulation.to-relative-minor']);
+    expect(KIND_REGISTRY.modulation.testOut).toBeUndefined();
+    expect(KIND_REGISTRY.modulation.selfGraded).toBeUndefined();
+    expect(gen(params({ moves: ['to-relative-minor', 'up-whole'] }), 1).choices).toEqual(['up-whole', 'to-relative-minor']);
+  });
+
+  it('both halves are a cadence, I–IV–V–I in the old key then in the new one (i–iv–V–i in minor), bass on the roots', () => {
+    for (const s of seeds.slice(0, 40)) {
+      const q = gen(params({ style: s % 2 ? 'ballad' : 'pop' }), s);
+      const to = modulationTarget(q.key, q.tonicMidi, q.answer);
+      for (const e of q.prompt.filter((e) => e.part === 'bass')) {
+        const bar = barOf(q, e.time), key = bar < 4 ? q.key : to.key;
+        expect(pc(e.midi)).toBe(pc(key.tonic + ROMAN_ROOT[(['I', 'IV', 'V', 'I'] as const)[bar % 4]!]));
+      }
+      // The new key's home chord (bar 8) and V (bar 7): minor third in the relative minor, major otherwise; V always major.
+      const chordAt = (bar: number) => [...new Set(q.prompt.filter((e) => e.part === 'chords' && barOf(q, e.time) === bar).map((e) => pc(e.midi - to.key.tonic)))].sort((a, b) => a - b);
+      expect(chordAt(7)).toEqual(q.answer === 'to-relative-minor' ? [0, 3, 7] : [0, 4, 7]);
+      expect(chordAt(6)).toEqual([2, 7, 11]);
+    }
+  });
+
+  it('every move takes the same time with the same drums; tempo and key are drawn apart from the answer', () => {
+    for (const s of seeds.slice(0, 40)) {
+      const q = gen(params(), s);
+      const drums = (m: (typeof MODULATION_MOVES)[number]) => modulationMaterial(q, m).filter((e) => e.voice);
+      const ends = (m: (typeof MODULATION_MOVES)[number]) => Math.max(...modulationMaterial(q, m).map((e) => e.time + e.duration));
+      const onsets = (m: (typeof MODULATION_MOVES)[number]) => modulationMaterial(q, m).map((e) => [e.time, e.duration, e.part ?? e.voice]);
+      for (const m of MODULATION_MOVES) {
+        expect(drums(m)).toEqual(drums(q.answer));
+        expect(ends(m)).toBeCloseTo(ends(q.answer));
+        expect(onsets(m)).toEqual(onsets(q.answer));
+      }
+    }
+    const many = seeds.map((s) => gen(params(), s));
+    for (const m of MODULATION_MOVES) {
+      const mine = many.filter((q) => q.answer === m);
+      expect(Math.min(...mine.map((q) => q.bpm))).toBeLessThan(85);
+      expect(Math.max(...mine.map((q) => q.bpm))).toBeGreaterThan(105);
+      expect(new Set(mine.map((q) => q.key.tonic)).size).toBeGreaterThan(6);
+    }
+  });
+
+  it('grades the move; piano staging gives the same question', () => {
+    const q = gen(params(), 5);
+    expect(KIND_REGISTRY.modulation.grade(q, q.answer)).toBe(true);
+    expect(KIND_REGISTRY.modulation.grade(q, MODULATION_MOVES.find((m) => m !== q.answer)!)).toBe(false);
+    for (const s of seeds.slice(0, 20)) {
+      const a = gen(params(), s), b = gen(params({ timbres: ['piano'] }), s);
+      expect([b.answer, b.key, b.bpm]).toEqual([a.answer, a.key, a.bpm]);
+    }
+  });
+});

@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { arrangement, beatGrid, cadence, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
+import { arrangement, beatGrid, cadence, modulationMaterial, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -25,7 +25,8 @@ const pill =
 type Example = {
   label: string;
   play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } }
-    | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: Style; keys?: number; mode?: Mode; tonic?: number } };
+    | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: Style; keys?: number; mode?: Mode; tonic?: number } }
+    | { modulation: { move: ModulationMove; bpm: number; style: Style } };
 };
 
 // C3 to C4, so all seven steps show, the last half step B to C included.
@@ -112,6 +113,14 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     const { startsAt } = audio.play(events, 'piano');
     const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
     return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + bar))]);
+  }
+  if (play !== 'cadence' && 'modulation' in play) {
+    // As the exercise plays it: four bars in a random major key, then four in the new one.
+    const { move, bpm, style } = play.modulation;
+    const rng = createRng(newSeed());
+    const key = rng.pick(KEYS.major);
+    audio.play(modulationMaterial({ key, tonicMidi: tonicMidiInRange(key, 52, 75), bpm, seed: rng.int(0, 2 ** 31 - 1), timbre: 'piano', params: { style } }, move), 'piano');
+    return [];
   }
   if (play !== 'cadence' && 'triad' in play) {
     audio.play(triadNotes(play.triad.root, play.triad.quality), 'piano');
@@ -291,6 +300,10 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               <p>
                 {p.task === 'find-home' ? (
                   <Trans>Open a song you know in the Song lab, loop the chorus, and find home with the drone.</Trans>
+                ) : p.task === 'full-workflow' ? (
+                  <Trans>Pick a song you know well. Loop its chorus, find home with the drone and hum it, listen for the mode, then answer Find the key and Check.</Trans>
+                ) : p.task === 'check-analyser' ? (
+                  <Trans>Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone.</Trans>
                 ) : p.task === 'which-loop' ? (
                   <Trans>Loop your chorus and listen to the bass: which loop is it?</Trans>
                 ) : p.task === 'major-or-minor' ? (

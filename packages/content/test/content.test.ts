@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KIND_REGISTRY, PROGRESSIONS } from '@tonic/engine';
+import { KIND_REGISTRY, MODULATION_MOVES, PROGRESSIONS } from '@tonic/engine';
 import { contentVersion, loadContent } from '../src';
 
 const SLUG = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
@@ -8,7 +8,7 @@ describe('content', () => {
   const c = loadContent();
 
   it('loads the courses in order, lessons in course order', () => {
-    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody', 'minor-modes', 'chords']);
+    expect(c.courses.map((x) => x.id)).toEqual(['notes-keyboard', 'finding-home', 'melody', 'minor-modes', 'chords', 'real-songs']);
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
@@ -42,11 +42,12 @@ describe('content', () => {
     expect(c.skills.find((s) => s.id === 'anchor.recall')!.mastery).toBe('theory');
   });
 
-  it('"Try it on your music" pages end two Finding home lessons, two Melody ones and the song lessons of Minor & modes and Chords', () => {
+  it('"Try it on your music" pages end two Finding home lessons, two Melody ones, the song lessons of Minor & modes and Chords, and three Real songs lessons', () => {
     const tasks = c.lessons.flatMap((l) => l.pages.flatMap((p) => (p.type === 'song-lab' ? [[l.id, p.task, l.pages.at(-1) === p]] : [])));
     expect(tasks).toEqual([
       ['home-1-vs-5', 'find-home', true], ['home-major-scale', 'find-home', true], ['mel-first-phrases', 'find-notes', true], ['mel-longer', 'find-notes', true],
       ['minor-song-lab', 'major-or-minor', true], ['chords-song-lab', 'which-loop', true],
+      ['real-workflow', 'full-workflow', true], ['real-transcribe', 'find-notes', true], ['real-analyser', 'check-analyser', true],
     ]);
   });
 
@@ -212,6 +213,36 @@ describe('content', () => {
     expect(skills['triad.diminished']!.title).toBe('Hear diminished chords');
   });
 
+  it('Real songs: last, its lessons in order, modulation skills of their own, every template generating 300 seeds', () => {
+    const course = c.courses.at(-1)!;
+    expect([course.id, course.title]).toEqual(['real-songs', 'Real songs']);
+    expect(course.lessons).toEqual(['real-workflow', 'real-modulation', 'real-transcribe', 'real-analyser']);
+    const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
+    const templates = Object.fromEntries(c.templates.map((t) => [t.id, t]));
+    expect(course.lessons.map((id) => [id, lessons[id]!.exercises])).toEqual([
+      ['real-workflow', []], ['real-modulation', ['mod-whole-relative', 'mod-all']], ['real-transcribe', []], ['real-analyser', []],
+    ]);
+    expect(templates['mod-whole-relative']!.params).toMatchObject({ moves: ['up-whole', 'to-relative-minor'] });
+    expect(templates['mod-all']!.params).toMatchObject({ moves: [...MODULATION_MOVES] });
+    const skills = Object.fromEntries(c.skills.map((s) => [s.id, s]));
+    for (const id of ['mod-whole-relative', 'mod-all']) {
+      const t = templates[id]!;
+      for (let seed = 0; seed < 300; seed++)
+        for (const s of KIND_REGISTRY[t.kind].generate(t.id, t.params as never, seed).skillIds) expect(skills[s]?.mastery).toBe('ear');
+    }
+    // Teach before testing: every move asked is played on the lesson's pages first.
+    const played = lessons['real-modulation']!.pages.flatMap((p) => (p.type === 'example' && p.play !== 'cadence' && 'modulation' in p.play ? [p.play.modulation.move] : []));
+    for (const m of MODULATION_MOVES) expect(played).toContain(m);
+    // Relative and parallel, named the same way everywhere (Review Focus 3).
+    const text = (id: string) => lessons[id]!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
+    for (const id of ['real-modulation', 'real-analyser']) {
+      expect(text(id)).toContain('same notes, different home');
+      expect(text(id)).toContain('same home, different notes');
+    }
+    expect(text('real-analyser')).toContain('hum home over the drone');
+    expect(skills['modulation.to-relative-minor']!.title).toBe('Hear a key change to the relative minor');
+  });
+
   it('a tap-beat groove: click by default, an arrangement only for the beat or beat 1, at 60–140 bpm', async () => {
     const { contentSchema } = await import('../src/schema');
     const withT = (params: object) => {
@@ -370,6 +401,26 @@ describe('kind-aware schema', () => {
     expect((await parse(withTemplate({ ...ok, material: 'arrangement' }))).success).toBe(true);
     for (const bad of [{ ...ok, material: 'drone' }, { ...ok, modes: ['major'] }, { ...ok, modes: ['minor', 'minor'] }, { ...ok, modes: ['major', 'lydian'] }])
       expect((await parse(withTemplate(bad))).success).toBe(false);
+  });
+
+  it('modulation: two or more distinct moves, 60–140 bpm, pop or ballad; a modulation example', async () => {
+    const withTemplate = (params: unknown) => {
+      const x = structuredClone(c) as { templates: unknown[]; lessons: { exercises: string[] }[] };
+      x.templates.push({ id: 'mods', kind: 'modulation', questionCount: 5, params });
+      x.lessons[0]!.exercises.push('mods');
+      return x;
+    };
+    const ok = { moves: ['up-half', 'up-fourth'], bpm: [80, 100], style: 'ballad', timbres: ['piano'] };
+    expect((await parse(withTemplate(ok))).success).toBe(true);
+    for (const bad of [{ ...ok, moves: ['up-half'] }, { ...ok, moves: ['up-half', 'up-half'] }, { ...ok, moves: ['up-half', 'down-third'] }, { ...ok, bpm: [50, 100] }, { ...ok, style: 'rock' }])
+      expect((await parse(withTemplate(bad))).success).toBe(false);
+    const withExample = (modulation: unknown) => {
+      const x = structuredClone(c) as { lessons: { pages: unknown[] }[] };
+      x.lessons[0]!.pages.push({ type: 'example', label: 'x', play: { modulation } });
+      return x;
+    };
+    expect((await parse(withExample({ move: 'up-whole', bpm: 90, style: 'pop' }))).success).toBe(true);
+    for (const bad of [{ move: 'up-third', bpm: 90, style: 'pop' }, { move: 'up-whole', bpm: 150, style: 'pop' }]) expect((await parse(withExample(bad))).success).toBe(false);
   });
 
   it('accepts the compare, step-size, note-name, chord-id and key-signature kinds and the bass voice; checks their params', async () => {

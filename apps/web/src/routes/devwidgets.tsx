@@ -43,6 +43,7 @@ const kinds = [
   { id: 'mode-id', kind: 'mode-id', params: { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
   { id: 'triad-quality', kind: 'triad-quality', params: { qualities: ['major', 'minor', 'diminished', 'augmented'], register: [48, 72], timbres: ['piano'] }, wrong: (a: string) => (a === 'major' ? 'minor' : 'major') },
   { id: 'progression-id', kind: 'progression-id', params: { set: 'cadences', choices: ['authentic', 'plagal', 'half', 'deceptive'], bpm: [80, 100], style: 'pop', timbres: ['piano'] }, wrong: (a: string) => (a === 'deceptive' ? 'authentic' : 'deceptive') },
+  { id: 'modulation', kind: 'modulation', params: { moves: ['up-half', 'up-whole', 'to-relative-minor', 'up-fourth'], bpm: [80, 100], style: 'pop', timbres: ['piano'] }, wrong: (a: string) => (a === 'up-half' ? 'up-fourth' : 'up-half') },
 ] as const;
 const answers = kinds.map(({ wrong, ...t }) => {
   const q = generate(t, 7);

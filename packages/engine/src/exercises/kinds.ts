@@ -12,9 +12,10 @@ import { generateTonicName, TONIC_NAME_GENERATOR_VERSION, type TonicNameParams, 
 import { generateTapBeat, gradeTap, TAP_BEAT_GENERATOR_VERSION, tapSkill, type TapBeatParams, type TapBeatQuestion } from './tapBeat';
 import { TRIAD_QUALITY_GENERATOR_VERSION, generateTriadQuality, triadSkill, type TriadQualityParams, type TriadQualityQuestion } from './triadQuality';
 import { PROGRESSION_ID_GENERATOR_VERSION, generateProgressionId, progressionSkill, type ProgressionIdParams, type ProgressionIdQuestion } from './progressionId';
+import { MODULATION_GENERATOR_VERSION, generateModulation, modulationSkill, type ModulationParams, type ModulationQuestion } from './modulation';
 import { STEP_SIZE_GENERATOR_VERSION, generateStepSize, type StepSizeParams, type StepSizeQuestion } from './stepSize';
 
-export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat' | 'mode-id' | 'triad-quality' | 'progression-id';
+export type Kind = 'degree-id' | 'compare' | 'step-size' | 'note-name' | 'chord-id' | 'key-signature' | 'hum' | 'dictation' | 'tonic-name' | 'tap-beat' | 'mode-id' | 'triad-quality' | 'progression-id' | 'modulation';
 
 export interface BaseQuestion {
   kind: Kind; templateId: string; generatorVersion: number; seed: number; params: Record<string, unknown>;
@@ -22,7 +23,7 @@ export interface BaseQuestion {
   context: NoteEvent[]; prompt: NoteEvent[]; skillIds: string[]; answer: string;
 }
 
-export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion | ModeIdQuestion | TriadQualityQuestion | ProgressionIdQuestion;
+export type Question = DegreeIdQuestion | CompareQuestion | StepSizeQuestion | NoteNameQuestion | ChordIdQuestion | KeySignatureQuestion | HumQuestion | DictationQuestion | TonicNameQuestion | TapBeatQuestion | ModeIdQuestion | TriadQualityQuestion | ProgressionIdQuestion | ModulationQuestion;
 
 export const KIND_REGISTRY: {
   [K in Kind]: {
@@ -122,6 +123,12 @@ export const KIND_REGISTRY: {
     generate: (id, params, seed) => generateProgressionId(id, params as ProgressionIdParams, seed),
     grade: (q, answer) => answer === q.answer,
     skills: (params) => (params as ProgressionIdParams).choices.map((c) => progressionSkill((params as ProgressionIdParams).set, c)),
+  },
+  modulation: {
+    version: MODULATION_GENERATOR_VERSION,
+    generate: (id, params, seed) => generateModulation(id, params as ModulationParams, seed),
+    grade: (q, answer) => answer === q.answer,
+    skills: (params) => (params as ModulationParams).moves.map(modulationSkill),
   },
 };
 
