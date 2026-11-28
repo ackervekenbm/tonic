@@ -60,9 +60,15 @@ describe('profile progress', () => {
     log.aside = 0;
   });
 
+  it('shows the Song lab skill once there is a song attempt', async () => {
+    show([attempt(0, true), { ...attempt(1, true), skillIds: ['song.tonic'], templateId: 'song-find-key' }]);
+    expect(await screen.findByText('Find home in a song')).toBeInTheDocument();
+  });
+
   it('lists every skill, labels the calendar day and writes the weekly accuracy', async () => {
     show(Array.from({ length: 14 }, (_, i) => attempt(i, i < 8)));
-    for (const s of content.skills) expect(await screen.findByText(s.title)).toBeInTheDocument();
+    for (const s of content.skills.filter((k) => k.id !== 'song.tonic')) expect(await screen.findByText(s.title)).toBeInTheDocument();
+    expect(screen.queryByText('Find home in a song')).toBeNull(); // only once a song was tried
     expect(screen.getAllByText(/^\d+ of \d+ skills mastered|% right recently/).length).toBeGreaterThan(0);
     expect(screen.getByText(/: 14 answers$/)).toBeInTheDocument();
     expect(screen.getByText('57%')).toBeInTheDocument();

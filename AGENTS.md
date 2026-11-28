@@ -98,24 +98,29 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   detaches and revokes the URL. `components/Waveform.tsx` is the seek slider
   (drag, arrows ±5 s, PageUp/PageDown ±30 s), with optional A/B loop handles
   (each a slider). Analysis runs in `songs/analysis.worker.ts` (request
-  `{ id, kind: 'beats' | 'key', samples, sr }` with the samples transferred;
-  response `{ id, result } | { id, progress } | { id, error }`, `key` reporting
-  progress once per percent); `useAnalysis` decodes with `decodeSong` once per
-  visit, only when the record lacks `beats` or `key`, keeps `beats`/`bpm` and
+  `{ id, kind: 'beats' | 'key' | 'both', samples, sr }` with the samples
+  transferred; response `{ id, result: { beats } | { key } } | { id, progress }
+  | { id, error }`, `both` sending the beats first, the key's progress once
+  per percent); `useAnalysis` decodes with `decodeSong` once per visit and
+  sends one request for whatever the record lacks, keeps `beats`/`bpm` and
   `key` (the `KeyAnalysis`: top 3 and the timeline) on it (`updateSong`),
   terminates the worker on leaving or a song change and drops replies for any
   other id. "Find the key" (`songs/FindKey.tsx`) asks home (a C4–B4 keyboard,
   played on press; the pick moves a running drone) and Major / Minor / Not
   sure before showing anything from the analyser; after Check it says "Likely
   A minor; could be C major" (runner-up from 0.15) or "No clear key", with the
-  timeline as a strip plus a text list, and waits ("Still listening…") if the
-  worker isn't done. Without a verified key the learner self-grades; with one
-  (`verifiedKey`, `A:minor`, set by "Mark … as verified" after grading, null
-  once cleared; the list shows "Verified: …") Check is auto-graded (home must
+  timeline as a strip plus a text list, and waits ("Still listening…",
+  progress indeterminate until the worker reports) if it isn't done. The
+  reveal is one always-mounted `role="status"` region; Check focuses it and
+  Try again focuses the home keyboard. Without a verified key the learner self-grades; with one
+  (`verifiedKey`, `A:minor`, set by "Mark … as verified" after grading only
+  when the song has none, null once cleared; the list only says "Key
+  verified", never which) Check is auto-graded (home must
   match, and the mode unless Not sure). Each Check logs an `AttemptRecord`
   (`songs/songAttempt.ts`): template `song-find-key`, skill `song.tonic`
   (theory, declared in `finding-home.ts`; no template, kind or lesson, so
-  Today, reviews and test-outs never ask it), `seed: 0`, `key`/`answer`
+  Today, reviews and test-outs never ask it; Profile lists it only after a
+  song attempt), `seed: 0`, `key`/`answer`
   `A:minor` or `A:?`, `timbre: 'song'`, `params: { song: <fingerprint 16 hex>,
   mode, verified, verifiedKey? }`, never anything from the audio. The song page offers a loop (Set A/B snapped
   to the nearest beat, "Snap to beats"), speeds 100/85/70/50% (`setRate`), a

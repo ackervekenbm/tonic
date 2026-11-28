@@ -36,7 +36,7 @@ msgid "{0} major"
 msgstr "{0} major"
 
 #. placeholder {0}: Math.round(m.accuracy * 100)
-#: src/routes/profile.tsx:210
+#: src/routes/profile.tsx:212
 msgid "{0}% right recently"
 msgstr "{0}% right recently"
 
@@ -86,7 +86,7 @@ msgstr "{mastered} of {total} skills mastered"
 msgid "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
 msgstr "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
 
-#: src/routes/profile.tsx:364
+#: src/routes/profile.tsx:366
 msgid "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn't be uploaded}}"
 msgstr "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn't be uploaded}}"
 
@@ -102,7 +102,7 @@ msgstr "{name}, degree {d}"
 msgid "{now} of {total}"
 msgstr "{now} of {total}"
 
-#: src/routes/profile.tsx:126
+#: src/routes/profile.tsx:127
 msgid "{offset} ms"
 msgstr "{offset} ms"
 
@@ -194,16 +194,16 @@ msgstr "a whole step"
 msgid "A, the tuning note"
 msgstr "A, the tuning note"
 
-#: src/routes/profile.tsx:395
+#: src/routes/profile.tsx:397
 msgid "Account"
 msgstr "Account"
 
-#: src/routes/profile.tsx:332
+#: src/routes/profile.tsx:334
 msgid "Add a passkey"
 msgstr "Add a passkey"
 
 #. placeholder {0}: date.format(new Date(p.createdAt))
-#: src/routes/profile.tsx:300
+#: src/routes/profile.tsx:302
 msgid "Added {0}"
 msgstr "Added {0}"
 
@@ -224,15 +224,15 @@ msgstr "Already know {skipTitle}? Test out"
 msgid "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 msgstr "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 
-#: src/routes/profile.tsx:232
+#: src/routes/profile.tsx:234
 msgid "Answers right, by week"
 msgstr "Answers right, by week"
 
-#: src/routes/profile.tsx:81
+#: src/routes/profile.tsx:82
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/routes/profile.tsx:114
+#: src/routes/profile.tsx:115
 msgid "Audio"
 msgstr "Audio"
 
@@ -270,7 +270,7 @@ msgstr "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half
 msgid "C, middle C"
 msgstr "C, middle C"
 
-#: src/routes/profile.tsx:123
+#: src/routes/profile.tsx:124
 msgid "Calibrate taps"
 msgstr "Calibrate taps"
 
@@ -298,7 +298,7 @@ msgstr "Can't reach Tonic right now. Check your connection and try again."
 
 #: src/exercises/dictation/DictationAnswer.tsx:186
 #: src/routes/practice.tsx:317
-#: src/songs/FindKey.tsx:113
+#: src/songs/FindKey.tsx:117
 msgid "Check"
 msgstr "Check"
 
@@ -310,12 +310,12 @@ msgstr "Circle of fifths. {summary}."
 msgid "Clear loop"
 msgstr "Clear loop"
 
-#: src/songs/FindKey.tsx:155
+#: src/songs/FindKey.tsx:165
 msgid "Clear verified key"
 msgstr "Clear verified key"
 
 #: src/exercises/hum/HumAnswer.tsx:40
-#: src/songs/FindKey.tsx:130
+#: src/songs/FindKey.tsx:139
 msgid "Close"
 msgstr "Close"
 
@@ -323,7 +323,7 @@ msgstr "Close"
 #~ msgid "Coming in a later update"
 #~ msgstr "Coming in a later update"
 
-#: src/songs/FindKey.tsx:123
+#: src/songs/FindKey.tsx:132
 msgid "Compare with the drone: does your home feel like rest?"
 msgstr "Compare with the drone: does your home feel like rest?"
 
@@ -337,11 +337,11 @@ msgstr "Continue"
 msgid "Correct"
 msgstr "Correct"
 
-#: src/routes/profile.tsx:277
+#: src/routes/profile.tsx:279
 msgid "Couldn't add the passkey. Try again."
 msgstr "Couldn't add the passkey. Try again."
 
-#: src/routes/songlab.tsx:49
+#: src/routes/songlab.tsx:45
 msgid "Couldn't delete this song. Try again."
 msgstr "Couldn't delete this song. Try again."
 
@@ -349,11 +349,11 @@ msgstr "Couldn't delete this song. Try again."
 msgid "Couldn't find the beat this time. Loops won't snap."
 msgstr "Couldn't find the beat this time. Loops won't snap."
 
-#: src/songs/FindKey.tsx:223
+#: src/songs/FindKey.tsx:221
 msgid "Couldn't find the key this time. Trust your ear here."
 msgstr "Couldn't find the key this time. Trust your ear here."
 
-#: src/routes/profile.tsx:322
+#: src/routes/profile.tsx:324
 msgid "Couldn't load your passkeys."
 msgstr "Couldn't load your passkeys."
 
@@ -362,15 +362,15 @@ msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
 #: src/routes/song.tsx:157
-#: src/routes/songlab.tsx:47
+#: src/routes/songlab.tsx:43
 msgid "Couldn't read this file. Try an MP3, M4A, WAV or FLAC."
 msgstr "Couldn't read this file. Try an MP3, M4A, WAV or FLAC."
 
-#: src/routes/profile.tsx:284
+#: src/routes/profile.tsx:286
 msgid "Couldn't remove the passkey. Try again."
 msgstr "Couldn't remove the passkey. Try again."
 
-#: src/songs/FindKey.tsx:140
+#: src/songs/FindKey.tsx:149
 msgid "Couldn't save this answer on this device."
 msgstr "Couldn't save this answer on this device."
 
@@ -378,15 +378,15 @@ msgstr "Couldn't save this answer on this device."
 msgid "Count-in"
 msgstr "Count-in"
 
-#: src/routes/profile.tsx:399
+#: src/routes/profile.tsx:401
 msgid "Credits"
 msgstr "Credits"
 
-#: src/routes/profile.tsx:147
+#: src/routes/profile.tsx:148
 msgid "Credits could not be loaded."
 msgstr "Credits could not be loaded."
 
-#: src/routes/profile.tsx:76
+#: src/routes/profile.tsx:77
 msgid "Dark"
 msgstr "Dark"
 
@@ -427,12 +427,12 @@ msgid "Degree 7 sits a half step below the next home up: next time, hum down fro
 msgstr "Degree 7 sits a half step below the next home up: next time, hum down from the high 1."
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:146
+#: src/routes/songlab.tsx:143
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:78
+#: src/routes/songlab.tsx:74
 msgid "Delete {0} from this device?"
 msgstr "Delete {0} from this device?"
 
@@ -493,7 +493,7 @@ msgstr "Finding the beat…"
 msgid "First, calibrate your taps for this device."
 msgstr "First, calibrate your taps for this device."
 
-#: src/routes/profile.tsx:34
+#: src/routes/profile.tsx:35
 msgid "Fixed do"
 msgstr "Fixed do"
 
@@ -542,15 +542,15 @@ msgid "home (1)"
 msgstr "home (1)"
 
 #. placeholder {0}: verified.mode === 'major' ? t`major` : t`minor`
-#: src/songs/FindKey.tsx:191
+#: src/songs/FindKey.tsx:202
 msgid "Home is right; the mode is {0}."
 msgstr "Home is right; the mode is {0}."
 
-#: src/songs/FindKey.tsx:186
+#: src/songs/FindKey.tsx:197
 msgid "Home is right. This song is in {name}: like major with a lowered 7. Modes come in Course 4."
 msgstr "Home is right. This song is in {name}: like major with a lowered 7. Modes come in Course 4."
 
-#: src/songs/FindKey.tsx:188
+#: src/songs/FindKey.tsx:199
 msgid "Home is right. This song is in {name}: like minor with a raised 6. Modes come in Course 4."
 msgstr "Home is right. This song is in {name}: like minor with a raised 6. Modes come in Course 4."
 
@@ -566,7 +566,7 @@ msgstr "How close were you to degree {d}?"
 msgid "How close were you to your anchor?"
 msgstr "How close were you to your anchor?"
 
-#: src/songs/FindKey.tsx:125
+#: src/songs/FindKey.tsx:134
 msgid "How did you do?"
 msgstr "How did you do?"
 
@@ -630,6 +630,10 @@ msgstr "IV (built on 4)"
 msgid "IV is built on 4: hear its root in the bass."
 msgstr "IV is built on 4: hear its root in the bass."
 
+#: src/routes/songlab.tsx:136
+msgid "Key verified"
+msgstr "Key verified"
+
 #: src/routes/practice.tsx:269
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
@@ -656,20 +660,20 @@ msgstr "Learn the next lesson"
 msgid "Let's try that again"
 msgstr "Let's try that again"
 
-#: src/routes/profile.tsx:33
+#: src/routes/profile.tsx:34
 msgid "Letters"
 msgstr "Letters"
 
-#: src/routes/profile.tsx:75
+#: src/routes/profile.tsx:76
 msgid "Light"
 msgstr "Light"
 
-#: src/songs/FindKey.tsx:240
+#: src/songs/FindKey.tsx:235
 msgid "Likely {likely}"
 msgstr "Likely {likely}"
 
 #. placeholder {0}: keyName(second)
-#: src/songs/FindKey.tsx:236
+#: src/songs/FindKey.tsx:231
 msgid "Likely {likely}; could be {0}"
 msgstr "Likely {likely}; could be {0}"
 
@@ -677,7 +681,7 @@ msgstr "Likely {likely}; could be {0}"
 msgid "Listen…"
 msgstr "Listen…"
 
-#: src/songs/FindKey.tsx:209
+#: src/songs/FindKey.tsx:249
 msgid "Listening"
 msgstr "Listening"
 
@@ -714,20 +718,20 @@ msgid "Main"
 msgstr "Main"
 
 #: src/songs/FindKey.tsx:21
-#: src/songs/FindKey.tsx:191
+#: src/songs/FindKey.tsx:202
 msgid "major"
 msgstr "major"
 
-#: src/songs/FindKey.tsx:73
+#: src/songs/FindKey.tsx:77
 msgid "Major"
 msgstr "Major"
 
-#: src/songs/FindKey.tsx:98
+#: src/songs/FindKey.tsx:102
 msgid "Major or minor?"
 msgstr "Major or minor?"
 
-#. placeholder {0}: keyName({ tonic: checked.tonic, mode: checked.mode })
-#: src/songs/FindKey.tsx:146
+#. placeholder {0}: keyName({ tonic: checked.tonic, mode: checked.mode as 'major' | 'minor' })
+#: src/songs/FindKey.tsx:156
 msgid "Mark {0} as verified"
 msgstr "Mark {0} as verified"
 
@@ -736,7 +740,7 @@ msgid "Marked key"
 msgstr "Marked key"
 
 #: src/routes/practice.tsx:415
-#: src/routes/profile.tsx:216
+#: src/routes/profile.tsx:218
 msgid "Mastered"
 msgstr "Mastered"
 
@@ -745,16 +749,16 @@ msgid "Mastery {pct}% of last {trials}"
 msgstr "Mastery {pct}% of last {trials}"
 
 #: src/songs/FindKey.tsx:21
-#: src/songs/FindKey.tsx:191
+#: src/songs/FindKey.tsx:202
 msgid "minor"
 msgstr "minor"
 
-#: src/songs/FindKey.tsx:74
+#: src/songs/FindKey.tsx:78
 msgid "Minor"
 msgstr "Minor"
 
 #: src/exercises/hum/HumAnswer.tsx:41
-#: src/songs/FindKey.tsx:133
+#: src/songs/FindKey.tsx:142
 msgid "Missed"
 msgstr "Missed"
 
@@ -767,7 +771,7 @@ msgid "My own song's first note"
 msgstr "My own song's first note"
 
 #: src/exercises/hum/HumAnswer.tsx:39
-#: src/songs/FindKey.tsx:127
+#: src/songs/FindKey.tsx:136
 msgid "Nailed it"
 msgstr "Nailed it"
 
@@ -801,7 +805,7 @@ msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 msgid "no answers"
 msgstr "no answers"
 
-#: src/songs/FindKey.tsx:234
+#: src/songs/FindKey.tsx:229
 msgid "No clear key: trust your ear here"
 msgstr "No clear key: trust your ear here"
 
@@ -825,11 +829,11 @@ msgstr "No, nothing"
 msgid "None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio"
 msgstr "None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio"
 
-#: src/routes/profile.tsx:126
+#: src/routes/profile.tsx:127
 msgid "Not calibrated yet"
 msgstr "Not calibrated yet"
 
-#: src/routes/songlab.tsx:48
+#: src/routes/songlab.tsx:44
 msgid "Not enough space on this device for this song."
 msgstr "Not enough space on this device for this song."
 
@@ -849,7 +853,7 @@ msgstr "Not quite"
 msgid "Not quite: it was {shown}"
 msgstr "Not quite: it was {shown}"
 
-#: src/songs/FindKey.tsx:183
+#: src/songs/FindKey.tsx:194
 msgid "Not quite: this song is in {name}."
 msgstr "Not quite: this song is in {name}."
 
@@ -857,7 +861,7 @@ msgstr "Not quite: this song is in {name}."
 msgid "Not started"
 msgstr "Not started"
 
-#: src/songs/FindKey.tsx:75
+#: src/songs/FindKey.tsx:79
 msgid "Not sure"
 msgstr "Not sure"
 
@@ -881,7 +885,7 @@ msgstr "Note {pos}: empty"
 msgid "Note {pos}: you wrote {d}, it was {it}"
 msgstr "Note {pos}: you wrote {d}, it was {it}"
 
-#: src/routes/profile.tsx:39
+#: src/routes/profile.tsx:40
 msgid "Note names"
 msgstr "Note names"
 
@@ -893,15 +897,15 @@ msgstr "Nothing plays: hum your anchor note from memory."
 msgid "One key on the keyboard has a dot."
 msgstr "One key on the keyboard has a dot."
 
-#: src/songs/FindKey.tsx:149
+#: src/songs/FindKey.tsx:159
 msgid "Only once you've checked it against a source you trust, like sheet music."
 msgstr "Only once you've checked it against a source you trust, like sheet music."
 
-#: src/routes/songlab.tsx:103
+#: src/routes/songlab.tsx:99
 msgid "Open a song"
 msgstr "Open a song"
 
-#: src/routes/songlab.tsx:97
+#: src/routes/songlab.tsx:93
 msgid "Open a song you own. It stays on this device: nothing is uploaded."
 msgstr "Open a song you own. It stays on this device: nothing is uploaded."
 
@@ -909,15 +913,15 @@ msgstr "Open a song you own. It stays on this device: nothing is uploaded."
 msgid "Passed: {title} is done"
 msgstr "Passed: {title} is done"
 
-#: src/routes/profile.tsx:299
+#: src/routes/profile.tsx:301
 msgid "Passkey"
 msgstr "Passkey"
 
-#: src/routes/profile.tsx:277
+#: src/routes/profile.tsx:279
 msgid "Passkey not added."
 msgstr "Passkey not added."
 
-#: src/routes/profile.tsx:291
+#: src/routes/profile.tsx:293
 msgid "Passkeys"
 msgstr "Passkeys"
 
@@ -962,7 +966,7 @@ msgstr "Play yours, then the phrase, to hear where they part."
 msgid "Practice"
 msgstr "Practice"
 
-#: src/routes/profile.tsx:225
+#: src/routes/profile.tsx:227
 msgid "Practice days"
 msgstr "Practice days"
 
@@ -971,16 +975,16 @@ msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
 #: src/components/Shell.tsx:136
-#: src/routes/profile.tsx:377
+#: src/routes/profile.tsx:379
 msgid "Profile"
 msgstr "Profile"
 
 #: src/routes/practice.tsx:143
-#: src/routes/profile.tsx:380
+#: src/routes/profile.tsx:382
 msgid "Progress"
 msgstr "Progress"
 
-#: src/routes/songlab.tsx:118
+#: src/routes/songlab.tsx:114
 msgid "Reading the song…"
 msgstr "Reading the song…"
 
@@ -992,15 +996,15 @@ msgstr "Ready when you are."
 msgid "Recalibrate"
 msgstr "Recalibrate"
 
-#: src/routes/profile.tsx:313
+#: src/routes/profile.tsx:315
 msgid "Remove"
 msgstr "Remove"
 
-#: src/routes/profile.tsx:309
+#: src/routes/profile.tsx:311
 msgid "Remove {name}, {added}"
 msgstr "Remove {name}, {added}"
 
-#: src/routes/profile.tsx:281
+#: src/routes/profile.tsx:283
 msgid "Remove this passkey? You can still sign in with your password."
 msgstr "Remove this passkey? You can still sign in with your password."
 
@@ -1021,11 +1025,11 @@ msgstr "Review due today"
 msgid "Review due tomorrow"
 msgstr "Review due tomorrow"
 
-#: src/songs/FindKey.tsx:181
+#: src/songs/FindKey.tsx:192
 msgid "Right: that's home."
 msgstr "Right: that's home."
 
-#: src/routes/profile.tsx:64
+#: src/routes/profile.tsx:65
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
@@ -1041,7 +1045,7 @@ msgstr "Set A"
 msgid "Set B"
 msgstr "Set B"
 
-#: src/routes/profile.tsx:383
+#: src/routes/profile.tsx:385
 msgid "Settings"
 msgstr "Settings"
 
@@ -1057,12 +1061,12 @@ msgstr "Sign in to pick up where you left off. Accounts are created by invitatio
 msgid "Sign in with a passkey"
 msgstr "Sign in with a passkey"
 
-#: src/routes/profile.tsx:294
+#: src/routes/profile.tsx:296
 msgid "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
 msgstr "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
 
-#: src/routes/profile.tsx:344
-#: src/routes/profile.tsx:407
+#: src/routes/profile.tsx:346
+#: src/routes/profile.tsx:409
 msgid "Sign out"
 msgstr "Sign out"
 
@@ -1086,7 +1090,7 @@ msgstr "Snap to beats"
 msgid "Some answers couldn't be saved on this device and won't count towards mastery."
 msgstr "Some answers couldn't be saved on this device and won't count towards mastery."
 
-#: src/songs/FindKey.tsx:108
+#: src/songs/FindKey.tsx:112
 msgid "Some songs use other modes, like Mixolydian or Dorian. They come in Course 4."
 msgstr "Some songs use other modes, like Mixolydian or Dorian. They come in Course 4."
 
@@ -1099,7 +1103,7 @@ msgid "Song"
 msgstr "Song"
 
 #: src/components/TabBar.tsx:11
-#: src/routes/songlab.tsx:94
+#: src/routes/songlab.tsx:90
 msgid "Song lab"
 msgstr "Song lab"
 
@@ -1131,11 +1135,11 @@ msgstr "Start practice"
 msgid "Start your first lesson"
 msgstr "Start your first lesson"
 
-#: src/songs/FindKey.tsx:205
+#: src/songs/FindKey.tsx:215
 msgid "Still listening to the song…"
 msgstr "Still listening to the song…"
 
-#: src/routes/profile.tsx:74
+#: src/routes/profile.tsx:75
 msgid "System"
 msgstr "System"
 
@@ -1249,19 +1253,19 @@ msgstr "These chords set the key. Then one note plays."
 msgid "These chords set the key. Then one of them plays again."
 msgstr "These chords set the key. Then one of them plays again."
 
-#: src/routes/profile.tsx:336
+#: src/routes/profile.tsx:338
 msgid "This browser can't use passkeys."
 msgstr "This browser can't use passkeys."
 
-#: src/routes/profile.tsx:276
+#: src/routes/profile.tsx:278
 msgid "This device already has a passkey for your account."
 msgstr "This device already has a passkey for your account."
 
-#: src/routes/songlab.tsx:45
+#: src/routes/songlab.tsx:41
 msgid "This file is too big: up to 50 MB"
 msgstr "This file is too big: up to 50 MB"
 
-#: src/routes/songlab.tsx:46
+#: src/routes/songlab.tsx:42
 msgid "This file is too long: songs up to 10 minutes"
 msgstr "This file is too long: songs up to 10 minutes"
 
@@ -1273,7 +1277,7 @@ msgstr "This song isn't on this device."
 msgid "Title"
 msgstr "Title"
 
-#: src/routes/profile.tsx:342
+#: src/routes/profile.tsx:344
 msgid "To add a passkey, sign in again with your password first."
 msgstr "To add a passkey, sign in again with your password first."
 
@@ -1293,7 +1297,7 @@ msgstr "Too many attempts. Wait a minute and try again."
 #: src/components/Shell.tsx:52
 #: src/components/TapCalibration.tsx:103
 #: src/router.tsx:12
-#: src/songs/FindKey.tsx:160
+#: src/songs/FindKey.tsx:170
 msgid "Try again"
 msgstr "Try again"
 
@@ -1331,8 +1335,8 @@ msgstr "V is built on 5: hear its root in the bass."
 
 #. placeholder {0}: keyName(verified(song)!)
 #: src/routes/songlab.tsx:139
-msgid "Verified: {0}"
-msgstr "Verified: {0}"
+#~ msgid "Verified: {0}"
+#~ msgstr "Verified: {0}"
 
 #: src/components/DronePicker.tsx:51
 msgid "Volume"
@@ -1381,11 +1385,11 @@ msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."
 
 #. placeholder {0}: week.format(w.monday * 86_400_000)
-#: src/routes/profile.tsx:237
+#: src/routes/profile.tsx:239
 msgid "Week of {0}"
 msgstr "Week of {0}"
 
-#: src/songs/FindKey.tsx:81
+#: src/songs/FindKey.tsx:85
 msgid "Where's home?"
 msgstr "Where's home?"
 
@@ -1446,7 +1450,7 @@ msgstr "Yes, I hear it now"
 msgid "You can hear degrees {0} in any key."
 msgstr "You can hear degrees {0} in any key."
 
-#: src/songs/FindKey.tsx:177
+#: src/songs/FindKey.tsx:188
 msgid "You marked this song as {name}."
 msgstr "You marked this song as {name}."
 
@@ -1467,7 +1471,7 @@ msgstr "Your answer"
 msgid "Your phrase"
 msgstr "Your phrase"
 
-#: src/routes/profile.tsx:189
+#: src/routes/profile.tsx:190
 msgid "Your progress shows up here once you've practised."
 msgstr "Your progress shows up here once you've practised."
 

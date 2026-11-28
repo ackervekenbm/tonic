@@ -13,6 +13,7 @@ import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession 
 import { useAttemptLog } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
+import { SONG_SKILL } from '../songs/songAttempt';
 import { isMastered, useMastery } from '../progress/useMastery';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { getNotation, setNotation, type Notation } from '../lib/notation';
@@ -195,7 +196,8 @@ function Progress() {
   return (
     <div className="grid gap-8">
       <ul className="grid gap-3">
-        {content.skills.map((s) => {
+        {/* No lesson teaches the Song lab skill: it shows once the learner has tried it. */}
+        {content.skills.filter((s) => s.id !== SONG_SKILL || attempts.some((a) => a.skillIds.includes(SONG_SKILL))).map((s) => {
           const m = mastery.get(s.id);
           const done = isMastered(mastery, s.id);
           return (

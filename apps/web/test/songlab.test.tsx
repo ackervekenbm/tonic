@@ -310,19 +310,18 @@ describe('song tools', () => {
     expect(screen.getByText('Finding the beat…')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Snap to beats' })).toBeDisabled();
     const w = workers.at(-1)!;
-    const [req, keyReq] = w.posted as [FakeWorker['posted'][number], FakeWorker['posted'][number]];
-    expect(req).toMatchObject({ kind: 'beats', sr: 11025 });
-    expect(keyReq).toMatchObject({ kind: 'key', sr: 11025 });
-    // Each request transfers its own copy of the decoded song.
-    expect(w.transfers).toEqual([req.samples.buffer, keyReq.samples.buffer]);
-    expect(req.samples.buffer).not.toBe(keyReq.samples.buffer);
-    w.reply({ id: req.id - 1, result: { bpm: 60, beats: [1, 2] } }); // an older request's answer
+    // One request finds both from one copy of the decoded song: the beats first, then the key.
+    expect(w.posted).toHaveLength(1);
+    const req = w.posted[0]!;
+    expect(req).toMatchObject({ kind: 'both', sr: 11025 });
+    expect(w.transfers).toEqual([req.samples.buffer]);
+    w.reply({ id: req.id - 1, result: { beats: { bpm: 60, beats: [1, 2] } } }); // an older request's answer
     expect(screen.getByText('Finding the beat…')).toBeInTheDocument();
-    w.reply({ id: req.id, result: { bpm: 100, beats: BEATS } });
+    w.reply({ id: req.id, result: { beats: { bpm: 100, beats: BEATS } } });
     expect(screen.queryByText('Finding the beat…')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Snap to beats' })).toBeChecked();
     expect(w.terminated).toBe(false); // the key is still being found
-    w.reply({ id: keyReq.id, result: KEY });
+    w.reply({ id: req.id, result: { key: KEY } });
     expect(w.terminated).toBe(true);
     await waitFor(async () => expect((await getSong(session.id, 'fp'))?.bpm).toBe(100));
     await waitFor(async () => expect((await getSong(session.id, 'fp'))?.key).toEqual(KEY));
@@ -339,9 +338,11 @@ describe('song tools', () => {
     const w = workers.at(-1)!;
     await act(() => router.navigate({ to: '/song-lab' }));
     expect(w.terminated).toBe(true);
-    w.reply({ id: w.posted[0]!.id, result: { bpm: 100, beats: BEATS } });
+    w.reply({ id: w.posted[0]!.id, result: { beats: { bpm: 100, beats: BEATS } } });
+    w.reply({ id: w.posted[0]!.id, result: { key: KEY } });
     await act(() => new Promise((r) => setTimeout(r, 20)));
     expect((await getSong(session.id, 'fp'))?.beats).toBeUndefined();
+    expect((await getSong(session.id, 'fp'))?.key).toBeUndefined();
   });
 
   it('finds the key in the worker, holds it back until Check, keeps it on the record, and a revisit asks no worker', async () => {
@@ -349,9 +350,9 @@ describe('song tools', () => {
     const router = await open('/song-lab/fp');
     const w = workers.at(-1)!;
     expect(w.posted.map((p) => p.kind)).toEqual(['key']); // beats are cached
-    w.reply({ id: w.posted[0]!.id - 1, result: { ...KEY, candidates: [{ tonic: 2, mode: 'major', confidence: 0.9 }] } }); // stale
+    w.reply({ id: w.posted[0]!.id - 1, result: { key: { ...KEY, candidates: [{ tonic: 2, mode: 'major', confidence: 0.9 }] } } }); // stale
     w.reply({ id: w.posted[0]!.id, progress: 0.5 });
-    w.reply({ id: w.posted[0]!.id, result: KEY });
+    w.reply({ id: w.posted[0]!.id, result: { key: KEY } });
     expect(w.terminated).toBe(true);
     expect(screen.queryByText(/Likely/)).toBeNull();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'A4' }), { button: 0 });
@@ -373,7 +374,7 @@ describe('song tools', () => {
     await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp2' } }));
     await act(() => new Promise((r) => setTimeout(r, 50)));
     expect(first.terminated).toBe(true);
-    first.reply({ id: first.posted[0]!.id, result: KEY });
+    first.reply({ id: first.posted[0]!.id, result: { key: KEY } });
     await act(() => new Promise((r) => setTimeout(r, 20)));
     fireEvent.pointerDown(screen.getByRole('button', { name: 'A4' }), { button: 0 });
     fireEvent.click(screen.getByRole('button', { name: 'Minor' }));
@@ -395,7 +396,8 @@ describe('song tools', () => {
     expect(droneHandle.set).toHaveBeenLastCalledWith(9);
     await act(() => router.navigate({ to: '/song-lab' }));
     await act(() => new Promise((r) => setTimeout(r, 50)));
-    expect(screen.getByRole('link', { name: /Tune/ })).toHaveTextContent('Verified: A minor');
+    expect(screen.getByRole('link', { name: /Tune/ })).toHaveTextContent('Key verified');
+    expect(screen.getByRole('link', { name: /Tune/ })).not.toHaveTextContent('A minor');
   });
 
   it('Set A and Set B snap to the nearest beat, the handles step a beat, and the loop wraps there; unsnapped they keep the time', async () => {
@@ -432,8 +434,6 @@ describe('song tools', () => {
     w.reply({ id: w.posted[0]!.id, error: 'boom' });
     expect(screen.getByText("Couldn't find the beat this time. Loops won't snap.")).toBeInTheDocument();
     expect(screen.queryByText(/No steady beat/)).toBeNull();
-    expect(w.terminated).toBe(false);
-    w.reply({ id: w.posted[1]!.id, error: 'boom' });
     expect(w.terminated).toBe(true);
   });
 

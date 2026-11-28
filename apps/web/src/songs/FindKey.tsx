@@ -41,6 +41,8 @@ export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; us
   const [saveFailed, setSaveFailed] = useState(false);
   const [verifiedKey, setVerifiedKey] = useState(song.verifiedKey ?? null);
   const shownAt = useRef(Date.now());
+  const reveal = useRef<HTMLDivElement>(null);
+  const homeGroup = useRef<HTMLDivElement>(null);
   const verified = verifiedKey ? parseKey(verifiedKey) : null;
 
   const record = (a: { tonic: PitchClass; mode: AnswerMode }, grade: Parameters<typeof songAttempt>[0]['grade']) => {
@@ -55,6 +57,7 @@ export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; us
     if (tonic === null || mode === null) return;
     const a = { tonic, mode };
     setChecked(a);
+    reveal.current?.focus(); // always mounted, so it can take focus now
     if (verified) record(a, { correct: gradeSong(tonic, mode, verified) });
   };
   const again = () => {
@@ -63,6 +66,7 @@ export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; us
     setTonic(null);
     setMode(null);
     shownAt.current = Date.now();
+    homeGroup.current?.focus();
   };
   const setVerified = (k: string | null) => {
     setVerifiedKey(k);
@@ -76,7 +80,7 @@ export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; us
   ];
   return (
     <div className="grid gap-4">
-      <div role="group" aria-labelledby="home-h" className="grid gap-2">
+      <div ref={homeGroup} tabIndex={-1} role="group" aria-labelledby="home-h" className="grid gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-ring">
         <h3 id="home-h" className="font-semibold">
           <Trans>Where's home?</Trans>
         </h3>
@@ -113,55 +117,62 @@ export function FindKey({ song, userId, analysis, onHome }: { song: SongMeta; us
           <Trans>Check</Trans>
         </button>
       )}
-      {checked && (
-        <div className="grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
-          {verified && <VerifiedResult answer={checked} verified={verified} keyName={keyName} />}
-          <Opinion analysis={analysis} durationSec={song.durationSec} keyName={keyName} />
-          {!verified && !logged && analysis.keyStatus !== 'finding' && (
-            <div className="grid gap-2">
-              <p>
-                <Trans>Compare with the drone: does your home feel like rest?</Trans>
-              </p>
-              <div role="group" aria-label={t`How did you do?`} className="flex flex-wrap gap-2">
-                <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'nailed' })}>
-                  <Trans>Nailed it</Trans>
-                </button>
-                <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'close' })}>
-                  <Trans>Close</Trans>
-                </button>
-                <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'missed' })}>
-                  <Trans>Missed</Trans>
-                </button>
-              </div>
-            </div>
-          )}
-          {saveFailed && (
-            <p role="alert" className="text-danger">
-              <Trans>Couldn't save this answer on this device.</Trans>
-            </p>
-          )}
-          {logged && checked.mode !== '?' && keyString(checked.tonic, checked.mode) !== verifiedKey && (
-            <div className="grid gap-1">
-              <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(keyString(checked.tonic, checked.mode as 'major' | 'minor'))}>
-                <Trans>Mark {keyName({ tonic: checked.tonic, mode: checked.mode })} as verified</Trans>
-              </button>
-              <p className="text-sm text-muted">
-                <Trans>Only once you've checked it against a source you trust, like sheet music.</Trans>
-              </p>
-            </div>
-          )}
-          {verifiedKey && (
-            <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(null)}>
-              <Trans>Clear verified key</Trans>
-            </button>
-          )}
-          {logged && (
-            <button type="button" className={`${pill} justify-self-start`} onClick={again}>
-              <Trans>Try again</Trans>
-            </button>
-          )}
+      {/* Always mounted, so the reveal (or "Still listening…") is announced when its text changes; focused at Check. */}
+      <div ref={reveal} tabIndex={-1} className={checked ? 'grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line focus-visible:outline-2 focus-visible:outline-ring' : ''}>
+        <div role="status" className="grid gap-1">
+          {checked && verified && <VerifiedResult answer={checked} verified={verified} keyName={keyName} />}
+          {checked && <OpinionLine analysis={analysis} keyName={keyName} />}
         </div>
-      )}
+        {checked && (
+          <>
+            <OpinionDetail analysis={analysis} durationSec={song.durationSec} keyName={keyName} />
+            {!verified && !logged && analysis.keyStatus !== 'finding' && (
+              <div className="grid gap-2">
+                <p>
+                  <Trans>Compare with the drone: does your home feel like rest?</Trans>
+                </p>
+                <div role="group" aria-label={t`How did you do?`} className="flex flex-wrap gap-2">
+                  <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'nailed' })}>
+                    <Trans>Nailed it</Trans>
+                  </button>
+                  <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'close' })}>
+                    <Trans>Close</Trans>
+                  </button>
+                  <button type="button" className={pill} onClick={() => record(checked, { selfGrade: 'missed' })}>
+                    <Trans>Missed</Trans>
+                  </button>
+                </div>
+              </div>
+            )}
+            {saveFailed && (
+              <p role="alert" className="text-danger">
+                <Trans>Couldn't save this answer on this device.</Trans>
+              </p>
+            )}
+            {/* A verified key is only replaced by clearing it first. */}
+            {logged && !verified && checked.mode !== '?' && (
+              <div className="grid gap-1">
+                <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(keyString(checked.tonic, checked.mode as 'major' | 'minor'))}>
+                  <Trans>Mark {keyName({ tonic: checked.tonic, mode: checked.mode as 'major' | 'minor' })} as verified</Trans>
+                </button>
+                <p className="text-sm text-muted">
+                  <Trans>Only once you've checked it against a source you trust, like sheet music.</Trans>
+                </p>
+              </div>
+            )}
+            {verified && (
+              <button type="button" className={`${pill} justify-self-start`} onClick={() => setVerified(null)}>
+                <Trans>Clear verified key</Trans>
+              </button>
+            )}
+            {logged && (
+              <button type="button" className={`${pill} justify-self-start`} onClick={again}>
+                <Trans>Try again</Trans>
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -176,7 +187,7 @@ function VerifiedResult({ answer, verified, keyName }: { answer: { tonic: PitchC
       <p className="font-semibold">
         <Trans>You marked this song as {name}.</Trans>
       </p>
-      <p role="status">
+      <p>
         {right ? (
           <Trans>Right: that's home.</Trans>
         ) : answer.tonic !== verified.tonic ? (
@@ -195,68 +206,73 @@ function VerifiedResult({ answer, verified, keyName }: { answer: { tonic: PitchC
   );
 }
 
-/** The analyser's opinion in plain words, with its key timeline; waits for the worker when it isn't done yet. */
-function Opinion({ analysis, durationSec, keyName }: { analysis: Analysis; durationSec: number; keyName: (k: SongKey) => string }) {
-  const { t } = useLingui();
+/** The analyser's opinion in plain words, or that it is still listening. */
+function OpinionLine({ analysis, keyName }: { analysis: Analysis; keyName: (k: SongKey) => string }) {
+  const k = analysis.key;
   if (analysis.keyStatus === 'finding')
     return (
-      <div className="grid gap-2">
-        <p role="status">
-          <Trans>Still listening to the song…</Trans>
-        </p>
-        <div
-          role="progressbar"
-          aria-label={t`Listening`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(analysis.progress * 100)}
-          className="h-1.5 overflow-hidden rounded-full bg-raised"
-        >
-          <div className="h-full origin-left rounded-full bg-accent transition-transform duration-200" style={{ transform: `scaleX(${analysis.progress})` }} />
-        </div>
-      </div>
+      <p>
+        <Trans>Still listening to the song…</Trans>
+      </p>
     );
-  const k = analysis.key;
   if (!k)
     return (
-      <p role="status">
+      <p>
         <Trans>Couldn't find the key this time. Trust your ear here.</Trans>
       </p>
     );
   const [first, second] = k.candidates as [KeyGuess, KeyGuess | undefined];
   const likely = keyName(first);
-  const segs = k.timeline;
-  const total = durationSec || segs.at(-1)?.end || 1;
   return (
-    <div className="grid gap-2">
-      <p role="status" className="text-lg">
-        {!k.clear ? (
-          <Trans>No clear key: trust your ear here</Trans>
-        ) : second && second.confidence >= SECOND_MIN ? (
-          <Trans>
-            Likely {likely}; could be {keyName(second)}
-          </Trans>
-        ) : (
-          <Trans>Likely {likely}</Trans>
-        )}
-      </p>
-      {k.clear && segs.length > 0 && (
-        <>
-          {/* One accent for every key: degree colours mean degrees, not keys. The list below says the same in words. */}
-          <div aria-hidden className="flex h-8 gap-px overflow-hidden rounded-lg">
-            {segs.map((s) => (
-              <div
-                key={s.start}
-                className="truncate bg-accent/25 px-1 text-xs leading-8 ring-1 ring-accent/40"
-                style={{ width: `${((s.end - s.start) / total) * 100}%` }}
-              >
-                {keyName(s)}
-              </div>
-            ))}
-          </div>
-          <p className="text-sm text-muted">{segs.map((s) => `${formatTime(s.start)}–${formatTime(s.end)} ${keyName(s)}`).join(', ')}</p>
-        </>
+    <p className="text-lg">
+      {!k.clear ? (
+        <Trans>No clear key: trust your ear here</Trans>
+      ) : second && second.confidence >= SECOND_MIN ? (
+        <Trans>
+          Likely {likely}; could be {keyName(second)}
+        </Trans>
+      ) : (
+        <Trans>Likely {likely}</Trans>
       )}
-    </div>
+    </p>
+  );
+}
+
+/** The worker's progress (indeterminate until it first reports), then the key timeline. */
+function OpinionDetail({ analysis, durationSec, keyName }: { analysis: Analysis; durationSec: number; keyName: (k: SongKey) => string }) {
+  const { t } = useLingui();
+  const p = analysis.progress;
+  if (analysis.keyStatus === 'finding')
+    return (
+      <div
+        role="progressbar"
+        aria-label={t`Listening`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={p === null ? undefined : Math.round(p * 100)}
+        className="h-1.5 overflow-hidden rounded-full bg-raised"
+      >
+        <div
+          className={`h-full origin-left rounded-full bg-accent transition-transform duration-200 ${p === null ? 'animate-pulse opacity-50' : ''}`}
+          style={{ transform: `scaleX(${p ?? 1})` }}
+        />
+      </div>
+    );
+  const k = analysis.key;
+  if (!k?.clear || k.timeline.length === 0) return null;
+  const segs = k.timeline;
+  const total = durationSec || segs.at(-1)!.end || 1;
+  return (
+    <>
+      {/* One accent for every key: degree colours mean degrees, not keys. The list below says the same in words. */}
+      <div aria-hidden className="flex h-8 gap-px overflow-hidden rounded-lg">
+        {segs.map((s) => (
+          <div key={s.start} className="truncate bg-accent/25 px-1 text-xs leading-8 ring-1 ring-accent/40" style={{ width: `${((s.end - s.start) / total) * 100}%` }}>
+            {keyName(s)}
+          </div>
+        ))}
+      </div>
+      <p className="text-sm text-muted">{segs.map((s) => `${formatTime(s.start)}–${formatTime(s.end)} ${keyName(s)}`).join(', ')}</p>
+    </>
   );
 }

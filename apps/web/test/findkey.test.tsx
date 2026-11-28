@@ -161,6 +161,33 @@ describe('Find the key', () => {
     await waitFor(() => expect(attempts[0]).toMatchObject({ correct: false }));
   });
 
+  it('a verified key is never replaced by Mark: only Clear is offered', async () => {
+    show(done(key()), { verifiedKey: 'A:minor' });
+    answer('C4', 'Major');
+    await check();
+    expect(screen.getByText('Not quite: this song is in A minor.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Mark / })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Clear verified key' })).toBeInTheDocument();
+  });
+
+  it('Check moves focus to the reveal, Try again back to the keyboard; one status region is always there', async () => {
+    const { rerender } = show({ status: 'done', beats: null, keyStatus: 'finding', key: null, progress: null });
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    answer('A4', 'Minor');
+    await check();
+    expect(status.parentElement).toHaveFocus();
+    expect(status).toHaveTextContent('Still listening to the song…');
+    expect(screen.getByRole('progressbar', { name: 'Listening' })).not.toHaveAttribute('aria-valuenow'); // indeterminate until the worker reports
+    rerender(done(key()));
+    expect(screen.getAllByRole('status')).toEqual([status]);
+    expect(status).toHaveTextContent('Likely A minor; could be C major');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByRole('group', { name: "Where's home?" })).toHaveFocus();
+    expect(status).toBeEmptyDOMElement();
+  });
+
   it('marks the answer as verified on the song, and clears it', async () => {
     const { userId } = show(done(key()));
     await putSong(userId, song, new Blob([]));
