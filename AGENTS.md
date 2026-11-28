@@ -19,7 +19,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   Albrecht, pop; `DEFAULT_PROFILE` picked by the accuracy suite) and `key.ts`
   (`analyseKey`: 15 s windows with a 5 s hop, tonic and mode separately,
   mixolydian/dorian only when they beat their parent by 0.02, top 3 with a
-  confidence, a smoothed timeline; `clear: false` and `best: null` under 0.35,
+  confidence, a smoothed timeline; `onProgress` spans tuning, chroma and
+  windows, `signal` is checked per window, so cancel with `worker.terminate()`; `clear: false` and `best: null` under 0.35,
   for near-silence or a flat chroma; `mirexScore`). `test/analyser.accuracy.test.ts`
   renders 144 synthetic songs and holds MIREX ≥ 0.85 and exact tonic ≥ 90%;
   `pnpm test:analyser:songs <dir>` (`scripts/analyser-songs.ts`) is the local

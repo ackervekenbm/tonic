@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyseKey, mirexScore, type KeyAnalysis } from '../src/analyser';
+import { timeline } from '../src/analyser/key';
 import { renderSynth } from './fixtures/synth';
 import { PROGRESSIONS, arrangement, cadenceLoop } from './fixtures/songs';
 
@@ -57,14 +58,29 @@ describe('analyseKey', () => {
     expect(r.best).toMatchObject({ tonic: 9, mode: 'minor' });
   });
 
+  it('reports steady progress through tuning, chroma and windows', () => {
+    const progress: number[] = [];
+    analyseKey(renderSynth({ sr: SR, events: cadenceLoop(0, PROGRESSIONS.major.cadence, 40) }), SR, { onProgress: (f) => progress.push(f) });
+    expect(progress.every((f, i) => i === 0 || f >= progress[i - 1]!)).toBe(true);
+    expect(progress.at(-1)).toBe(1);
+    expect(progress.filter((f) => f > 0.1 && f < 0.9).length).toBeGreaterThan(5);
+  });
+
+  it('smooths only between windows adjacent in time', () => {
+    const w = (start: number, tonic: 0 | 2) => ({ start, tonic, mode: 'major' as const, confidence: 0.8 });
+    expect(timeline([w(0, 0), w(5, 2), w(10, 0)], 25).map((s) => s.tonic)).toEqual([0]);
+    // silent windows were skipped between these, so D has no neighbours to be outvoted by
+    expect(timeline([w(0, 0), w(20, 2), w(40, 0)], 55).map((s) => s.tonic)).toEqual([0, 2, 0]);
+  });
+
   it('stops at the next window once aborted', () => {
     const signal = { aborted: false };
     const progress: number[] = [];
     const r = analyseKey(renderSynth({ sr: SR, events: cadenceLoop(0, PROGRESSIONS.major.cadence, 40) }), SR, {
       signal,
-      onProgress: (f) => { progress.push(f); signal.aborted = true; },
+      onProgress: (f) => { progress.push(f); if (f > 0.9) signal.aborted = true; },
     });
-    expect(progress).toHaveLength(1);
+    expect(progress.filter((f) => f > 0.9)).toHaveLength(1);
     expect(r.best).toBeNull();
   });
 });

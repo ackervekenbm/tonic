@@ -1,4 +1,5 @@
-interface Plan { cos: Float64Array; sin: Float64Array; hann: Float64Array; rev: Uint32Array }
+/** Twiddles, window, bit reversal and work buffers per size, reused across calls (one analysis runs at a time per worker). */
+interface Plan { cos: Float64Array; sin: Float64Array; hann: Float64Array; rev: Uint32Array; re: Float64Array; im: Float64Array }
 const plans = new Map<number, Plan>();
 
 function plan(n: number): Plan {
@@ -18,7 +19,7 @@ function plan(n: number): Plan {
     sin[i] = -Math.sin((2 * Math.PI * i) / n);
   }
   const hann = Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
-  p = { cos, sin, hann, rev };
+  p = { cos, sin, hann, rev, re: new Float64Array(n), im: new Float64Array(n) };
   plans.set(n, p);
   return p;
 }
@@ -26,8 +27,8 @@ function plan(n: number): Plan {
 /** Hann-windowed radix-2 FFT; returns |X[k]| for k = 0..N/2, scaled so a full-scale sine reads about 1. */
 export function fftMagnitudes(frame: Float32Array): Float32Array {
   const n = frame.length;
-  const { cos, sin, hann, rev } = plan(n);
-  const re = new Float64Array(n), im = new Float64Array(n);
+  const { cos, sin, hann, rev, re, im } = plan(n);
+  im.fill(0); // re is fully rewritten below: rev is a permutation
   for (let i = 0; i < n; i++) re[rev[i]!] = frame[i]! * hann[i]!;
   for (let size = 2; size <= n; size <<= 1) {
     const half = size >> 1, step = n / size;

@@ -1,6 +1,6 @@
 import { fftMagnitudes } from './fft';
 
-export interface ChromaOptions { frame?: 8192; hop?: 2048; tuningCents?: number }
+export interface ChromaOptions { frame?: 8192; hop?: 2048; tuningCents?: number; onProgress?: (fraction: number) => void }
 export interface Chromagram { chroma: Float32Array[]; bass: Float32Array[]; times: number[] }
 
 const FRAME = 8192, HOP = 2048;
@@ -9,7 +9,7 @@ const BAND_FLOOR = 1e-3; // summed magnitude below this leaves a band's vector z
 const PEAK_FLOOR = 0.01;
 const TREBLE: [number, number] = [65, 2000], BASS: [number, number] = [40, 260];
 
-function* frames(samples: Float32Array, frame: number, hop: number, sr: number) {
+function* frames(samples: Float32Array, frame: number, hop: number, sr: number, onProgress?: (fraction: number) => void) {
   const count = Math.max(1, Math.floor((samples.length - frame) / hop) + 1);
   const buf = new Float32Array(frame);
   for (let f = 0; f < count; f++) {
@@ -18,14 +18,15 @@ function* frames(samples: Float32Array, frame: number, hop: number, sr: number) 
     let e = 0;
     for (let i = 0; i < frame; i++) e += buf[i]! * buf[i]!;
     yield { buf, time: (f * hop + frame / 2) / sr, quiet: Math.sqrt(e / frame) < RMS_FLOOR };
+    if (onProgress && (f % 16 === 15 || f === count - 1)) onProgress((f + 1) / count);
   }
 }
 
 /** Global tuning offset in cents (-50..50): the mode of the peak deviations from equal temperament. */
-export function estimateTuning(samples: Float32Array, sr: number): number {
+export function estimateTuning(samples: Float32Array, sr: number, onProgress?: (fraction: number) => void): number {
   const hist = new Float64Array(100); // 1-cent bins over [-50, 50)
   // every fourth frame is plenty for one global estimate
-  for (const { buf, quiet } of frames(samples, FRAME, HOP * 4, sr)) {
+  for (const { buf, quiet } of frames(samples, FRAME, HOP * 4, sr, onProgress)) {
     if (quiet) continue;
     const m = fftMagnitudes(buf);
     const lo = Math.ceil((TREBLE[0] * FRAME) / sr), hi = Math.floor((TREBLE[1] * FRAME) / sr);
@@ -66,7 +67,7 @@ export function chromagram(samples: Float32Array, sr: number, opts: ChromaOption
     if (inTreble[k] || inBass[k]) pc[k] = ((Math.round(69 + 12 * Math.log2(f / 440) - shift) % 12) + 12) % 12;
   }
   const out: Chromagram = { chroma: [], bass: [], times: [] };
-  for (const { buf, time, quiet } of frames(samples, frame, hop, sr)) {
+  for (const { buf, time, quiet } of frames(samples, frame, hop, sr, opts.onProgress)) {
     const t = new Float32Array(12), b = new Float32Array(12);
     if (!quiet) {
       const m = fftMagnitudes(buf);

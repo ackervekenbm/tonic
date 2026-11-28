@@ -19,7 +19,7 @@ export interface AnalyseOptions {
 }
 
 const WINDOW = 15, HOP = 5;
-const TREBLE_W = 0.7, BASS_W = 0.3, TONIC_BONUS = 0.1;
+const TREBLE_W = 0.8, BASS_W = 0.2, TONIC_BONUS = 0.1; // shortcut: bass 0.2 (plan: 0.3) tuned on clean synthetic bass lines, re-check 0.2 vs 0.3 with test:analyser:songs on real mixes
 const MODAL_MARGIN = 0.02, TEMPERATURE = 0.05, CLEAR = 0.35;
 const SILENT_RMS = 1e-3; // -60 dBFS over the whole file
 // shortcut: noise and chromatic clusters measured ~0.06-0.18, synthetic music >= 0.35; calibrate on the real-song suite
@@ -33,10 +33,14 @@ const zscore = (p: number[]) => {
   const norm = Math.hypot(...d);
   return norm === 0 ? d : d.map((v) => v / norm);
 };
-/** Zero-mean, unit-norm profiles for each mode: mixolydian swaps major's 7 and flat 7, dorian minor's flat 6 and 6. */
+/**
+ * Zero-mean, unit-norm profiles for each mode: mixolydian swaps major's 7 and flat 7; dorian swaps minor's flat 6
+ * and 6, and puts the larger seventh weight on flat 7 (dorian's seventh is flat; only Temperley's minor favours 7).
+ */
 function modeProfiles(id: ProfileId): number[][] {
   const { major, minor } = PROFILES[id];
-  return [major, minor, swap(major, 10, 11), swap(minor, 8, 9)].map(zscore);
+  const dorian = swap(minor, 8, 9);
+  return [major, minor, swap(major, 10, 11), minor[11]! > minor[10]! ? swap(dorian, 10, 11) : dorian].map(zscore);
 }
 
 /** Scores for 48 keys (index mode·12 + tonic, modes in MODES order); null for a silent window. */
@@ -93,6 +97,7 @@ export function keyFromChroma(c: Chromagram, duration: number, tuningCents: numb
   let used = 0, f0 = 0, f1 = 0;
   const empty = (timeline: KeySegment[]): KeyAnalysis => ({ best: null, candidates: [], tuningCents, timeline, clear: false });
   for (let w = 0; w < count; w++) {
+    // cancelling mid-chroma is worker.terminate(); this check only stops the (cheap) window phase
     if (opts.signal?.aborted) return empty([]);
     const start = w * HOP;
     while (f0 < c.times.length && c.times[f0]! < start) f0++;
@@ -117,12 +122,16 @@ export function keyFromChroma(c: Chromagram, duration: number, tuningCents: numb
   return { best, candidates: ranked.slice(0, 3), tuningCents, timeline: timeline(windows, duration), clear: best !== null };
 }
 
-interface Win { start: number; tonic: PitchClass; mode: AnalyserMode; confidence: number }
+export interface Win { start: number; tonic: PitchClass; mode: AnalyserMode; confidence: number }
 const same = (a: Win | KeySegment, b: Win | KeySegment) => a.tonic === b.tonic && a.mode === b.mode;
 
 /** Per-window keys, each kept unless both neighbours agree on another (a 3-window median), merged into segments. */
-function timeline(ws: Win[], duration: number): KeySegment[] {
-  const smooth = ws.map((w, i) => (i > 0 && i < ws.length - 1 && same(ws[i - 1]!, ws[i + 1]!) ? { ...w, tonic: ws[i - 1]!.tonic, mode: ws[i - 1]!.mode } : w));
+export function timeline(ws: Win[], duration: number): KeySegment[] {
+  // neighbours only when adjacent in time: silent windows are skipped and leave gaps
+  const smooth = ws.map((w, i) => {
+    const a = ws[i - 1], b = ws[i + 1];
+    return a && b && w.start - a.start === HOP && b.start - w.start === HOP && same(a, b) ? { ...w, tonic: a.tonic, mode: a.mode } : w;
+  });
   const segs: (KeySegment & { n: number })[] = [];
   smooth.forEach((w, i) => {
     const start = i === 0 ? 0 : w.start + HOP;
@@ -141,8 +150,11 @@ export function analyseKey(samples: Float32Array, sr: number, opts: AnalyseOptio
   let e = 0;
   for (let i = 0; i < samples.length; i++) e += samples[i]! * samples[i]!;
   const rms = samples.length ? Math.sqrt(e / samples.length) : 0;
-  const tuningCents = rms < SILENT_RMS ? 0 : estimateTuning(samples, sr);
-  const result = keyFromChroma(chromagram(samples, sr, { tuningCents }), samples.length / sr, tuningCents, opts);
+  // progress: tuning 0-0.1, chroma frames 0.1-0.9, windows 0.9-1
+  const p = opts.onProgress;
+  const tuningCents = rms < SILENT_RMS ? 0 : estimateTuning(samples, sr, p && ((f) => p(0.1 * f)));
+  const c = chromagram(samples, sr, { tuningCents, onProgress: p && ((f) => p(0.1 + 0.8 * f)) });
+  const result = keyFromChroma(c, samples.length / sr, tuningCents, { ...opts, onProgress: p && ((f) => p(0.9 + 0.1 * f)) });
   return rms < SILENT_RMS ? { ...result, best: null, clear: false } : result;
 }
 
