@@ -38,7 +38,7 @@ describe('analyseKey', () => {
 
   describe('natural minor in every key is minor, not Dorian or Mixolydian', () => {
     const LOOP = [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]]; // i–♭VI–♭III–♭VII, as Am–F–C–G (F natural, no F♯)
-    const AEOLIAN = [[0, 3, 7], [8, 12, 15], [10, 14, 17], [0, 3, 7]]; // i–♭VI–♭VII–i, the lessons' natural-minor cadence
+    const AEOLIAN = [[0, 3, 7], [8, 12, 15], [10, 14, 17], [0, 3, 7]]; // i–♭VI–♭VII–i, a common natural-minor cadence
     const best = (chords: number[][], tonic: number, pedal: boolean) => {
       const ev = cadenceLoop(tonic, chords, 30, 2);
       if (pedal) for (let t = 0; t < 30; t += 2) ev.push({ midi: 33 + ((tonic + 3) % 12), start: t, dur: 1.95, gain: 0.2 });

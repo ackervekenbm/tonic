@@ -256,7 +256,7 @@ describe('learn', () => {
   it('shows the courses in order, Notes & keyboard first', async () => {
     await open('/learn');
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
-      ['Notes & keyboard', 'Finding home', 'Melody', 'Minor & modes', 'Chords & progressions', 'Real songs'].map((c, i) => `${c}0 of ${[4, 10, 9, 11, 7, 4][i]} done`),
+      ['Notes & keyboard', 'Finding home', 'Melody', 'Minor & modes', 'Chords & progressions', 'Real songs'].map((c, i) => `${c}0 of ${[4, 10, 9, 13, 7, 4][i]} done`),
     );
   });
 
@@ -282,21 +282,21 @@ describe('learn', () => {
     expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
   });
 
-  it('lists Finding home\'s 10 lessons, then Melody\'s 9, then Minor & modes\' 11, then Chords & progressions\' 7, then Real songs\' 4, in order', async () => {
+  it('lists Finding home\'s 10 lessons, then Melody\'s 9, then Minor & modes\' 13, then Chords & progressions\' 7, then Real songs\' 4, in order', async () => {
     await open('/learn');
     openAll();
-    expect(lessonLinks().slice(41).map((a) => a.getAttribute('href'))).toEqual(
+    expect(lessonLinks().slice(43).map((a) => a.getAttribute('href'))).toEqual(
       ['real-workflow', 'real-modulation', 'real-transcribe', 'real-analyser'].map((id) => `/learn/${id}`),
     );
     expect(screen.getByRole('link', { name: 'Test out: Real songs' })).toHaveAttribute('href', '/test-out/real-songs');
-    expect(lessonLinks().slice(34, 41).map((a) => a.getAttribute('href'))).toEqual(
+    expect(lessonLinks().slice(36, 43).map((a) => a.getAttribute('href'))).toEqual(
       ['chords-quality', 'chords-diatonic', 'chords-loops', 'chords-cadences', 'chords-borrowed', 'chords-rhythm', 'chords-song-lab'].map((id) => `/learn/${id}`),
     );
     expect(screen.getByRole('link', { name: 'Test out: Chords & progressions' })).toHaveAttribute('href', '/test-out/chords');
-    expect(lessonLinks().slice(23, 34).map((a) => a.getAttribute('href'))).toEqual(
+    expect(lessonLinks().slice(23, 36).map((a) => a.getAttribute('href'))).toEqual(
       [
-        'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues',
-        'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
+        'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-two-sevens', 'minor-relative-parallel', 'minor-parallel', 'minor-major-or-minor',
+        'minor-pentatonic-blues', 'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
       ].map((id) => `/learn/${id}`),
     );
     expect(screen.getByRole('link', { name: 'Test out: Minor & modes' })).toHaveAttribute('href', '/test-out/minor-modes');
@@ -371,7 +371,7 @@ describe('learn', () => {
     openAll();
     expect(screen.getByText('Done by test-out')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
-    expect(screen.getAllByText('Not started')).toHaveLength(41); // only Finding home's, Melody's, Minor & modes', Chords & progressions' and Real songs' lessons
+    expect(screen.getAllByText('Not started')).toHaveLength(43); // only Finding home's, Melody's, Minor & modes', Chords & progressions' and Real songs' lessons
   });
 
   it('shows skills mastered per lesson', async () => {
@@ -387,7 +387,7 @@ describe('learn', () => {
     expect(screen.getByRole('link', { name: 'Home and the fifth: 1 vs 5' })).toHaveAttribute('href', '/learn/home-1-vs-5');
     expect(screen.getByRole('link', { name: 'The home chord: 1, 3 and 5' })).toHaveAttribute('href', '/learn/home-1-3-5');
     expect(screen.queryByRole('link', { name: /^(Practice|Start lesson|Learn)\b/ })).toBeNull();
-    expect(lessonLinks()).toHaveLength(45);
+    expect(lessonLinks()).toHaveLength(47);
   });
 
   it('fills a lesson\'s ring partway as its skills get closer to mastery', async () => {
@@ -405,7 +405,7 @@ describe('learn', () => {
     await open('/learn', mastered('degree.1.major'));
     openAll();
     expect(screen.getByText('1/2 skills mastered · 100% right recently')).toBeInTheDocument();
-    expect(screen.getAllByText('Not started')).toHaveLength(44); // Notes & keyboard, the later Finding home lessons, Melody, Minor & modes, Chords & progressions, Real songs, and home-1-3-5 shares degree.1 but has no attempts of its own
+    expect(screen.getAllByText('Not started')).toHaveLength(46); // Notes & keyboard, the later Finding home lessons, Melody, Minor & modes, Chords & progressions, Real songs, and home-1-3-5 shares degree.1 but has no attempts of its own
     expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
   });
 
@@ -656,8 +656,8 @@ describe('lesson playback', () => {
     const i = chordAt(0), iv = chordAt(0.6), V = chordAt(1.2);
     const home = i[1]!;
     expect(i.map((m) => m - home)).toEqual([-12, 0, 3, 7]); // minor home chord
-    expect(iv.map((m) => m - home)).toEqual([-7, 5, 8, 12]); // minor iv
-    expect(V.map((m) => m - home)).toEqual([-5, 7, 11, 14]); // major V (harmonic minor)
+    expect(iv.map((m) => m - home)).toEqual([-7, 0, 5, 8]); // minor iv, voice-led: home held
+    expect(V.map((m) => m - home)).toEqual([-5, -1, 2, 7]); // major V (harmonic minor), its raised 7 under home
     const melody = events.filter((e) => e.velocity === 0.8).slice(0, 3).map((e) => e.midi - home);
     expect(melody).toEqual([0, 3, 7]);
     await advance(2_400 + 500 + 600 + 50); // the cadence, then 1, then ♭3

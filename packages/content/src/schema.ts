@@ -29,7 +29,7 @@ const page = z.discriminatedUnion('type', [
     play: z.union([
       z.literal('cadence'),
       // A cadence in a mode (none: major), as the `mode` below on degrees and phrases: keys drawn from that mode.
-      // `natural` (minor): Aeolian's i–♭VI–♭VII–i instead of i–iv–V–i, here and before degrees.
+      // `natural` (minor): Aeolian's i–♭VII–iv–i instead of i–iv–V–i, here and before degrees.
       z.object({ cadence: z.literal(true), mode, natural: z.literal(true).optional() }),
       // Degrees after a cadence; the line only rises, so a 1 after 7 is home an octave up. `bass`: an octave lower.
       // `anchor`: then the learner's anchor note, to hear how far home is from it. `tonic`: that one key (0 = C), e.g. to

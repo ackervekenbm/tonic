@@ -9,8 +9,8 @@ import { KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key, t
 export type Timbre = 'piano' | 'synth' | 'organ' | 'pluck';
 /** `voice: 'bass'` plays the note low, under the cadence (default 'melody'); no `mode` is major. */
 export type DegreeIdParams = { mode?: Mode; degrees: Degree[]; timbres: Timbre[]; register: [number, number]; voice?: 'melody' | 'bass' };
-// Stays 1: without `voice` the output is unchanged (test/fixtures/degree-id-v1.json); the bass home only moved by octaves.
-export const DEGREE_ID_GENERATOR_VERSION = 1;
+// 2: the voice-led cadence (1: root-position block chords); key, prompt and answer unchanged (test/fixtures/degree-id-v2.json).
+export const DEGREE_ID_GENERATOR_VERSION = 2;
 export interface DegreeIdQuestion extends BaseQuestion {
   kind: 'degree-id'; params: DegreeIdParams & { skillOf?: Record<string, string> };
   key: Key; tonicMidi: number; timbre: Timbre;

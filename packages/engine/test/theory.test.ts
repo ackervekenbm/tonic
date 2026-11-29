@@ -60,8 +60,10 @@ describe('key signatures and triads', () => {
     expect(triad(C, 'V', 60)).toEqual([55, 67, 71, 74]);
     expect(triad(C, 'I', 60)).toEqual([48, 60, 64, 67]);
     expect(triad(C, 'IV', 60)).toEqual([53, 65, 69, 72]);
-    // The cadence's chords are these triads: I, IV, V, I.
-    expect(cadence(C, 60).map((e) => e.midi)).toEqual([...triad(C, 'I', 60), ...triad(C, 'IV', 60), ...triad(C, 'V', 60), ...triad(C, 'I', 60)]);
+    // The cadence voice-leads these triads (I, IV, V, I): the same bass, the upper voices regrouped near home.
+    const chords = [0, 0.6, 1.2, 1.8].map((t) => cadence(C, 60).filter((e) => Math.abs(e.time - t) < 1e-9).map((e) => e.midi));
+    expect(chords).toEqual([[48, 60, 64, 67], [53, 60, 65, 69], [55, 59, 62, 67], [48, 60, 64, 67]]);
+    (['I', 'IV', 'V', 'I'] as const).forEach((r, i) => expect(chords[i]![0]).toBe(triad(C, r, 60)[0]));
   });
 });
 

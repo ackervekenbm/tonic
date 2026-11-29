@@ -129,7 +129,7 @@ describe('key-signature', () => {
     }
     expect(new Set(many.map((q) => q.answer)).size).toBe(12);
   });
-  it('without a mode, the output is the stored v1 output', () => {
+  it('without a mode, the output is the stored v2 output', () => {
     const stored = JSON.parse(readFileSync(new URL('./fixtures/key-signature-v1.json', import.meta.url), 'utf8')) as unknown[];
     expect(stored.map((_, s) => generate({ id: 'key-sig-all', kind: 'key-signature', params: { keys: 'all' } }, s))).toEqual(stored);
   });
@@ -153,9 +153,9 @@ describe('key-signature', () => {
 
 describe('degree-id voice', () => {
   const base: DegreeIdParams = { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 72] };
-  it('without a voice, the output is the stored v1 output', () => {
-    const stored = JSON.parse(readFileSync(new URL('./fixtures/degree-id-v1.json', import.meta.url), 'utf8')) as unknown[];
-    expect(DEGREE_ID_GENERATOR_VERSION).toBe(1);
+  it('without a voice, the output is the stored v2 output', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/degree-id-v2.json', import.meta.url), 'utf8')) as unknown[];
+    expect(DEGREE_ID_GENERATOR_VERSION).toBe(2);
     expect(stored.map((_, s) => generateDegreeId('deg-all', base, s))).toEqual(stored);
     expect(stored.map((_, s) => ({ ...generateDegreeId('deg-all', { ...base, voice: 'melody' }, s), params: base }))).toEqual(stored);
   });

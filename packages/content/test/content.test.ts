@@ -125,8 +125,8 @@ describe('content', () => {
     const course = c.courses.find((x) => x.id === 'minor-modes')!;
     expect(course.title).toBe('Minor & modes');
     expect(course.lessons).toEqual([
-      'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues',
-      'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
+      'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-two-sevens', 'minor-relative-parallel', 'minor-parallel', 'minor-major-or-minor',
+      'minor-pentatonic-blues', 'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
     ]);
     const lessons = Object.fromEntries(c.lessons.map((l) => [l.id, l]));
     expect(lessons['minor-what']!.exercises).toEqual(['mode-major-minor-cadence']);
@@ -148,12 +148,22 @@ describe('content', () => {
     expect(skills['theory.key-signatures.minor']).toMatchObject({ title: 'Name minor keys from a signature', mastery: 'theory' });
     expect(skills['melody.pentatonic.minor']).toMatchObject({ title: 'Write minor pentatonic phrases', mastery: 'ear' });
     for (const d of ['1', '2', '3', '4', '5', '6', '7']) expect(skills[`degree.${d}.minor`]!.mastery).toBe('ear');
-    // Relative: same notes and signature; parallel: same home. The copy defines both and keeps them apart.
-    const text = lessons['minor-relative-parallel']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
-    expect(text).toContain('A minor is the relative minor of C major');
-    expect(text).toContain('Parallel keys are the other pair: same home, different notes.');
-    expect(text).toContain('Six flats is G♭ major: the same keys as F♯ major on the circle.');
-    expect(text).toContain('borrow G♯');
+    // Relative: same notes and signature (the old lesson id, so its seen and done state carry over); parallel: same home.
+    const textOf = (id: string) => lessons[id]!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
+    const playsOf = (id: string) => lessons[id]!.pages.flatMap((p) => (p.type === 'example' && p.play !== 'cadence' ? [p.play] : []));
+    expect(lessons['minor-relative-parallel']).toMatchObject({ exercises: ['key-sig-minor'], skills: ['theory.key-signatures.minor'] });
+    expect(textOf('minor-relative-parallel')).toContain('A minor is the relative minor of C major');
+    expect(textOf('minor-relative-parallel')).toContain('Six flats is G♭ major: the same keys as F♯ major on the circle.');
+    expect(textOf('minor-relative-parallel')).toContain('borrow G♯');
+    expect(lessons['minor-parallel']).toMatchObject({ exercises: [], skills: [] });
+    expect(textOf('minor-parallel')).toContain('Parallel keys are the other pair: same home, different notes.');
+    // By ear, from C major: its relative (A minor) and its parallel (C minor) side by side.
+    expect(playsOf('minor-parallel').filter((x) => 'degrees' in x).slice(-3).map((x) => [(x as { tonic?: number }).tonic, (x as { mode?: string }).mode]))
+      .toEqual([[0, undefined], [9, 'minor'], [0, 'minor']]);
+    // Minor's two 7s, pages only: the cadence's raised 7, the scale's ♭7, and both over a held A minor chord.
+    expect(lessons['minor-two-sevens']).toMatchObject({ title: 'Minor\'s two 7s', exercises: [], skills: [] });
+    expect(playsOf('minor-two-sevens')).toContainEqual({ cadence: true, mode: 'minor' });
+    expect(playsOf('minor-two-sevens')).toContainEqual({ notes: [67, 69, 68, 69], chord: [45, 48, 52] });
     expect(lessons['minor-what']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ')).toContain('are called parallel keys');
   });
 

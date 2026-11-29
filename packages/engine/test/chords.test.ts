@@ -91,8 +91,10 @@ describe('chord-id, widened', () => {
   it('the old I/IV/V major template asks exactly what it asked before (same seeds, same questions)', () => {
     const qs = Array.from({ length: 100 }, (_, s) =>
       generate({ id: 'chord-i-iv-v', kind: 'chord-id', params: { chords: ['I', 'IV', 'V'], register: [48, 76], timbres: ['piano', 'synth', 'organ', 'pluck'] } }, s));
-    // Hash of the same 100 questions from main before the widening (eced08b).
-    expect(createHash('sha256').update(JSON.stringify(qs)).digest('hex')).toBe('f67d20956d39070a63ae50397b67f46c49dad842fd79234b1252dc5d62f45b30');
+    // Hash of the same 100 questions, without the cadence (context, voice-led in v2) and the version, from before v2
+    // (4fe3d4d); that code hashed them in full to f67d2095… before the widening (eced08b).
+    const asked = qs.map((q) => Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'context' && k !== 'generatorVersion')));
+    expect(createHash('sha256').update(JSON.stringify(asked)).digest('hex')).toBe('cf3ba0ac0ed99e2fe2fdc5a79fba095496a7ff7c27c14d52da5297d02631d192');
   });
 
   it('ii, iii and vi in major play minor triads', () => {

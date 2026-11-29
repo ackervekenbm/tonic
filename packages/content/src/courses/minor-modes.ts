@@ -16,7 +16,8 @@ export const minorModes: ContentInput = {
       title: 'Minor & modes',
       summary: 'Hear minor keys and their degrees, tell major from minor, find the relative and parallel keys, and hear the modes Mixolydian and Dorian.',
       lessons: [
-        'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-relative-parallel', 'minor-major-or-minor', 'minor-pentatonic-blues',
+        'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-two-sevens', 'minor-relative-parallel', 'minor-parallel', 'minor-major-or-minor',
+        'minor-pentatonic-blues',
         'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
       ],
     },
@@ -114,8 +115,36 @@ export const minorModes: ContentInput = {
       skills: ['degree.1.minor', 'degree.2.minor', 'degree.3.minor', 'degree.4.minor', 'degree.5.minor', 'degree.6.minor', 'degree.7.minor'],
     },
     {
+      id: 'minor-two-sevens',
+      title: 'Minor\'s two 7s',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Minor has two 7s. The scale\'s own is ♭7, a whole step below home. It does not need to go home: it can rest, or step down to ♭6.',
+            'The chords that set a minor key borrow the other one. Their V chord raises 7 back up a half step, so it sits right under home and pulls into it, as major\'s 7 does. Musicians call that the leading tone, and minor with it harmonic minor.',
+          ],
+        },
+        { type: 'example', label: 'i, iv, V, i: the V holds the raised 7, which steps up into home', play: { cadence: true, mode: 'minor' } },
+        { type: 'example', label: 'Then the scale\'s own 7: 5, ♭6, ♭7 and up to home', play: { degrees: ['5', '6', '7', '1'], keys: 2, mode: 'minor' } },
+        {
+          type: 'text',
+          paragraphs: ['Now the two side by side, over a held A minor chord: G, the ♭7, a whole step below home, then G♯, the raised 7, a half step below. Both go up to A. G♯ leans in; G only touches it.'],
+        },
+        { type: 'example', label: 'Over an A minor chord: G to A, then G♯ to A', play: { notes: [67, 69, 68, 69], chord: [45, 48, 52] } },
+        {
+          type: 'text',
+          paragraphs: [
+            'Songs use both: ♭7 in the tune and its chords, the raised 7 mostly in a V chord just before home. In the exercises, a minor 7 you are asked about is always ♭7; the raised 7 only sounds in the V chord before the question.',
+          ],
+        },
+      ],
+      exercises: [],
+      skills: [],
+    },
+    {
       id: 'minor-relative-parallel',
-      title: 'Relative and parallel keys',
+      title: 'Relative keys: same notes, new home',
       pages: [
         {
           type: 'text',
@@ -128,14 +157,8 @@ export const minorModes: ContentInput = {
         { type: 'example', label: 'A minor: the same white keys, from A', play: { degrees: [...all, '1'], tonic: 9, mode: 'minor' } },
         {
           type: 'text',
-          paragraphs: [
-            'The chords before A minor borrow G♯, as in the last lesson; the scale itself is only white keys.',
-            'Parallel keys are the other pair: same home, different notes. A major and A minor both have A as home, but A minor lowers 3, 6 and 7.',
-            'So relative keys share their notes and their signature, with different homes. Parallel keys share their home, with different notes.',
-          ],
+          paragraphs: ['The chords before A minor borrow G♯, the raised 7 from the last lesson; the scale itself is only white keys.'],
         },
-        { type: 'example', label: 'A major: 1, 3, 5', play: { degrees: ['1', '3', '5'], tonic: 9 } },
-        { type: 'example', label: 'A minor, its parallel minor: 1, ♭3, 5', play: { degrees: ['1', '3', '5'], tonic: 9, mode: 'minor' } },
         {
           type: 'text',
           paragraphs: [
@@ -152,6 +175,37 @@ export const minorModes: ContentInput = {
       ],
       exercises: ['key-sig-minor'],
       skills: ['theory.key-signatures.minor'],
+    },
+    {
+      id: 'minor-parallel',
+      title: 'Parallel keys: same home, new notes',
+      pages: [
+        {
+          type: 'text',
+          paragraphs: [
+            'Parallel keys are the other pair: same home, different notes. A major and A minor both have A as home, but A minor lowers 3, 6 and 7.',
+          ],
+        },
+        { type: 'example', label: 'A major: the scale from A', play: { degrees: [...all, '1'], tonic: 9 } },
+        { type: 'example', label: 'A minor, its parallel minor: ♭3, ♭6 and ♭7', play: { degrees: [...all, '1'], tonic: 9, mode: 'minor' } },
+        {
+          type: 'text',
+          paragraphs: [
+            'Now both pairs by ear, from C major. Its relative, A minor, keeps the notes and moves home to A. Its parallel, C minor, keeps home on C and darkens the third.',
+          ],
+        },
+        { type: 'example', label: 'C major: 1, 3, 5', play: { degrees: ['1', '3', '5'], tonic: 0 } },
+        { type: 'example', label: 'A minor, the relative: the same white keys, home on A', play: { degrees: ['1', '3', '5'], tonic: 9, mode: 'minor' } },
+        { type: 'example', label: 'C minor, the parallel: home on C, 1, ♭3, 5', play: { degrees: ['1', '3', '5'], tonic: 0, mode: 'minor' } },
+        {
+          type: 'text',
+          paragraphs: [
+            'So relative keys share their notes and their signature, with different homes. Parallel keys share their home, with different notes. The Song lab names both when the analyser is unsure between them.',
+          ],
+        },
+      ],
+      exercises: [],
+      skills: [],
     },
     {
       id: 'minor-major-or-minor',
@@ -231,12 +285,12 @@ export const minorModes: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'What changes is the chords. So far the V chord before a minor question borrowed a raised 7 to pull home. Many songs never borrow it: the ♭7 stays, and the chords move i, ♭VI, ♭VII and back to i. That is the Aeolian sound of lots of rock and film music.',
+            'What changes is the chords. So far the V chord before a minor question borrowed a raised 7 to pull home. Many songs never borrow it: the ♭7 stays. Aeolian\'s own way home is i, ♭VII, iv and back to i: the major chord on ♭7, then the minor chord on 4, falling by fourths into home. That is the sound of lots of rock and film music.',
             'First the minor chords you know, then the Aeolian ones. Same home, same minor home chord; only the way back home changes.',
           ],
         },
         { type: 'example', label: 'Minor with the borrowed V: i, iv, V, i', play: { cadence: true, mode: 'minor' } },
-        { type: 'example', label: 'Aeolian: i, ♭VI, ♭VII, i', play: { cadence: true, mode: 'minor', natural: true } },
+        { type: 'example', label: 'Aeolian: i, ♭VII, iv, i', play: { cadence: true, mode: 'minor', natural: true } },
         { type: 'example', label: 'The Aeolian scale after its own chords', play: { degrees: [...all, '1'], keys: 2, mode: 'minor', natural: true } },
         {
           type: 'text',
@@ -261,9 +315,9 @@ export const minorModes: ContentInput = {
         },
         {
           type: 'text',
-          paragraphs: ['Mixolydian has its own chords to set the key: I, ♭VII and I again. ♭VII is the major chord on ♭7, held for two beats.'],
+          paragraphs: ['Mixolydian has its own chords to set the key: I, ♭VII, IV and I again. ♭VII is the major chord on ♭7, with the ♭7 on top. From it the chords fall by fourths, ♭VII to IV to I, and land home.'],
         },
-        { type: 'example', label: 'The chords that set Mixolydian: I, ♭VII, I', play: { cadence: true, mode: 'mixolydian' } },
+        { type: 'example', label: 'The chords that set Mixolydian: I, ♭VII, IV, I', play: { cadence: true, mode: 'mixolydian' } },
         {
           type: 'text',
           paragraphs: ['Now the same home, C, in major and then in Mixolydian. Listen to the note before home: 7 leans into it, ♭7 a whole step below does not.'],
@@ -300,9 +354,9 @@ export const minorModes: ContentInput = {
         },
         {
           type: 'text',
-          paragraphs: ['Dorian has its own chords to set the key: i, IV and i again. The home chord is minor, but the chord on 4 is major, because it holds the bright 6. It is held for two beats.'],
+          paragraphs: ['Dorian has its own chords to set the key: i, ♭VII, IV and i again, falling by fourths into home as in Mixolydian. The home chord is minor, but the chord on 4 is major, because it holds the bright 6: listen for it on top.'],
         },
-        { type: 'example', label: 'The chords that set Dorian: i, IV, i', play: { cadence: true, mode: 'dorian' } },
+        { type: 'example', label: 'The chords that set Dorian: i, ♭VII, IV, i', play: { cadence: true, mode: 'dorian' } },
         {
           type: 'text',
           paragraphs: ['Now the same home, D, in minor and then in Dorian. Listen to the note after 5: a heavy ♭6, or a bright 6.'],
