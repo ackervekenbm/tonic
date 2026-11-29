@@ -253,7 +253,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
     // height and the two stay together in the middle, so the pad never moves between phases.
     <div className="flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && s.next()}>
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-80 sm:flex-none sm:justify-end sm:gap-5">
+      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-80 sm:flex-none sm:justify-end sm:gap-5">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
           <m.div
@@ -267,7 +267,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
         )}
         {/* Rendered empty first and filled a frame later: a live region added together with its text may not be announced. */}
         {coached && (
-          <p aria-live="polite" className="text-sm text-muted text-balance sm:text-base">
+          // Below the question on a phone, so when space is short the question stays in view and the how-to scrolls.
+          <p aria-live="polite" className="text-sm text-muted text-balance max-sm:order-last sm:text-base">
             {live && coach && <Spoken text={coach} />}
           </p>
         )}
@@ -308,7 +309,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
         </p>
       </div>
 
-      <div className="mt-2 mb-3 flex shrink-0 items-center justify-center gap-3">
+      <div className="mt-2 mb-2 flex shrink-0 items-center justify-center gap-3 sm:mb-3">
         {/* An anchor hum has nothing to replay until Reveal. */}
         {q.prompt.length > 0 && (q.context.length > 0 || s.revealed || q.kind !== 'hum') && (
           <button type="button" className={pill} disabled={s.phase === 'listening'} {...tap(s.replay)}>
@@ -344,7 +345,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
         />
       </div>
 
-      <div className="mt-3 grid h-11 shrink-0 place-items-center">
+      {/* Kept for Continue and Check; on a phone an empty one gives its room to the pad. */}
+      <div className={`mt-3 grid h-11 shrink-0 place-items-center ${feedback || previews ? '' : 'max-sm:hidden'}`}>
         {feedback ? (
           <button type="button" autoFocus onClick={s.next} className="text-sm font-medium text-muted">
             <Trans>Tap anywhere to continue</Trans>

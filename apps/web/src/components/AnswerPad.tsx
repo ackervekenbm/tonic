@@ -103,7 +103,7 @@ export function AnswerPad({
             data-lit={lit === d || undefined}
             data-result={isCorrect ? 'right' : isWrong ? 'wrong' : undefined}
             // Feedback: the right one gets the success outline, a wrong pick is dimmed, the rest fade further.
-            className={`relative flex ${compact ? 'h-16' : 'h-18 sm:h-32'} flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 ${
+            className={`relative flex ${compact ? 'h-16' : 'h-16 sm:h-32 [@media(max-height:600px)]:h-14'} flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 ${
               dim ? 'opacity-30' : isWrong ? 'opacity-50' : disabled && correct === undefined ? 'opacity-60' : ''
             } ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : onCheck && selected === d && correct === undefined ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
             style={{ backgroundColor: `var(--degree-${d})`, touchAction: 'manipulation' }}
