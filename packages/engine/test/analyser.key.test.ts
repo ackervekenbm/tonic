@@ -47,6 +47,8 @@ describe('analyseKey', () => {
     const tonics = Array.from({ length: 12 }, (_, t) => t);
     it.each(tonics)('i–♭VI–♭III–♭VII over a pedal on %i', (t) => expect(best(LOOP, t, true)).toMatchObject({ tonic: t, mode: 'minor' }));
     it.each(tonics)('i–♭VI–♭VII–i over a pedal on %i', (t) => expect(best(AEOLIAN, t, true)).toMatchObject({ tonic: t, mode: 'minor' }));
+    const MINOR_V = [[0, 3, 7], [5, 8, 12], [7, 10, 14], [0, 3, 7]]; // i–iv–v–i, a minor v (♭7, no leading tone)
+    it.each(tonics)('i–iv–v–i over a pedal on %i', (t) => expect(best(MINOR_V, t, true)).toMatchObject({ tonic: t, mode: 'minor' }));
     // shortcut: with no pedal, block chords alone leave the relative major close; 8 of 12 hold today, raise the floor with real songs
     it('i–♭VI–♭VII–i with no pedal: minor on its tonic in at least 8 keys, else a key with the same notes', () => {
       const got = tonics.map((t) => best(AEOLIAN, t, false));
