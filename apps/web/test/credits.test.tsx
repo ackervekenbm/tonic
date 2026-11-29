@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { I18nProvider } from '@lingui/react';
 import json from '../public/samples/CREDITS.json?raw';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

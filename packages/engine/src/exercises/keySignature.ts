@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { createRng } from '../rng';
 import { KEY_SPELLING, MINOR_SPELLING, fifthsOrder, keySignature, type PitchClass } from '../theory';
 import type { BaseQuestion } from './kinds';

@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import type { BeatTrack, KeyAnalysis } from '@tonic/engine';
 import { useEffect, useState } from 'react';
 import type { AnalysisRequest, AnalysisResponse } from './analysis.worker';

@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 /** Twiddles, window, bit reversal and work buffers per size, reused across calls (one analysis runs at a time per worker). */
 interface Plan { cos: Float64Array; sin: Float64Array; hann: Float64Array; rev: Uint32Array; re: Float64Array; im: Float64Array }
 const plans = new Map<number, Plan>();

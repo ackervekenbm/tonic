@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { parseArgs } from 'node:util';
 import { createAuth, createUser, resetPassword } from './auth.js';
 import { createDb } from './db/client.js';

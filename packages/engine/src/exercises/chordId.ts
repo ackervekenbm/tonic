@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { createRng } from '../rng';
 import { KEYS, ROMANS, cadence, romanLabel, tonicMidiInRange, triad, type Key, type Mode, type Roman } from '../theory';
 import type { Timbre } from './degreeId';

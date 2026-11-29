@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { plural, t } from '@lingui/core/macro';
 import { fifthsOrder, KEY_SPELLING, keySignature, MINOR_SPELLING, noteName, type Key, type PitchClass } from '@tonic/engine';
 import { getNotation } from '../lib/notation';

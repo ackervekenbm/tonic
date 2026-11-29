@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { loadContent, type Content } from '@tonic/content';
 import { KIND_REGISTRY, type Mastery } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';

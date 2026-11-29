@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { serve } from '@hono/node-server';
 import { mountStatic } from './static.js';
 import pino from 'pino';

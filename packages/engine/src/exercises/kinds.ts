@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import type { NoteEvent } from '../events';
 import type { Key } from '../theory';
 import { CHORD_ID_GENERATOR_VERSION, chordSkill, generateChordId, type ChordIdParams, type ChordIdQuestion } from './chordId';

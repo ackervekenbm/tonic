@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { randomUUID } from 'node:crypto';
 import pino from 'pino';
 import postgres from 'postgres';

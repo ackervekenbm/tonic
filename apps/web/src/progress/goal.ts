@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 const key = (userId: string) => `tonic.goal.${userId}`;
 
 /** Days per week the learner aims for (1-7); 5 until chosen. Storage can throw, so fall back to the default. */

@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { expect, it } from 'vitest';
 import { DEFAULT_PROFILE, PROFILES, mirexScore, type AnalyserMode, type ProfileId } from '../src/analyser';
 import { chromagram, estimateTuning } from '../src/analyser/chroma';

@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { SongFingerprint, SongListResponse, SongMeta, SongPut } from '@tonic/shared';
 import { and, eq, sql } from 'drizzle-orm';

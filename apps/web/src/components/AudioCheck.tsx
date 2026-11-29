@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { Trans } from '@lingui/react/macro';
 import { cadence, type NoteEvent } from '@tonic/engine';
 import { useEffect, useRef, useState } from 'react';

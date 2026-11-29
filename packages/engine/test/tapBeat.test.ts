@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { arrangement, generate, KIND_REGISTRY, parseTapAnswer, scoreTake, type TapBeatParams, type TapBeatQuestion } from '../src';

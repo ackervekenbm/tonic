@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { describe, expect, it } from 'vitest';
 import { KEY_SPELLING, MAJOR_KEYS, cadence, degreeToMidi, fifthsOrder, keyId, keyRelation, keySignature, noteName, tonicMidiInRange, triad, type Degree } from '../src/theory';
 

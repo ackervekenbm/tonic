@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 // Renders scripts/icon.svg to the PWA icons in apps/web/public/icons. Run by hand after changing
 // the SVG (`node scripts/icons.mjs`, needs `pnpm exec playwright install chromium`); the PNGs are committed.
 import { chromium } from '@playwright/test';

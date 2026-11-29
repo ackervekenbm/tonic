@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { DEFAULT_ANCHOR_MIDI } from '@tonic/engine';
 
 /** The note the learner keeps in their head to name home's letter (lesson mel-anchors). */

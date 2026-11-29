@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, Pause, Play, Trash2 } from 'lucide-react';

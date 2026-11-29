@@ -333,6 +333,21 @@ image, boot it, probe `/healthz`, non-root, SPA) and an `arm64` build; after
 `ci` passes on `main` it pushes `ghcr.io/ackervekenbm/tonic:latest` and
 `:sha-<sha7>`. The image is **private**.
 
+## Copyright headers
+
+Tonic is source-available under PolyForm Strict 1.0.0 (`LICENSE`, the exact
+text), not open source: never add an open-source licence. Every tracked
+`.ts`, `.tsx`, `.js`, `.mjs` and `.css` file starts with
+
+```ts
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+```
+
+(a `/* … */` block in CSS, after a shebang in scripts). `pnpm lint` runs
+`scripts/check-headers.mjs`, which fails on a tracked file without it; `node
+scripts/check-headers.mjs --fix` adds it (files are checked once `git add`ed).
+
 ## Product rules
 
 - **Teach before testing.** A learner meets a lesson's theory pages before its

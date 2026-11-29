@@ -114,6 +114,8 @@ see [SECURITY.md](SECURITY.md).
 
 ## License
 
+Copyright © 2026 Bram Van Den Ackerveken (<https://github.com/ackervekenbm>).
+
 Tonic is source-available, not open source. It is licensed under the
 [PolyForm Strict License 1.0.0](LICENSE): you may read the code and use the
 software unchanged for personal, noncommercial purposes. Changing it,
