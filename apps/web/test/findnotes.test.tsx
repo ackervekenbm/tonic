@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const playNow = vi.hoisted(() => vi.fn());
 const play = vi.hoisted(() => vi.fn<(es: { midi: number; time: number }[], timbre: string) => unknown>(() => ({ startsAt: 0, endsAt: 1, stop() {} })));
-vi.mock('../src/lib/audio', () => ({ audio: { playNow, play, currentTime: () => 0 } }));
+vi.mock('../src/lib/audio', () => ({ audio: { playNow, play, currentTime: () => 0 }, useAudioState: () => 'ready' }));
 const log = vi.hoisted(() => ({ attempts: [] as AttemptRecord[], all: async () => log.attempts, subscribe: () => () => {} }));
 vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log }));
 
@@ -68,6 +68,17 @@ describe('Find notes', () => {
     expect(screen.getByText('Degrees in A major, from your last answer.')).toBeInTheDocument();
     press('1');
     expect(playNow).toHaveBeenLastCalledWith(57, 'piano');
+  });
+
+  it('an answer just checked on the page counts at once, before it is graded or logged, over an older one (m9)', async () => {
+    log.attempts = [answer(0, 'major', 1000)];
+    render(
+      <I18nProvider i18n={i18n}>
+        <FindNotes song={song} userId={`fn${++user}`} verifiedKey={null} checkedKey={{ tonic: 9, mode: 'minor' }} onFindKey={() => {}} playing={false} onToggle={() => {}} />
+      </I18nProvider>,
+    );
+    await act(async () => {});
+    expect(screen.getByText('Degrees in A minor, from your last answer.')).toBeInTheDocument();
   });
 
   it('works in minor: the pad shows ♭3 and plays C for 3 in A minor, over a minor cadence', async () => {

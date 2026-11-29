@@ -89,10 +89,40 @@ describe('Find the key', () => {
     await check();
     expect(screen.getByText('Likely A minor; could be E minor')).toBeInTheDocument();
     cleanup();
-    show(done(key({ candidates: [g(7, 'mixolydian', 0.6), g(0, 'major', 0.3)] })));
+    show(done(key({ candidates: [g(7, 'mixolydian', 0.6), g(0, 'major', 0.3)] })), {}, (u) => localStorage.setItem(`tonic.seen.${u}`, JSON.stringify(['modes-which'])));
     answer('G4', 'Major');
     await check();
     expect(screen.getByText('Likely G Mixolydian; could be C major')).toBeInTheDocument();
+  });
+
+  it('names no mode before Which mode? is taught: Dorian reads as minor, Mixolydian as major; a verified modal key shows them (M9)', async () => {
+    const modal = key({
+      best: g(9, 'dorian', 0.6),
+      candidates: [g(9, 'dorian', 0.6), g(7, 'mixolydian', 0.2), g(0, 'major', 0.1)],
+      timeline: [
+        { start: 0, end: 80, tonic: 9, mode: 'dorian', confidence: 0.6 },
+        { start: 80, end: 200, tonic: 9, mode: 'minor', confidence: 0.5 },
+      ],
+    });
+    const onCheck = vi.fn();
+    render(
+      <I18nProvider i18n={i18n}>
+        <FindKey song={song} userId="fk-fold" analysis={done(modal)} onHome={() => {}} onCheck={onCheck} />
+      </I18nProvider>,
+    );
+    expect(screen.getByText('Some songs use other modes, like Mixolydian or Dorian. They come later, in Minor & modes.')).toBeInTheDocument();
+    answer('A4', 'Not sure');
+    await check();
+    expect(onCheck).toHaveBeenCalledWith({ tonic: 9, mode: 'major' });
+    // A Dorian reads as A minor, G Mixolydian as G major; the timeline's A Dorian and A minor merge into one segment.
+    expect(screen.getByText('Likely A minor; could be G major')).toBeInTheDocument();
+    expect(screen.getByText('0:00–3:20 A minor')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/A Dorian|G Mixolydian/);
+    cleanup();
+    show(done(modal), { verifiedKey: 'A:dorian' });
+    answer('A4', 'Dorian');
+    await check();
+    expect(screen.getByText(/^Likely A Dorian/)).toBeInTheDocument();
   });
 
   it('a weak runner-up is not named; an unclear song says so', async () => {
@@ -210,7 +240,7 @@ describe('Find the key', () => {
     show(done(key()), {}, (userId) => localStorage.setItem(`tonic.seen.${userId}`, JSON.stringify(['modes-which'])));
     expect(screen.getByRole('heading', { name: 'Which mode?' })).toBeInTheDocument();
     expect(modeButtons()).toHaveLength(2);
-    expect(screen.queryByText(/They come in Course 4/)).toBeNull();
+    expect(screen.queryByText(/They come later/)).toBeNull();
     cleanup();
     // A pair lesson alone (major vs Mixolydian, minor vs Dorian) is not Which mode? yet.
     attempts.push({ skillIds: ['mode.mixolydian'] } as unknown as AttemptRecord, { skillIds: ['mode.dorian'] } as unknown as AttemptRecord);

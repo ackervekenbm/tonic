@@ -12,6 +12,7 @@ export interface AttemptLog {
   /** Park records the server rejects on their own, so they stop blocking the queue (never re-sent). */
   setAside(ids: string[], reason: string): Promise<void>;
   setAsideCount(): Promise<number>;
+  unsyncedCount(): Promise<number>;
   /** Insert remote attempts that are missing locally, as synced. */
   merge(remote: AttemptRecord[]): Promise<void>;
   /** Server pull cursor (opaque), persisted with the log. */
@@ -68,6 +69,9 @@ export async function openAttemptLog(name = 'tonic'): Promise<AttemptLog> {
     },
     async setAsideCount() {
       return db.countFromIndex(STORE, 'synced', 2);
+    },
+    async unsyncedCount() {
+      return db.countFromIndex(STORE, 'synced', 0);
     },
     async merge(remote) {
       const tx = db.transaction(STORE, 'readwrite');

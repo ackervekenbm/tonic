@@ -36,22 +36,23 @@ const zscore = (p: number[]) => {
   const norm = Math.hypot(...d);
   return norm === 0 ? d : d.map((v) => v / norm);
 };
+const flat7 = (p: number[]) => (p[11]! > p[10]! ? swap(p, 10, 11) : p);
 /**
- * Zero-mean, unit-norm profiles for each mode: mixolydian swaps major's 7 and flat 7; dorian swaps minor's flat 6
- * and 6, and puts the larger seventh weight on flat 7 (dorian's seventh is flat; only Temperley's minor favours 7).
+ * Zero-mean, unit-norm profiles for each mode, then natural minor: mixolydian swaps major's 7 and flat 7; dorian
+ * swaps minor's flat 6 and 6, and puts the larger seventh weight on flat 7 (dorian's seventh is flat; only
+ * Temperley's minor favours 7). Natural minor is minor with that same flat 7, the one degree from dorian.
  */
 function modeProfiles(id: ProfileId): number[][] {
   const { major, minor } = PROFILES[id];
-  const dorian = swap(minor, 8, 9);
-  return [major, minor, swap(major, 10, 11), minor[11]! > minor[10]! ? swap(dorian, 10, 11) : dorian].map(zscore);
+  return [major, minor, swap(major, 10, 11), flat7(swap(minor, 8, 9)), flat7(minor)].map(zscore);
 }
 
-/** Scores for 48 keys (index mode·12 + tonic, modes in MODES order); null for a silent window. */
+/** Scores for 60 keys (index profile·12 + tonic, modes in MODES order, then natural minor); null for a silent window. */
 function windowScores(treble: number[], bass: number[], profiles: number[][]): number[] | null {
   const v = zscore(treble.map((t, i) => TREBLE_W * t + BASS_W * bass[i]!));
   if (v.every((x) => x === 0)) return null;
   const s: number[] = [];
-  for (let m = 0; m < 4; m++)
+  for (let m = 0; m < profiles.length; m++)
     for (let t = 0; t < 12; t++) {
       let r = 0;
       for (let i = 0; i < 12; i++) r += profiles[m]![(i - t + 12) % 12]! * v[i]!;
@@ -60,14 +61,20 @@ function windowScores(treble: number[], bass: number[], profiles: number[][]): n
   return s;
 }
 
-/** 24 keys (major-like, then minor-like): a modal key replaces its parent only when it beats it by MODAL_MARGIN. */
+/**
+ * 24 keys (major-like, then minor-like): a modal key replaces its parent only when it beats it by MODAL_MARGIN, and
+ * dorian must also beat natural minor to be named, else a flat 7 alone (any natural-minor song) would read as dorian.
+ */
 function collapse(s: number[]): { score: number; tonic: PitchClass; mode: AnalyserMode }[] {
   const out = [];
   for (let parent = 0; parent < 2; parent++)
     for (let t = 0; t < 12; t++) {
       const p = s[parent * 12 + t]!, modal = s[(parent + 2) * 12 + t]!;
-      const useModal = modal > p + MODAL_MARGIN;
-      out.push({ score: useModal ? modal : p, tonic: t as PitchClass, mode: MODES[useModal ? parent + 2 : parent]! });
+      const beats = modal > p + MODAL_MARGIN;
+      const nat = parent === 1 ? s[48 + t]! : -Infinity;
+      const useModal = beats && modal > nat + MODAL_MARGIN;
+      // Dorian that beats minor but not natural minor is natural minor: its score stays, only the label changes.
+      out.push({ score: beats ? modal : p, tonic: t as PitchClass, mode: MODES[useModal ? parent + 2 : parent]! });
     }
   return out;
 }
@@ -94,7 +101,7 @@ function mean(vs: Float32Array[], from: number, to: number): number[] {
 export function keyFromChroma(c: Chromagram, duration: number, tuningCents: number, opts: AnalyseOptions = {}): KeyAnalysis {
   const profiles = modeProfiles(opts.profile ?? DEFAULT_PROFILE);
   const count = Math.max(1, Math.floor((duration - WINDOW) / HOP) + 1);
-  const total = new Array<number>(48).fill(0);
+  const total = new Array<number>(profiles.length * 12).fill(0);
   const windows: Win[] = [];
   const trebleSum = new Array<number>(12).fill(0);
   let used = 0, f0 = 0, f1 = 0;

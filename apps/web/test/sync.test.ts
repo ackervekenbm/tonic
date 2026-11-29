@@ -19,9 +19,10 @@ describe('useSync', () => {
     } as unknown as AttemptLog;
     const f = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ attempts: [], next: null })));
     const pulls = () => f.mock.calls.filter(([url]) => String(url).startsWith('/api/attempts?')).length;
-    const { unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
-    await flush();
+    const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
+    await act(flush);
     expect(pulls()).toBe(1);
+    expect(result.current.offline).toBe(false);
     document.dispatchEvent(new Event('visibilitychange')); // jsdom's visibilityState is 'visible'
     await flush();
     expect(pulls()).toBe(2);
@@ -31,16 +32,38 @@ describe('useSync', () => {
     unmount();
   });
 
-  it('reports the first pull as settled, even offline, so progress never waits forever', async () => {
+  it('reports the first pull as settled, even offline (and says it is offline), so progress never waits forever', async () => {
     const log = { unsynced: async () => [], getCursor: async () => null, subscribe: () => () => {} } as unknown as AttemptLog;
     const f = vi.fn<typeof fetch>(async () => {
       throw new TypeError('offline');
     });
     const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
-    expect(result.current).toBe(false);
+    expect(result.current.pulled).toBe(false);
     await act(flush);
-    expect(result.current).toBe(true);
+    expect(result.current.pulled).toBe(true);
+    expect(result.current.offline).toBe(true);
+    await act(async () => void window.dispatchEvent(new Event('offline')));
+    expect(result.current.offline).toBe(true);
     unmount();
+  });
+
+  it('an empty outbox flushes without a request, so it never clears offline', async () => {
+    vi.useFakeTimers();
+    let changed = () => {};
+    const log = { unsynced: async () => [], getCursor: async () => null, subscribe: (fn: () => void) => ((changed = fn), () => {}) } as unknown as AttemptLog;
+    const f = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('offline');
+    });
+    const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+    expect(result.current.offline).toBe(true);
+    const calls = f.mock.calls.length;
+    changed(); // a change in the log: a debounced flush of nothing
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_100)));
+    expect(f.mock.calls.length).toBe(calls);
+    expect(result.current.offline).toBe(true);
+    unmount();
+    vi.useRealTimers();
   });
 
   it('counts a first pull that hangs as settled after 4 s', async () => {
@@ -49,9 +72,9 @@ describe('useSync', () => {
     const f = vi.fn<typeof fetch>(() => new Promise(() => {})); // captive portal, stalled server
     const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
     await act(async () => void vi.advanceTimersByTime(3_999));
-    expect(result.current).toBe(false);
+    expect(result.current.pulled).toBe(false);
     await act(async () => void vi.advanceTimersByTime(1));
-    expect(result.current).toBe(true);
+    expect(result.current.pulled).toBe(true);
     unmount();
     vi.useRealTimers();
   });

@@ -9,9 +9,10 @@ const detach = vi.hoisted(() => vi.fn());
 const attachMedia = vi.hoisted(() => vi.fn(() => ({ gain() {}, detach })));
 const droneHandle = vi.hoisted(() => ({ set: vi.fn(), setGain: vi.fn(), stop: vi.fn(), stopped: false }));
 const drone = vi.hoisted(() => vi.fn(() => droneHandle));
+const sound = vi.hoisted(() => ({ state: 'ready', unlock: vi.fn(async () => {}) }));
 vi.mock('../src/lib/audio', () => ({
-  audio: { attachMedia, drone, playNow: vi.fn(), stopAll: vi.fn(), unlock: async () => {} },
-  useAudioState: () => 'ready',
+  audio: { attachMedia, drone, playNow: vi.fn(), stopAll: vi.fn(), unlock: sound.unlock },
+  useAudioState: () => sound.state,
 }));
 const session = vi.hoisted(() => ({ id: 'u1' }));
 const attempts = vi.hoisted(() => [] as unknown[]);
@@ -40,7 +41,7 @@ import { i18n } from '../src/i18n';
 import { Route as Song } from '../src/routes/song';
 import { Route as SongLab } from '../src/routes/songlab';
 import { useSongPlayer } from '../src/songs/useSongPlayer';
-import { getSong, listSongs, putSong } from '../src/songs/store';
+import { getSong, listSongs, putSong, updateSong } from '../src/songs/store';
 import { fingerprint } from '../src/songs/fingerprint';
 import { stubDecoder } from './songs-fakes';
 import { fakeSongsServer } from './songs-fakes-server';
@@ -128,13 +129,20 @@ describe('song lab', () => {
   beforeEach(() => void (session.id = `u${++seq}`));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('says songs stay on the device; opening a file adds a row titled by its name', async () => {
+  it('says songs stay on the device and the limits; opening a file stores it and opens its page; the list has a row titled by its name', async () => {
     stubDecoder({ duration: 225 });
-    await open('/song-lab');
+    fakeMedia();
+    vi.stubGlobal('Worker', FakeWorker);
+    const router = await open('/song-lab');
     expect(screen.getByText('Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices.')).toBeInTheDocument();
+    expect(screen.getByText('MP3, M4A, WAV or FLAC, up to 50 MB and 10 minutes.')).toBeInTheDocument();
     await choose(file('My song.mp3'));
-    expect(await screen.findByRole('link', { name: /My song\s*3:45/ })).toBeInTheDocument();
+    const fp = await fingerprint(file('x'));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/song-lab/${fp}`));
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('My song');
     expect(await listSongs(session.id)).toHaveLength(1);
+    await act(() => router.navigate({ to: '/song-lab' }));
+    expect(await screen.findByRole('link', { name: /My song\s*3:45/ })).toBeInTheDocument();
   });
 
   it('a file that is not audio says so, stores nothing and leaves no spinner (Review Focus 1)', async () => {
@@ -149,11 +157,17 @@ describe('song lab', () => {
 
   it('a file already here is not decoded again and keeps its title', async () => {
     const made = stubDecoder();
-    await open('/song-lab');
-    await choose(file('First.mp3'));
-    const decodes = made.length;
+    fakeMedia();
+    vi.stubGlobal('Worker', FakeWorker);
+    const fp = await fingerprint(file('x'));
+    // Stored and analysed already, so neither the list nor the song page has a reason to decode it.
+    await putSong(session.id, meta(fp, 'First'), file('First.mp3'));
+    await updateSong(session.id, fp, { beats: [], bpm: 0, key: KEY as never });
+    const router = await open('/song-lab');
     await choose(file('Second.mp3')); // the same bytes
-    expect(made.length).toBe(decodes);
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('First'); // its page, as stored
+    expect(router.state.location.pathname).toBe(`/song-lab/${fp}`);
+    expect(made).toHaveLength(0);
     expect((await listSongs(session.id)).map((s) => s.title)).toEqual(['First']);
   });
 
@@ -207,13 +221,17 @@ describe('song lab', () => {
     const fp = await fingerprint(file('x'));
     const server = fakeSongsServer();
     server.rows.set(fp, { fingerprint: fp, title: 'From my phone', verifiedKey: 'A:minor', updatedAt: '2026-01-01T00:00:00.000Z' });
-    await open('/song-lab');
+    const router = await open('/song-lab');
     const row = screen.getByText('From my phone').closest('li')!;
     expect(row).toHaveTextContent('Saved in your account: open the file here to use it');
     expect(within(row).getByText('Key verified')).toBeInTheDocument();
     expect(row).not.toHaveTextContent('A minor'); // the key itself would give an answer away
     expect(within(row).queryByRole('link')).toBeNull();
+    fakeMedia();
+    vi.stubGlobal('Worker', FakeWorker);
     await choose(file('track01.mp3'));
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('From my phone');
+    await act(() => router.navigate({ to: '/song-lab' }));
     expect(await screen.findByRole('link', { name: /From my phone\s*3:45\s*Key verified/ })).toBeInTheDocument();
     expect(screen.queryByText('Saved in your account: open the file here to use it')).toBeNull();
     expect(await getSong(session.id, fp)).toMatchObject({ verifiedKey: 'A:minor' });
@@ -269,6 +287,23 @@ describe('song page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
   const play = () => act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
+
+  it('has no sound pills: Play works while sound is locked, and any tap or key on the page unlocks it (m5)', async () => {
+    sound.state = 'locked';
+    sound.unlock.mockClear();
+    try {
+      await open('/song-lab/fp');
+      expect(screen.queryByText(/enable sound/i)).toBeNull();
+      await play();
+      expect(els.at(-1)!.play).toHaveBeenCalled();
+      expect(sound.unlock).toHaveBeenCalled();
+      sound.unlock.mockClear();
+      fireEvent.keyDown(document.body, { key: '3' });
+      expect(sound.unlock).toHaveBeenCalled();
+    } finally {
+      sound.state = 'ready';
+    }
+  });
 
   it('streams the stored file through the engine; leaving mid-play pauses, detaches and frees it (Review Focus 4)', async () => {
     const router = await open('/song-lab/fp');

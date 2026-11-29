@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnswerPad, isTyping } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { useAttemptLog } from '../components/Shell';
-import { audio } from '../lib/audio';
+import { audio, useAudioState } from '../lib/audio';
 import { useKeyName } from './FindKey';
 import { parseKey, SONG_TEMPLATE, type SongKey } from './songAttempt';
 import { updateSong, type SongMeta } from './store';
@@ -35,6 +35,7 @@ export function FindNotes({
   song,
   userId,
   verifiedKey,
+  checkedKey,
   onFindKey,
   playing,
   onToggle,
@@ -44,6 +45,8 @@ export function FindNotes({
   song: SongMeta;
   userId: string;
   verifiedKey: string | null;
+  /** An answer checked on this page just now: newer than any logged one, and there before it is self-graded. */
+  checkedKey?: SongKey | null;
   onFindKey: () => void;
   /** The song's playback, so the panel can play and pause it, and pause it under "Play my notes". */
   playing: boolean;
@@ -62,6 +65,9 @@ export function FindNotes({
   const [said, setSaid] = useState('');
   const panel = useRef<HTMLDivElement>(null);
   const run = useRef<{ stop(): void; timers: ReturnType<typeof setTimeout>[] } | null>(null);
+  // Bumped by every stop: "Play my notes" still waiting for the sounds then never plays.
+  const gen = useRef(0);
+  const sound = useAudioState();
 
   useEffect(() => {
     let live = true;
@@ -79,6 +85,7 @@ export function FindNotes({
   }, [log, song.fingerprint]);
 
   const stop = () => {
+    gen.current++;
     run.current?.stop();
     run.current?.timers.forEach(clearTimeout);
     run.current = null;
@@ -105,7 +112,7 @@ export function FindNotes({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const songKey = verifiedKey ? parseKey(verifiedKey) : answered;
+  const songKey = verifiedKey ? parseKey(verifiedKey) : (checkedKey ?? answered);
   if (!songKey)
     return (
       <div className="grid justify-items-start gap-3">
@@ -125,6 +132,17 @@ export function FindNotes({
   const playMine = () => {
     stop();
     if (playing) onToggle(); // the song would cover the cadence
+    // The tap unlocks audio itself, and the notes play once the piano is in.
+    if (sound !== 'ready') {
+      const id = gen.current;
+      return void audio.unlock().then(
+        () => id === gen.current && playNotes(),
+        (err: unknown) => console.error('audio unlock failed', err),
+      );
+    }
+    playNotes();
+  };
+  const playNotes = () => {
     const context = cadence(key, tonicMidi);
     const start = Math.max(...context.map((e) => e.time + e.duration)) + 0.4;
     const events = phrase(key, tonicMidi, notes, start);

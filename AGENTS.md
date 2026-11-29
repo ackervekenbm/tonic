@@ -33,7 +33,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   chroma, a ±50-cent tuning estimate), `profiles.ts` (Krumhansl, Temperley,
   Albrecht, pop; `DEFAULT_PROFILE` picked by the accuracy suite) and `key.ts`
   (`analyseKey`: 15 s windows with a 5 s hop, tonic and mode separately,
-  mixolydian/dorian only when they beat their parent by 0.02, top 3 with a
+  mixolydian/dorian only when they beat their parent by 0.02 (Dorian is named only if it also beats natural minor, minor's
+  profile with the larger seventh weight on ♭7 (only Temperley's minor favours 7), so a natural-minor song's ♭7 alone
+  never reads as Dorian; that only relabels it minor, the ranking keeps Dorian's score), top 3 with a
   confidence, a smoothed timeline; `onProgress` spans tuning, chroma and
   windows, `signal` is checked per window, so cancel with `worker.terminate()`; `clear: false` and `best: null` under 0.35,
   for near-silence or a flat chroma; `mirexScore`). `test/analyser.accuracy.test.ts`
@@ -148,7 +150,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   and never caches `/api`. `src/lib/persist.ts` asks once per device for
   persistent storage when the first scored session reaches its summary.
   After a deploy, `src/lib/staleBuild.ts` reloads once when a lazy chunk of
-  the running build is gone (`vite:preloadError`). Offline, the
+  the running build is gone (`vite:preloadError`). Offline (the browser says so, or the last sync request failed:
+  `useSync` returns `{ pulled, offline }`), the shell header shows a calm "Offline" chip with the count of unsynced
+  attempts (`unsyncedCount`) and dirty songs. Offline, the
   session check fails, so `useSession` (`src/lib/auth.ts`) falls back to the
   last signed-in user kept in localStorage (id, email, name; never a token); a
   401 or a signed-out answer still signs out. A sign-out that cannot reach the server sets `tonic.signOutPending`;
@@ -179,7 +183,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   other id. "Find the key" (`songs/FindKey.tsx`) asks home (a C4–B4 keyboard,
   played on press; the pick moves a running drone) and Major / Minor / Not
   sure (plus Mixolydian / Dorian once `modes-which` is seen, any `mode.modal`
-  attempt (Which mode? or a test-out; not the pair skills) is logged, or the verified key is modal) before showing anything from the analyser; after Check it says "Likely
+  attempt (Which mode? or a test-out; not the pair skills) is logged, or the verified key is modal; until then the
+  note names the Minor & modes course by its title, and the analyser's keys and timeline are folded by `foldModes`
+  (`songAttempt.ts`): Dorian as minor, Mixolydian as major) before showing anything from the analyser; after Check it says "Likely
   A minor; could be C major, its relative major: same notes, different home." (runner-up from 0.15; "its parallel
   major/minor: same home, different notes." for the same home, by the engine's `keyRelation(a, b)`: `'relative'` |
   `'parallel'` for major and minor only, null otherwise, modes included; plain "could be E minor" else) or "No clear key", with the
@@ -212,7 +218,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   it to a slot row (≤ 16, the count announced; Backspace, a key only from the
   panel or the page body, Clear, Play/Pause the song, and "Play my notes",
   which pauses the song, then plays a cadence and the notes 0.5 s apart); the
-  notes are kept as `notes` on the song record, never synced. `AnswerPad`
+  notes are kept as `notes` on the song record, never synced. An answer just checked in Find the key (`onCheck`, Not
+  sure as major) is its key at once, before it is self-graded or logged. The song page has no sound pills: any tap on
+  it unlocks audio (as lesson pages do), Space unlocks then plays, and "Play my notes" waits for the unlock (a `gen`
+  guard drops a stale play). Picking a file in the Song lab stores it (or finds it already stored) and opens its
+  page; the list states the formats and limits. The title is a framed field with a pencil. `AnswerPad`
   ignores keys typed into a text field (`isTyping`).
   Song sync (`src/sync/songs.ts`) sends only `title`, `verifiedKey` and
   `updatedAt` (set on rename and verify/clear; a newly opened file has
@@ -229,7 +239,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   next change). One song the server rejects doesn't stop the others or the
   pull; a PUT answered with our own title and key adopts the server's
   stamp (a clamped clock). Offline, pushes wait for the next open; a 401 fires `tonic:unauthorized`, which the shell signs out on.
-  `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys; real piano colours, `--color-key-white`/`--color-key-black`, in both themes; its own stacking context, so keys never cover the tab bar; a lit white key is outlined below the black keys only). Lesson examples and keyboard figures need no sound pill: an example's Play unlocks audio and plays once the sounds are in (showing "Loading sounds…"; a later Play or leaving the page cancels it), and any tap on the page unlocks it (pointerdown and click). Only a tap-calibration page keeps its compact gate. The player handles Enter/Space (check), Space (Replay) and T (Play tonic) once in `Player`, ahead of the answer UIs' own keys. The player is a full-height column on a phone (only the prompt scrolls; Replay, the pad and Check stay in view) and a fixed-height prompt above the pad from `sm` up; feedback's badge shows the right degree, the right button gets the accent outline and a wrong pick is dimmed; in a warm-up Check turns primary once something is selected and Enter or Space checks; keys are shown next to the controls on a fine pointer.
+  `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys; at least 2.5rem a white key, so one octave fits a phone without scrolling; real piano colours, `--color-key-white`/`--color-key-black`, in both themes; its own stacking context, so keys never cover the tab bar; a lit white key is outlined below the black keys only). Lesson examples and keyboard figures need no sound pill: an example's Play unlocks audio and plays once the sounds are in (showing "Loading sounds…"; a later Play or leaving the page cancels it), and any tap on the page unlocks it (pointerdown and click). Only a tap-calibration page keeps its compact gate. The player handles Enter/Space (check), Space (Replay) and T (Play tonic) once in `Player`, ahead of the answer UIs' own keys. The player is a full-height column on a phone (only the prompt scrolls; Replay, the pad and Check stay in view) and a fixed-height prompt above the pad from `sm` up; feedback's badge shows the right degree, the right button gets the accent outline and a wrong pick is dimmed; in a warm-up Check turns primary once something is selected and Enter or Space checks; keys are shown next to the controls on a fine pointer.
   Modes: a degree a mode lowers shows its flat (`degreeLabel`: ♭3, ♭6, ♭7) in
   its number's colour (`--degree-<n>`) and is said "flat 3" (`lib/degree.ts`
   `degreeName`, translated; `skillDegree` for `degree.3.minor`; the player renders its coach and feedback lines through `components/Spoken.tsx`, which hides the ♭ glyph from screen readers and says "flat 3"). `DegreeBadge`

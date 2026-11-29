@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createLazyRoute, Link } from '@tanstack/react-router';
+import { createLazyRoute, Link, useNavigate } from '@tanstack/react-router';
 import { FolderOpen, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatTime } from '../components/Waveform';
@@ -19,6 +19,7 @@ type Problem = SongErrorCode | 'no-space' | 'delete-failed' | 'forget-failed';
 
 function SongLab() {
   const { t } = useLingui();
+  const navigate = useNavigate();
   const userId = useSession().data?.user.id;
   const [songs, setSongs] = useState<SongMeta[]>([]);
   const [elsewhere, setElsewhere] = useState<RemoteSong[]>([]);
@@ -82,7 +83,8 @@ function SongLab() {
           .then(reload)
           .catch((err: unknown) => console.error('song sync failed', err));
       }
-      if (alive.current) await reload();
+      // Straight to the song, new or already here.
+      if (alive.current) void navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: fp } });
     } catch (err) {
       if (!alive.current) return;
       const full = err instanceof DOMException && err.name === 'QuotaExceededError';
@@ -121,9 +123,9 @@ function SongLab() {
   }
 
   return (
-    <section className="mx-auto grid max-w-2xl gap-6">
+    <section className="mx-auto grid max-w-2xl gap-6 pt-6 lg:pt-0">
       <header className="grid gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="text-4xl font-semibold tracking-tight">
           <Trans>Song lab</Trans>
         </h1>
         <p className="text-muted">
@@ -147,6 +149,9 @@ function SongLab() {
             }}
           />
         </label>
+        <p className="text-sm text-muted">
+          <Trans>MP3, M4A, WAV or FLAC, up to 50 MB and 10 minutes.</Trans>
+        </p>
         <p role="status" className="text-sm text-muted">
           {busy && <Trans>Reading the song…</Trans>}
         </p>

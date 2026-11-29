@@ -43,6 +43,7 @@ vi.mock('../src/sync/outbox', async (orig) => {
 import type { AttemptRecord } from '@tonic/shared';
 import { i18n } from '../src/i18n';
 import { createAppRouter } from '../src/router';
+import { putSong } from '../src/songs/store';
 import { openUserLog } from '../src/sync/outbox';
 
 const signedIn = (id: string): Session => ({ data: { user: { id, email: `${id}@example.com` } }, isPending: false, error: null });
@@ -193,6 +194,28 @@ describe('app shell', () => {
     expect(await screen.findByText('1/20')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
     expect(router.state.location.pathname).toBe('/practice/home-1-vs-5');
+  });
+
+  it('offline, the header says so and counts the answers waiting to sync; back online it goes', async () => {
+    const log = await openUserLog('off-1');
+    await log.add(attempt);
+    log.close();
+    auth.set(signedIn('off-1'));
+    let up = false;
+    renderAt('/learn', async (url, init) => {
+      if (!up) throw new TypeError('Failed to fetch');
+      return init?.method === 'POST' ? new Response(JSON.stringify({ accepted: [attempt.id], rejected: [] })) : emptyPage();
+    });
+    const status = await screen.findByText('Offline');
+    expect(status).toHaveAttribute('role', 'status'); // the count is outside the live region, so it changes quietly
+    await waitFor(() => expect(status.parentElement).toHaveTextContent('Offline· 1 to sync'));
+    // a song change made offline counts too, as soon as it is stored
+    await putSong('off-1', { fingerprint: 'a'.repeat(64), title: 'Tune', addedAt: 1, durationSec: 3, peaks: new Float32Array(2) }, new Blob([]));
+    await waitFor(() => expect(status.parentElement).toHaveTextContent('Offline· 2 to sync'));
+    expect(status).toHaveTextContent(/^Offline$/);
+    up = true;
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(screen.queryByText(/Offline/)).toBeNull());
   });
 
   it("the next user on the device never uploads or sees the previous user's attempts", async () => {

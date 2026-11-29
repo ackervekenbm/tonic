@@ -3,10 +3,12 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
+import { CloudOff } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { forgetLastUser, useSession } from '../lib/auth';
 import { openUserLog, type AttemptLog } from '../sync/outbox';
 import { UNAUTHORIZED } from '../sync/songs';
+import { isDirty, listSongs, SONGS_CHANGED } from '../songs/store';
 import { useSync } from '../sync/useSync';
 import { TabBar } from './TabBar';
 
@@ -93,10 +95,10 @@ function UserLog({ userId, email }: { userId: string; email: string }) {
       </Failed>
     );
   if (!log) return blank;
-  return <SignedIn email={email} log={log} />;
+  return <SignedIn userId={userId} email={email} log={log} />;
 }
 
-function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
+function SignedIn({ userId, email, log }: { userId: string; email: string; log: AttemptLog }) {
   const { refetch } = useSession();
   const navigate = useNavigate();
   // The server rejected the session: refresh it so the client forgets it too, else /login bounces back here.
@@ -104,7 +106,7 @@ function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
     forgetLastUser();
     void refetch().finally(() => navigate({ to: '/login', replace: true }));
   };
-  const pulled = useSync({ log, onUnauthorized });
+  const { pulled, offline } = useSync({ log, onUnauthorized });
   const rejected = useRef(onUnauthorized);
   rejected.current = onUnauthorized;
   useEffect(() => {
@@ -122,13 +124,36 @@ function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
           <Outlet />
         </main>
       ) : (
-        <Chrome email={email} />
+        <Chrome email={email} offline={offline} waiting={offline && <Waiting log={log} userId={userId} />} />
       )}
     </AttemptLogContext.Provider>
   );
 }
 
-function Chrome({ email }: { email: string }) {
+/** How many answers and song changes wait on this device to sync, while offline: a fact, not an alarm. */
+function Waiting({ log, userId }: { log: AttemptLog; userId: string }) {
+  const { t } = useLingui();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const count = () =>
+      void Promise.all([log.unsyncedCount(), listSongs(userId).then((songs) => songs.filter(isDirty).length)]).then(
+        ([a, s]) => live && setN(a + s),
+        (err: unknown) => console.error('counting unsynced changes failed', err),
+      );
+    count();
+    const off = log.subscribe(count);
+    window.addEventListener(SONGS_CHANGED, count);
+    return () => {
+      live = false;
+      off();
+      window.removeEventListener(SONGS_CHANGED, count);
+    };
+  }, [log, userId]);
+  return n > 0 ? <span>{t`· ${n} to sync`}</span> : null;
+}
+
+function Chrome({ email, offline, waiting }: { email: string; offline: boolean; waiting: ReactNode }) {
   const { t } = useLingui();
   return (
     <div className="flex min-h-dvh flex-col pr-[var(--safe-right)] pl-[var(--safe-left)] lg:flex-row">
@@ -136,10 +161,22 @@ function Chrome({ email }: { email: string }) {
         {t`Skip to content`}
       </a>
       <div className="contents lg:flex lg:min-h-dvh lg:flex-col lg:border-r lg:border-line">
-        <header className="sticky top-0 z-10 flex items-center justify-between bg-bg px-5 pt-[calc(var(--safe-top)+0.75rem)] pb-3 lg:static lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-4">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between bg-bg px-5 pt-[calc(var(--safe-top)+0.75rem)] pb-3 lg:static lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-4">
           <Link to="/" aria-label={t`Tonic, today`}>
             <Wordmark />
           </Link>
+          <div className="mr-3 ml-auto lg:mr-0 lg:ml-0 lg:basis-full">
+            <span
+              className={
+                offline ? 'inline-flex h-8 items-center gap-1.5 rounded-full bg-raised px-3 text-sm text-muted ring-1 ring-line lg:mt-3' : undefined
+              }
+            >
+              {offline && <CloudOff aria-hidden className="size-4" />}
+              {/* Always mounted and only "Offline", so going offline is announced once; the count changes quietly. */}
+              <span role="status">{offline ? t`Offline` : ''}</span>
+              {waiting}
+            </span>
+          </div>
           <Link
             to="/profile"
             aria-label={t`Profile`}

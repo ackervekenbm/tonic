@@ -140,7 +140,8 @@ export function Keyboard({
   return (
     // isolate: the black keys' z-index stays inside, so keys never paint over (or catch taps meant for) the tab bar.
     <div className="isolate w-full overflow-x-auto">
-      <div role="group" aria-label={t`Keyboard`} className="relative flex h-32 min-w-[34rem] sm:h-40">
+      {/* Each white key at least 2.5rem (min-w-10): one octave fits a phone; two (C3–B4) scroll there, from the marked key. */}
+      <div role="group" aria-label={t`Keyboard`} className="relative flex h-32 sm:h-40" style={{ minWidth: `${whites.length * 2.5}rem` }}>
         {midis.map((m) => key(m, BLACK.has(m % 12)))}
       </div>
     </div>

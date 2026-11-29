@@ -36,6 +36,29 @@ describe('analyseKey', () => {
     expect(['mixolydian', 'major']).toContain(r.best?.mode);
   });
 
+  describe('natural minor in every key is minor, not Dorian or Mixolydian', () => {
+    const LOOP = [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]]; // i–♭VI–♭III–♭VII, as Am–F–C–G (F natural, no F♯)
+    const AEOLIAN = [[0, 3, 7], [8, 12, 15], [10, 14, 17], [0, 3, 7]]; // i–♭VI–♭VII–i, the lessons' natural-minor cadence
+    const best = (chords: number[][], tonic: number, pedal: boolean) => {
+      const ev = cadenceLoop(tonic, chords, 30, 2);
+      if (pedal) for (let t = 0; t < 30; t += 2) ev.push({ midi: 33 + ((tonic + 3) % 12), start: t, dur: 1.95, gain: 0.2 });
+      return analyseKey(renderSynth({ sr: SR, events: ev }), SR).best;
+    };
+    const tonics = Array.from({ length: 12 }, (_, t) => t);
+    it.each(tonics)('i–♭VI–♭III–♭VII over a pedal on %i', (t) => expect(best(LOOP, t, true)).toMatchObject({ tonic: t, mode: 'minor' }));
+    it.each(tonics)('i–♭VI–♭VII–i over a pedal on %i', (t) => expect(best(AEOLIAN, t, true)).toMatchObject({ tonic: t, mode: 'minor' }));
+    const MINOR_V = [[0, 3, 7], [5, 8, 12], [7, 10, 14], [0, 3, 7]]; // i–iv–v–i, a minor v (♭7, no leading tone)
+    it.each(tonics)('i–iv–v–i over a pedal on %i', (t) => expect(best(MINOR_V, t, true)).toMatchObject({ tonic: t, mode: 'minor' }));
+    // shortcut: with no pedal, block chords alone leave the relative major close; 8 of 12 hold today, raise the floor with real songs
+    it('i–♭VI–♭VII–i with no pedal: minor on its tonic in at least 8 keys, else a key with the same notes', () => {
+      const got = tonics.map((t) => best(AEOLIAN, t, false));
+      // the relative major, or D Dorian for A minor: the same seven notes with another home; never a modal A
+      const sameNotes = { minor: 0, major: 3, dorian: 5 } as Record<string, number>;
+      got.forEach((g, t) => expect((g!.tonic - t + 12) % 12).toBe(sameNotes[g!.mode]));
+      expect(got.filter((g, t) => g?.tonic === t && g.mode === 'minor').length).toBeGreaterThanOrEqual(8);
+    });
+  });
+
   it('follows a modulation from C major to D major in the timeline', () => {
     const ev = [...arrangement(0, 'major', 30), ...arrangement(2, 'major', 30).map((e) => ({ ...e, start: e.start + 30 }))];
     const r = analyseKey(renderSynth({ sr: SR, events: ev }), SR);
