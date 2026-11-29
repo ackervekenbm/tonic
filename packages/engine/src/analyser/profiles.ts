@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 /** Key profiles: the weight of each pitch class above the tonic (index 0 = tonic). */
 export type ProfileId = 'krumhansl' | 'temperley' | 'albrecht' | 'pop';

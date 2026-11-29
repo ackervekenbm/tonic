@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 import type { Degree, KeyAnalysis } from '@tonic/engine';
 import type { SongMeta as SyncedSong } from '@tonic/shared';

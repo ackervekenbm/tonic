@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 // Downloads the Salamander Grand Piano subset (A0..C8, every 3rd semitone) used by
 // PIANO_MANIFEST in packages/engine/src/audio/samples.ts, and records its credit. Idempotent.

@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 import { z } from 'zod';
 import { CHORD_ROMANS, MODULATION_MOVES, PROGRESSIONS, QUALITIES, ROMANS, chordSkill, type Degree, type Mode, type ModulationMove, type Quality, type Roman } from '@tonic/engine';

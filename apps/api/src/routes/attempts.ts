@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { AttemptBatchRequest, AttemptBatchResponse, AttemptListResponse, type AttemptRecord } from '@tonic/shared';
