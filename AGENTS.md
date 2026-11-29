@@ -33,8 +33,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   chroma, a ±50-cent tuning estimate), `profiles.ts` (Krumhansl, Temperley,
   Albrecht, pop; `DEFAULT_PROFILE` picked by the accuracy suite) and `key.ts`
   (`analyseKey`: 15 s windows with a 5 s hop, tonic and mode separately,
-  mixolydian/dorian only when they beat their parent by 0.02 (dorian also natural minor: minor's profile with its 7 and ♭7
-  weights swapped, so a natural-minor song's ♭7 alone never reads as Dorian), top 3 with a
+  mixolydian/dorian only when they beat their parent by 0.02 (Dorian is named only if it also beats natural minor, minor's
+  profile with the larger seventh weight on ♭7 (only Temperley's minor favours 7), so a natural-minor song's ♭7 alone
+  never reads as Dorian; that only relabels it minor, the ranking keeps Dorian's score), top 3 with a
   confidence, a smoothed timeline; `onProgress` spans tuning, chroma and
   windows, `signal` is checked per window, so cancel with `worker.terminate()`; `clear: false` and `best: null` under 0.35,
   for near-silence or a flat chroma; `mirexScore`). `test/analyser.accuracy.test.ts`

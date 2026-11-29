@@ -54,8 +54,9 @@ export function useSync({
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
-    const handle = (status: FlushStatus) => {
-      setOffline(status === 'offline' || !navigator.onLine);
+    // `asked`: a request was made. An empty outbox flushes 'ok' without one, which says nothing about the network.
+    const handle = (status: FlushStatus, asked = true) => {
+      if (asked) setOffline(status === 'offline' || !navigator.onLine);
       if (status !== 'unauthorized' || stopped) return;
       stopped = true; // no more requests with a dead session
       unauthorized.current();
@@ -67,7 +68,7 @@ export function useSync({
       if (stopped) return;
       if (running) return void (again = true);
       running = flushOutbox(log, postAttempts(f))
-        .then((r) => handle(r.status), fail)
+        .then((r) => handle(r.status, r.sent > 0 || r.status !== 'ok'), fail)
         .finally(() => {
           running = null;
           if (again) {

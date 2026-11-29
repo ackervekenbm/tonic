@@ -9,9 +9,10 @@ const detach = vi.hoisted(() => vi.fn());
 const attachMedia = vi.hoisted(() => vi.fn(() => ({ gain() {}, detach })));
 const droneHandle = vi.hoisted(() => ({ set: vi.fn(), setGain: vi.fn(), stop: vi.fn(), stopped: false }));
 const drone = vi.hoisted(() => vi.fn(() => droneHandle));
+const sound = vi.hoisted(() => ({ state: 'ready', unlock: vi.fn(async () => {}) }));
 vi.mock('../src/lib/audio', () => ({
-  audio: { attachMedia, drone, playNow: vi.fn(), stopAll: vi.fn(), unlock: async () => {} },
-  useAudioState: () => 'ready',
+  audio: { attachMedia, drone, playNow: vi.fn(), stopAll: vi.fn(), unlock: sound.unlock },
+  useAudioState: () => sound.state,
 }));
 const session = vi.hoisted(() => ({ id: 'u1' }));
 const attempts = vi.hoisted(() => [] as unknown[]);
@@ -286,6 +287,23 @@ describe('song page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
   const play = () => act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
+
+  it('has no sound pills: Play works while sound is locked, and any tap or key on the page unlocks it (m5)', async () => {
+    sound.state = 'locked';
+    sound.unlock.mockClear();
+    try {
+      await open('/song-lab/fp');
+      expect(screen.queryByText(/enable sound/i)).toBeNull();
+      await play();
+      expect(els.at(-1)!.play).toHaveBeenCalled();
+      expect(sound.unlock).toHaveBeenCalled();
+      sound.unlock.mockClear();
+      fireEvent.keyDown(document.body, { key: '3' });
+      expect(sound.unlock).toHaveBeenCalled();
+    } finally {
+      sound.state = 'ready';
+    }
+  });
 
   it('streams the stored file through the engine; leaving mid-play pauses, detaches and frees it (Review Focus 4)', async () => {
     const router = await open('/song-lab/fp');

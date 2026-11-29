@@ -47,6 +47,25 @@ describe('useSync', () => {
     unmount();
   });
 
+  it('an empty outbox flushes without a request, so it never clears offline', async () => {
+    vi.useFakeTimers();
+    let changed = () => {};
+    const log = { unsynced: async () => [], getCursor: async () => null, subscribe: (fn: () => void) => ((changed = fn), () => {}) } as unknown as AttemptLog;
+    const f = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('offline');
+    });
+    const { result, unmount } = renderHook(() => useSync({ log, fetch: f, onUnauthorized: () => {} }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+    expect(result.current.offline).toBe(true);
+    const calls = f.mock.calls.length;
+    changed(); // a change in the log: a debounced flush of nothing
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_100)));
+    expect(f.mock.calls.length).toBe(calls);
+    expect(result.current.offline).toBe(true);
+    unmount();
+    vi.useRealTimers();
+  });
+
   it('counts a first pull that hangs as settled after 4 s', async () => {
     vi.useFakeTimers();
     const log = { unsynced: async () => [], getCursor: async () => null, subscribe: () => () => {} } as unknown as AttemptLog;

@@ -49,6 +49,9 @@ async function withDb<T>(userId: string, fn: (db: Awaited<ReturnType<typeof open
     db.close();
   }
 }
+/** Fired on window after each write to a song, e.g. so the shell can recount what waits to sync. */
+export const SONGS_CHANGED = 'tonic:songs-changed';
+const changed = <T>(p: Promise<T>) => p.then((r) => (window.dispatchEvent(new Event(SONGS_CHANGED)), r));
 // Songs stored before sync have no `updatedAt`: never changed, so never newer than another device.
 const fill = (r: Row): Row => ({ ...r, updatedAt: r.updatedAt ?? NEVER });
 const meta = (r: Row): SongMeta => {
@@ -72,7 +75,7 @@ export const getSongFile = async (userId: string, fp: string) => (await getSong(
 
 /** A fingerprint already here keeps its record (title included), which is returned. One known from another device takes its title and key. */
 export const putSong = (userId: string, m: Omit<SongMeta, 'updatedAt' | 'syncedAt'>, file: Blob) =>
-  withDb(userId, async (db) => {
+  changed(withDb(userId, async (db) => {
     const tx = db.transaction([STORE, REMOTE], 'readwrite');
     const songs = tx.objectStore(STORE);
     const existing = (await songs.get(m.fingerprint)) as Row | undefined;
@@ -85,30 +88,30 @@ export const putSong = (userId: string, m: Omit<SongMeta, 'updatedAt' | 'syncedA
     }
     await tx.done;
     return meta(existing ?? row!);
-  });
+  }));
 
 export const renameSong = (userId: string, fp: string, title: string) =>
-  withDb(userId, async (db) => {
+  changed(withDb(userId, async (db) => {
     const tx = db.transaction(STORE, 'readwrite');
     const row = (await tx.store.get(fp)) as Row | undefined;
     if (row) await tx.store.put({ ...row, title: title.trim().slice(0, TITLE_MAX), updatedAt: now() });
     await tx.done;
-  });
+  }));
 
 /** Merges analysis results, written notes or a verified key into a stored song; a song deleted meanwhile stays deleted. */
 export const updateSong = (userId: string, fp: string, patch: Partial<Pick<SongMeta, 'beats' | 'bpm' | 'key' | 'verifiedKey' | 'notes'>>) =>
-  withDb(userId, async (db) => {
+  changed(withDb(userId, async (db) => {
     const tx = db.transaction(STORE, 'readwrite');
     const row = (await tx.store.get(fp)) as Row | undefined;
     if (row) await tx.store.put({ ...row, ...patch, ...('verifiedKey' in patch && { updatedAt: now() }) });
     await tx.done;
-  });
+  }));
 
-export const deleteSong = (userId: string, fp: string) => withDb(userId, (db) => db.delete(STORE, fp));
+export const deleteSong = (userId: string, fp: string) => changed(withDb(userId, (db) => db.delete(STORE, fp)));
 
 /** Takes the server's copy of a song when it is newer (title and key together); `sentAt` is a change the server just took. */
 export const mergeRemote = (userId: string, s: RemoteSong, sentAt?: string) =>
-  withDb(userId, async (db) => {
+  changed(withDb(userId, async (db) => {
     const tx = db.transaction(STORE, 'readwrite');
     const raw = (await tx.store.get(s.fingerprint)) as Row | undefined;
     if (raw) {
@@ -126,7 +129,7 @@ export const mergeRemote = (userId: string, s: RemoteSong, sentAt?: string) =>
     }
     await tx.done;
     return !!raw;
-  });
+  }));
 
 /** Songs on the server without a file here, sorted by title. */
 export const listRemote = (userId: string) =>

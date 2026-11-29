@@ -98,7 +98,7 @@ describe('Find the key', () => {
   it('names no mode before Which mode? is taught: Dorian reads as minor, Mixolydian as major; a verified modal key shows them (M9)', async () => {
     const modal = key({
       best: g(9, 'dorian', 0.6),
-      candidates: [g(9, 'dorian', 0.6), g(9, 'minor', 0.2), g(7, 'mixolydian', 0.15)],
+      candidates: [g(9, 'dorian', 0.6), g(7, 'mixolydian', 0.2), g(0, 'major', 0.1)],
       timeline: [
         { start: 0, end: 80, tonic: 9, mode: 'dorian', confidence: 0.6 },
         { start: 80, end: 200, tonic: 9, mode: 'minor', confidence: 0.5 },
@@ -114,7 +114,7 @@ describe('Find the key', () => {
     answer('A4', 'Not sure');
     await check();
     expect(onCheck).toHaveBeenCalledWith({ tonic: 9, mode: 'major' });
-    // A minor is named once (A Dorian and A minor fold together), then G major; one timeline segment.
+    // A Dorian reads as A minor, G Mixolydian as G major; the timeline's A Dorian and A minor merge into one segment.
     expect(screen.getByText('Likely A minor; could be G major')).toBeInTheDocument();
     expect(screen.getByText('0:00–3:20 A minor')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/A Dorian|G Mixolydian/);

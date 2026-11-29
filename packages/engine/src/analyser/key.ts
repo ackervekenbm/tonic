@@ -63,15 +63,18 @@ function windowScores(treble: number[], bass: number[], profiles: number[][]): n
 
 /**
  * 24 keys (major-like, then minor-like): a modal key replaces its parent only when it beats it by MODAL_MARGIN, and
- * dorian must also beat natural minor, else a flat 7 alone (any natural-minor song) would read as dorian.
+ * dorian must also beat natural minor to be named, else a flat 7 alone (any natural-minor song) would read as dorian.
  */
 function collapse(s: number[]): { score: number; tonic: PitchClass; mode: AnalyserMode }[] {
   const out = [];
   for (let parent = 0; parent < 2; parent++)
     for (let t = 0; t < 12; t++) {
       const p = s[parent * 12 + t]!, modal = s[(parent + 2) * 12 + t]!;
-      const useModal = modal > (parent === 1 ? Math.max(p, s[48 + t]!) : p) + MODAL_MARGIN;
-      out.push({ score: useModal ? modal : p, tonic: t as PitchClass, mode: MODES[useModal ? parent + 2 : parent]! });
+      const beats = modal > p + MODAL_MARGIN;
+      const nat = parent === 1 ? s[48 + t]! : -Infinity;
+      const useModal = beats && modal > nat + MODAL_MARGIN;
+      // Dorian that beats minor but not natural minor is natural minor: its score stays, only the label changes.
+      out.push({ score: beats ? modal : p, tonic: t as PitchClass, mode: MODES[useModal ? parent + 2 : parent]! });
     }
   return out;
 }

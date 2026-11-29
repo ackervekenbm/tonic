@@ -39,19 +39,18 @@ export const gradeSong = (tonic: PitchClass, mode: AnswerMode, verified: SongKey
 
 const PARENT: Record<AnalyserMode, AnalyserMode> = { major: 'major', minor: 'minor', mixolydian: 'major', dorian: 'minor' };
 /**
- * The analyser's opinion with Mixolydian read as major and Dorian as minor, for a learner not yet taught the modes:
- * a runner-up that folds into a key already named is dropped, and neighbouring timeline segments that now match merge.
+ * The analyser's opinion with Mixolydian read as major and Dorian as minor, for a learner not yet taught the modes.
+ * Candidates never collide (the analyser keeps one of a tonic's parent and mode); timeline neighbours that now match merge.
  */
 export function foldModes(k: KeyAnalysis): KeyAnalysis {
   const fold = <T extends SongKey>(g: T): T => ({ ...g, mode: PARENT[g.mode] });
-  const candidates = k.candidates.map(fold).filter((c, i, all) => all.findIndex((o) => o.tonic === c.tonic && o.mode === c.mode) === i);
   const timeline = k.timeline.map(fold).reduce<KeyAnalysis['timeline']>((out, s) => {
     const last = out.at(-1);
     if (last && last.tonic === s.tonic && last.mode === s.mode) out[out.length - 1] = { ...last, end: s.end };
     else out.push(s);
     return out;
   }, []);
-  return { ...k, best: k.best && fold(k.best), candidates, timeline };
+  return { ...k, best: k.best && fold(k.best), candidates: k.candidates.map(fold), timeline };
 }
 
 /** Only the fingerprint's prefix, the answer and the grade: nothing from the audio. */

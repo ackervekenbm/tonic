@@ -107,12 +107,16 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
     const onKey = (e: KeyboardEvent) => {
       if ((e.code !== 'Space' && e.key !== ' ') || isControl(e.target)) return;
       e.preventDefault();
-      if (e.repeat) return;
-      if (sound !== 'ready') unlock();
-      toggle();
+      if (!e.repeat) toggle();
     };
+    // Any key unlocks audio too (degree keys in Find notes, T): in the capture phase, before the panels' own handlers.
+    const onAnyKey = () => (sound === 'locked' || sound === 'interrupted') && unlock();
+    window.addEventListener('keydown', onAnyKey, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onAnyKey, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [toggle, sound]);
 
   // Saves on blur, Enter and leaving the page; an emptied title goes back to the last one.

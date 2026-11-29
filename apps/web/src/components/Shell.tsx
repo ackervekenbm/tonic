@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { forgetLastUser, useSession } from '../lib/auth';
 import { openUserLog, type AttemptLog } from '../sync/outbox';
 import { UNAUTHORIZED } from '../sync/songs';
-import { isDirty, listSongs } from '../songs/store';
+import { isDirty, listSongs, SONGS_CHANGED } from '../songs/store';
 import { useSync } from '../sync/useSync';
 import { TabBar } from './TabBar';
 
@@ -124,13 +124,13 @@ function SignedIn({ userId, email, log }: { userId: string; email: string; log: 
           <Outlet />
         </main>
       ) : (
-        <Chrome email={email} offline={offline && <Waiting log={log} userId={userId} />} />
+        <Chrome email={email} offline={offline} waiting={offline && <Waiting log={log} userId={userId} />} />
       )}
     </AttemptLogContext.Provider>
   );
 }
 
-/** Offline, and how many answers and song changes wait on this device to sync: a fact, not an alarm. */
+/** How many answers and song changes wait on this device to sync, while offline: a fact, not an alarm. */
 function Waiting({ log, userId }: { log: AttemptLog; userId: string }) {
   const { t } = useLingui();
   const [n, setN] = useState(0);
@@ -143,20 +143,17 @@ function Waiting({ log, userId }: { log: AttemptLog; userId: string }) {
       );
     count();
     const off = log.subscribe(count);
+    window.addEventListener(SONGS_CHANGED, count);
     return () => {
       live = false;
       off();
+      window.removeEventListener(SONGS_CHANGED, count);
     };
   }, [log, userId]);
-  return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-raised px-3 text-sm text-muted ring-1 ring-line lg:mt-3">
-      <CloudOff aria-hidden className="size-4" />
-      {n > 0 ? t`Offline · ${n} to sync` : t`Offline`}
-    </span>
-  );
+  return n > 0 ? <span>{t`· ${n} to sync`}</span> : null;
 }
 
-function Chrome({ email, offline }: { email: string; offline: ReactNode }) {
+function Chrome({ email, offline, waiting }: { email: string; offline: boolean; waiting: ReactNode }) {
   const { t } = useLingui();
   return (
     <div className="flex min-h-dvh flex-col pr-[var(--safe-right)] pl-[var(--safe-left)] lg:flex-row">
@@ -168,9 +165,17 @@ function Chrome({ email, offline }: { email: string; offline: ReactNode }) {
           <Link to="/" aria-label={t`Tonic, today`}>
             <Wordmark />
           </Link>
-          {/* Always mounted, so the chip is announced when it appears. */}
-          <div role="status" className="mr-3 ml-auto lg:mr-0 lg:ml-0 lg:basis-full">
-            {offline}
+          <div className="mr-3 ml-auto lg:mr-0 lg:ml-0 lg:basis-full">
+            <span
+              className={
+                offline ? 'inline-flex h-8 items-center gap-1.5 rounded-full bg-raised px-3 text-sm text-muted ring-1 ring-line lg:mt-3' : undefined
+              }
+            >
+              {offline && <CloudOff aria-hidden className="size-4" />}
+              {/* Always mounted and only "Offline", so going offline is announced once; the count changes quietly. */}
+              <span role="status">{offline ? t`Offline` : ''}</span>
+              {waiting}
+            </span>
           </div>
           <Link
             to="/profile"
