@@ -36,6 +36,12 @@ describe('analyseKey', () => {
     expect(['mixolydian', 'major']).toContain(r.best?.mode);
   });
 
+  it('hears an Am–F–C–G loop over an A pedal as A minor, not A Dorian (F natural, no F♯)', () => {
+    const ev = cadenceLoop(9, [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]], 30, 2);
+    for (let t = 0; t < 30; t += 2) ev.push({ midi: 45, start: t, dur: 1.95, gain: 0.2 });
+    expect(analyseKey(renderSynth({ sr: SR, events: ev }), SR).best).toMatchObject({ tonic: 9, mode: 'minor' });
+  });
+
   it('follows a modulation from C major to D major in the timeline', () => {
     const ev = [...arrangement(0, 'major', 30), ...arrangement(2, 'major', 30).map((e) => ({ ...e, start: e.start + 30 }))];
     const r = analyseKey(renderSynth({ sr: SR, events: ev }), SR);
