@@ -29,7 +29,7 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await page.getByRole('link', { name: 'Start your first lesson' }).click();
   await page.getByRole('link', { name: 'Warm up' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
-  await page.getByRole('button', { name: 'Tap to enable sound' }).click();
+  // The lesson page's Warm up tap already unlocked audio, so no sound gate: straight to the audio check.
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click(); // the optional tap calibration
   for (let i = 0; i < 5; i++) {

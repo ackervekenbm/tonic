@@ -81,6 +81,8 @@ export function AnswerPad({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Four to a row on a phone leaves no room for words under the number: the icon says it (the name is the aria-label).
+  const narrow = choices.length > 3 ? 'hidden sm:inline' : '';
   return (
     <div ref={pad} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(choices.length, 4)}, minmax(0, 1fr))` }}>
       {choices.map((d) => {
@@ -99,22 +101,31 @@ export function AnswerPad({
             // Keyboard activation only (detail 0); taps already answered on pointerdown.
             onClick={(e) => e.detail === 0 && press(d)}
             data-lit={lit === d || undefined}
-            className={`relative flex ${compact ? 'h-16' : 'h-32 sm:h-36'} flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 ${
-              dim ? 'opacity-30' : disabled && correct === undefined ? 'opacity-60' : ''
-            } ${isCorrect || isWrong || (onCheck && selected === d) ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
+            data-result={isCorrect ? 'right' : isWrong ? 'wrong' : undefined}
+            // Feedback: the right one gets the success outline, a wrong pick is dimmed, the rest fade further.
+            className={`relative flex ${compact ? 'h-16' : 'h-18 sm:h-32'} flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 ${
+              dim ? 'opacity-30' : isWrong ? 'opacity-50' : disabled && correct === undefined ? 'opacity-60' : ''
+            } ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : onCheck && selected === d && correct === undefined ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
             style={{ backgroundColor: `var(--degree-${d})`, touchAction: 'manipulation' }}
           >
-            <span className={`${compact ? 'text-3xl' : 'text-6xl'} font-semibold tabular-nums leading-none`}>{degreeLabel(sound.key, d)}</span>
+            <span className={`${compact ? 'text-3xl' : 'text-4xl sm:text-6xl'} font-semibold tabular-nums leading-none`}>{degreeLabel(sound.key, d)}</span>
             {isCorrect && (
               <span className="flex items-center gap-1 text-sm font-semibold">
                 <Check aria-hidden className="size-4" strokeWidth={3} />
-                <Trans>Correct</Trans>
+                {/* The status already says Correct when it was the learner's pick. */}
+                {chosen !== d && (
+                  <span className={narrow}>
+                    <Trans>Correct</Trans>
+                  </span>
+                )}
               </span>
             )}
             {isWrong && (
               <span className="flex items-center gap-1 text-sm font-semibold">
                 <X aria-hidden className="size-4" strokeWidth={3} />
-                <Trans>Your answer</Trans>
+                <span className={narrow}>
+                  <Trans>Your answer</Trans>
+                </span>
               </span>
             )}
           </button>

@@ -79,7 +79,7 @@ async function runThrough() {
   for (let i = 0; i < 20; i++) {
     await prompt();
     if (i === 0) {
-      expect(screen.getByText(/^Is it home \(1\) or the fifth \(5\)\? Tap your answer\./)).toHaveAttribute('aria-live', 'polite');
+      expect(screen.getByText(/^Tap home \(1\) or the fifth \(5\)\. Replay/)).toHaveAttribute('aria-live', 'polite');
       expect(screen.queryByText(/hear it/)).toBeNull();
       expect(screen.queryByRole('button', { name: 'Check' })).toBeNull();
     }

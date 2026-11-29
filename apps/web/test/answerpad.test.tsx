@@ -97,6 +97,31 @@ describe('AnswerPad', () => {
     expect(calls[0]).toBe('playNow:63');
   });
 
+  it('feedback: the right degree gets the success outline, a wrong pick is dimmed, and Correct is said once', () => {
+    const pad = (chosen: Degree) =>
+      render(
+        <I18nProvider i18n={i18n}>
+          <AnswerPad choices={['1', '3', '5']} onAnswer={vi.fn()} onReplay={vi.fn()} onTonic={vi.fn()} disabled sound={sound} correct="5" chosen={chosen} />
+        </I18nProvider>,
+      );
+    const { unmount } = pad('1');
+    const five = screen.getByRole('button', { name: 'Degree 5' }), one = screen.getByRole('button', { name: 'Degree 1' });
+    expect(five).toHaveAttribute('data-result', 'right');
+    expect(five.className).toContain('ring-accent');
+    expect(five).toHaveTextContent('Correct');
+    expect(one).toHaveAttribute('data-result', 'wrong');
+    expect(one.className).toContain('opacity-50');
+    expect(one.className).not.toContain('ring-4');
+    expect(one).toHaveTextContent('Your answer');
+    expect(screen.getByRole('button', { name: 'Degree 3' })).not.toHaveAttribute('data-result');
+    unmount();
+    // Picked right: the status says Correct, so the button only shows the check mark.
+    pad('5');
+    expect(screen.getByRole('button', { name: 'Degree 5' })).toHaveAttribute('data-result', 'right');
+    expect(screen.getByRole('button', { name: 'Degree 5' })).not.toHaveTextContent('Correct');
+    expect(document.querySelector('[data-result="wrong"]')).toBeNull();
+  });
+
   it('in major nothing changes: plain numbers, no flats (Review Focus 1)', () => {
     renderPad(['1', '2', '3', '4', '5', '6', '7']);
     const pad = screen.getAllByRole('button');

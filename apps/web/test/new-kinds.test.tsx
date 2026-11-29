@@ -141,7 +141,7 @@ describe('chord-id answer', () => {
     expect(SOUND['chord-id']!.preview!(q, 'IV')).toHaveLength(4);
     expect(COACH['chord-id'].explain(q, 'IV')).toBe('IV is built on 4: hear its root in the bass.');
     expect(COACH['chord-id'].first(q, true).answering).toBe(
-      'Was it I (built on home), IV (built on 4), or V (built on 5)? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.',
+      'Tap I (built on home), IV (built on 4), or V (built on 5) to hear it, then Check. Replay plays it all again; Play tonic plays home.',
     );
   });
 });
@@ -199,7 +199,7 @@ describe('triad-quality answer', () => {
     expect(both[7]!.time).toBeGreaterThan(Math.max(...both.slice(0, 7).map((e) => e.time + e.duration)));
     expect(COACH['triad-quality'].explain(q, 'minor')).toBe('Minor: the middle note is a half step lower than major.');
     expect(COACH['triad-quality'].name!('augmented', q)).toBe('augmented');
-    expect(COACH['triad-quality'].first(q, false).answering).toBe('Was it major, minor, diminished, or augmented? Tap your answer. Replay plays it again.');
+    expect(COACH['triad-quality'].first(q, false).answering).toBe('Tap major, minor, diminished, or augmented. Replay plays it again.');
   });
 });
 
@@ -239,7 +239,7 @@ describe('key-signature answer', () => {
     expect(screen.getAllByRole('button').every((b) => b.textContent!.endsWith(' minor'))).toBe(true);
     expect(screen.getByRole('button', { name: 'C minor' })).toBeInTheDocument();
     expect(COACH['key-signature'].ask(q, false)).toBe('Which minor key is it?');
-    expect(COACH['key-signature'].first(q, false).answering).toBe('Which minor key has these sharps or flats? Tap its name.');
+    expect(COACH['key-signature'].first(q, false).answering).toBe('Tap the minor key that has these sharps or flats.');
     expect(COACH['key-signature'].explain(q, 'C')).toBe('3 flats: C minor, the relative minor of E♭ major.');
     expect(COACH['key-signature'].explain(findMinor('A'), 'A')).toBe('No sharps or flats: A minor, the relative minor of C major.');
     // Spelled from the signature: G♯ minor (5 sharps) of B major, E♭ minor (6 flats) of G♭ major.
@@ -408,7 +408,7 @@ describe('modulation answer', () => {
     const both = SOUND.modulation!.feedback(q, wrong, false);
     expect(both.map((e) => e.midi)).toEqual([h, h + (wrong === 'up-half' ? 1 : 5), h, h + shift]);
     expect(both.map((e, i) => SOUND.modulation!.lit(q, e.midi, i, wrong))).toEqual([wrong, wrong, q.answer, q.answer]);
-    expect(COACH.modulation.first(q, false).listening).toBe('A band plays in one key, then moves to another. How did home move?');
+    expect(COACH.modulation.first(q, false).listening).toBe('A band plays in one key, then moves to another.');
     expect(COACH.modulation.first(q, true).answering).toContain('Play tonic plays the first home');
     expect(COACH.modulation.ask(q, false)).toBe('How did home move?');
     expect(COACH.modulation.explain(q, 'to-relative-minor')).toBe('To the relative minor: the new home is three half steps lower and sounds sad, with the same notes.');

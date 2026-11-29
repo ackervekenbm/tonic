@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -398,13 +398,29 @@ describe('lesson', () => {
     expect(play.mock.calls[0]![0]).toHaveLength(4);
   });
 
-  it('a keyboard figure stays visible with sound locked, with a pill that unlocks audio and loads the piano', async () => {
+  it('a keyboard figure stays visible with sound locked, with no sound pill: the first tap on a key unlocks audio', async () => {
     sound.state = 'locked';
     try {
       await open('/learn/nk-keyboard');
       expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Tap to enable sound' }));
+      expect(screen.queryByRole('button', { name: 'Tap to enable sound' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'C3' }), { detail: 1 }); // a tap: its sound was pointerdown's
       expect(sound.unlock).toHaveBeenCalled();
+    } finally {
+      sound.state = 'ready';
+    }
+  });
+
+  it('an example card says Play even with sound locked; its tap unlocks audio, then plays', async () => {
+    sound.state = 'locked';
+    try {
+      await open('/learn/nk-steps');
+      expect(screen.queryByRole('button', { name: 'Tap to enable sound' })).toBeNull();
+      play.mockClear();
+      sound.unlock.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      expect(sound.unlock).toHaveBeenCalled();
+      await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
     } finally {
       sound.state = 'ready';
     }

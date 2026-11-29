@@ -42,7 +42,7 @@ invited people.
 - 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
 - 📈 **Progress you can read.** Lessons show skills mastered and how often you are right recently; Profile adds a 12-week practice calendar and weekly accuracy.
 - 🌗 **Your way.** Note names, System / Light / Dark appearance, your anchor note and **Calibrate taps** (Profile → Settings → Audio: tap along 12 clicks so rhythm lessons know your device's delay; also offered after the first sound check), saved on this device.
-- 📱 **Made for the phone.** Full-screen practice with big answer buttons; keys 1–7, Space, T and R (reveal) on a keyboard.
+- 📱 **Made for the phone.** Full-screen practice that fits the screen, the answer buttons always in reach; keys 1–7, Space, T and R (reveal) on a keyboard, shown next to the buttons on a computer. In a warm-up, Enter or Space checks your pick. Lesson examples just say Play: the first tap turns the sound on.
 - 📴 **Works offline.** Install it to your home screen and practise without a network; your answers stay on the device and sync when you are back online.
 - 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.
 - 🔑 **Passkeys.** Add one on Profile, then sign in with your fingerprint, face or device PIN; your password keeps working.

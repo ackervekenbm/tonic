@@ -230,8 +230,8 @@ export const COACH: Record<Kind, Coach> = {
       return {
         listening: (q as DegreeIdQuestion).params.voice === 'bass' ? t`These chords set the key. Then one low note plays, in the bass.` : t`These chords set the key. Then one note plays.`,
         answering: preview
-          ? t`Is it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
-          : t`Is it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+          ? t`Tap ${options} to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : t`Tap ${options}. Replay plays it all again; Play tonic plays home.`,
       };
     },
     ask: () => t`Which degree was it?`,
@@ -254,7 +254,7 @@ export const COACH: Record<Kind, Coach> = {
   compare: {
     first: () => ({
       listening: t`Two notes play, one after the other.`,
-      answering: t`Was the second note higher or lower than the first? Tap Higher or Lower. Replay plays both notes again.`,
+      answering: t`Compare the second note with the first and tap Higher or Lower. Replay plays both notes again.`,
     }),
     ask: () => t`Was the second note higher or lower?`,
     // How far, without "half steps": this kind comes before the lesson that names them.
@@ -268,7 +268,7 @@ export const COACH: Record<Kind, Coach> = {
   'step-size': {
     first: () => ({
       listening: t`Two neighbouring notes play.`,
-      answering: t`A half step is the very next key; a whole step skips one key. Which was it? Replay plays both notes again.`,
+      answering: t`A half step is the very next key; a whole step skips one key. Replay plays both notes again.`,
     }),
     ask: () => t`Half step or whole step?`,
     explain: (q, answer) => {
@@ -281,7 +281,7 @@ export const COACH: Record<Kind, Coach> = {
   'note-name': {
     first: () => ({
       listening: t`One key on the keyboard has a dot.`,
-      answering: t`Which note is the key with the dot? Tap its name; then you hear it.`,
+      answering: t`Tap the name of the key with the dot; then you hear it.`,
     }),
     ask: () => t`Which note has the dot?`,
     explain: (_q, answer) => t`That key is ${displayNoteName(answer)}.`,
@@ -297,8 +297,8 @@ export const COACH: Record<Kind, Coach> = {
       return {
         listening: t`These chords set the key. Then one chord plays.`,
         answering: preview
-          ? t`Was it ${options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home.`
-          : t`Was it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+          ? t`Tap ${options} to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : t`Tap ${options}. Replay plays it all again; Play tonic plays home.`,
       };
     },
     ask: () => t`Which chord was it?`,
@@ -326,8 +326,8 @@ export const COACH: Record<Kind, Coach> = {
       return {
         listening: t`One chord plays, note by note, then all together.`,
         answering: preview
-          ? t`Was it ${options}? Tap an answer to hear it, then Check. Replay plays it again.`
-          : t`Was it ${options}? Tap your answer. Replay plays it again.`,
+          ? t`Tap ${options} to hear it, then Check. Replay plays it again.`
+          : t`Tap ${options}. Replay plays it again.`,
       };
     },
     ask: () => t`Which kind of chord was it?`,
@@ -346,11 +346,11 @@ export const COACH: Record<Kind, Coach> = {
       isMinorSig(q)
         ? {
             listening: t`A key signature: the sharps or flats a minor key shares with its relative major.`,
-            answering: t`Which minor key has these sharps or flats? Tap its name.`,
+            answering: t`Tap the minor key that has these sharps or flats.`,
           }
         : {
             listening: t`A key signature: the sharps or flats a major key uses.`,
-            answering: t`Which major key has these sharps or flats? Tap its name.`,
+            answering: t`Tap the major key that has these sharps or flats.`,
           },
     ask: (q) => (isMinorSig(q) ? t`Which minor key is it?` : t`Which major key is it?`),
     // Minor: the major key it shares the signature with is its relative (same notes), never its parallel (same home).
@@ -486,7 +486,7 @@ export const COACH: Record<Kind, Coach> = {
           : (q as ModeIdQuestion).params.material === 'arrangement'
             ? t`A band plays a short loop: drums, bass, chords and a tune.`
             : t`These chords set a key, then its home chord rings on.`,
-        answering: t`Was it ${options}? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+        answering: t`Tap ${options}. Replay plays it all again; Play tonic plays home.`,
       };
     },
     ask: (q) => {
@@ -517,8 +517,8 @@ export const COACH: Record<Kind, Coach> = {
           borrowed: t`A band plays four chords, one borrowed from minor. No cadence first: the chords set the key themselves.`,
         }[set],
         answering: preview
-          ? t`Which one was it? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home.`
-          : t`Which one was it? Tap your answer. Replay plays it all again; Play tonic plays home.`,
+          ? t`Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home.`
+          : t`Tap your answer. Replay plays it all again; Play tonic plays home.`,
       };
     },
     ask: (q) => ({ loops: t`Which loop was it?`, cadences: t`Which ending was it?`, borrowed: t`Which progression was it?` })[(q as ProgressionIdQuestion).params.set],
@@ -542,10 +542,10 @@ export const COACH: Record<Kind, Coach> = {
   },
   modulation: {
     first: (_q, preview) => ({
-      listening: t`A band plays in one key, then moves to another. How did home move?`,
+      listening: t`A band plays in one key, then moves to another.`,
       answering: preview
-        ? t`Hum the first home, then find the new one: how did it move? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays the first home.`
-        : t`Hum the first home, then find the new one: how did it move? Tap your answer. Replay plays it all again; Play tonic plays the first home.`,
+        ? t`Hum the first home, then find the new one. Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays the first home.`
+        : t`Hum the first home, then find the new one. Tap your answer. Replay plays it all again; Play tonic plays the first home.`,
     }),
     ask: () => t`How did home move?`,
     // The cue that tells the right move apart: how far home went, and which way.
