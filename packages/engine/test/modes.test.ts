@@ -67,7 +67,7 @@ describe('modes in theory', () => {
     expect(triad(Am, 'V', 57)).toEqual([52, 64, 68, 71]);
     expect(triad(Am, 'I', 57)).toEqual([45, 57, 60, 64]);
   });
-  it('every cadence is voice-led: the bass on the roots within an octave below home, upper voices near home moving at most 3 half steps, home chord first and last', () => {
+  it('every cadence is voice-led: the bass on the roots within an octave below home, upper voices near home moving at most 3 half steps, no parallel fifths or octaves, home chord first and last', () => {
     const chordsOf = (ev: ReturnType<typeof cadence>) => [0, 0.6, 1.2, 1.8].map((t) => at(ev, t));
     for (const ev of [...(['major', 'minor', 'mixolydian', 'dorian'] as const).map((mode) => cadence({ tonic: 0, mode }, 60)), cadence(Am, 60, true)]) {
       const chords = chordsOf(ev);
@@ -77,6 +77,12 @@ describe('modes in theory', () => {
         for (const m of upper) expect(m >= 58 && m <= 70).toBe(true);
       }
       for (let i = 1; i < 4; i++) for (let v = 1; v < 4; v++) expect(Math.abs(chords[i]![v]! - chords[i - 1]![v]!)).toBeLessThanOrEqual(3);
+      // No parallel fifths or octaves between any two voices that move.
+      for (let i = 1; i < 4; i++) for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+        const [p, q] = [chords[i - 1]!, chords[i]!].map((c) => (c[b]! - c[a]!) % 12);
+        const moved = chords[i - 1]![a] !== chords[i]![a] || chords[i - 1]![b] !== chords[i]![b];
+        expect(moved && p === q && (p === 7 || p === 0)).toBe(false);
+      }
     }
   });
 });

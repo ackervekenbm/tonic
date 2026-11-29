@@ -129,7 +129,7 @@ describe('key-signature', () => {
     }
     expect(new Set(many.map((q) => q.answer)).size).toBe(12);
   });
-  it('without a mode, the output is the stored v2 output', () => {
+  it('without a mode, the output is the stored v1 output', () => {
     const stored = JSON.parse(readFileSync(new URL('./fixtures/key-signature-v1.json', import.meta.url), 'utf8')) as unknown[];
     expect(stored.map((_, s) => generate({ id: 'key-sig-all', kind: 'key-signature', params: { keys: 'all' } }, s))).toEqual(stored);
   });

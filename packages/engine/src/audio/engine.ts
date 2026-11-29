@@ -81,7 +81,7 @@ export function createAudioEngine(opts: {
   const voices = new Set<Voice>();
   let noise: AudioBuffer | null = null;
   let limiter: AudioNode | null = null;
-  // Every play()/playNow() voice goes through one limiter, so a loud mix (piano samples are ~2× the synth) never clips.
+  // Every play()/playNow() voice goes through one limiter, so a loud mix (a full band, or a loud piano sample) never clips.
   // The drone and attached media keep their own path to the destination.
   function master(c: BaseAudioContext): AudioNode {
     if (limiter) return limiter;

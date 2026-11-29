@@ -126,7 +126,7 @@ export const minorModes: ContentInput = {
           ],
         },
         { type: 'example', label: 'i, iv, V, i: the V holds the raised 7, which steps up into home', play: { cadence: true, mode: 'minor' } },
-        { type: 'example', label: 'Then the scale\'s own 7: 5, ♭6, ♭7 and up to home', play: { degrees: ['5', '6', '7', '1'], keys: 2, mode: 'minor' } },
+        { type: 'example', label: 'Then the scale\'s own 7, in A minor: 5, ♭6, ♭7 and up to home', play: { degrees: ['5', '6', '7', '1'], tonic: 9, mode: 'minor' } },
         {
           type: 'text',
           paragraphs: ['Now the two side by side, over a held A minor chord: G, the ♭7, a whole step below home, then G♯, the raised 7, a half step below. Both go up to A. G♯ leans in; G only touches it.'],
@@ -154,10 +154,10 @@ export const minorModes: ContentInput = {
           ],
         },
         { type: 'example', label: 'C major: the white keys from C', play: { degrees: [...all, '1'], tonic: 0 } },
-        { type: 'example', label: 'A minor: the same white keys, from A', play: { degrees: [...all, '1'], tonic: 9, mode: 'minor' } },
+        { type: 'example', label: 'A minor: the same white keys, from A', play: { degrees: [...all, '1'], tonic: 9, mode: 'minor', natural: true } },
         {
           type: 'text',
-          paragraphs: ['The chords before A minor borrow G♯, the raised 7 from the last lesson; the scale itself is only white keys.'],
+          paragraphs: ['Even the chords before A minor keep to the white keys here: they leave out G♯, the raised 7 from the last lesson.'],
         },
         {
           type: 'text',
@@ -187,16 +187,16 @@ export const minorModes: ContentInput = {
           ],
         },
         { type: 'example', label: 'A major: the scale from A', play: { degrees: [...all, '1'], tonic: 9 } },
-        { type: 'example', label: 'A minor, its parallel minor: ♭3, ♭6 and ♭7', play: { degrees: [...all, '1'], tonic: 9, mode: 'minor' } },
+        { type: 'example', label: 'A minor, its parallel minor: ♭3, ♭6 and ♭7', play: { degrees: [...all, '1'], tonic: 9, mode: 'minor', natural: true } },
         {
           type: 'text',
           paragraphs: [
             'Now both pairs by ear, from C major. Its relative, A minor, keeps the notes and moves home to A. Its parallel, C minor, keeps home on C and darkens the third.',
           ],
         },
-        { type: 'example', label: 'C major: 1, 3, 5', play: { degrees: ['1', '3', '5'], tonic: 0 } },
-        { type: 'example', label: 'A minor, the relative: the same white keys, home on A', play: { degrees: ['1', '3', '5'], tonic: 9, mode: 'minor' } },
-        { type: 'example', label: 'C minor, the parallel: home on C, 1, ♭3, 5', play: { degrees: ['1', '3', '5'], tonic: 0, mode: 'minor' } },
+        { type: 'example', label: 'C major: the white keys from C', play: { degrees: [...all, '1'], tonic: 0 } },
+        { type: 'example', label: 'A minor, the relative: the same white keys, home on A', play: { degrees: [...all, '1'], tonic: 9, mode: 'minor', natural: true } },
+        { type: 'example', label: 'C minor, the parallel: home on C, with ♭3, ♭6 and ♭7', play: { degrees: [...all, '1'], tonic: 0, mode: 'minor', natural: true } },
         {
           type: 'text',
           paragraphs: [
@@ -285,7 +285,7 @@ export const minorModes: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'What changes is the chords. So far the V chord before a minor question borrowed a raised 7 to pull home. Many songs never borrow it: the ♭7 stays. Aeolian\'s own way home is i, ♭VII, iv and back to i: the major chord on ♭7, then the minor chord on 4, falling by fourths into home. That is the sound of lots of rock and film music.',
+            'What changes is the chords. So far the V chord before a minor question borrowed a raised 7 to pull home. Many songs never borrow it: the ♭7 stays. One Aeolian way home is i, ♭VII, iv and back to i: the major chord on ♭7, then the minor chord on 4, each chord the IV of the next, and the last one lands home. The best-known Aeolian close is ♭VI, ♭VII, i, the sound of lots of rock and film music.',
             'First the minor chords you know, then the Aeolian ones. Same home, same minor home chord; only the way back home changes.',
           ],
         },
@@ -315,7 +315,7 @@ export const minorModes: ContentInput = {
         },
         {
           type: 'text',
-          paragraphs: ['Mixolydian has its own chords to set the key: I, ♭VII, IV and I again. ♭VII is the major chord on ♭7, with the ♭7 on top. From it the chords fall by fourths, ♭VII to IV to I, and land home.'],
+          paragraphs: ['Mixolydian has its own chords to set the key: I, ♭VII, IV and I again. ♭VII is the major chord on ♭7, with the ♭7 on top. From it each chord is the IV of the next, ♭VII to IV to I, and the last one lands home.'],
         },
         { type: 'example', label: 'The chords that set Mixolydian: I, ♭VII, IV, I', play: { cadence: true, mode: 'mixolydian' } },
         {
@@ -354,7 +354,7 @@ export const minorModes: ContentInput = {
         },
         {
           type: 'text',
-          paragraphs: ['Dorian has its own chords to set the key: i, ♭VII, IV and i again, falling by fourths into home as in Mixolydian. The home chord is minor, but the chord on 4 is major, because it holds the bright 6: listen for it on top.'],
+          paragraphs: ['Dorian has its own chords to set the key: i, ♭VII, IV and i again: as in Mixolydian, each chord is the IV of the next, and the last one lands home. The home chord is minor, but the chord on 4 is major, because it holds the bright 6: listen for it on top.'],
         },
         { type: 'example', label: 'The chords that set Dorian: i, ♭VII, IV, i', play: { cadence: true, mode: 'dorian' } },
         {

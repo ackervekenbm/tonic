@@ -154,7 +154,9 @@ describe('content', () => {
     expect(lessons['minor-relative-parallel']).toMatchObject({ exercises: ['key-sig-minor'], skills: ['theory.key-signatures.minor'] });
     expect(textOf('minor-relative-parallel')).toContain('A minor is the relative minor of C major');
     expect(textOf('minor-relative-parallel')).toContain('Six flats is G♭ major: the same keys as F♯ major on the circle.');
-    expect(textOf('minor-relative-parallel')).toContain('borrow G♯');
+    expect(textOf('minor-relative-parallel')).toContain('leave out G♯');
+    // A relative or parallel minor scale plays natural minor's own chords, so no G♯ before "the same white keys".
+    for (const id of ['minor-relative-parallel', 'minor-parallel']) for (const x of playsOf(id)) if ('degrees' in x && x.mode === 'minor') expect(x).toMatchObject({ natural: true });
     expect(lessons['minor-parallel']).toMatchObject({ exercises: [], skills: [] });
     expect(textOf('minor-parallel')).toContain('Parallel keys are the other pair: same home, different notes.');
     // By ear, from C major: its relative (A minor) and its parallel (C minor) side by side.
