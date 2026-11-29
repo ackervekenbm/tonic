@@ -45,7 +45,9 @@ export const findingHome: ContentInput = {
           type: 'text',
           paragraphs: [
             'Degree 1 sounds at rest. Nothing is pulling it anywhere, and it is where a tune feels finished.',
-            'Degree 5 is a fifth above home. It sounds open and bright, as if it wants to move on, usually back to 1. Listen for settled against open.',
+            'Degree 5 is a fifth above home. It is stable too, but open: a comma, where 1 is a full stop. Listen for settled against open.',
+            'Words like settled and open are hints to listen by, not rules; your ear will find its own.',
+            'With only two answers to pick from, a lucky guess is easy, so each answer here counts half towards mastering 1 and 5. The next lessons ask among more degrees.',
           ],
         },
         { type: 'example', label: 'Degree 1, then degree 5, in three different keys', play: { degrees: ['1', '5'], keys: 3 } },

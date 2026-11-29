@@ -147,7 +147,7 @@ const modeIdTemplate = z.object({
   }),
 });
 // The skill's length band (pentatonic: any), every degree within maxLeap of the next, and 1 there when a phrase starts or ends on it.
-const SKILL_LENGTHS = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] } as const;
+const SKILL_LENGTHS = { 'melody.short': [3, 5], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] } as const;
 const dictationTemplate = z.object({
   id, kind: z.literal('dictation'), questionCount,
   params: z.object({

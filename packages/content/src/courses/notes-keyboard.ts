@@ -60,6 +60,7 @@ export const notesKeyboard: ContentInput = {
           type: 'text',
           paragraphs: [
             'So every black key has two names: C♯/D♭, D♯/E♭, F♯/G♭, G♯/A♭ and A♯/B♭. They are one key and one sound; the name you use depends on the music.',
+            'A sharp can land on a white key too, where no black key sits between: E♯ is F, and B♯ is C. You will meet them in keys with many sharps, such as F♯ major, where each letter is used once.',
           ],
         },
         { type: 'figure', figure: 'keyboard' },

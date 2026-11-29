@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { degreeLabel, generate, localDay, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
+import { degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -603,13 +603,13 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
           </div>
           <p className="text-sm text-muted tabular-nums">
             {trials < 20 ? (
-              <Trans>Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far.</Trans>
+              <Trans>Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far.</Trans>
             ) : ms.accuracy < 0.9 ? (
               <Trans>Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20.</Trans>
-            ) : ms.keys < 2 && ms.timbres < 2 ? (
-              <Trans>Nearly there: answer it in another key and sound to master it.</Trans>
-            ) : ms.keys < 2 ? (
-              <Trans>Nearly there: answer it in another key to master it.</Trans>
+            ) : ms.keys < MASTERY_KEYS && ms.timbres < 2 ? (
+              <Trans>Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it.</Trans>
+            ) : ms.keys < MASTERY_KEYS ? (
+              <Trans>Nearly there: answer it in {MASTERY_KEYS} different keys to master it.</Trans>
             ) : (
               <Trans>Nearly there: answer it in another sound to master it.</Trans>
             )}

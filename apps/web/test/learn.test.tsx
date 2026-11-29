@@ -31,13 +31,13 @@ import { courseTemplates } from '../src/progress/testOut';
 import { content } from '../src/practice/usePracticeSession';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 
-// 20 correct attempts over two keys and both timbres: mastered.
+// 20 correct attempts over four keys and both timbres: mastered.
 const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): AttemptRecord[] =>
   Array.from({ length: n }, (_, i) => ({
     id: `${skillId}-${String(i).padStart(2, '0')}`,
     skillIds: [skillId],
     templateId,
-    key: i % 2 ? 'C:major' : 'G:major',
+    key: ['C:major', 'G:major', 'D:major', 'A:major'][i % 4]!,
     timbre: i % 4 < 2 ? 'piano' : 'synth',
     correct: true,
     selfGrade: null,
@@ -522,13 +522,15 @@ describe('lesson', () => {
     expect(first.map((m) => m - first[0]!)).toEqual([0, 2, 4, 5, 7, 9, 11, 12]);
   });
 
-  it('a bass example plays its degrees an octave below the melody', async () => {
+  it('a bass example plays its degrees from the bass home (MIDI 40–51), as the bass exercise does', async () => {
     await open('/learn/home-bass');
     play.mockClear();
     fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
     const events = play.mock.calls[0]![0] as { midi: number; velocity: number }[];
     const cadenceLow = Math.min(...events.filter((e) => e.velocity === 0.7).slice(0, 4).map((e) => e.midi));
-    expect(events.find((e) => e.velocity === 0.8)!.midi).toBe(cadenceLow); // degree 1 = the cadence's lowest note
+    const home = events.find((e) => e.velocity === 0.8)!.midi;
+    expect(home >= 40 && home <= 51).toBe(true);
+    expect([cadenceLow, cadenceLow + 12]).toContain(home); // the cadence's lowest note, or the octave above it
   });
 
   it('a phrase example plays its degrees in order, in the octave above home', async () => {
@@ -662,7 +664,7 @@ describe('lesson playback', () => {
     }
   });
 
-  it('the blues ♭3 plays over a held C major chord, in the octave of the C major phrase before it', async () => {
+  it('the blues ♭3 plays above a held C major chord, an octave over the C major phrase before it', async () => {
     await open('/learn/minor-pentatonic-blues');
     const buttons = screen.getAllByRole('button', { name: 'Play' });
     play.mockClear();
@@ -671,7 +673,7 @@ describe('lesson playback', () => {
     play.mockClear();
     fireEvent.click(buttons.at(-1)!);
     const events = play.mock.calls[0]![0] as { midi: number; time: number; duration: number; velocity: number }[];
-    expect(events.filter((e) => e.velocity === 0.8).map((e) => e.midi)).toEqual([51, 52, 50, 48]);
+    expect(events.filter((e) => e.velocity === 0.8).map((e) => e.midi)).toEqual([63, 64, 62, 60]);
     const chord = events.filter((e) => e.velocity === 0.6);
     expect(chord.map((e) => e.midi)).toEqual([48, 52, 55]);
     const last = Math.max(...events.filter((e) => e.velocity === 0.8).map((e) => e.time + e.duration));

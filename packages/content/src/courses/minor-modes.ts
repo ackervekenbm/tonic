@@ -191,7 +191,7 @@ export const minorModes: ContentInput = {
           type: 'text',
           paragraphs: [
             'Take the minor scale and leave out 2 and ♭6. Five degrees are left: 1, ♭3, 4, 5 and ♭7. That is the minor pentatonic scale, the sound of countless rock, blues and soul riffs.',
-            'Like the major pentatonic, it has no half steps, so its notes never rub against each other.',
+            'Like the major pentatonic, it has no half steps, so its notes rarely rub against each other.',
           ],
         },
         { type: 'example', label: 'The minor pentatonic scale: 1, ♭3, 4, 5, ♭7', play: { phrase: ['1', '3', '4', '5', '7'], keys: 2, mode: 'minor' } },
@@ -205,12 +205,12 @@ export const minorModes: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'Blues singers and guitarists borrow ♭3 for major songs too. Over a major chord they bend ♭3 up into 3. The rub between the two is the blues sound.',
-            'First a plain line in C major. Then its end again, with the blues ♭3: E♭ bending up into E, then D and C.',
+            'Blues singers and guitarists borrow ♭3 for major songs too. Over a major chord they slide ♭3 up into 3; on a piano, players crush the two, striking ♭3 and moving straight on to 3. The rub between the two is the blues sound.',
+            'First a plain line in C major. Then its end again, above a held C major chord, with the blues ♭3: E♭ sliding into E, then D and C.',
           ],
         },
         { type: 'example', label: 'C major: 5, 3, 2, 1', play: { phrase: ['5', '3', '2', '1'], tonic: 0 } },
-        { type: 'example', label: 'Over a C major chord, the blues ♭3: E♭ into E, then D and C', play: { notes: [51, 52, 50, 48], chord: [48, 52, 55] } },
+        { type: 'example', label: 'Over a C major chord, the blues ♭3: E♭ into E, then D and C', play: { notes: [63, 64, 62, 60], chord: [48, 52, 55] } },
       ],
       exercises: ['dict-5-penta-minor'],
       skills: ['melody.pentatonic.minor'],

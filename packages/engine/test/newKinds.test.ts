@@ -5,7 +5,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  cadence, DEGREE_ID_GENERATOR_VERSION, fifthsOrder, generate, generateDegreeId, KEY_SPELLING, keySignature, KIND_REGISTRY, masteryOf, MINOR_SPELLING, minorFifthsOrder, PC_NAMES, resolution, triad,
+  cadence, degreeToMidi, DEGREE_ID_GENERATOR_VERSION, promptTonic, fifthsOrder, generate, generateDegreeId, KEY_SPELLING, keySignature, KIND_REGISTRY, masteryOf, MINOR_SPELLING, minorFifthsOrder, PC_NAMES, resolution, triad,
   type ChordIdParams, type CompareParams, type DegreeIdParams, type KeySignatureParams, type NoteNameParams, type StepSizeParams,
 } from '../src';
 
@@ -159,18 +159,22 @@ describe('degree-id voice', () => {
     expect(stored.map((_, s) => generateDegreeId('deg-all', base, s))).toEqual(stored);
     expect(stored.map((_, s) => ({ ...generateDegreeId('deg-all', { ...base, voice: 'melody' }, s), params: base }))).toEqual(stored);
   });
-  it('bass: the same question with the note below the tonic, in [28, 55], resolving there; bass skills', () => {
+  it('bass: the same question from a bass home in MIDI 40–51, between the cadence\'s bass and its chords, resolving there; bass skills', () => {
     for (let s = 0; s < 100; s++) {
       const q = generateDegreeId('deg-bass', { ...base, voice: 'bass' }, s);
       const melody = generateDegreeId('deg-all', base, s);
       const midi = q.prompt[0]!.midi;
-      expect(midi).toBeLessThan(q.tonicMidi);
-      expect(midi >= 28 && midi <= 55).toBe(true);
+      const home = promptTonic(q);
+      expect(home >= 40 && home <= 51).toBe(true);
+      expect(Math.abs(home - q.tonicMidi) % 12).toBe(0);
+      expect(home).toBeGreaterThanOrEqual(Math.min(...q.context.map((e) => e.midi)));
+      expect(home).toBeLessThanOrEqual(q.tonicMidi);
+      expect(midi - home).toBe(degreeToMidi(q.key, q.answer, 0));
       expect((melody.prompt[0]!.midi - midi) % 12).toBe(0);
       expect({ answer: q.answer, key: q.key, context: q.context }).toEqual({ answer: melody.answer, key: melody.key, context: melody.context });
       expect(q.skillIds).toEqual([`bass.${q.answer}.major`]);
       expect(resolution(q, q.answer)[0]!.midi).toBe(midi);
-      for (const e of resolution(q, '7')) expect(e.midi >= 28 && e.midi <= 55).toBe(true);
+      for (const e of resolution(q, '7')) expect(e.midi >= 40 && e.midi <= 63).toBe(true);
     }
   });
   it('bass: a wrong answer also counts against the chosen bass degree, not the melody one', () => {

@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { Trans, useLingui } from '@lingui/react/macro';
-import { compare, phrase, type Degree, type DictationQuestion, type Mode } from '@tonic/engine';
+import { compare, phraseOf, type Degree, type DictationQuestion, type Mode } from '@tonic/engine';
 import { Check, Delete, Play, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnswerPad } from '../../components/AnswerPad';
@@ -28,9 +28,6 @@ const parse = (lit: string | null): Playing => {
   const [row, i] = lit?.split(':') ?? [];
   return row === 'yours' || row === 'phrase' ? { row, index: Number(i) } : null;
 };
-
-/** A written phrase ("1-3-2") as notes from time 0. */
-export const phraseOf = (q: DictationQuestion, answer: string) => phrase(q.key, q.tonicMidi, answer.split('-') as Degree[]);
 
 /** Fresh slots for each question: the player keeps one answer component across questions of a kind. */
 export function DictationAnswer(props: AnswerProps) {

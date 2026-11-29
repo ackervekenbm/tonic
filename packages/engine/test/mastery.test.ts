@@ -13,7 +13,7 @@ const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   generatorVersion: 1,
   seed: i,
   params: {},
-  key: i % 2 ? 'C:major' : 'D:major',
+  key: ['C:major', 'D:major', 'E:major', 'F:major'][i % 4]!,
   timbre: i % 2 ? 'piano' : 'synth',
   answer: '1',
   correct: true,
@@ -31,11 +31,28 @@ describe('masteryOf', () => {
     expect(masteryOf(a, 'notes.naturals', 'theory').mastered).toBe(true);
     expect(masteryOf(a, 'notes.naturals').mastered).toBe(false);
   });
-  it('20 correct, 2 keys x 2 timbres', () =>
+  it('20 correct, 4 keys x 2 timbres', () =>
     expect(masteryOf(run(20), 's')).toMatchObject({ mastered: true, accuracy: 1, trials: 20 }));
   it('19 attempts not mastered', () => expect(masteryOf(run(19), 's').mastered).toBe(false));
   it('1 key not mastered', () =>
     expect(masteryOf(run(20, () => ({ key: 'C:major' })), 's').mastered).toBe(false));
+  it('3 keys not mastered (ear skills need 4)', () =>
+    expect(masteryOf(run(20, (i) => ({ key: ['C:major', 'D:major', 'E:major'][i % 3]! })), 's')).toMatchObject({ keys: 3, mastered: false }));
+  it('a pick between two degrees counts half: 20 make 10 trials, 40 master; a wrong one weighs half', () => {
+    const two = { params: { degrees: ['1', '5'] } };
+    expect(masteryOf(run(20, () => two), 's')).toMatchObject({ trials: 10, mastered: false });
+    expect(masteryOf(run(40, () => two), 's')).toMatchObject({ trials: 20, accuracy: 1, mastered: true });
+    // 4 wrong of 40 two-choice is 90%; the same 4 among 20 seven-choice answers is 80%.
+    expect(masteryOf(run(40, (i) => ({ ...two, correct: i >= 4 })), 's')).toMatchObject({ accuracy: 0.9, mastered: true });
+    const seven = { params: { degrees: ['1', '2', '3', '4', '5', '6', '7'] } };
+    expect(masteryOf(run(20, (i) => ({ ...seven, correct: i >= 4 })), 's')).toMatchObject({ accuracy: 0.8, mastered: false });
+    // Two-choice answers, then 20 among seven: only the seven-choice ones are left in the window.
+    const mixed = run(40, (i) => (i < 20 ? { ...two, correct: false } : seven));
+    expect(masteryOf(mixed, 's')).toMatchObject({ trials: 20, accuracy: 1, mastered: true });
+    // Half of each: 10 seven-choice and 20 two-choice answers fill the window.
+    const half = run(40, (i) => (i % 2 ? seven : two));
+    expect(masteryOf(half, 's').trials).toBe(20);
+  });
   it('18/20 mastered', () =>
     expect(masteryOf(run(20, (i) => ({ correct: i >= 2 })), 's').mastered).toBe(true));
   it('17/20 not mastered', () =>

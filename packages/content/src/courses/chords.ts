@@ -90,7 +90,7 @@ export const chords: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'ii is the minor chord on degree 2. It often leads to V, and V home: ii, V, I. ii and vi are both minor, so listen to the lowest note: ii\'s sits low, just a step above the lowest note of I; vi\'s is much higher, just under home.',
+            'ii is the minor chord on degree 2. It often leads to V, and V home: ii, V, I. ii and vi are both minor, so listen to where each one\'s bass sits from home: ii\'s bass is 2, a step above home; vi\'s is 6, a third below home.',
           ],
         },
         { type: 'example', label: 'ii, V and I, in two keys', play: { chords: ['ii', 'V', 'I'], keys: 2 } },

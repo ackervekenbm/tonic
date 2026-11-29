@@ -4,7 +4,7 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
+  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, phraseOf, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
   modeMaterial, type Mode, type ModeIdQuestion, progressionMaterial, type ProgressionIdQuestion, modulationMaterial, modulationTarget, type ModulationMove, type ModulationQuestion,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Quality, type Roman, type TriadQualityQuestion,
 } from '@tonic/engine';
@@ -16,7 +16,7 @@ import type { Phase } from '../practice/usePracticeSession';
 import { ChordAnswer } from './chord-id/ChordAnswer';
 import { CompareAnswer } from './compare/CompareAnswer';
 import { DegreeAnswer } from './degree-id/DegreeAnswer';
-import { DictationAnswer, phraseOf } from './dictation/DictationAnswer';
+import { DictationAnswer } from './dictation/DictationAnswer';
 import { HumAnswer } from './hum/HumAnswer';
 import { ModeAnswer } from './mode-id/ModeAnswer';
 import { KeySignatureAnswer } from './key-signature/KeySignatureAnswer';
@@ -235,9 +235,11 @@ export const COACH: Record<Kind, Coach> = {
       };
     },
     ask: () => t`Which degree was it?`,
-    /** How the answer resolves home; mirrors `resolution()` in the engine (2-4 walk down, 5-7 climb up). */
+    /** How the answer resolves home; mirrors `resolution()` in the engine (2-4 walk down, 5-7 climb up, 5 falls before 6 and 7 are taught). */
     explain: (q, answer) => {
       const { three, six, seven } = flats(q);
+      const choices = (q as DegreeIdQuestion).choices;
+      if (answer === '5' && !choices.includes('6') && !choices.includes('7')) return t`5 falls straight down to home: open, then settled.`;
       return {
         '1': t`1 is home: nothing left to resolve.`,
         '2': t`2 steps down to 1: hear it settle.`,

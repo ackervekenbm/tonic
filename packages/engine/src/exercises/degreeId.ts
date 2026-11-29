@@ -9,7 +9,7 @@ import { KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key, t
 export type Timbre = 'piano' | 'synth' | 'organ' | 'pluck';
 /** `voice: 'bass'` plays the note low, under the cadence (default 'melody'); no `mode` is major. */
 export type DegreeIdParams = { mode?: Mode; degrees: Degree[]; timbres: Timbre[]; register: [number, number]; voice?: 'melody' | 'bass' };
-// Stays 1: without `voice` the output is unchanged (test/fixtures/degree-id-v1.json).
+// Stays 1: without `voice` the output is unchanged (test/fixtures/degree-id-v1.json); the bass home only moved by octaves.
 export const DEGREE_ID_GENERATOR_VERSION = 1;
 export interface DegreeIdQuestion extends BaseQuestion {
   kind: 'degree-id'; params: DegreeIdParams & { skillOf?: Record<string, string> };
@@ -23,14 +23,13 @@ export const degreeSkill = (params: DegreeIdParams, d: Degree) => `${isBass(para
 // Mastery's built-in wrong-answer rule only knows `degree.<d>.major`; the others log theirs as `skillOf`.
 const needsSkillOf = (params: DegreeIdParams) => isBass(params) || (params.mode ?? 'major') !== 'major';
 
-/** The tonic the prompt and its resolution sound from: for the bass an octave below, kept with its octave above in [28, 55]. */
+/** Bass home: the key's tonic in MIDI 40–51 (E2–E♭3), at or above the cadence's bass and at or below its chords. */
+export const BASS_HOME = [40, 51] as const;
+export const bassHome = (tonicMidi: number) => BASS_HOME[0] + ((((tonicMidi - BASS_HOME[0]) % 12) + 12) % 12);
+
+/** The tonic the prompt and its resolution sound from: the bass home for the bass, else the question's tonic. */
 export function promptTonic(q: Pick<DegreeIdQuestion, 'params' | 'tonicMidi'>): number {
-  if (!isBass(q.params)) return q.tonicMidi;
-  let t = q.tonicMidi - 12;
-  // Intended: a tonic high in the register drops two octaves, so bass prompts stay in a steady low range.
-  while (t + 12 > 55) t -= 12;
-  while (t < 28) t += 12;
-  return t;
+  return isBass(q.params) ? bassHome(q.tonicMidi) : q.tonicMidi;
 }
 
 export function generateDegreeId(templateId: string, params: DegreeIdParams, seed: number): DegreeIdQuestion {
@@ -54,10 +53,12 @@ export function generateDegreeId(templateId: string, params: DegreeIdParams, see
   };
 }
 
+/** `degree` resolving home: 2–4 walk down, 5–7 climb up; 5 falls straight to 1 where 6 and 7 aren't among the choices (not taught yet). */
 export function resolution(q: DegreeIdQuestion, degree: Degree): NoteEvent[] {
   const i = ORDER.indexOf(degree);
   const tonic = promptTonic(q);
   const midis = i === 0 ? [tonic]
+    : i === 4 && !q.choices.includes('6') && !q.choices.includes('7') ? [degreeToMidi(q.key, '5', tonic), tonic]
     : i <= 3 ? ORDER.slice(0, i + 1).reverse().map((d) => degreeToMidi(q.key, d, tonic))
     : [...ORDER.slice(i), '1' as Degree].map((d, n) => degreeToMidi(q.key, d, tonic) + (n === ORDER.length - i ? 12 : 0));
   return midis.map((midi, n) => ({ midi, time: n * 0.35, duration: n === midis.length - 1 ? 1.0 : 0.35, velocity: 0.8 }));

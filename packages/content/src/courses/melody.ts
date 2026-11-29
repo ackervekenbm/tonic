@@ -12,7 +12,7 @@ export const melody: ContentInput = {
     {
       id: 'melody',
       title: 'Melody',
-      summary: 'Write down phrases by ear, degree by degree: from three notes around home to whole sixteen-note tunes.',
+      summary: 'Write down phrases by ear, degree by degree: from four notes around home to whole sixteen-note tunes.',
       lessons: ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors'],
     },
   ],
@@ -25,10 +25,12 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'A melody is a row of degrees. You can already hear one degree on its own; now you will hear a few in a row and write them all down. Musicians call this dictation.',
-            'As before, the chords set the key first. Then a short phrase plays, note by note. These first phrases use only 1, 3 and 5, start on home and end on home.',
+            'As before, the chords set the key first. Then a short phrase plays, note by note. These first phrases have four or five notes, use only 1, 3 and 5 (always both 3 and 5), start on home and end on home.',
+            'A phrase can dip below home or climb past it: 5 may sound under home, and 1 and 3 an octave up. A degree keeps its number in any octave, so a high home is still 1.',
           ],
         },
         { type: 'example', label: 'The chords, then a phrase: 1, 3, 5, 3, 1', play: { phrase: ['1', '3', '5', '3', '1'], keys: 2 } },
+        { type: 'example', label: '1, 3, 5, then home an octave up: still 1', play: { degrees: ['1', '3', '5', '1'], keys: 2 } },
         {
           type: 'text',
           paragraphs: [
@@ -57,7 +59,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'A melody moves from one degree to the next. The distance it moves is called an interval. You do not need new ears for this: an interval is just two degrees, one after the other.',
-            'This app teaches degrees first and intervals second. Many teachers work that way, but it is practitioner consensus, not a proven method.',
+            'This app teaches degrees first and intervals second, as many teachers do.',
           ],
         },
         {
@@ -72,7 +74,7 @@ export const melody: ContentInput = {
         { type: 'example', label: 'Skips, thirds: 1, 3, 5, 3, 1', play: { phrase: ['1', '3', '5', '3', '1'], keys: 2 } },
         {
           type: 'text',
-          paragraphs: ['From 1 to 4 is a fourth, and from 1 to 5 is a fifth. They are bigger leaps: the fourth sounds like it lifts and wants to come back down, the fifth sounds open.'],
+          paragraphs: ['From 1 to 4 is a fourth, and from 1 to 5 is a fifth. They are bigger leaps. To many ears the fourth lifts and wants to come back down, and the fifth sounds open; take words like these as hints, and trust what you hear.'],
         },
         { type: 'example', label: 'A fourth: 1, 4, 1', play: { phrase: ['1', '4', '1'], keys: 2 } },
         { type: 'example', label: 'A fifth: 1, 5, 1', play: { phrase: ['1', '5', '1'], keys: 2 } },
@@ -80,7 +82,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'An octave goes from home to the next home up: the same degree, higher. It sounds like the same note in a brighter voice.',
-            'In these exercises every note stays within the octave above home, so a 1 is always the low home.',
+            'In these exercises a phrase can reach from the 5 below home to the 3 above the high home, so a 1 may be the low home or the high one: write 1 either way. 7 usually steps up to the high 1, and 4 down to 3.',
           ],
         },
         { type: 'example', label: 'An octave: 1, 5, then home an octave up', play: { degrees: ['1', '5', '1'], keys: 2 } },
@@ -100,7 +102,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'Leave out 4 and 7 from the major scale and five degrees are left: 1, 2, 3, 5 and 6. That is the pentatonic scale.',
-            'The major scale has only two half steps: 3 to 4, and 7 up to 1. Drop 4 and 7 and none are left, so the notes rarely rub against each other. That is one reason so many folk songs, children\'s songs and riffs around the world use it.',
+            'The major scale has only two half steps: 3 to 4, and 7 up to 1. Drop 4 and 7 and none are left: with no half steps, its notes rarely rub against each other. That is one reason so many folk songs, children\'s songs and riffs around the world use it.',
           ],
         },
         { type: 'example', label: 'The pentatonic scale: 1, 2, 3, 5, 6', play: { phrase: ['1', '2', '3', '5', '6'], keys: 2 } },
@@ -120,7 +122,7 @@ export const melody: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'Now the phrases have six to eight notes, from all seven degrees. Phrases this long do not have to end on home, so listen to the last note too.',
+            'Now the phrases have six to eight notes, from all seven degrees. Phrases this long do not have to end on home: most still do, the others end on 3 or 5, so listen to the last note too.',
             'Too much to hold at once? Split it. Listen for the first few notes, write them, then use Replay for the rest.',
           ],
         },
@@ -196,7 +198,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'A tune moves in phrases, like sentences. In these grooves each phrase lasts two bars, eight beats, and ends on a longer note followed by a short silence, always on home or on 5.',
-            'Listen for the moment the tune comes to rest: the note that sounds like a full stop. In a phrase\'s second bar, home and 5 only come at the very end, so hearing one there means the phrase is ending.',
+            'Listen for the moment the tune comes to rest. Home sounds like a full stop; 5 is stable but open, like a comma. In a phrase\'s second bar, home and 5 only come at the very end, so hearing one there means the phrase is ending.',
           ],
         },
         { type: 'example', label: 'Two phrases after the count-in: hear each one come to rest', play: { groove: { bpm: 90, bars: 5 } } },
@@ -245,13 +247,15 @@ export const melody: ContentInput = {
         },
       ],
       exercises: ['anchor-hum', 'tonic-name-all'],
+      // anchor.recall is self-graded at one pitch, so it is easy to master: the lesson is done only once anchor.tonic-name,
+      // auto-graded in every key, is mastered too (isLessonDone needs every skill).
       skills: ['anchor.recall', 'anchor.tonic-name'],
     },
   ],
   templates: [
     { id: 'anchor-hum', kind: 'hum', params: { anchor: true }, questionCount: 10 },
     { id: 'tonic-name-all', kind: 'tonic-name', params: { register: [48, 76], timbres: [...timbres] }, questionCount: 10 },
-    { id: 'dict-3-135', kind: 'dictation', params: { length: [3, 3], degrees: ['1', '3', '5'], start: 'tonic', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
+    { id: 'dict-3-135', kind: 'dictation', params: { length: [4, 5], degrees: ['1', '3', '5'], start: 'tonic', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
     { id: 'dict-4-all', kind: 'dictation', params: { length: [4, 4], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.short', ...dictation }, questionCount: 10 },
     { id: 'dict-5-penta', kind: 'dictation', params: { length: [5, 5], degrees: ['1', '2', '3', '5', '6'], start: 'any', maxLeap: 3, skill: 'melody.pentatonic', ...dictation }, questionCount: 10 },
     { id: 'dict-6-8', kind: 'dictation', params: { length: [6, 8], degrees: [...all], start: 'any', maxLeap: 4, skill: 'melody.medium', ...dictation }, questionCount: 10 },
@@ -264,9 +268,9 @@ export const melody: ContentInput = {
     // Self-graded at one fixed pitch: no key or timbre spread to ask for.
     { id: 'anchor.recall', title: 'Hum your anchor note from memory', mastery: 'theory' },
     { id: 'anchor.tonic-name', title: 'Name the letter of home by ear', mastery: 'ear' },
-    { id: 'melody.short', title: 'Write down a short phrase (3 to 4 notes)', mastery: 'ear' },
+    { id: 'melody.short', title: 'Write down a short phrase (3 to 5 notes)', mastery: 'ear' },
     { id: 'melody.pentatonic', title: 'Write down a pentatonic phrase', mastery: 'ear' },
-    { id: 'melody.medium', title: 'Write down a longer phrase (5 to 8 notes)', mastery: 'ear' },
+    { id: 'melody.medium', title: 'Write down a longer phrase (6 to 8 notes)', mastery: 'ear' },
     { id: 'rhythm.downbeat', title: 'Find beat 1 of each bar', mastery: 'ear' },
     { id: 'rhythm.phrase-end', title: 'Hear where a phrase ends', mastery: 'ear' },
     { id: 'melody.long', title: 'Write down a whole phrase (9 to 16 notes)', mastery: 'ear' },

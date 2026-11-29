@@ -17,7 +17,7 @@ const mk = (ts: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   generatorVersion: 1,
   seed: 1,
   params: {},
-  key: n % 2 ? 'C:major' : 'D:major',
+  key: ['C:major', 'D:major', 'E:major', 'F:major'][n % 4]!,
   timbre: n % 2 ? 'piano' : 'synth',
   answer: '1',
   correct: true,

@@ -15,7 +15,7 @@ const content = { ...all, courses: [home], lessons: all.lessons.filter((l) => ho
 const DAY = 86_400_000;
 const D = 20_000; // a local day number (offset 0 = UTC)
 let n = 0;
-// 20 correct attempts on day `day` for each skill, over two keys and two timbres: mastered that day.
+// 20 correct attempts on day `day` for each skill, over four keys and two timbres: mastered that day.
 const master = (templateId: string, skills: string[], day = D) =>
   skills.flatMap((s) =>
     Array.from({ length: 20 }, (_, i): AttemptRecord => ({
@@ -26,7 +26,7 @@ const master = (templateId: string, skills: string[], day = D) =>
       generatorVersion: 1,
       seed: i,
       params: {},
-      key: i % 2 ? 'C:major' : 'D:major',
+      key: ['C:major', 'D:major', 'E:major', 'F:major'][i % 4]!,
       timbre: i % 2 ? 'piano' : 'synth',
       answer: s.split('.')[1]!,
       correct: true,
