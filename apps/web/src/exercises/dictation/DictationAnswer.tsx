@@ -160,12 +160,12 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3 sm:gap-4 [@media(max-height:600px)]:gap-2">
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
       {/* Groups of four, so long phrases wrap at bar-like places. */}
-      <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap justify-center gap-x-5 gap-y-3">
+      <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 sm:gap-y-3">
         {Array.from({ length: Math.ceil(n / 4) }, (_, g) => (
           <div key={g} className="flex gap-2">
             {Array.from({ length: Math.min(4, n - g * 4) }, (_, j) => slot(g * 4 + j))}

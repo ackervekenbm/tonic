@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -398,13 +398,62 @@ describe('lesson', () => {
     expect(play.mock.calls[0]![0]).toHaveLength(4);
   });
 
-  it('a keyboard figure stays visible with sound locked, with a pill that unlocks audio and loads the piano', async () => {
+  it('a keyboard figure stays visible with sound locked, with no sound pill: the first tap on a key unlocks audio', async () => {
     sound.state = 'locked';
     try {
       await open('/learn/nk-keyboard');
       expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Tap to enable sound' }));
+      expect(screen.queryByRole('button', { name: 'Tap to enable sound' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'C3' }), { detail: 1 }); // a tap: its sound was pointerdown's
       expect(sound.unlock).toHaveBeenCalled();
+    } finally {
+      sound.state = 'ready';
+    }
+  });
+
+  it('while the sounds load, only the last Play plays, and nothing plays after leaving the page', async () => {
+    sound.state = 'locked';
+    let loaded!: () => void;
+    const loading = new Promise<void>((r) => (loaded = r));
+    sound.unlock.mockImplementation(() => loading);
+    try {
+      await open('/learn/home-1-vs-5');
+      const [a, b] = screen.getAllByRole('button', { name: 'Play' });
+      play.mockClear();
+      fireEvent.click(a!);
+      expect(a).toHaveAttribute('aria-busy', 'true');
+      expect(a).toHaveTextContent('Loading sounds…');
+      fireEvent.click(a!); // twice
+      fireEvent.click(b!);
+      expect(a).toHaveAttribute('aria-busy', 'false');
+      await act(async () => loaded());
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(play.mock.calls[0]![0]).toEqual(expect.arrayContaining([expect.objectContaining({ velocity: 0.8 })])); // B: its degrees
+      // Leaving mid-load: the pending Play is dropped.
+      let loaded2!: () => void;
+      const loading2 = new Promise<void>((r) => (loaded2 = r));
+      sound.unlock.mockImplementation(() => loading2);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+      play.mockClear();
+      cleanup();
+      await act(async () => loaded2());
+      expect(play).not.toHaveBeenCalled();
+    } finally {
+      sound.state = 'ready';
+      sound.unlock.mockImplementation(async () => {});
+    }
+  });
+
+  it('an example card says Play even with sound locked; its tap unlocks audio, then plays', async () => {
+    sound.state = 'locked';
+    try {
+      await open('/learn/nk-steps');
+      expect(screen.queryByRole('button', { name: 'Tap to enable sound' })).toBeNull();
+      play.mockClear();
+      sound.unlock.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      expect(sound.unlock).toHaveBeenCalled();
+      await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
     } finally {
       sound.state = 'ready';
     }

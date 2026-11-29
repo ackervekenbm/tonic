@@ -143,6 +143,9 @@ describe('practice screen', () => {
     const status = await answerWith(answer, tap);
     expect(status).toHaveTextContent(`Not quite: it was ${answer}`);
     expect(status).toHaveTextContent(line[answer]);
+    // The badge leads with the right degree, not the pick (whose note sounds first).
+    expect(screen.getByRole('img', { name: `Degree ${answer}` })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: `Degree ${tap}` })).toBeNull();
   });
 
   it('today\'s session with nothing taught yet goes to the first lesson, never an empty player', async () => {
@@ -231,13 +234,25 @@ describe('practice screen', () => {
     for (let i = 0; i < 5; i++) {
       await prompt();
       if (i === 0)
-        expect(screen.getByText(/^Is it home \(1\) or the fifth \(5\)\? Tap an answer to hear it, then Check\./)).toHaveAttribute('aria-live', 'polite');
+        expect(screen.getByText(/^Tap home \(1\) or the fifth \(5\) to hear it, then Check\./)).toHaveAttribute('aria-live', 'polite');
       else expect(screen.queryByText(/Tap an answer to hear it/)).toBeNull();
       const one = screen.getByRole('button', { name: 'Degree 1' });
+      const check = screen.getByRole('button', { name: 'Check' });
+      expect(check).toBeDisabled();
+      expect(check.className).not.toContain('bg-accent');
       fireEvent.pointerDown(one, { button: 0 });
       expect(one).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByRole('status')).toHaveTextContent('Which degree was it?'); // a tap only previews
-      fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+      // Check turns primary once something is selected; Space checks as Enter does, even over the answer button.
+      expect(check.className).toContain('bg-accent');
+      if (i === 1) {
+        const before = fake.play.mock.calls.length;
+        fireEvent.keyDown(one, { key: ' ' });
+        // Checked, not replayed: no new call carries the cadence again.
+        expect(fake.play.mock.calls.slice(before).some(([es]) => es.length >= 16)).toBe(false);
+        // Continue mounts fresh and takes focus from the (now aria-disabled) pick.
+        expect(screen.getByRole('button', { name: 'Tap anywhere to continue' })).toHaveFocus();
+      } else fireEvent.click(check);
       expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
       await settle();
       proceed();
@@ -307,7 +322,7 @@ describe('practice screen', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/practice/home-6-and-7', 'seen');
     await prompt();
-    expect(screen.getByText(/^Is it home \(1\)/)).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByText(/^Tap home \(1\)/)).toHaveAttribute('aria-live', 'polite');
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     await settle();

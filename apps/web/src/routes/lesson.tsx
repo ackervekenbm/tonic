@@ -14,13 +14,14 @@ import { Keyboard } from '../components/Keyboard';
 import { SoundGate } from '../components/SoundGate';
 import { TapCalibration } from '../components/TapCalibration';
 import { getAnchor } from '../lib/anchor';
-import { audio } from '../lib/audio';
+import { audio, useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { getTapOffset } from '../lib/tapOffset';
 import { markSeen } from '../progress/seen';
 import { useMastery } from '../progress/useMastery';
 import { findLesson } from '../practice/usePracticeSession';
 
+const unlockFailed = (err: unknown) => console.error('audio unlock failed', err);
 const STEP = 0.6; // seconds between melody notes
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
@@ -39,19 +40,19 @@ const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
 
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
-function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | null; onPlay: () => void }) {
+/** `loading`: Play was tapped while the sounds load; it plays once they're in. */
+function ExamplePage({ label, play, lit, onPlay, loading }: Example & { lit: string | null; onPlay: () => void; loading: boolean }) {
   const dim = (x: string) => `transition-opacity duration-[var(--dur-fast)] ${lit === x ? '' : lit ? 'opacity-40' : 'opacity-90'}`;
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
-      <SoundGate size="compact">
-        <button type="button" onClick={onPlay} className={pill}>
-          <Play aria-hidden className="size-4" />
-          <Trans>Play</Trans>
-        </button>
-      </SoundGate>
-      <p className="min-w-0 flex-1 text-sm text-muted">{label}</p>
+    // Stacked on a phone, so the caption keeps its width; in a row from sm up.
+    <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line sm:flex-row sm:items-center sm:gap-4">
+      <button type="button" onClick={onPlay} aria-busy={loading} className={`${pill} shrink-0`}>
+        <Play aria-hidden className={`size-4 ${loading ? 'animate-pulse' : ''}`} />
+        {loading ? <Trans>Loading sounds…</Trans> : <Trans>Play</Trans>}
+      </button>
+      <p className="min-w-0 text-sm text-muted sm:flex-1">{label}</p>
       {play !== 'cadence' && ('degrees' in play || 'phrase' in play) && (
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {('degrees' in play ? [...new Set(play.degrees)] : [...new Set(play.phrase)].sort()).map((d) => (
             <span key={d} className={dim(d)}>
               <DegreeBadge degree={Number(d) as 1} size="md" mode={play.mode} />
@@ -69,7 +70,7 @@ function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | nul
         </div>
       )}
       {play !== 'cadence' && ('chords' in play || 'arrangement' in play) && (
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {[...new Set('chords' in play ? play.chords : play.arrangement.progression.map((r) => romanLabel(r, play.arrangement.mode)))].map((c) => (
             <span key={c} className={`${dim(c)} grid h-9 min-w-9 place-content-center rounded-full bg-raised px-2 font-semibold ring-1 ring-line`}>
               {'chords' in play ? romanLabel(c as Roman) : c}
@@ -215,11 +216,16 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   const { practiced, loaded } = useMastery();
   const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Bumped by every stop (another Play, leaving the page): a Play still waiting for the sounds then never plays.
+  const gen = useRef(0);
+  const [pending, setPending] = useState<number | null>(null);
   const stop = () => {
+    gen.current++;
     timers.current.forEach(clearTimeout);
     timers.current = [];
     audio.stopAll();
     setPlaying(null);
+    setPending(null);
   };
   // Leaving the page (or switching lesson) silences it and drops its timers.
   useEffect(() => stop, [lessonId]);
@@ -227,9 +233,26 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   useEffect(() => {
     if (lesson && !lesson.exercises.length) markSeen(userId, lessonId);
   }, [lesson, userId, lessonId]);
+  const sound = useAudioState();
+  const unlockOnTap = sound === 'locked' || sound === 'interrupted' ? () => void audio.unlock().catch(unlockFailed) : undefined;
+  // Play unlocks audio itself (a click may, on mobile) and plays once the piano is in, so no page needs a sound pill.
   const start = (page: number, play: Example['play']) => {
     stop();
-    timers.current = playExample(play, (lit) => setPlaying({ page, lit }), getAnchor(userId).midi);
+    const go = () => void (timers.current = playExample(play, (lit) => setPlaying({ page, lit }), getAnchor(userId).midi));
+    if (sound === 'ready') return go();
+    const id = gen.current;
+    setPending(page);
+    audio.unlock().then(
+      () => {
+        if (id !== gen.current) return;
+        setPending(null);
+        go();
+      },
+      (err: unknown) => {
+        if (id === gen.current) setPending(null);
+        unlockFailed(err);
+      },
+    );
   };
   if (!lesson)
     return (
@@ -243,7 +266,9 @@ function LessonPage({ lessonId }: { lessonId: string }) {
       </section>
     );
   return (
-    <article className="pt-6 lg:pt-0">
+    // Any tap on the page unlocks audio too, so the first key pressed on a keyboard figure sounds: on pointerdown, before
+    // the key plays (enough on desktop), and again on click, which is what unlocks on a touch screen.
+    <article className="pt-6 lg:pt-0" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
       <Link to="/learn" className="text-sm font-medium text-muted hover:text-fg">
         <Trans>Back to Learn</Trans>
       </Link>
@@ -257,15 +282,13 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               ))}
             </div>
           ) : p.type === 'figure' ? (
-            // Always drawn (naming keys needs no sound); the gate pill shows above it until audio is unlocked.
+            // Always drawn (naming keys needs no sound); the page's first tap unlocks audio.
             p.figure === 'keyboard' ? (
               <div key={i} className="grid justify-items-start gap-3">
-                <SoundGate size="compact">{null}</SoundGate>
                 <Keyboard labels="names" playOnPress lit={p.lit} />
               </div>
             ) : p.figure === 'major-scale' ? (
               <figure key={i} aria-labelledby={`scale-${i}`} className="grid justify-items-start gap-3">
-                <SoundGate size="compact">{null}</SoundGate>
                 <Keyboard labels="names" playOnPress lit={C_MAJOR} />
                 <figcaption id={`scale-${i}`} className="text-sm text-muted">
                   <Trans>C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H).</Trans>
@@ -273,7 +296,6 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               </figure>
             ) : p.figure === 'minor-scale' ? (
               <figure key={i} aria-labelledby={`scale-${i}`} className="grid justify-items-start gap-3">
-                <SoundGate size="compact">{null}</SoundGate>
                 <Keyboard labels="names" playOnPress lit={A_MINOR} />
                 <figcaption id={`scale-${i}`} className="text-sm text-muted">
                   <Trans>A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major.</Trans>
@@ -281,7 +303,6 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               </figure>
             ) : p.figure === 'diatonic-chords' ? (
               <div key={i} className="grid justify-items-start gap-3">
-                <SoundGate size="compact">{null}</SoundGate>
                 <DiatonicChords />
               </div>
             ) : p.figure === 'circle-of-fifths' ? (
@@ -323,7 +344,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               </Link>
             </section>
           ) : (
-            <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
+            <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} loading={pending === i} onPlay={() => start(i, p.play as Example['play'])} />
           ),
         )}
       </div>

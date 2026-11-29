@@ -86,7 +86,7 @@ describe('test out of the full Finding home course', () => {
     for (let i = 0; i < 20; i++) {
       await prompt();
       // Each template's first question is guided: the bass one too, though a melody degree-id came first.
-      bassGuided ||= !!screen.queryByText(/^Is it home \(1\), the fourth \(4\),? or the fifth \(5\)\? Tap your answer\./);
+      bassGuided ||= !!screen.queryByText(/^Tap home \(1\), the fourth \(4\),? or the fifth \(5\)\. Replay/);
       const button =
         screen.queryByRole('button', { name: 'Degree 1' }) ?? screen.queryByRole('button', { name: chord }) ?? screen.getByRole('button', { name: `${keyLabel(key)} major` });
       fireEvent.pointerDown(button, { button: 0 });
@@ -115,7 +115,7 @@ describe('test out of Minor & modes', () => {
     await open('/test-out/minor-modes');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await prompt();
-    expect(screen.getByText('Was it major or minor? Tap your answer. Replay plays it all again; Play tonic plays home.')).toBeInTheDocument();
+    expect(screen.getByText('Tap major or minor. Replay plays it all again; Play tonic plays home.')).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Major' }), { button: 0 });
     await settle();
     const [a] = records as AttemptRecord[];
@@ -135,7 +135,7 @@ describe('test out of Chords & progressions', () => {
     await open('/test-out/chords');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await prompt();
-    expect(screen.getByText(/^Was it major or minor\? Tap your answer\./)).toBeInTheDocument();
+    expect(screen.getByText(/^Tap major or minor\. Replay/)).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Major' }), { button: 0 });
     await settle();
     const [a] = records as AttemptRecord[];

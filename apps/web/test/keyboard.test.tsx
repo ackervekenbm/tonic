@@ -70,7 +70,15 @@ describe('Keyboard', () => {
     render(ui({ labels: 'degrees', keyRef: { tonic: 0, mode: 'major' }, tonicMidi: 60, lit: [64] }));
     const e = screen.getByRole('button', { name: 'E4, degree 3' });
     expect(e).toHaveAttribute('aria-current', 'true');
-    expect(e.className).toContain('ring-4');
+    // A white key's outline frames only its part below the black keys.
+    expect(e.querySelector('.ring-4')).not.toBeNull();
+  });
+
+  it('keeps real piano colours in both themes and its own stacking context, under the tab bar', () => {
+    render(ui({ labels: 'names' }));
+    expect(screen.getByRole('button', { name: 'C3' }).className).toContain('bg-key-white');
+    expect(screen.getByRole('button', { name: 'C♯3 / D♭3' }).className).toContain('bg-key-black');
+    expect(screen.getByRole('group', { name: 'Keyboard' }).parentElement!.className).toContain('isolate');
   });
 
   it('in C minor the E♭ key is degree ♭3, in degree 3\'s colour, said "flat 3"', () => {

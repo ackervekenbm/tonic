@@ -119,16 +119,18 @@ export function Keyboard({
         data-lit={isLit || undefined}
         className={`flex flex-col items-center justify-end gap-1 pb-2 text-xs font-medium select-none ${
           black
-            ? 'absolute top-0 z-10 h-3/5 rounded-b-md bg-fg text-bg'
-            : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-surface text-fg'
-        } ${isLit ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : black ? '' : 'ring-1 ring-line'} ${isLit && d ? 'text-on-degree' : ''}`}
+            ? 'absolute top-0 z-10 h-3/5 rounded-b-md bg-key-black text-key-white'
+            : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-key-white text-key-black ring-1 ring-black/15'
+        } ${isLit && black ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : ''} ${isLit && d ? 'text-on-degree' : ''}`}
         style={{
           touchAction: 'manipulation',
           ...(black ? { left: `calc(${(wi / whites.length) * 100}% - 0.9rem)`, width: '1.8rem' } : {}),
           ...(isLit && d ? { backgroundColor: `var(--degree-${d})` } : {}),
         }}
       >
-        {marked === m && <span aria-hidden className="size-2 rounded-full bg-fg ring-2 ring-bg" />}
+        {/* A lit white key's outline frames only the part below the black keys, so it never turns L-shaped. */}
+        {isLit && !black && <span aria-hidden className="pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ring-key-black" />}
+        {marked === m && <span aria-hidden className="size-2 rounded-full bg-current" />}
         {labels === 'names' && <span aria-hidden>{black ? '' : nameOf(m)}</span>}
         {(labels === 'degrees' || (labels === 'tonic' && d === '1')) && d && <span aria-hidden>{degreeLabel(keyRef!, d)}</span>}
       </button>
@@ -136,8 +138,9 @@ export function Keyboard({
   };
 
   return (
-    <div className="w-full overflow-x-auto">
-      <div role="group" aria-label={t`Keyboard`} className="relative flex h-40 min-w-[34rem]">
+    // isolate: the black keys' z-index stays inside, so keys never paint over (or catch taps meant for) the tab bar.
+    <div className="isolate w-full overflow-x-auto">
+      <div role="group" aria-label={t`Keyboard`} className="relative flex h-32 min-w-[34rem] sm:h-40">
         {midis.map((m) => key(m, BLACK.has(m % 12)))}
       </div>
     </div>

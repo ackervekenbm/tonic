@@ -150,6 +150,15 @@ describe('a new exercise kind in the player', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Which chord was it?');
     expect(screen.getByRole('button', { name: 'Replay' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play tonic' })).toBeInTheDocument();
+    // The player's keys work on a kind whose answer UI has no T: T plays home, Space replays the whole question.
+    const playNow = vi.spyOn(fake, 'playNow');
+    fireEvent.keyDown(window, { key: 't' });
+    expect(playNow).toHaveBeenCalledTimes(1);
+    fake.play.mockClear();
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(fake.play).toHaveBeenCalledTimes(1);
+    expect(fake.play.mock.calls[0]![0].length).toBeGreaterThan(4); // the cadence and the chord
+    await act(async () => void vi.advanceTimersByTime(10_000));
     fake.play.mockClear();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'IV' }), { button: 0 });
     expect(fake.play.mock.calls[0]![0]).toHaveLength(4);

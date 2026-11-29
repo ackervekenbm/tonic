@@ -136,7 +136,7 @@ function Chrome({ email }: { email: string }) {
         {t`Skip to content`}
       </a>
       <div className="contents lg:flex lg:min-h-dvh lg:flex-col lg:border-r lg:border-line">
-        <header className="sticky top-0 z-10 flex items-center justify-between bg-bg/85 px-5 pt-[calc(var(--safe-top)+0.75rem)] pb-3 backdrop-blur-xl lg:static lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-4 lg:backdrop-blur-none">
+        <header className="sticky top-0 z-10 flex items-center justify-between bg-bg px-5 pt-[calc(var(--safe-top)+0.75rem)] pb-3 lg:static lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-4">
           <Link to="/" aria-label={t`Tonic, today`}>
             <Wordmark />
           </Link>
