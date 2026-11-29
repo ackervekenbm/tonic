@@ -77,9 +77,10 @@ function TestOut() {
                       <ul className="grid gap-1">
                         {wrong.map(({ lesson, n }) => (
                           <li key={lesson.id}>
-                            <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className="inline-flex min-h-11 items-center gap-2 underline underline-offset-2">
+                            <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className="inline-block py-2.5 underline underline-offset-2">
                               {lesson.title}
-                              <span className="inline-block text-muted">{plural(n, { one: '# wrong', other: '# wrong' })}</span>
+                              <span className="sr-only">, </span>
+                              <span className="ml-1.5 inline-block text-muted">{plural(n, { one: '# wrong', other: '# wrong' })}</span>
                             </Link>
                           </li>
                         ))}

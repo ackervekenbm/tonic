@@ -64,7 +64,7 @@ msgstr "{a} to {b} is a whole step: one key between them."
 #~ msgid "{correct} of {total} correct this session"
 #~ msgstr "{correct} of {total} correct this session"
 
-#: src/routes/practice.tsx:542
+#: src/routes/practice.tsx:543
 msgid "{correct} of {total} right this session"
 msgstr "{correct} of {total} right this session"
 
@@ -178,7 +178,7 @@ msgstr "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn'
 msgid "{n, plural, one {# answer} other {# answers}}"
 msgstr "{n, plural, one {# answer} other {# answers}}"
 
-#: src/routes/testout.tsx:82
+#: src/routes/testout.tsx:83
 msgid "{n, plural, one {# wrong} other {# wrong}}"
 msgstr "{n, plural, one {# wrong} other {# wrong}}"
 
@@ -198,15 +198,15 @@ msgstr "{now} of {total}"
 msgid "{offset} ms"
 msgstr "{offset} ms"
 
-#: src/routes/practice.tsx:596
+#: src/routes/practice.tsx:597
 msgid "{pct}% right over {trials} answers. Mastery takes 20 answers at 90% right."
 msgstr "{pct}% right over {trials} answers. Mastery takes 20 answers at 90% right."
 
-#: src/routes/practice.tsx:598
+#: src/routes/practice.tsx:599
 msgid "{pct}% right over your last 20 answers. Mastery takes 90%."
 msgstr "{pct}% right over your last 20 answers. Mastery takes 90%."
 
-#: src/routes/practice.tsx:600
+#: src/routes/practice.tsx:601
 msgid "{pct}% right. To master it, answer it in more than one key and sound."
 msgstr "{pct}% right. To master it, answer it in more than one key and sound."
 
@@ -252,11 +252,11 @@ msgstr "{target, select, beat {Tap the big area, or press Space, on every beat u
 msgid "{three} walks down through 2 to home."
 msgstr "{three} walks down through 2 to home."
 
-#: src/routes/testout.tsx:104
+#: src/routes/testout.tsx:105
 msgid "{title} is already done."
 msgstr "{title} is already done."
 
-#: src/routes/practice.tsx:594
+#: src/routes/practice.tsx:595
 msgid "{trials} of 20 answers so far. Mastery takes 20 answers at 90% right."
 msgstr "{trials} of 20 answers so far. Mastery takes 20 answers at 90% right."
 
@@ -422,7 +422,7 @@ msgstr "All songs"
 msgid "Already know {skipTitle}? Test out"
 msgstr "Already know {skipTitle}? Test out"
 
-#: src/routes/testout.tsx:117
+#: src/routes/testout.tsx:118
 msgid "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 msgstr "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 
@@ -482,14 +482,14 @@ msgstr "Axis: home first, and V goes to vi."
 #: src/routes/lesson.tsx:264
 #: src/routes/lesson.tsx:273
 #: src/routes/practice.tsx:94
-#: src/routes/practice.tsx:518
+#: src/routes/practice.tsx:519
 #: src/routes/testout.tsx:35
 #: src/routes/testout.tsx:62
-#: src/routes/testout.tsx:107
+#: src/routes/testout.tsx:108
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
-#: src/routes/practice.tsx:518
+#: src/routes/practice.tsx:519
 msgid "Back to Today"
 msgstr "Back to Today"
 
@@ -877,7 +877,7 @@ msgstr "Forget this song: {0}"
 msgid "Go to Find the key"
 msgstr "Go to Find the key"
 
-#: src/routes/testout.tsx:90
+#: src/routes/testout.tsx:91
 msgid "Go to the first lesson"
 msgstr "Go to the first lesson"
 
@@ -1014,7 +1014,7 @@ msgstr "Hum your anchor note ({name})"
 msgid "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 msgstr "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 
-#: src/routes/practice.tsx:549
+#: src/routes/practice.tsx:550
 msgid "Hummed {hummed}: {nailed} nailed, {close} close"
 msgstr "Hummed {hummed}: {nailed} nailed, {close} close"
 
@@ -1233,7 +1233,7 @@ msgstr "Mark {0} as verified"
 msgid "Marked key"
 msgstr "Marked key"
 
-#: src/routes/practice.tsx:576
+#: src/routes/practice.tsx:577
 #: src/routes/profile.tsx:263
 msgid "Mastered"
 msgstr "Mastered"
@@ -1328,7 +1328,7 @@ msgstr "New skill mastered!"
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
 
-#: src/routes/practice.tsx:563
+#: src/routes/practice.tsx:564
 msgid "Next review in {dueIn} days"
 msgstr "Next review in {dueIn} days"
 
@@ -1381,7 +1381,7 @@ msgstr "Not calibrated yet"
 msgid "Not enough space on this device for this song."
 msgstr "Not enough space on this device for this song."
 
-#: src/routes/testout.tsx:123
+#: src/routes/testout.tsx:124
 msgid "Not now"
 msgstr "Not now"
 
@@ -1658,11 +1658,11 @@ msgstr "Replay"
 msgid "Reveal"
 msgstr "Reveal"
 
-#: src/routes/practice.tsx:563
+#: src/routes/practice.tsx:564
 msgid "Review due today"
 msgstr "Review due today"
 
-#: src/routes/practice.tsx:563
+#: src/routes/practice.tsx:564
 msgid "Review due tomorrow"
 msgstr "Review due tomorrow"
 
@@ -1776,7 +1776,7 @@ msgstr "Speed"
 #: src/components/TapCalibration.tsx:106
 #: src/exercises/tap-beat/TapAnswer.tsx:138
 #: src/routes/practice.tsx:229
-#: src/routes/testout.tsx:132
+#: src/routes/testout.tsx:133
 msgid "Start"
 msgstr "Start"
 
@@ -1791,7 +1791,7 @@ msgid "Start practice"
 msgstr "Start practice"
 
 #. placeholder {0}: wrong[0]!.lesson.title
-#: src/routes/testout.tsx:90
+#: src/routes/testout.tsx:91
 msgid "Start with {0}"
 msgstr "Start with {0}"
 
@@ -2050,7 +2050,7 @@ msgstr "Tonic, today"
 msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 
-#: src/routes/practice.tsx:584
+#: src/routes/practice.tsx:585
 msgid "Towards mastery: {title}"
 msgstr "Towards mastery: {title}"
 
@@ -2105,7 +2105,7 @@ msgstr "Up a whole step"
 msgid "Up a whole step: the new home is two half steps higher, a bigger lift."
 msgstr "Up a whole step: the new home is two half steps higher, a bigger lift."
 
-#: src/routes/practice.tsx:556
+#: src/routes/practice.tsx:557
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 

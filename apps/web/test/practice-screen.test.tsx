@@ -216,6 +216,20 @@ describe('practice screen', () => {
     expect(await screen.findByText('Next review in 3 days')).toBeInTheDocument();
     expect(screen.queryByText(/Up from/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
+    // Degree 5 isn't mastered, so the lesson isn't done: practise it again rather than move on.
+    expect(screen.queryByRole('link', { name: /^Next lesson: / })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
+  });
+
+  it('once the lesson is done, the summary offers the next lesson first', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHome();
+    const five = past(20, 20).map((a, i) => ({ ...a, skillIds: ['degree.5.major'], clientTs: new Date(1_600_000_000_000 + i * 1000).toISOString() }));
+    await open('/practice/home-1-vs-5', 'practised', [...five, ...past(20, 20)]);
+    await playAllHome();
+    const next = await screen.findByRole('link', { name: /^Next lesson: / });
+    expect(next).toHaveAttribute('href', '/learn/nk-keyboard'); // the first lesson not done: Notes & keyboard comes first
+    expect(next.className).toContain('bg-accent');
   });
 
   it('an unread lesson opened directly goes to the lesson page', async () => {

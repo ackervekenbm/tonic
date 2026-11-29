@@ -506,7 +506,8 @@ function Summary({ results, before, log, home, lessonId, onAgain }: { results: S
       <h1 className="text-3xl font-semibold tracking-tight">
         {celebrate ? <Trans>New skill mastered!</Trans> : <Trans>Session complete</Trans>}
       </h1>
-      {lesson && <p className="mt-2 text-muted">{lesson.title}</p>}
+      {/* The lesson's name, unless its one skill already says it. */}
+      {lesson && !results.some((r) => content.skills.find((k) => k.id === r.skillId)?.title === lesson.title) && <p className="mt-2 text-muted">{lesson.title}</p>}
       <ul className="mt-8 grid gap-3">
         {results.map((r) => (
           <SkillRow key={r.skillId} result={r} status={status?.[r.skillId]} />
