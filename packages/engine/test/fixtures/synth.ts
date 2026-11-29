@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { createRng } from '../../src/rng';
 
 export interface SynthEvent { midi: number; start: number; dur: number; gain?: number; harmonics?: number }

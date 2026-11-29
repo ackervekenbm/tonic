@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { SongListResponse, SongMeta } from '@tonic/shared';
 import { deleteSongRemote, getSongsRemote, putSongRemote } from '../lib/api';
 import { forgetRemote, getSong, isDirty, listSongs, mergeRemote, setRemote } from '../songs/store';

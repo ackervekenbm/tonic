@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 export const MAX_BYTES = 50 * 1024 * 1024;
 export const MAX_SECONDS = 600;
 export const SR = 11025;

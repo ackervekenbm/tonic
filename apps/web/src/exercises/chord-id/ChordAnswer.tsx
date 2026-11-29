@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { romanLabel, type ChordIdQuestion } from '@tonic/engine';
 import { Choices } from '../Choices';
 import type { AnswerProps } from '../registry';

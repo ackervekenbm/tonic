@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { arrangement } from '../arrangement';
 import type { NoteEvent } from '../events';
 import { createRng, type Rng } from '../rng';

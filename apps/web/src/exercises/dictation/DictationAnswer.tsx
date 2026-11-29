@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { Trans, useLingui } from '@lingui/react/macro';
 import { compare, phrase, type Degree, type DictationQuestion, type Mode } from '@tonic/engine';
 import { Check, Delete, Play, X } from 'lucide-react';

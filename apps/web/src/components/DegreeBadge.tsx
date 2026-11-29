@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { useLingui } from '@lingui/react/macro';
 import { degreeLabel, type Degree, type Mode } from '@tonic/engine';
 import { degreeName } from '../lib/degree';

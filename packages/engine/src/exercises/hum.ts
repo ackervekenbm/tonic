@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import type { Degree, Key, Mode } from '../theory';
 import { generateDegreeId, type Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';

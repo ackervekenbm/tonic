@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import type { AttemptRecord, SongPut } from '@tonic/shared';
 
 // Same origin in production (the API serves the SPA) and via the Vite proxy in dev; cookies go along.

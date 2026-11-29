@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { createRng } from '../src/rng';

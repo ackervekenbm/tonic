@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 // Local real-song report: pnpm test:analyser:songs <dir>, with <dir>/labels.csv as `file,tonic,mode`
 // (e.g. `song1.mp3,A,minor`). Nothing here runs in CI and no audio leaves the machine. Always exits 0.
 import { readFile } from 'node:fs/promises';

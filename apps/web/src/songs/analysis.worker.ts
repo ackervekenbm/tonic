@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 // The analyser modules directly, not the engine barrel, so this chunk stays small.
 import { trackBeats, type BeatTrack } from '@tonic/engine/src/analyser/beats';
 import { analyseKey, type KeyAnalysis } from '@tonic/engine/src/analyser/key';

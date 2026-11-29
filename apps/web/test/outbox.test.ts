@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { flushOutbox, openAttemptLog, openUserLog } from '../src/sync/outbox';

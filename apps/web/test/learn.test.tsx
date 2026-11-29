@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

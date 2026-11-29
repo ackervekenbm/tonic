@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { describe, expect, it } from 'vitest';
 import { cadence, DEFAULT_ANCHOR_MIDI, fromAnchor, generate, KIND_REGISTRY, PC_NAMES, type TonicNameParams } from '../src';
 

@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import type { PitchClass } from '../theory';
 import { chromagram, estimateTuning, type Chromagram } from './chroma';
 import { DEFAULT_PROFILE, PROFILES, type ProfileId } from './profiles';

@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { Trans } from '@lingui/react/macro';
 import { beatGrid, scoreTake, type TapBeatQuestion } from '@tonic/engine';
 import { RotateCcw } from 'lucide-react';

@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { PROGRESSIONS, romanLabel, type ProgressionIdQuestion, type ProgressionSet } from '@tonic/engine';

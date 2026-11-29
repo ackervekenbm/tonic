@@ -1,3 +1,6 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+
 import { count, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { attempts, user } from '../src/db/schema.js';
