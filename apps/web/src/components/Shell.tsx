@@ -113,10 +113,10 @@ function SignedIn({ email, log }: { email: string; log: AttemptLog }) {
     return () => window.removeEventListener(UNAUTHORIZED, on);
   }, []);
   const value = useMemo(() => ({ log, pulled }), [log, pulled]);
-  const fullScreen = useLocation({ select: (l) => l.pathname.startsWith('/practice/') || /^\/session\/?$/.test(l.pathname) });
+  const fullScreen = useLocation({ select: (l) => /^\/(practice|test-out)\//.test(l.pathname) || /^\/session\/?$/.test(l.pathname) });
   return (
     <AttemptLogContext.Provider value={value}>
-      {/* The exercise player is full-screen: no chrome behind it to tab into or be announced (WCAG 2.4.3, 2.4.11). */}
+      {/* The exercise player and test-outs are full-screen: no chrome behind them to tab into or be announced (WCAG 2.4.3, 2.4.11). */}
       {fullScreen ? (
         <main id="main">
           <Outlet />
@@ -143,7 +143,7 @@ function Chrome({ email }: { email: string }) {
           <Link
             to="/profile"
             aria-label={t`Profile`}
-            className="grid size-9 place-items-center rounded-full bg-raised text-sm font-semibold uppercase ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:scale-105 data-[status=active]:ring-2 data-[status=active]:ring-ring lg:hidden"
+            className="grid size-11 place-items-center rounded-full bg-raised text-sm font-semibold uppercase ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:scale-105 data-[status=active]:ring-2 data-[status=active]:ring-ring lg:hidden"
           >
             {email[0]}
           </Link>

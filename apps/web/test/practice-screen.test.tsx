@@ -26,9 +26,11 @@ import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
 import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
-import { generateDegreeId, type DegreeIdParams } from '@tonic/engine';
+import { generate, generateDegreeId, type DegreeIdParams } from '@tonic/engine';
+import { COACH, SOUND } from '../src/exercises/registry';
 import { content } from '../src/practice/usePracticeSession';
-import { Route as Practice } from '../src/routes/practice';
+import { _resetSeen } from '../src/progress/seen';
+import { guide, Route as Practice } from '../src/routes/practice';
 import { Route as Session } from '../src/routes/session';
 
 // A lesson already practised (one earlier attempt), or only read (seen), or neither.
@@ -41,15 +43,17 @@ const earlier = {
   selfGrade: null,
   clientTs: new Date(1_700_000_000_000).toISOString(),
 };
-async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = [], checked = true) {
+async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = [], checked = true, storage: Record<string, string[]> = {}) {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
   records.length = 0;
   if (history === 'practised') records.push(earlier);
   records.push(...before);
   localStorage.clear();
+  _resetSeen();
   clearAudioChecked();
   if (checked) setAudioChecked();
   if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5', 'home-hum', 'home-6-and-7']));
+  for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, JSON.stringify(v));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
@@ -113,7 +117,11 @@ describe('practice screen', () => {
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
     expect(records).toHaveLength(21); // the earlier attempt and this session's 20
     expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
-    expect(screen.getAllByText(/correct this session/)).toHaveLength(2);
+    expect(screen.getAllByText(/right this session/)).toHaveLength(2);
+    expect(await screen.findAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(2);
+    expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ answers so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
   });
 
   // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.
@@ -202,6 +210,14 @@ describe('practice screen', () => {
     expect(await screen.findByText(/Up from \d+% to \d+%/)).toBeInTheDocument();
   });
 
+  it('at 9 in 10 but on one sound only, the summary says just that', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHome();
+    await open('/practice/home-1-vs-5'); // a new skill stays on piano: 20 right, several keys, one sound
+    await playAllHome();
+    expect(await screen.findByText('Nearly there: answer it in another sound to master it.')).toBeInTheDocument();
+  });
+
   it('the summary says when a mastered skill is next reviewed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHome();
@@ -210,6 +226,20 @@ describe('practice screen', () => {
     expect(await screen.findByText('Next review in 3 days')).toBeInTheDocument();
     expect(screen.queryByText(/Up from/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
+    // Degree 5 isn't mastered, so the lesson isn't done: practise it again rather than move on.
+    expect(screen.queryByRole('link', { name: /^Next lesson: / })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
+  });
+
+  it('once the lesson is done, the summary offers the next lesson first', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHome();
+    const five = past(20, 20).map((a, i) => ({ ...a, skillIds: ['degree.5.major'], clientTs: new Date(1_600_000_000_000 + i * 1000).toISOString() }));
+    await open('/practice/home-1-vs-5', 'practised', [...five, ...past(20, 20)]);
+    await playAllHome();
+    const next = await screen.findByRole('link', { name: /^Next lesson: / });
+    expect(next).toHaveAttribute('href', '/learn/nk-keyboard'); // the first lesson not done: Notes & keyboard comes first
+    expect(next.className).toContain('bg-accent');
   });
 
   it('an unread lesson opened directly goes to the lesson page', async () => {
@@ -225,6 +255,8 @@ describe('practice screen', () => {
     const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (frames.push(cb), frames.length));
     await open('/practice/home-1-vs-5', 'seen');
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    // The first degree-id ever: its guided warm-up can't be skipped.
+    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
     // The live region exists empty first: text that arrives with its region is usually not announced.
     const coach = document.querySelector('[aria-live="polite"]');
     expect(coach).toBeEmptyDOMElement();
@@ -260,6 +292,7 @@ describe('practice screen', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
     await act(async () => {});
     expect(records).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['home-1-vs-5']); // not offered again
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(screen.getByText('1/10')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
@@ -329,5 +362,61 @@ describe('practice screen', () => {
     proceed();
     await prompt();
     expect(screen.getByText(/grade yourself honestly/)).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('a finished warm-up is remembered: the lesson opens on the scored questions', async () => {
+    await open('/practice/home-1-vs-5', 'seen', [], true, { 'tonic.warmedUp.u1': ['home-1-vs-5'] });
+    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
+  });
+
+  it('a warm-up of a kind practised before can be skipped, and is then remembered', async () => {
+    await open('/practice/nk-accidentals', 'new', [{ ...earlier, templateId: 'name-naturals', skillIds: ['notes.naturals'], key: '-' }], true, { 'tonic.seen.u1': ['nk-accidentals'] });
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument(); // the cue stays
+    fireEvent.click(screen.getByRole('button', { name: 'Skip warm-up' }));
+    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['nk-accidentals']);
+  });
+
+  it('cadences keep their own guided first question after the loops: no skip', async () => {
+    await open('/practice/chords-cadences', 'new', [{ ...earlier, templateId: 'prog-loops-3', skillIds: ['progression.axis'] }], true, { 'tonic.seen.u1': ['chords-cadences'] });
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
+  });
+
+  it('a Song lab attempt or a removed template in the log doesn\'t break the warm-up', async () => {
+    const odd = [
+      { ...earlier, templateId: 'song-find-key', skillIds: ['song.tonic'] },
+      { ...earlier, templateId: 'no-such-template' },
+    ];
+    await open('/practice/home-1-vs-5', 'seen', odd);
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(guide('song-find-key')).toBeNull();
+  });
+
+  it('every template has a guide, the same whatever the seed; the progression sets each have their own', () => {
+    for (const t of content.templates) expect(guide(t.id)).toMatch(/\S/);
+    // The guide is the first-question lines; no template's lines depend on the question drawn.
+    for (const t of content.templates) {
+      const lines = (seed: number) => {
+        const q = generate(t, seed);
+        return JSON.stringify(COACH[q.kind].first(q, !!SOUND[q.kind]?.preview));
+      };
+      expect(lines(2), t.id).toBe(lines(3));
+    }
+    expect(new Set(['prog-loops-3', 'prog-cadences', 'prog-borrowed'].map(guide)).size).toBe(3);
+    expect(guide('name-naturals')).toBe(guide('name-accidentals'));
+  });
+
+  it('the bass warm-up keeps its guided first question even after melody degrees: no skip', async () => {
+    await open('/practice/home-bass', 'new', [earlier], true, { 'tonic.seen.u1': ['home-bass'] });
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
+  });
+
+  it('naming keys needs no sound: no gate or audio check before it', async () => {
+    await open('/practice/nk-keyboard', 'seen', [], false);
+    expect(await screen.findByText('Which note has the dot?')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Did you hear a chord?' })).toBeNull();
   });
 });

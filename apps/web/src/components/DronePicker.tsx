@@ -50,7 +50,7 @@ export function DronePicker({ note }: { note?: { pc: PitchClass } | null }) {
         >
           <Trans>Drone</Trans>
         </button>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
           <Trans>Volume</Trans>
           <input
             type="range"
@@ -59,6 +59,7 @@ export function DronePicker({ note }: { note?: { pc: PitchClass } | null }) {
             value={volume}
             aria-label={t`Drone volume`}
             aria-valuetext={`${volume}%`}
+            className="h-11"
             onChange={(e) => {
               const v = Number(e.target.value);
               setVolume(v);

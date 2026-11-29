@@ -33,16 +33,17 @@ vi.mock('@tonic/content', async (orig) => {
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
-import { setAudioChecked } from '../src/lib/audioCheck';
+import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
 import { content } from '../src/practice/usePracticeSession';
 import { testedOutCourses } from '../src/progress/testOut';
 import { Route as TestOut } from '../src/routes/testout';
 
-async function open(path: string, before: unknown[] = []) {
+async function open(path: string, before: unknown[] = [], checked = true) {
   vi.stubGlobal('scrollTo', vi.fn());
   records.length = 0;
   records.push(...before);
-  setAudioChecked();
+  clearAudioChecked();
+  if (checked) setAudioChecked();
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const testOut = createRoute({ getParentRoute: () => app, path: '/test-out/$courseId', component: TestOut.options.component });
@@ -122,6 +123,11 @@ describe('test out', () => {
     await runThrough();
     expect(screen.getByText('0 of 20: not quite. The lessons are waiting.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to the first lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
+    // Where it went wrong: each lesson with a miss, linked, with its count.
+    expect(screen.getByRole('heading', { name: 'Where it went wrong' })).toBeInTheDocument();
+    const wrong = screen.getAllByRole('link', { name: / wrong$/ });
+    expect(wrong[0]).toHaveAttribute('href', '/learn/home-1-vs-5');
+    expect(wrong.reduce((n, a) => n + parseInt(a.querySelector('span:last-child')!.textContent!), 0)).toBe(20);
     expect(testedOutCourses(records as AttemptRecord[]).size).toBe(0);
   });
 
@@ -141,5 +147,22 @@ describe('test out', () => {
   it('an unknown course links back to Learn', async () => {
     await open('/test-out/nope');
     expect(screen.getByText("We couldn't find that course.")).toBeInTheDocument();
+  });
+
+  it('a mixed run asks "Did you hear a chord?" only when the first question with sound comes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/test-out/notes-keyboard', [], false);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    // Naming the white keys, then the black keys: silent, so no check yet.
+    for (let i = 0; i < 2; i++) {
+      await prompt();
+      expect(screen.getByText('Which note has the dot?')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Did you hear a chord?' })).toBeNull();
+      fireEvent.pointerDown(document.querySelector('button[aria-keyshortcuts="1"]')!, { button: 0 });
+      await settle();
+      proceed();
+    }
+    // Higher or lower plays two notes: the check comes first.
+    expect(await screen.findByRole('heading', { name: 'Did you hear a chord?' })).toBeInTheDocument();
   });
 });

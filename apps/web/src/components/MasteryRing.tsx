@@ -6,8 +6,8 @@ import { useLingui } from '@lingui/react/macro';
 const R = 26;
 const C = 2 * Math.PI * R;
 
-/** Fraction of a lesson's skills mastered. */
-export function MasteryRing({ mastered, total }: { mastered: number; total: number }) {
+/** A lesson's skills mastered, named; the ring fills by `progress` (0–1, see `skillProgress`), else by the share mastered. */
+export function MasteryRing({ mastered, total, progress }: { mastered: number; total: number; progress?: number }) {
   const { t } = useLingui();
   return (
     <div role="img" aria-label={t`${mastered} of ${total} skills mastered`} className="size-16 shrink-0">
@@ -22,7 +22,7 @@ export function MasteryRing({ mastered, total }: { mastered: number; total: numb
           strokeLinecap="round"
           className="stroke-accent transition-[stroke-dashoffset] duration-[var(--dur-slow)] ease-[var(--ease-out)]"
           strokeDasharray={C}
-          strokeDashoffset={C * (1 - (total ? mastered / total : 0))}
+          strokeDashoffset={C * (1 - (progress ?? (total ? mastered / total : 0)))}
         />
       </svg>
     </div>

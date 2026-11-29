@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { degreeLabel, localDay, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
+import { degreeLabel, generate, localDay, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -18,17 +18,19 @@ import { audio } from '../lib/audio';
 import { getAnchor } from '../lib/anchor';
 import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
-import { stageTimbres, type PlanItem } from '../practice/plan';
+import { stageTimbres, todayPlan, type PlanItem } from '../practice/plan';
 import {
   content,
   findLesson,
   FIRST_SESSION_COUNT,
+  isSilent,
   usePracticeSession,
   WARMUP_COUNT,
   type SkillResult,
 } from '../practice/usePracticeSession';
-import { isLessonSeen, seenLessons } from '../progress/seen';
-import { useMastery } from '../progress/useMastery';
+import { isLessonSeen, markWarmedUp, seenLessons, warmedUpLessons } from '../progress/seen';
+import { isLessonDone, practicedTemplates, testedOutCourses } from '../progress/testOut';
+import { skillProgress, useMastery } from '../progress/useMastery';
 import type { AttemptLog } from '../sync/outbox';
 
 type Session = ReturnType<typeof usePracticeSession>;
@@ -37,6 +39,9 @@ const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 const primary =
   'inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-95';
+const unlockOnTap = () => {
+  if (audio.getState() !== 'ready') audio.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
+};
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 
 /** A key's name next to its control, for a mouse and keyboard only; drawn by CSS, so it stays out of the control's text. */
@@ -92,7 +97,26 @@ function NotFound() {
   );
 }
 
-/** Unread lesson → its page. First time (no attempts) → unscored warm-up, then a short scored session. */
+const guides = new Map<string, string | null>();
+/**
+ * A template's guided first question, as the warm-up says it (its `COACH` first lines): templates with the same guide
+ * teach the same thing. Null for an id that isn't a content template (a Song lab attempt, a removed template).
+ */
+export const guide = (id: string): string | null => {
+  if (!guides.has(id)) {
+    const t = content.templates.find((t) => t.id === id);
+    const q = t && generate(t, 1);
+    const lines = q && COACH[q.kind].first(q, !!SOUND[q.kind]?.preview);
+    guides.set(id, lines ? `${lines.listening}\n${lines.answering}` : null);
+  }
+  return guides.get(id)!;
+};
+
+/**
+ * Unread lesson → its page. First time (no attempts) → unscored warm-up, then a short scored session. A warm-up finished or
+ * skipped isn't offered again; it can be skipped only when every kind in the lesson was practised before (its guided first
+ * question already seen elsewhere).
+ */
 function Practice({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
   const { practiced, attempts, loaded } = useMastery();
@@ -100,6 +124,7 @@ function Practice({ lessonId }: { lessonId: string }) {
   // Decided once, when the log is read: this session's own attempts don't turn it into a non-first visit.
   const [first, setFirst] = useState<boolean>();
   const [scored, setScored] = useState(false);
+  const [round, setRound] = useState(0);
   if (loaded && first === undefined) setFirst(!lesson.exercises.some((t) => practiced.has(t)));
   if (!loaded || first === undefined) return null;
   // Theory only: nothing to practise, the lesson page is the lesson.
@@ -112,25 +137,37 @@ function Practice({ lessonId }: { lessonId: string }) {
       lesson.exercises.map((templateId) => ({ templateId, count: count ?? content.templates.find((t) => t.id === templateId)!.questionCount })),
       attempts,
     );
-  if (!first) return <PracticeRun plan={plan()} />;
-  return (
-    <PracticeRun
-      key={String(scored)}
-      plan={plan(scored ? FIRST_SESSION_COUNT : WARMUP_COUNT)}
-      warmup={!scored}
-      onStart={() => setScored(true)}
-    />
-  );
+  const again = () => {
+    setFirst(false);
+    setRound((n) => n + 1);
+  };
+  if (!first) return <PracticeRun key={round} plan={plan()} lessonId={lessonId} onAgain={again} />;
+  const warmedUp = () => markWarmedUp(userId, lessonId);
+  if (scored || warmedUpLessons(userId).has(lessonId))
+    return <PracticeRun key="scored" plan={plan(FIRST_SESSION_COUNT)} lessonId={lessonId} onAgain={again} />;
+  const known = new Set([...practiced].map(guide).filter((g): g is string => g !== null));
+  const skippable = lesson.exercises.every((t) => known.has(guide(t) ?? ''));
+  const start = () => {
+    warmedUp();
+    setScored(true);
+  };
+  return <PracticeRun key="warmup" plan={plan(WARMUP_COUNT)} warmup onStart={start} onSkip={skippable ? start : undefined} onWarmedUp={warmedUp} />;
 }
 
 /**
  * `home`: started from Today (/session), so leaving goes back there rather than to Learn.
  * `testOut`: the run id stamped on its attempts; each kind's first question is guided and `summary` replaces the usual one.
+ * `lessonId`: the lesson practised, for the summary's next step. `onAgain`: Practise again. Warm-up only: `onStart` starts
+ * the scored questions, `onSkip` (when offered) skips the rest, `onWarmedUp` runs when the warm-up is done.
  */
 export function PracticeRun({
   plan,
   warmup = false,
   onStart,
+  onSkip,
+  onWarmedUp,
+  onAgain,
+  lessonId,
   home = false,
   testOut,
   summary,
@@ -138,9 +175,13 @@ export function PracticeRun({
   plan: PlanItem[];
   warmup?: boolean;
   onStart?: () => void;
+  onSkip?: () => void;
+  onWarmedUp?: () => void;
+  onAgain?: () => void;
+  lessonId?: string;
   home?: boolean;
   testOut?: string;
-  summary?: (right: number, total: number) => ReactNode;
+  summary?: (right: number, total: number, missed: string[]) => ReactNode;
 }) {
   const { t } = useLingui();
   const log = useAttemptLog();
@@ -149,10 +190,13 @@ export function PracticeRun({
   // Attempts before this session, to tell which skills become mastered in it.
   const [before] = useState(() => log.all());
   const done = s.phase === 'summary' ? s.total : s.index + (s.phase === 'feedback' ? 1 : 0);
+  useEffect(() => {
+    if (warmup && s.phase === 'summary') onWarmedUp?.();
+  }, [warmup, s.phase]);
   return (
     <>
       <header className="flex items-center gap-4">
-        <Link to={home ? '/' : '/learn'} aria-label={t`End practice`} className="-ml-2 grid size-10 place-items-center rounded-full text-muted hover:text-fg">
+        <Link to={home ? '/' : '/learn'} aria-label={t`End practice`} className="-ml-2 grid size-11 place-items-center rounded-full text-muted hover:text-fg">
           <X aria-hidden className="size-5" />
         </Link>
         <div
@@ -178,6 +222,13 @@ export function PracticeRun({
           </span>
         )}
       </header>
+      {warmup && onSkip && s.phase !== 'summary' && (
+        <div className="-mb-2 flex justify-end">
+          <button type="button" onClick={onSkip} className="-mr-3 h-11 rounded-full px-3 text-sm font-medium underline underline-offset-2 hover:bg-raised">
+            <Trans>Skip warm-up</Trans>
+          </button>
+        </div>
+      )}
       {s.saveFailed && (
         <p role="alert" className="mt-3 text-center text-sm text-danger">
           <Trans>Some answers couldn't be saved on this device and won't count towards mastery.</Trans>
@@ -193,15 +244,22 @@ export function PracticeRun({
           </button>
         </section>
       ) : s.phase === 'summary' && summary ? (
-        summary(s.right, s.total)
+        summary(s.right, s.total, s.missed)
       ) : s.phase === 'summary' ? (
-        <Summary results={s.results} before={before} log={log} home={home} />
+        <Summary results={s.results} before={before} log={log} home={home} lessonId={lessonId} onAgain={onAgain} />
       ) : (
         // min-h-0 down to the player, so it fits the screen: the pad stays in view and only the prompt scrolls.
         <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6">
-          <SoundGate>
-            <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && s.firstOfTemplate} />
-          </SoundGate>
+          {isSilent(s.question) ? (
+            // Nothing plays until the answer, so no gate: the answer's tap unlocks sound for its feedback note.
+            <div className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
+              <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && s.firstOfTemplate} />
+            </div>
+          ) : (
+            <SoundGate>
+              <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && s.firstOfTemplate} />
+            </SoundGate>
+          )}
         </div>
       )}
     </>
@@ -390,9 +448,13 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
 }
 
 type Status = Record<string, { mastery: Mastery; was: Mastery; newly: boolean; dueIn: number | null }>;
+/** The next step offered: the lesson after this one once it is done, else this one again. */
+type Next = { nextLesson: { id: string; title: string } | null; more: boolean };
 
-function Summary({ results, before, log, home }: { results: SkillResult[]; before: Promise<AttemptRecord[]>; log: AttemptLog; home: boolean }) {
+function Summary({ results, before, log, home, lessonId, onAgain }: { results: SkillResult[]; before: Promise<AttemptRecord[]>; log: AttemptLog; home: boolean; lessonId?: string; onAgain?: () => void }) {
+  const userId = useSession().data?.user.id ?? '';
   const [status, setStatus] = useState<Status | null>(null);
+  const [next, setNext] = useState<Next | null>(null);
   useEffect(() => {
     let live = true;
     // IndexedDB runs transactions in order, so all() sees every attempt added during the session.
@@ -408,86 +470,151 @@ function Summary({ results, before, log, home }: { results: SkillResult[]; befor
         return [skillId, { mastery, was: prev, newly: mastery.mastered && !prev.mastered, dueIn: mastery.mastered && dueDay !== null ? dueDay - today : null }] as const;
       });
       setStatus(Object.fromEntries(entries));
+      // The next step, from the log as it is now: Today's plan, or this lesson's place in the course.
+      const seen = seenLessons(userId);
+      const testedOut = testedOutCourses(now);
+      const mastery = new Map(content.skills.map((k) => [k.id, masteryOf(now, k.id, k.mastery)]));
+      const practiced = practicedTemplates(now);
+      const done = (l: (typeof content.lessons)[number]) => isLessonDone(l, mastery, seen, testedOut, practiced);
+      const lessonOf = (id: string | null | undefined) => {
+        const l = id ? findLesson(id) : undefined;
+        return l ? { id: l.id, title: l.title } : null;
+      };
+      if (home) {
+        const plan = todayPlan(content, now, today, tz, seen, testedOut);
+        setNext({ nextLesson: lessonOf(plan.newLessonId), more: plan.items.length > 0 });
+      } else {
+        const lesson = lessonId ? findLesson(lessonId) : undefined;
+        setNext({ nextLesson: lesson && done(lesson) ? lessonOf(content.lessons.find((l) => !done(l))?.id) : null, more: true });
+      }
     }, (err: unknown) => console.error('mastery unavailable', err));
     return () => void (live = false);
     // Results are final once the summary shows; read them once.
   }, [before, log]);
 
   const celebrate = status && Object.values(status).some((s) => s.newly);
+  const lesson = lessonId ? findLesson(lessonId) : undefined;
+  const nextLesson = next?.nextLesson;
+  const again = !!next?.more && !!onAgain;
   return (
     <section className="mt-10 flex flex-1 flex-col">
       <h1 className="text-3xl font-semibold tracking-tight">
         {celebrate ? <Trans>New skill mastered!</Trans> : <Trans>Session complete</Trans>}
       </h1>
+      {/* The lesson's name, unless its one skill already says it. */}
+      {lesson && !results.some((r) => content.skills.find((k) => k.id === r.skillId)?.title === lesson.title) && <p className="mt-2 text-muted">{lesson.title}</p>}
       <ul className="mt-8 grid gap-3">
         {results.map((r) => (
           <SkillRow key={r.skillId} result={r} status={status?.[r.skillId]} />
         ))}
       </ul>
-      <Link to={home ? '/' : '/learn'} className={`${pill} mt-10 self-center`}>
-        {home ? <Trans>Back to Today</Trans> : <Trans>Back to Learn</Trans>}
-      </Link>
+      <div className="mt-10 flex flex-col items-center gap-3">
+        {/* The first offered is the main button. */}
+        {nextLesson && (
+          <Link to="/learn/$lessonId" params={{ lessonId: nextLesson.id }} className={primary}>
+            <Trans>Next lesson: {nextLesson.title}</Trans>
+          </Link>
+        )}
+        {again && (
+          <button type="button" onClick={onAgain} className={nextLesson ? pill : primary}>
+            <Trans>Practise again</Trans>
+          </button>
+        )}
+        {lesson && (
+          <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className={nextLesson || again ? pill : primary}>
+            <Trans>Review the lesson</Trans>
+          </Link>
+        )}
+        <Link to={home ? '/' : '/learn'} className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted hover:text-fg">
+          {home ? <Trans>Back to Today</Trans> : <Trans>Back to Learn</Trans>}
+        </Link>
+      </div>
     </section>
   );
 }
 
 function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, status }: { result: SkillResult; status?: Status[string] }) {
+  const { t } = useLingui();
   const title = content.skills.find((k) => k.id === skillId)?.title ?? skillId;
-  const pct = Math.round((status?.mastery.accuracy ?? 0) * 100);
-  const trials = status?.mastery.trials ?? 0;
+  const ms = status?.mastery;
+  const pct = Math.round((ms?.accuracy ?? 0) * 100);
+  const trials = ms?.trials ?? 0;
   const from = status ? Math.round(status.was.accuracy * 100) : 0;
   const improved = !!status && status.was.trials >= 5 && trials >= 5 && pct - from >= 5;
   const dueIn = status?.dueIn;
+  const towards = Math.round(skillProgress(ms) * 100);
+  const tenths = Math.floor((ms?.accuracy ?? 0) * 10); // never rounds up to the 9 in 10 mastery needs
   return (
-    <li className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">{title}</p>
-        {total > 0 && (
-          <p className="text-sm text-muted tabular-nums">
-            <Trans>
-              {correct} of {total} correct this session
-            </Trans>
-          </p>
-        )}
-        {hummed > 0 && (
-          <p className="text-sm text-muted tabular-nums">
-            <Trans>
-              Hummed {hummed}: {nailed} nailed, {close} close
-            </Trans>
-          </p>
-        )}
-        {improved && (
-          <p className="text-sm text-muted tabular-nums">
-            <Trans>
-              Up from {from}% to {pct}%
-            </Trans>
-          </p>
-        )}
-        {dueIn != null && (
-          <p className="text-sm text-muted">
-            {dueIn <= 0 ? <Trans>Review due today</Trans> : dueIn === 1 ? <Trans>Review due tomorrow</Trans> : <Trans>Next review in {dueIn} days</Trans>}
-          </p>
+    <li className="grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{title}</p>
+          {total > 0 && (
+            <p className="text-sm text-muted tabular-nums">
+              <Trans>
+                {correct} of {total} right this session
+              </Trans>
+            </p>
+          )}
+          {hummed > 0 && (
+            <p className="text-sm text-muted tabular-nums">
+              <Trans>
+                Hummed {hummed}: {nailed} nailed, {close} close
+              </Trans>
+            </p>
+          )}
+          {improved && (
+            <p className="text-sm text-muted tabular-nums">
+              <Trans>
+                Up from {from}% to {pct}%
+              </Trans>
+            </p>
+          )}
+          {dueIn != null && (
+            <p className="text-sm text-muted">
+              {dueIn <= 0 ? <Trans>Review due today</Trans> : dueIn === 1 ? <Trans>Review due tomorrow</Trans> : <Trans>Next review in {dueIn} days</Trans>}
+            </p>
+          )}
+        </div>
+        {ms?.mastered && (
+          // The only spring in the app: a skill newly mastered.
+          <m.span
+            initial={status!.newly ? { scale: 0.5, opacity: 0 } : false}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 16 }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-on-accent"
+          >
+            <Award aria-hidden className="size-4" />
+            <Trans>Mastered</Trans>
+          </m.span>
         )}
       </div>
-      {status?.mastery.mastered ? (
-        // The only spring in the app: a skill newly mastered.
-        <m.span
-          initial={status.newly ? { scale: 0.5, opacity: 0 } : false}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 16 }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-on-accent"
-        >
-          <Award aria-hidden className="size-4" />
-          <Trans>Mastered</Trans>
-        </m.span>
-      ) : (
-        status && (
-          <span className="text-right text-sm text-muted tabular-nums">
-            <Trans>
-              Mastery {pct}% of last {trials}
-            </Trans>
-          </span>
-        )
+      {ms && !ms.mastered && (
+        <div className="grid gap-1.5">
+          <div
+            role="progressbar"
+            aria-label={t`Towards mastery: ${title}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={towards}
+            className="h-1.5 overflow-hidden rounded-full bg-raised"
+          >
+            <div className="h-full rounded-full bg-accent" style={{ width: `${towards}%` }} />
+          </div>
+          <p className="text-sm text-muted tabular-nums">
+            {trials < 20 ? (
+              <Trans>Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far.</Trans>
+            ) : ms.accuracy < 0.9 ? (
+              <Trans>Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20.</Trans>
+            ) : ms.keys < 2 && ms.timbres < 2 ? (
+              <Trans>Nearly there: answer it in another key and sound to master it.</Trans>
+            ) : ms.keys < 2 ? (
+              <Trans>Nearly there: answer it in another key to master it.</Trans>
+            ) : (
+              <Trans>Nearly there: answer it in another sound to master it.</Trans>
+            )}
+          </p>
+        </div>
       )}
     </li>
   );

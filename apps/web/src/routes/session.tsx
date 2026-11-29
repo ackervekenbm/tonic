@@ -18,6 +18,8 @@ function Session() {
   const pulled = useFirstPull();
   const userId = useSession().data?.user.id ?? '';
   const [plan, setPlan] = useState<ReturnType<typeof todayPlan>>();
+  // Practise again: a fresh plan from the log as it is then.
+  const [round, setRound] = useState(0);
   useEffect(() => {
     if (!pulled) return;
     let live = true;
@@ -34,12 +36,16 @@ function Session() {
       make([]); // unknown progress: plan as a fresh start, which sends the learner to a lesson
     });
     return () => void (live = false);
-  }, [log, pulled, userId]);
+  }, [log, pulled, userId, round]);
   if (!plan) return null;
   // Never an empty player: nothing to practise yet means a lesson to learn first.
   if (!plan.items.length)
     return plan.newLessonId ? <Navigate to="/learn/$lessonId" params={{ lessonId: plan.newLessonId }} replace /> : <Navigate to="/" replace />;
-  return <PracticeRun plan={plan.items} home />;
+  const again = () => {
+    setPlan(undefined);
+    setRound((n) => n + 1);
+  };
+  return <PracticeRun key={round} plan={plan.items} home onAgain={again} />;
 }
 
 export const Route = createLazyRoute('/_app/session')({

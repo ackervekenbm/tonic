@@ -51,6 +51,10 @@ export function useMastery(): Progress {
   return progress;
 }
 
+/** How far a skill is towards mastery (mastery.ts: 20 answers at 90%), 0–1: answers so far times accuracy, under 1 until mastered. */
+export const skillProgress = (m: Mastery | undefined): number =>
+  !m ? 0 : m.mastered ? 1 : Math.min(0.95, (m.trials / 20) * Math.min(1, m.accuracy / 0.9));
+
 export const isMastered = (m: Map<string, Mastery>, skillId: string) => m.get(skillId)?.mastered === true;
 
 /** First lesson not done (see `isLessonDone`), else the last lesson. */

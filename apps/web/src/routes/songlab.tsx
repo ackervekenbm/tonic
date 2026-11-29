@@ -163,7 +163,7 @@ function SongLab() {
               <Link
                 to="/song-lab/$fingerprint"
                 params={{ fingerprint: song.fingerprint }}
-                className="flex min-w-0 flex-1 items-baseline gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <span className="truncate font-medium">{song.title}</span>
                 <span className="shrink-0 text-sm text-muted tabular-nums">{formatTime(song.durationSec)}</span>

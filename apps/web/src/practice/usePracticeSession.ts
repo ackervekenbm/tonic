@@ -35,11 +35,17 @@ const SETTLE_MS = 400; // next() ignores taps this soon after answer(): the seco
 const TAP_SETTLE_MS = 1000; // after a tap-beat take: late taps in the groove's rhythm mustn't skip the result
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 const shift = (es: NoteEvent[], by: number) => es.map((e) => ({ ...e, time: e.time + by }));
+/** Kinds that make no sound until the answer: they need no sound gate or audio check. */
+export const isSilent = (q: Question) => q.kind === 'note-name' || q.kind === 'key-signature';
 const promptOnly = (q: Question) => shift(q.prompt, -q.prompt[0]!.time);
+
+/** Same template, answer and notes: a silent kind (a marked key, a signature) by its answer alone. */
+export const sameQuestion = (a: Question, b: Question) =>
+  a.templateId === b.templateId && a.answer === b.answer && a.prompt.map((e) => e.midi).join() === b.prompt.map((e) => e.midi).join();
 
 // Round-robin across the plan's templates, each generated `count` times. Anchor questions get the learner's
 // anchor in their params, so the logged params say which anchor was asked and the question replays from its seed.
-function buildQuestions(plan: PlanItem[], seed: () => number, anchorMidi: number): Question[] {
+export function buildQuestions(plan: PlanItem[], seed: () => number, anchorMidi: number): Question[] {
   const templates = plan.map(({ templateId }) => {
     const t = content.templates.find((t) => t.id === templateId);
     if (!t) throw new Error(`unknown template ${templateId}`);
@@ -47,7 +53,13 @@ function buildQuestions(plan: PlanItem[], seed: () => number, anchorMidi: number
   });
   const qs: Question[] = [];
   for (let i = 0; i < Math.max(0, ...plan.map((p) => p.count)); i++)
-    plan.forEach((p, j) => i < p.count && qs.push(stagedQuestion(templates[j]!, p.pianoOnly, seed())));
+    plan.forEach((p, j) => {
+      if (i >= p.count) return;
+      let q = stagedQuestion(templates[j]!, p.pianoOnly, seed());
+      // Never the same question twice in a row (a one-template session would otherwise repeat itself): a few redraws.
+      for (let n = 0; n < 5 && qs.length && sameQuestion(qs.at(-1)!, q); n++) q = stagedQuestion(templates[j]!, p.pianoOnly, seed());
+      qs.push(q);
+    });
   return qs;
 }
 
@@ -73,7 +85,7 @@ export function usePracticeSession(
   const [chosen, setChosen] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [lit, setLit] = useState<string | null>(null);
-  const [answered, setAnswered] = useState<{ skillIds: string[]; correct: boolean | null; selfGrade: AttemptRecord['selfGrade'] }[]>([]);
+  const [answered, setAnswered] = useState<{ templateId: string; skillIds: string[]; correct: boolean | null; selfGrade: AttemptRecord['selfGrade'] }[]>([]);
   // A self-graded kind's prompt (the target) waits for Reveal.
   const [revealed, setRevealed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -99,7 +111,7 @@ export function usePracticeSession(
 
   // Lost sound before answering (e.g. the tab went to the background): hear the question again after resume.
   useEffect(() => {
-    if (ready || (phaseRef.current !== 'answering' && phaseRef.current !== 'listening')) return;
+    if (ready || isSilent(q) || (phaseRef.current !== 'answering' && phaseRef.current !== 'listening')) return;
     forceCadence.current = true;
     setRevealed(false); // the target is heard again on the next Reveal
     setPhase('listening');
@@ -108,7 +120,13 @@ export function usePracticeSession(
   // Plays the question when it is waiting to be heard and sound is available. Not keyed on `phase`, so
   // opening the answer pad at the prompt's onset doesn't cut the prompt off.
   useEffect(() => {
-    if (!ready || phaseRef.current !== 'listening') return;
+    if (phaseRef.current !== 'listening') return;
+    // Nothing to hear (e.g. naming a marked key): straight to answering, sound or not.
+    if (isSilent(q)) {
+      promptOnset.current = now();
+      return setPhase('answering');
+    }
+    if (!ready) return;
     const prev = questions[index - 1];
     // The key carries over only from a question that set it (played a cadence) in the same key.
     const cadence = forceCadence.current || !prev?.context.length || !prev.key || !q.key || keyId(prev.key) !== keyId(q.key);
@@ -148,6 +166,8 @@ export function usePracticeSession(
     const selfGrade = correct === null ? SELF_GRADES.find((g) => g === d) : null;
     // Not before the target is heard: the second tap of a double tap on Reveal lands here.
     if (selfGrade === undefined || (hidden && (!revealed || now() - revealedAt.current < SETTLE_MS))) return;
+    // A silent question had no gate: its answer (a tap or a key, both user gestures) turns sound on for the feedback.
+    if (isSilent(q) && engine.getState() !== 'ready') engine.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
     setPhase('feedback');
     const t = now();
     answeredAt.current = t;
@@ -178,7 +198,7 @@ export function usePracticeSession(
     setChosen(d);
 
     setCorrect(correct);
-    setAnswered((a) => [...a, { skillIds: q.skillIds, correct, selfGrade }]);
+    setAnswered((a) => [...a, { templateId: q.templateId, skillIds: q.skillIds, correct, selfGrade }]);
 
     clearLights();
     const sound = SOUND[q.kind];
@@ -262,6 +282,8 @@ export function usePracticeSession(
   // This question is its template's first in the run: a test-out guides it (a bass degree-id differs from a melody one).
   const firstOfTemplate = questions.findIndex((x) => x.templateId === q.templateId) === index;
   const right = answered.filter((a) => a.correct).length;
+  /** The template of each wrong answer, in order. */
+  const missed = answered.filter((a) => a.correct === false).map((a) => a.templateId);
 
-  return { phase, question: q, index, total: questions.length, firstOfTemplate, right, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
+  return { phase, question: q, index, total: questions.length, firstOfTemplate, right, missed, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
 }
