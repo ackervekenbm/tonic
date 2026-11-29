@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 /** Beat times in seconds: `bars * beatsPerBar` beats from `start`. */
 export function beatGrid(bpm: number, bars: number, beatsPerBar = 4, start = 0): number[] {

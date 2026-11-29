@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 import { Trans } from '@lingui/react/macro';
 import { beatGrid, CALIBRATION, calibrateOffset, type NoteEvent } from '@tonic/engine';

@@ -335,13 +335,14 @@ image, boot it, probe `/healthz`, non-root, SPA) and an `arm64` build; after
 
 ## Copyright headers
 
-Tonic is source-available under PolyForm Strict 1.0.0 (`LICENSE`, the exact
-text), not open source: never add an open-source licence. Every tracked
-`.ts`, `.tsx`, `.js`, `.mjs` and `.css` file starts with
+Tonic is public but **all rights reserved**: there is no `LICENSE` file and every
+`package.json` says `"license": "UNLICENSED"`. Never add a licence, open-source or
+otherwise, without the owner. Every tracked `.ts`, `.tsx`, `.js`, `.mjs` and `.css`
+file starts with
 
 ```ts
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 ```
 
 (a `/* … */` block in CSS, after a shebang in scripts). `pnpm lint` runs

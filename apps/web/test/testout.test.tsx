@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { generateDegreeId, type DegreeIdParams, type NoteEvent } from '@tonic/engine';

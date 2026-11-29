@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 // Every tracked source file must start with the copyright header (after a
 // shebang). `--fix` adds it where it is missing. Run by `pnpm lint`.
@@ -9,10 +9,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { argv, exit, stderr } from 'node:process';
 
 const COPYRIGHT = 'Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)';
-const SPDX = 'SPDX-License-Identifier: PolyForm-Strict-1.0.0';
+const RESERVED = 'All rights reserved.';
 
 function headerFor(path) {
-  return path.endsWith('.css') ? `/* ${COPYRIGHT}\n   ${SPDX} */\n` : `// ${COPYRIGHT}\n// ${SPDX}\n`;
+  return path.endsWith('.css') ? `/* ${COPYRIGHT}\n   ${RESERVED} */\n` : `// ${COPYRIGHT}\n// ${RESERVED}\n`;
 }
 
 function withHeader(path, text) {

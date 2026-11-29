@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 import { promptTonic, type Degree, type DegreeIdQuestion } from '@tonic/engine';
 import { AnswerPad } from '../../components/AnswerPad';

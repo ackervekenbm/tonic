@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 /* global localStorage, document */
 // Applies the stored theme before first paint (blocking, same-origin so a script-src 'self' CSP allows it).

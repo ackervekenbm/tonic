@@ -1,5 +1,5 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
-// SPDX-License-Identifier: PolyForm-Strict-1.0.0
+// All rights reserved.
 
 import { t } from '@lingui/core/macro';
 import { noteName, ROMAN_QUALITY, romanLabel, triad, type Key, type Roman } from '@tonic/engine';

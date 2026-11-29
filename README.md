@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/ackervekenbm/tonic/actions/workflows/ci.yml"><img src="https://github.com/ackervekenbm/tonic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/ackervekenbm/tonic/actions/workflows/docker.yml"><img src="https://github.com/ackervekenbm/tonic/actions/workflows/docker.yml/badge.svg?branch=main" alt="Docker image"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-blue" alt="License: PolyForm Strict 1.0.0"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey" alt="License: all rights reserved"></a>
 </p>
 
 Every tune has a home note, the one that sounds finished. Tonic teaches you to
@@ -109,16 +109,15 @@ telemetry, no analytics, no third-party scripts or fonts.
 ## Contributing
 
 Bug reports and ideas are welcome as issues. Pull requests from outside aren't
-accepted: the licence doesn't allow changes to the code. Security problems:
+accepted: the code is all rights reserved. Security problems:
 see [SECURITY.md](SECURITY.md).
 
 ## License
 
 Copyright © 2026 Bram Van Den Ackerveken (<https://github.com/ackervekenbm>).
+All rights reserved.
 
-Tonic is source-available, not open source. It is licensed under the
-[PolyForm Strict License 1.0.0](LICENSE): you may read the code and use the
-software unchanged for personal, noncommercial purposes. Changing it,
-redistributing it or any commercial use needs the author's permission. The
-piano samples (Salamander Grand Piano, CC BY 3.0) and the Inter font (SIL OFL)
-keep their own licences; see `apps/web/public/samples/CREDITS.json`.
+The code is public so you can read it, but it isn't open source and comes with
+no licence: you may not use, copy, change or redistribute it without written
+permission. The piano samples (Salamander Grand Piano, CC BY 3.0) and the Inter
+font (SIL OFL) keep their own licences; see `apps/web/public/samples/CREDITS.json`.
