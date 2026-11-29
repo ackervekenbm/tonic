@@ -21,7 +21,9 @@ function Learn() {
   const { mastery, practiced, attempts, loaded } = useMastery();
   const seen = seenLessons(useSession().data?.user.id ?? '');
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
-  const next = loaded ? nextLessonId(mastery, seen, testedOut, practiced) : null;
+  // None once every lesson is done: nothing is up next, and no course opens by itself.
+  const allDone = content.lessons.every((l) => isLessonDone(l, mastery, seen, testedOut, practiced));
+  const next = loaded && !allDone ? nextLessonId(mastery, seen, testedOut, practiced) : null;
   // Courses opened or closed by hand; the rest follow the next lesson.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   return (

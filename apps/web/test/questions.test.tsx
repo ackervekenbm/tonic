@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { Mastery } from '@tonic/engine';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -26,6 +26,14 @@ describe('session questions', () => {
   it('a silent question starts without sound or the audio check', () => {
     const { result } = renderHook(() => usePracticeSession([{ templateId: 'name-naturals', count: 2 }], { engine, log }));
     expect(result.current.phase).toBe('answering');
+  });
+
+  it('answering a silent question turns sound on (a key press too), so its feedback note is heard', () => {
+    const unlock = vi.fn(async () => {});
+    const locked = { getState: () => 'locked', subscribe: () => () => {}, stopAll() {}, unlock, play: () => ({ startsAt: 0, endsAt: 1, stop() {} }), currentTime: () => 0, pianoAvailable: () => false } as never;
+    const { result } = renderHook(() => usePracticeSession([{ templateId: 'name-naturals', count: 2 }], { engine: locked, log, warmup: true }));
+    act(() => result.current.answer(result.current.question.answer));
+    expect(unlock).toHaveBeenCalledTimes(1);
   });
 });
 

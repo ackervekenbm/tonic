@@ -166,6 +166,8 @@ export function usePracticeSession(
     const selfGrade = correct === null ? SELF_GRADES.find((g) => g === d) : null;
     // Not before the target is heard: the second tap of a double tap on Reveal lands here.
     if (selfGrade === undefined || (hidden && (!revealed || now() - revealedAt.current < SETTLE_MS))) return;
+    // A silent question had no gate: its answer (a tap or a key, both user gestures) turns sound on for the feedback.
+    if (isSilent(q) && engine.getState() !== 'ready') engine.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
     setPhase('feedback');
     const t = now();
     answeredAt.current = t;

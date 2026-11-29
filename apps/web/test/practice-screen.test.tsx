@@ -117,7 +117,8 @@ describe('practice screen', () => {
     expect(records).toHaveLength(21); // the earlier attempt and this session's 20
     expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
     expect(screen.getAllByText(/right this session/)).toHaveLength(2);
-    expect(screen.getAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(2);
+    expect(await screen.findAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(2);
+    expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ answers so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
   });
@@ -362,9 +363,16 @@ describe('practice screen', () => {
 
   it('a warm-up of a kind practised before can be skipped, and is then remembered', async () => {
     await open('/practice/home-1-3-5', 'new', [earlier], true, { 'tonic.seen.u1': ['home-1-3-5'] });
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument(); // the cue stays
     fireEvent.click(screen.getByRole('button', { name: 'Skip warm-up' }));
     expect(screen.getByText('1/10')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['home-1-3-5']);
+  });
+
+  it('the bass warm-up keeps its guided first question even after melody degrees: no skip', async () => {
+    await open('/practice/home-bass', 'new', [earlier], true, { 'tonic.seen.u1': ['home-bass'] });
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
   });
 
   it('naming keys needs no sound: no gate or audio check before it', async () => {

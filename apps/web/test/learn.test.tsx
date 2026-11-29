@@ -27,6 +27,8 @@ import { Route as Learn } from '../src/routes/learn';
 import { Route as Lesson, playExample } from '../src/routes/lesson';
 import { Route as Today } from '../src/routes/today';
 import { _resetSeen } from '../src/progress/seen';
+import { courseTemplates } from '../src/progress/testOut';
+import { content } from '../src/practice/usePracticeSession';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 
 // 20 correct attempts over two keys and both timbres: mastered.
@@ -270,6 +272,14 @@ describe('learn', () => {
     expect(screen.getByRole('link', { name: 'Name the white keys' }).closest('li')).toHaveTextContent(/^Up next/);
     fireEvent.click(course(/^Finding home/));
     expect(screen.queryByRole('link', { name: 'Home and the fifth: 1 vs 5' })).toBeNull();
+  });
+
+  it('with every lesson done: nothing up next and every course folded', async () => {
+    // A passed test-out per course (20 right on one of its templates) marks every lesson done.
+    const all = content.courses.flatMap((c) => mastered(`run-${c.id}`, 20, courseTemplates(c.id)[0]!).map((a) => ({ ...a, params: { testOut: c.id } }))) as AttemptRecord[];
+    await open('/learn', all);
+    expect(screen.queryByText('Up next')).toBeNull();
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
   });
 
   it('lists Finding home\'s 10 lessons, then Melody\'s 9, then Minor & modes\' 11, then Chords & progressions\' 7, then Real songs\' 4, in order', async () => {

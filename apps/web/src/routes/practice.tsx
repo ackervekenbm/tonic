@@ -97,6 +97,13 @@ function NotFound() {
   );
 }
 
+/** What a template's guided first question depends on: its kind and the params that change its coach lines. */
+const guide = (id: string) => {
+  const { kind, params } = content.templates.find((t) => t.id === id)!;
+  const p = params as Record<string, unknown>;
+  return JSON.stringify([kind, p.voice, 'anchor' in p, p.material, p.modes, p.groove, p.target, p.mode]);
+};
+
 /**
  * Unread lesson → its page. First time (no attempts) → unscored warm-up, then a short scored session. A warm-up finished or
  * skipped isn't offered again; it can be skipped only when every kind in the lesson was practised before (its guided first
@@ -130,9 +137,8 @@ function Practice({ lessonId }: { lessonId: string }) {
   const warmedUp = () => markWarmedUp(userId, lessonId);
   if (scored || warmedUpLessons(userId).has(lessonId))
     return <PracticeRun key="scored" plan={plan(FIRST_SESSION_COUNT)} lessonId={lessonId} onAgain={again} />;
-  const kindOf = (id: string) => content.templates.find((t) => t.id === id)!.kind;
-  const knownKinds = new Set([...practiced].map(kindOf));
-  const skippable = lesson.exercises.every((t) => knownKinds.has(kindOf(t)));
+  const known = new Set([...practiced].map(guide));
+  const skippable = lesson.exercises.every((t) => known.has(guide(t)));
   const start = () => {
     warmedUp();
     setScored(true);
@@ -198,14 +204,7 @@ export function PracticeRun({
             style={{ transform: `scaleX(${done / s.total})` }}
           />
         </div>
-        {warmup && onSkip && s.phase !== 'summary' ? (
-          <span className="flex items-center gap-1 text-sm text-muted">
-            <Trans>Warm-up</Trans>
-            <button type="button" onClick={onSkip} className="-mr-2 h-11 rounded-full px-3 font-medium text-fg underline underline-offset-2 hover:bg-raised">
-              <Trans>Skip warm-up</Trans>
-            </button>
-          </span>
-        ) : warmup ? (
+        {warmup ? (
           <span className="text-sm text-muted">
             <Trans>Warm-up · doesn't count</Trans>
           </span>
@@ -215,6 +214,13 @@ export function PracticeRun({
           </span>
         )}
       </header>
+      {warmup && onSkip && s.phase !== 'summary' && (
+        <div className="-mb-2 flex justify-end">
+          <button type="button" onClick={onSkip} className="-mr-3 h-11 rounded-full px-3 text-sm font-medium underline underline-offset-2 hover:bg-raised">
+            <Trans>Skip warm-up</Trans>
+          </button>
+        </div>
+      )}
       {s.saveFailed && (
         <p role="alert" className="mt-3 text-center text-sm text-danger">
           <Trans>Some answers couldn't be saved on this device and won't count towards mastery.</Trans>
@@ -480,27 +486,8 @@ function Summary({ results, before, log, home, lessonId, onAgain }: { results: S
 
   const celebrate = status && Object.values(status).some((s) => s.newly);
   const lesson = lessonId ? findLesson(lessonId) : undefined;
-  // Ordered by what fits best: the first is the main button.
-  const actions: ((cls: string) => ReactNode)[] = [];
   const nextLesson = next?.nextLesson;
-  if (nextLesson)
-    actions.push((cls) => (
-      <Link key="next" to="/learn/$lessonId" params={{ lessonId: nextLesson.id }} className={cls}>
-        <Trans>Next lesson: {nextLesson.title}</Trans>
-      </Link>
-    ));
-  if (next?.more && onAgain)
-    actions.push((cls) => (
-      <button key="again" type="button" onClick={onAgain} className={cls}>
-        <Trans>Practise again</Trans>
-      </button>
-    ));
-  if (lesson)
-    actions.push((cls) => (
-      <Link key="review" to="/learn/$lessonId" params={{ lessonId: lesson.id }} className={cls}>
-        <Trans>Review the lesson</Trans>
-      </Link>
-    ));
+  const again = !!next?.more && !!onAgain;
   return (
     <section className="mt-10 flex flex-1 flex-col">
       <h1 className="text-3xl font-semibold tracking-tight">
@@ -514,7 +501,22 @@ function Summary({ results, before, log, home, lessonId, onAgain }: { results: S
         ))}
       </ul>
       <div className="mt-10 flex flex-col items-center gap-3">
-        {actions.map((a, i) => a(i === 0 ? primary : pill))}
+        {/* The first offered is the main button. */}
+        {nextLesson && (
+          <Link to="/learn/$lessonId" params={{ lessonId: nextLesson.id }} className={primary}>
+            <Trans>Next lesson: {nextLesson.title}</Trans>
+          </Link>
+        )}
+        {again && (
+          <button type="button" onClick={onAgain} className={nextLesson ? pill : primary}>
+            <Trans>Practise again</Trans>
+          </button>
+        )}
+        {lesson && (
+          <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className={nextLesson || again ? pill : primary}>
+            <Trans>Review the lesson</Trans>
+          </Link>
+        )}
         <Link to={home ? '/' : '/learn'} className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted hover:text-fg">
           {home ? <Trans>Back to Today</Trans> : <Trans>Back to Learn</Trans>}
         </Link>
@@ -533,6 +535,7 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
   const improved = !!status && status.was.trials >= 5 && trials >= 5 && pct - from >= 5;
   const dueIn = status?.dueIn;
   const towards = Math.round(skillProgress(ms) * 100);
+  const tenths = Math.floor((ms?.accuracy ?? 0) * 10); // never rounds up to the 9 in 10 mastery needs
   return (
     <li className="grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
       <div className="flex items-center gap-4">
@@ -591,14 +594,12 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
             <div className="h-full rounded-full bg-accent" style={{ width: `${towards}%` }} />
           </div>
           <p className="text-sm text-muted tabular-nums">
-            {trials < 5 ? (
-              <Trans>{trials} of 20 answers so far. Mastery takes 20 answers at 90% right.</Trans>
-            ) : trials < 20 ? (
-              <Trans>{pct}% right over {trials} answers. Mastery takes 20 answers at 90% right.</Trans>
+            {trials < 20 ? (
+              <Trans>Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far.</Trans>
             ) : ms.accuracy < 0.9 ? (
-              <Trans>{pct}% right over your last 20 answers. Mastery takes 90%.</Trans>
+              <Trans>Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20.</Trans>
             ) : (
-              <Trans>{pct}% right. To master it, answer it in more than one key and sound.</Trans>
+              <Trans>Nearly there: answer it in another key and sound to master it.</Trans>
             )}
           </p>
         </div>

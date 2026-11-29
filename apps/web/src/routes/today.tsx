@@ -15,13 +15,13 @@ import { courseTemplates, testedOutCourses } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
-const dayInitial = new Intl.DateTimeFormat('en', { weekday: 'narrow', timeZone: 'UTC' });
 const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
 
 function Today() {
   const { mastery, practiced, attempts, loaded } = useMastery();
   const [, setAsked] = useState(false); // re-render after the goal is chosen
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
+  const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
   const userId = useSession().data?.user.id ?? '';
   const seenSet = seenLessons(userId);
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);

@@ -37,7 +37,7 @@ invited people.
 - 🥁 **Rhythm, lightly.** Tap the beat, find beat 1 (over clicks, then over a full band), hear where phrases end — calibrated to your device.
 - 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first question with sound on a device, a quick audio check plays a chord and asks if you heard it, with tips if not; silent questions (naming keys) don't wait for it.
 - ⏭️ **Test out.** Already know a course? Answer 20 questions from it; get 18 right and the whole course is marked done. If not, it shows which lessons it went wrong in.
-- 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored. A finished warm-up isn't repeated, and once you know an exercise type from an earlier lesson you can skip it.
+- 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored. A finished warm-up isn't repeated, and once an earlier lesson has guided you through the same kind of question you can skip it.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
 - 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
 - 📈 **Progress you can read.** Learn folds each course (with how many lessons are done), marks the lesson up next and fills each ring as its skills near mastery. After a session, each skill says how close it is to mastery, with a next step: the next lesson, Practise again or Review the lesson. Profile lists the skills you've practised by course, a 12-week practice calendar and weekly accuracy.
