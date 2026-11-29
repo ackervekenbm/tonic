@@ -106,14 +106,15 @@ describe('content', () => {
             if (i) expect(Math.abs(at(i) - at(i - 1))).toBeLessThanOrEqual(maxLeap);
           });
     }
-    // Teach before testing: a lesson whose dictation phrases leave the octave above home plays an example that does.
+    // Teach before testing: a lesson whose dictation phrases go below home, or above its octave, plays an example that does.
     for (const l of c.lessons) {
       const ts = l.exercises.map((id) => c.templates.find((x) => x.id === id)!).filter((t) => t.kind === 'dictation');
-      const crosses = ts.some((t) => Array.from({ length: 300 }, (_, seed) => KIND_REGISTRY.dictation.generate(t.id, t.params as never, seed) as unknown as { prompt: { midi: number }[]; tonicMidi: number })
-        .some((q) => q.prompt.some((e) => e.midi < q.tonicMidi || e.midi >= q.tonicMidi + 12)));
-      if (!crosses) continue;
-      const shown = l.pages.some((p) => p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play && p.play.octaves?.some((o) => o !== 0));
-      expect(shown, `${l.id} plays no example outside the octave above home`).toBe(true);
+      const qs = ts.flatMap((t) => Array.from({ length: 300 }, (_, seed) => KIND_REGISTRY.dictation.generate(t.id, t.params as never, seed) as unknown as { prompt: { midi: number }[]; tonicMidi: number }));
+      for (const [dir, where, leaves] of [[-1, 'below home', (m: number, t: number) => m < t], [1, 'above the octave above home', (m: number, t: number) => m >= t + 12]] as const) {
+        if (!qs.some((q) => q.prompt.some((e) => leaves(e.midi, q.tonicMidi)))) continue;
+        const shown = l.pages.some((p) => p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play && p.play.octaves?.includes(dir));
+        expect(shown, `${l.id} plays no example ${where}`).toBe(true);
+      }
     }
     const text = c.lessons.find((l) => l.id === 'mel-intervals')!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
     expect(text).not.toContain('practitioner consensus');

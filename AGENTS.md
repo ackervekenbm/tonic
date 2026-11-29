@@ -25,7 +25,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `MASTERY_KEYS` = 4 keys and 2 timbres; self-grades weigh 0.5 in accuracy, and a graded degree-id pick between two
   degrees (`answerWeight`: a `degree.`/`bass.` skill and two `params.degrees`, `home-1-vs-5`; never hum or dictation)
   counts half, in the window and in accuracy, so 1 vs 5 alone needs 40 answers and a skill later asked among seven
-  isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-11-30) keep full weight), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
+  isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-12-07) keep full weight), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots in octave 2, close-voiced chords, kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
@@ -296,7 +296,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   generator v2 (`test/fixtures/dictation-v2.json`) is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
   (`PHRASE_RANGE`), about 60% steps, few repeats (none in templates of up to 5 notes, unless nothing else fits), leaps
   leaning to 1/3/5, 7 to the high 1 (a leading tone only, not minor's ♭7) and 4 to 3, seldom straight back to the
-  note before last (so few A-B-A-B rocks), never one note
+  note before last (so few A-B-A-B rocks; a tendency may still resolve once after a neighbour, 1-7-1), never one note
   throughout, a set of three degrees or fewer heard whole when the phrase has room; phrases up to 5 notes end on 1,
   longer ones on 1 (60%) or else 3 or 5; `maxLeap` counts scale steps, so 7 to the high 1 is one; the template picks
   its skill, `melody.short|medium|long|pentatonic` (short 4–5 notes), and the schema checks its length band and that

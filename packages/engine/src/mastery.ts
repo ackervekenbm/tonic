@@ -31,7 +31,7 @@ export const byTimeThenId = (a: AttemptRecord, b: AttemptRecord) =>
   Date.parse(a.clientTs) - Date.parse(b.clientTs) || (a.id < b.id ? -1 : 1);
 
 /** Answers logged before this keep full weight, so progress made under the old rule stands. */
-export const HALF_WEIGHT_FROM = Date.parse('2026-11-30T00:00:00Z');
+export const HALF_WEIGHT_FROM = Date.parse('2026-12-07T00:00:00Z');
 // A degree-id pick between two degrees (home-1-vs-5) is right half the time by guessing, so it counts as half an
 // answer, in the window and in accuracy: a skill later asked among seven isn't mastered on two-choice answers alone.
 // Read from the stored record (a graded degree or bass skill, two `degrees` in params), so old records need no change;

@@ -68,7 +68,8 @@ function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, s
       const lean = degreeAt(prev) === '7' && !leading ? 0 : TENDS[degreeAt(prev)] ?? 0;
       const w = lean && p === prev + lean ? 12 // the tendency resolves
         : d === 0 ? 0.2 : d === 1 ? 4 : STABLE.includes(degreeAt(p)) ? 1.2 : 0.4; // leaps lean to 1, 3 and 5
-      return p === out[i - 2] ? w / 4 : w; // seldom straight back (no 7-1-7-1 or 5-6-5-6)
+      // Seldom straight back (no 5-6-5-6), but a tendency may resolve once after a neighbour note (1-7-1), never rocking.
+      return p === out[i - 2] && (lean === 0 || p !== prev + lean || prev === out[i - 3]) ? w / 4 : w;
     });
     let x = rng.next() * weights.reduce((a, b) => a + b, 0);
     out.push(cands.find((_, j) => (x -= weights[j]!) < 0) ?? cands.at(-1)!);

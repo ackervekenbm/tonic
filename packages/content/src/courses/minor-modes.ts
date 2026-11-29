@@ -203,6 +203,7 @@ export const minorModes: ContentInput = {
         },
         { type: 'example', label: 'A minor pentatonic phrase: 5, ♭7, 5, ♭3, 1', play: { phrase: ['5', '7', '5', '3', '1'], keys: 2, mode: 'minor' } },
         { type: 'example', label: 'Below home: low 5, low ♭7, 1, ♭3, 1', play: { phrase: ['5', '7', '1', '3', '1'], octaves: [-1, -1, 0, 0, 0], keys: 2, mode: 'minor' } },
+        { type: 'example', label: 'Past home: 5, ♭7, high 1, high ♭3, high 1', play: { phrase: ['5', '7', '1', '3', '1'], octaves: [0, 0, 1, 1, 1], keys: 2, mode: 'minor' } },
         {
           type: 'text',
           paragraphs: [

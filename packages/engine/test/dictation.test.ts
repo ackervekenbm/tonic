@@ -81,7 +81,7 @@ describe('dictation', () => {
     }
     expect(steps / moves).toBeGreaterThan(0.5);
     expect(repeats / moves).toBeLessThan(0.1);
-    expect(sevenUp / sevens).toBeGreaterThan(0.5); // a uniform walk: about 1 in 5
+    expect(sevenUp / sevens).toBeGreaterThan(0.6); // a uniform walk: about 1 in 5
     expect(fourDown / fours).toBeGreaterThan(0.5);
     expect(Object.keys(ends).sort()).toEqual(['1', '3', '5']);
     expect(ends['1']! / 500).toBeGreaterThan(0.5);

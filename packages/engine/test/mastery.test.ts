@@ -40,7 +40,7 @@ describe('masteryOf', () => {
     expect(masteryOf(run(20, (i) => ({ key: ['C:major', 'D:major', 'E:major'][i % 3]! })), 's')).toMatchObject({ keys: 3, mastered: false }));
   it('a degree-id pick between two degrees counts half: 20 make 10 trials, 40 master; a wrong one weighs half', () => {
     const one = 'degree.1.major';
-    const at = (i: number) => new Date(Date.UTC(2026, 11, 1, 0, 0, i)).toISOString(); // after HALF_WEIGHT_FROM
+    const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString(); // after HALF_WEIGHT_FROM
     const two = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '5'] }, clientTs: at(i) });
     const seven = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '2', '3', '4', '5', '6', '7'] }, clientTs: at(i) });
     expect(masteryOf(run(20, two), one)).toMatchObject({ trials: 10, mastered: false });
@@ -53,7 +53,7 @@ describe('masteryOf', () => {
     expect(masteryOf(run(40, (i) => (i % 2 ? seven(i) : two(i))), one).trials).toBe(20);
   });
   it('only two-degree degree-id picks count half: not hum, not dictation, not a two-degree pick logged before the change', () => {
-    const at = (i: number) => new Date(Date.UTC(2026, 11, 1, 0, 0, i)).toISOString();
+    const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString();
     const deg = { skillIds: ['degree.1.major'], params: { degrees: ['1', '5'] } };
     expect(answerWeight(mk(0, { ...deg, clientTs: at(0) }))).toBe(0.5);
     expect(answerWeight(mk(0, { ...deg, skillIds: ['bass.1.major'], clientTs: at(0) }))).toBe(0.5);
