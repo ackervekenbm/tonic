@@ -31,7 +31,7 @@ const run = (templates: string[], right: number, id = 'r1'): AttemptRecord[] =>
 const same = (n: number) => Array<string>(n).fill(tpl(0));
 
 const mastered = (templateId: string, skills: string[]): AttemptRecord[] =>
-  skills.flatMap((sk) => run(Array<string>(20).fill(templateId), 20, 'm').map((a, i) => ({ ...a, id: `${a.id}${sk}`, skillIds: [sk], params: {}, key: i % 2 ? 'C:major' : 'D:major', timbre: i % 2 ? 'piano' : 'synth' })));
+  skills.flatMap((sk) => run(Array<string>(20).fill(templateId), 20, 'm').map((a, i) => ({ ...a, id: `${a.id}${sk}`, skillIds: [sk], params: {}, key: ['C:major', 'D:major', 'E:major', 'F:major'][i % 4]!, timbre: i % 2 ? 'piano' : 'synth' })));
 
 describe('testOutTemplates', () => {
   it("Melody's test-out never asks the anchor kinds (tonic-name, anchor hum)", () => {
@@ -72,6 +72,13 @@ describe('Chords & progressions test-out', () => {
     const practiced = new Set(['tap-downbeat', 'tap-downbeat-band']);
     expect(isLessonDone(lesson, new Map([['rhythm.downbeat', { mastered: true }]]), new Set(), new Set(), practiced)).toBe(false);
     expect(isLessonDone(lesson, new Map([['rhythm.downbeat-band', { mastered: true }]]), new Set(), new Set(), practiced)).toBe(true);
+  });
+
+  it('pitch anchors: humming the anchor (self-graded, one pitch) is not enough; naming home by ear finishes the lesson', () => {
+    const lesson = content.lessons.find((l) => l.id === 'mel-anchors')!;
+    const practiced = new Set(['anchor-hum', 'tonic-name-all']);
+    expect(isLessonDone(lesson, new Map([['anchor.recall', { mastered: true }]]), new Set(), new Set(), practiced)).toBe(false);
+    expect(isLessonDone(lesson, new Map([['anchor.recall', { mastered: true }], ['anchor.tonic-name', { mastered: true }]]), new Set(), new Set(), practiced)).toBe(true);
   });
 });
 

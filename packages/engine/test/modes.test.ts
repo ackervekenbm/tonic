@@ -101,7 +101,7 @@ describe('modes in the generators', () => {
     expect([0, 1, 2, 3, 4].map((s) => { const q = generateHum('h', hum, s); return [q.key!.tonic, q.answer, q.timbre]; }))
       .toEqual([[3, '1', 'piano'], [7, '5', 'piano'], [8, '3', 'synth'], [8, '3', 'piano'], [11, '1', 'synth']]);
     expect([0, 1, 2].map((s) => { const q = generateDictation('d', dict, s); return [q.key.tonic, q.answer]; }))
-      .toEqual([[3, '2-3-4-5-5-4-5-3-1-4'], [7, '7-7-5-5-6-5-7-5-4-1-2-2-1'], [8, '4-7-6-5-4-6-3-5-3-3-6']]);
+      .toEqual([[3, '2-3-4-3-2-1-7-6-1-1'], [7, '7-1-2-3-6-6-5-3-2-1-6-7-5'], [8, '6-7-1-2-3-7-1-7-6-1-1']]); // generator v2
     for (let s = 0; s < 30; s++) {
       expect({ ...generateHum('h', { ...hum, mode: 'major' }, s), params: 0 }).toEqual({ ...generateHum('h', hum, s), params: 0 });
       expect({ ...generateDictation('d', { ...dict, mode: 'major' }, s), params: 0 }).toEqual({ ...generateDictation('d', dict, s), params: 0 });
@@ -116,7 +116,7 @@ describe('modes in the generators', () => {
     expect(q.key.mode).toBe('mixolydian');
     expect(q.skillIds).toEqual(['melody.long']);
     expect(q.context).toEqual(cadence(q.key, q.tonicMidi));
-    expect(q.prompt.map((e) => e.midi)).toEqual(q.notes.map((d) => degreeToMidi(q.key, d, q.tonicMidi)));
+    expect(q.prompt.map((e) => (e.midi - q.tonicMidi + 24) % 12)).toEqual(q.notes.map((d) => degreeToMidi(q.key, d, q.tonicMidi) - q.tonicMidi));
     expect(KEYS.mixolydian).toHaveLength(12);
   });
 });

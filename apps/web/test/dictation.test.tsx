@@ -66,7 +66,9 @@ describe('dictation answer', () => {
     expect(screen.queryByRole('button', { name: 'Degree 4' })).toBeNull();
     fake.playNow.mockClear();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 3' }), { button: 0 });
-    expect(fake.playNow.mock.calls[0]![0]).toBe(short.tonicMidi + 4);
+    // In the octave nearest the phrase's first note, as Play yours places it.
+    const three = short.tonicMidi + 4;
+    expect(fake.playNow.mock.calls[0]![0]).toBe(three + 12 * Math.round((short.prompt[0]!.midi - three) / 12));
     type(['4', '2']); // 4 is not in the set
     expect(check).toBeDisabled();
     fireEvent.keyDown(window, { key: 'Enter' });
@@ -163,7 +165,10 @@ describe('dictation in the player', () => {
     const yours = screen.getByRole('button', { name: 'Play yours' });
     fireEvent.pointerDown(yours, { button: 0 });
     fireEvent.click(yours);
-    expect(fake.play.mock.calls[0]![0].map((e) => e.midi)).toEqual(wrong.map((d) => q.tonicMidi + [0, 2, 4, 5, 7, 9, 11][Number(d) - 1]!));
+    // Each written degree in the octave nearest the phrase's note at that place.
+    const near = (d: string, i: number) => { const m = q.tonicMidi + [0, 2, 4, 5, 7, 9, 11][Number(d) - 1]!; return m + 12 * Math.round((q.prompt[i]!.midi - m) / 12); };
+    expect(fake.play.mock.calls[0]![0].map((e) => e.midi)).toEqual(wrong.map(near));
+    expect(wrong.map(near).filter((m, i) => i !== 6)).toEqual(q.prompt.map((e) => e.midi).filter((m, i) => i !== 6));
     await act(async () => void vi.advanceTimersByTime(500));
     expect(slots[1]).toHaveAttribute('data-playing');
     await act(async () => void vi.advanceTimersByTime(500));

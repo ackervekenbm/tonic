@@ -3,7 +3,7 @@
 
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { masteryOf } from '../src';
+import { answerWeight, HALF_WEIGHT_FROM, masteryOf } from '../src';
 
 const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   id: `018f0000-0000-7000-8000-${String(i).padStart(12, '0')}`,
@@ -13,7 +13,7 @@ const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   generatorVersion: 1,
   seed: i,
   params: {},
-  key: i % 2 ? 'C:major' : 'D:major',
+  key: ['C:major', 'D:major', 'E:major', 'F:major'][i % 4]!,
   timbre: i % 2 ? 'piano' : 'synth',
   answer: '1',
   correct: true,
@@ -31,11 +31,40 @@ describe('masteryOf', () => {
     expect(masteryOf(a, 'notes.naturals', 'theory').mastered).toBe(true);
     expect(masteryOf(a, 'notes.naturals').mastered).toBe(false);
   });
-  it('20 correct, 2 keys x 2 timbres', () =>
+  it('20 correct, 4 keys x 2 timbres', () =>
     expect(masteryOf(run(20), 's')).toMatchObject({ mastered: true, accuracy: 1, trials: 20 }));
   it('19 attempts not mastered', () => expect(masteryOf(run(19), 's').mastered).toBe(false));
   it('1 key not mastered', () =>
     expect(masteryOf(run(20, () => ({ key: 'C:major' })), 's').mastered).toBe(false));
+  it('3 keys not mastered (ear skills need 4)', () =>
+    expect(masteryOf(run(20, (i) => ({ key: ['C:major', 'D:major', 'E:major'][i % 3]! })), 's')).toMatchObject({ keys: 3, mastered: false }));
+  it('a degree-id pick between two degrees counts half: 20 make 10 trials, 40 master; a wrong one weighs half', () => {
+    const one = 'degree.1.major';
+    const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString(); // after HALF_WEIGHT_FROM
+    const two = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '5'] }, clientTs: at(i) });
+    const seven = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '2', '3', '4', '5', '6', '7'] }, clientTs: at(i) });
+    expect(masteryOf(run(20, two), one)).toMatchObject({ trials: 10, mastered: false });
+    expect(masteryOf(run(40, two), one)).toMatchObject({ trials: 20, accuracy: 1, mastered: true });
+    // 4 wrong of 40 two-choice is 90%; the same 4 among 20 seven-choice answers is 80%.
+    expect(masteryOf(run(40, (i) => ({ ...two(i), correct: i >= 4 })), one)).toMatchObject({ accuracy: 0.9, mastered: true });
+    expect(masteryOf(run(20, (i) => ({ ...seven(i), correct: i >= 4 })), one)).toMatchObject({ accuracy: 0.8, mastered: false });
+    // Two-choice answers, then 20 among seven: only the seven-choice ones are left in the window.
+    expect(masteryOf(run(40, (i) => (i < 20 ? { ...two(i), correct: false } : seven(i))), one)).toMatchObject({ trials: 20, accuracy: 1, mastered: true });
+    expect(masteryOf(run(40, (i) => (i % 2 ? seven(i) : two(i))), one).trials).toBe(20);
+  });
+  it('only two-degree degree-id picks count half: not hum, not dictation, not a two-degree pick logged before the change', () => {
+    const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString();
+    const deg = { skillIds: ['degree.1.major'], params: { degrees: ['1', '5'] } };
+    expect(answerWeight(mk(0, { ...deg, clientTs: at(0) }))).toBe(0.5);
+    expect(answerWeight(mk(0, { ...deg, skillIds: ['bass.1.major'], clientTs: at(0) }))).toBe(0.5);
+    expect(answerWeight(mk(0, { ...deg, clientTs: new Date(HALF_WEIGHT_FROM - 1).toISOString() }))).toBe(1); // grandfathered
+    expect(answerWeight(mk(0, { ...deg, clientTs: new Date(HALF_WEIGHT_FROM).toISOString() }))).toBe(0.5);
+    expect(answerWeight(mk(0, { ...deg, correct: null, selfGrade: 'nailed', clientTs: at(0) }))).toBe(1); // hum
+    expect(answerWeight(mk(0, { ...deg, skillIds: ['melody.short'], clientTs: at(0) }))).toBe(1); // dictation
+    expect(answerWeight(mk(0, { skillIds: ['degree.1.major'], params: { degrees: ['1', '3', '5'] }, clientTs: at(0) }))).toBe(1);
+    // A learner who mastered 1 vs 5 before the change keeps it.
+    expect(masteryOf(run(20, () => deg), 'degree.1.major')).toMatchObject({ trials: 20, mastered: true });
+  });
   it('18/20 mastered', () =>
     expect(masteryOf(run(20, (i) => ({ correct: i >= 2 })), 's').mastered).toBe(true));
   it('17/20 not mastered', () =>

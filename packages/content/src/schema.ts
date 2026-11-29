@@ -35,9 +35,13 @@ const page = z.discriminatedUnion('type', [
       // `anchor`: then the learner's anchor note, to hear how far home is from it. `tonic`: that one key (0 = C), e.g. to
       // compare parallel or relative keys, instead of `keys` random ones.
       z.object({ degrees: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), voice: z.literal('bass').optional(), anchor: z.literal(true).optional(), mode, tonic, natural: z.literal(true).optional() }),
-      // A melody after a cadence, in the order given, each degree in the octave above the tonic (as in dictation).
+      // A melody after a cadence, in the order given, each degree in the octave above the tonic; `octaves` moves notes
+      // an octave down (−1, the 5 below home) or up (1, the high 1), as dictation phrases range.
       // `drone`: no cadence, a low home held under the phrase instead (as mode-id's phrase questions play it).
-      z.object({ phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic, drone: z.literal(true).optional() }),
+      z.object({
+        phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic, drone: z.literal(true).optional(),
+        octaves: z.array(z.number().int().min(-1).max(1)).optional(),
+      }).refine((p) => !p.octaves || p.octaves.length === p.phrase.length, 'octaves: one per note'),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(ROMANS)).min(1), keys: z.number().int().min(1).max(4).optional() }),
       // A triad on `root` as triad-quality plays it (root, third and fifth one by one, then held), no key.
@@ -147,7 +151,7 @@ const modeIdTemplate = z.object({
   }),
 });
 // The skill's length band (pentatonic: any), every degree within maxLeap of the next, and 1 there when a phrase starts or ends on it.
-const SKILL_LENGTHS = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] } as const;
+const SKILL_LENGTHS = { 'melody.short': [4, 5], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] } as const;
 const dictationTemplate = z.object({
   id, kind: z.literal('dictation'), questionCount,
   params: z.object({

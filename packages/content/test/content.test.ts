@@ -73,7 +73,7 @@ describe('content', () => {
 
   it('Melody: its lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
     expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors']);
-    const band = { 'melody.short': [3, 4], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] };
+    const band = { 'melody.short': [4, 5], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] };
     const dict = c.templates.filter((t) => t.kind === 'dictation');
     expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16', 'dict-5-penta-minor']);
     for (const t of dict) {
@@ -92,8 +92,7 @@ describe('content', () => {
         if (q.notes.length <= 5) expect(q.notes.at(-1)).toBe('1'); // the copy says short phrases end on home
       }
       expect([...heard].sort()).toEqual([...t.params.degrees].sort()); // every listed degree sounds
-      // 3-note 1-x-1 phrases over {1, 3, 5} are 1-1-1 a third of the time; 40% leaves room for seed noise.
-      expect(flat / 300).toBeLessThan(0.4);
+      expect(flat).toBe(0); // never one note over and over
     }
     // Each lesson's phrase examples move no further than its exercise does.
     for (const l of c.lessons.filter((x) => x.id.startsWith('mel-'))) {
@@ -101,10 +100,25 @@ describe('content', () => {
       const maxLeap = (t.params as { maxLeap: number }).maxLeap;
       for (const p of l.pages)
         if (p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play)
-          p.play.phrase.forEach((d, i, ds) => i && expect(Math.abs(Number(d) - Number(ds[i - 1]))).toBeLessThanOrEqual(maxLeap));
+          p.play.phrase.forEach((d, i, ds) => {
+            // In scale steps, with each note's octave (low 5 is −3, the high 1 is 7).
+            const at = (j: number) => Number(ds[j]) - 1 + 7 * ((p.play as { octaves?: number[] }).octaves?.[j] ?? 0);
+            if (i) expect(Math.abs(at(i) - at(i - 1))).toBeLessThanOrEqual(maxLeap);
+          });
+    }
+    // Teach before testing: a lesson whose dictation phrases go below home, or above its octave, plays an example that does.
+    for (const l of c.lessons) {
+      const ts = l.exercises.map((id) => c.templates.find((x) => x.id === id)!).filter((t) => t.kind === 'dictation');
+      const qs = ts.flatMap((t) => Array.from({ length: 300 }, (_, seed) => KIND_REGISTRY.dictation.generate(t.id, t.params as never, seed) as unknown as { prompt: { midi: number }[]; tonicMidi: number }));
+      for (const [dir, where, leaves] of [[-1, 'below home', (m: number, t: number) => m < t], [1, 'above the octave above home', (m: number, t: number) => m >= t + 12]] as const) {
+        if (!qs.some((q) => q.prompt.some((e) => leaves(e.midi, q.tonicMidi)))) continue;
+        const shown = l.pages.some((p) => p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play && p.play.octaves?.includes(dir));
+        expect(shown, `${l.id} plays no example ${where}`).toBe(true);
+      }
     }
     const text = c.lessons.find((l) => l.id === 'mel-intervals')!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
-    expect(text).toContain('practitioner consensus, not a proven method');
+    expect(text).not.toContain('practitioner consensus');
+    expect(text).toContain('take words like these as hints');
   });
 
   it('Minor & modes: its lessons in order, minor skills of their own, every template generating 300 seeds', () => {

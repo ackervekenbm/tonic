@@ -119,7 +119,7 @@ describe('practice screen', () => {
     expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
     expect(screen.getAllByText(/right this session/)).toHaveLength(2);
     expect(await screen.findAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(2);
-    expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ answers so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(2);
+    expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ of 20 counted so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
   });
@@ -131,7 +131,7 @@ describe('practice screen', () => {
     while (generateDegreeId(t.id, t.params as DegreeIdParams, seed).answer !== want) seed++;
     vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => ((a[0] = seed), a)) as never);
   };
-  const line = { 1: '1 is home: nothing left to resolve.', 5: '5 climbs through 6 and 7 up to home: hear how it pulls there.' } as const;
+  const line = { 1: '1 is home: nothing left to resolve.', 5: '5 falls straight down to home: open, then settled.' } as const;
   const answerWith = async (want: '1' | '5', tap: '1' | '5') => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     pinAnswer(want);
@@ -175,11 +175,11 @@ describe('practice screen', () => {
     expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('href', '/');
   });
 
-  // Earlier attempts at degree 1: `n` of them, the last `right` correct, over two keys and two timbres.
+  // Earlier attempts at degree 1: `n` of them, the last `right` correct, over four keys and two timbres.
   const past = (n: number, right: number) =>
     Array.from({ length: n }, (_, i) => ({
       ...earlier,
-      key: i % 2 ? 'C:major' : 'G:major',
+      key: ['C:major', 'G:major', 'D:major', 'A:major'][i % 4]!,
       timbre: i % 4 < 2 ? 'piano' : 'synth',
       correct: i >= n - right,
       clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
@@ -213,7 +213,9 @@ describe('practice screen', () => {
   it('at 9 in 10 but on one sound only, the summary says just that', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHome();
-    await open('/practice/home-1-vs-5'); // a new skill stays on piano: 20 right, several keys, one sound
+    // Under 80% at the start, the skill stays on piano: 15 earlier piano answers, the last 10 right, then 20 right picks
+    // between two (counting half) fill the window with the 10.
+    await open('/practice/home-1-vs-5', 'practised', past(15, 10).map((a) => ({ ...a, timbre: 'piano' })));
     await playAllHome();
     expect(await screen.findByText('Nearly there: answer it in another sound to master it.')).toBeInTheDocument();
   });

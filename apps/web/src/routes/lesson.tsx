@@ -3,7 +3,7 @@
 
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { arrangement, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
+import { arrangement, bassHome, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
@@ -28,7 +28,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } }
+  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true; octaves?: number[] } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } }
     | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: Style; keys?: number; mode?: Mode; tonic?: number } }
     | { modulation: { move: ModulationMove; bpm: number; style: Style } };
 };
@@ -156,11 +156,12 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     // A drone example has no cadence: a low home sounds alone for a second, then stays under the phrase.
     const ctx = drone ? [] : cadence(key, tonic, play !== 'cadence' && 'natural' in play);
     const end = drone ? 0.5 : Math.max(...ctx.map((e) => e.time + e.duration));
-    // The line only rises (a 1 after 7 is home an octave up), a phrase stays in the octave above home; the bass sounds an octave down.
+    // The line only rises (a 1 after 7 is home an octave up), a phrase stays in the octave above home unless `octaves` moves a note; the bass starts from its home, as degree-id plays it.
     let prev = 0;
     const melody = degrees.map((d, i) => {
-      let midi = degreeToMidi(key, d, bass ? tonic - 12 : tonic);
+      let midi = degreeToMidi(key, d, bass ? bassHome(tonic) : tonic);
       while (!phrase && midi < prev) midi += 12;
+      if (phrase && 'octaves' in play) midi += 12 * (play.octaves?.[i] ?? 0);
       prev = midi;
       return { midi, time: end + 0.5 + i * STEP, duration: STEP * 0.9, velocity: 0.8 };
     });
