@@ -5,7 +5,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  cadence, degreeToMidi, DEGREE_ID_GENERATOR_VERSION, promptTonic, fifthsOrder, generate, generateDegreeId, KEY_SPELLING, keySignature, KIND_REGISTRY, masteryOf, MINOR_SPELLING, minorFifthsOrder, PC_NAMES, resolution, triad,
+  bassHome, cadence, degreeToMidi, DEGREE_ID_GENERATOR_VERSION, promptTonic, fifthsOrder, generate, generateDegreeId, KEY_SPELLING, keySignature, KIND_REGISTRY, masteryOf, MINOR_SPELLING, minorFifthsOrder, PC_NAMES, resolution, triad,
   type ChordIdParams, type CompareParams, type DegreeIdParams, type KeySignatureParams, type NoteNameParams, type StepSizeParams,
 } from '../src';
 
@@ -176,6 +176,9 @@ describe('degree-id voice', () => {
       expect(resolution(q, q.answer)[0]!.midi).toBe(midi);
       for (const e of resolution(q, '7')) expect(e.midi >= 40 && e.midi <= 63).toBe(true);
     }
+  });
+  it('bassHome: E2 (40) to E♭3 (51), by pitch class', () => {
+    expect([28, 39, 40, 48, 51, 52, 63, 64, 75].map(bassHome)).toEqual([40, 51, 40, 48, 51, 40, 51, 40, 51]);
   });
   it('bass: a wrong answer also counts against the chosen bass degree, not the melody one', () => {
     const q = generateDegreeId('deg-bass', { ...base, voice: 'bass' }, 4);

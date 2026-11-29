@@ -380,7 +380,7 @@ msgstr "A key signature: the sharps or flats a minor key shares with its relativ
 msgid "A low note holds home while a short tune plays over it."
 msgstr "A low note holds home while a short tune plays over it."
 
-#: src/routes/lesson.tsx:301
+#: src/routes/lesson.tsx:302
 msgid "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 msgstr "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 
@@ -434,7 +434,7 @@ msgstr "Already know {skipTitle}? Test out"
 msgid "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 msgstr "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 
-#: src/routes/lesson.tsx:330
+#: src/routes/lesson.tsx:331
 msgid "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
 msgstr "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
 
@@ -499,8 +499,8 @@ msgstr "Axis from vi: it starts on vi, the minor chord, not on home."
 msgid "Axis: home first, and V goes to vi."
 msgstr "Axis: home first, and V goes to vi."
 
-#: src/routes/lesson.tsx:264
-#: src/routes/lesson.tsx:273
+#: src/routes/lesson.tsx:265
+#: src/routes/lesson.tsx:274
 #: src/routes/practice.tsx:94
 #: src/routes/practice.tsx:529
 #: src/routes/testout.tsx:35
@@ -526,7 +526,7 @@ msgstr "Black key"
 #~ msgid "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 #~ msgstr "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
-#: src/routes/lesson.tsx:294
+#: src/routes/lesson.tsx:295
 msgid "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 msgstr "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
@@ -547,7 +547,7 @@ msgstr "Calibrate taps"
 #~ msgstr "Calibrate taps in Profile → Audio for fairer timing"
 
 #: src/exercises/tap-beat/TapAnswer.tsx:135
-#: src/routes/lesson.tsx:195
+#: src/routes/lesson.tsx:196
 msgid "Calibrated: about {offset} ms"
 msgstr "Calibrated: about {offset} ms"
 
@@ -607,7 +607,7 @@ msgstr "Compare with the drone: does your home feel like rest?"
 #~ msgid "Continue"
 #~ msgstr "Continue"
 
-#: src/components/AnswerPad.tsx:112
+#: src/components/AnswerPad.tsx:116
 #: src/exercises/Choices.tsx:91
 #: src/routes/practice.tsx:365
 msgid "Correct"
@@ -690,7 +690,7 @@ msgstr "Deceptive: V goes to vi instead of home."
 #~ msgid "Degree {degree}"
 #~ msgstr "Degree {degree}"
 
-#: src/components/AnswerPad.tsx:91
+#: src/components/AnswerPad.tsx:95
 #: src/components/DegreeBadge.tsx:18
 msgid "Degree {name}"
 msgstr "Degree {name}"
@@ -1058,7 +1058,7 @@ msgstr "Hummed {hummed}: {nailed} nailed, {close} close"
 #~ msgid "Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too."
 #~ msgstr "Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too."
 
-#: src/routes/lesson.tsx:334
+#: src/routes/lesson.tsx:335
 msgid "Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too."
 msgstr "Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too."
 
@@ -1190,7 +1190,7 @@ msgstr "Loop a phrase and slow it down to hear each note. The pitch stays the sa
 msgid "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home."
 msgstr "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home."
 
-#: src/routes/lesson.tsx:336
+#: src/routes/lesson.tsx:337
 msgid "Loop a short phrase, slow it down, and find its notes one by one."
 msgstr "Loop a short phrase, slow it down, and find its notes one by one."
 
@@ -1202,7 +1202,7 @@ msgstr "Loop end"
 msgid "Loop start"
 msgstr "Loop start"
 
-#: src/routes/lesson.tsx:332
+#: src/routes/lesson.tsx:333
 msgid "Loop your chorus and listen to the bass: which loop is it?"
 msgstr "Loop your chorus and listen to the bass: which loop is it?"
 
@@ -1526,11 +1526,11 @@ msgstr "Only once you've checked it against a source you trust, like sheet music
 msgid "Open a song"
 msgstr "Open a song"
 
-#: src/routes/lesson.tsx:340
+#: src/routes/lesson.tsx:341
 msgid "Open a song file you have: it stays on this device."
 msgstr "Open a song file you have: it stays on this device."
 
-#: src/routes/lesson.tsx:326
+#: src/routes/lesson.tsx:327
 msgid "Open a song you know in the Song lab, loop the chorus, and find home with the drone."
 msgstr "Open a song you know in the Song lab, loop the chorus, and find home with the drone."
 
@@ -1538,7 +1538,7 @@ msgstr "Open a song you know in the Song lab, loop the chorus, and find home wit
 msgid "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 msgstr "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 
-#: src/routes/lesson.tsx:343
+#: src/routes/lesson.tsx:344
 msgid "Open the Song lab"
 msgstr "Open the Song lab"
 
@@ -1570,7 +1570,7 @@ msgstr "Pause"
 msgid "Pause the song"
 msgstr "Pause the song"
 
-#: src/routes/lesson.tsx:328
+#: src/routes/lesson.tsx:329
 msgid "Pick a song you know well. Loop its chorus, find home with the drone and hum it, listen for the mode, then answer Find the key and Check."
 msgstr "Pick a song you know well. Loop its chorus, find home with the drone and hum it, listen for the mode, then answer Find the key and Check."
 
@@ -1667,7 +1667,7 @@ msgstr "Reading the song…"
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
-#: src/routes/lesson.tsx:199
+#: src/routes/lesson.tsx:200
 msgid "Recalibrate"
 msgstr "Recalibrate"
 
@@ -1840,7 +1840,7 @@ msgstr "Start"
 msgid "Start lesson"
 msgstr "Start lesson"
 
-#: src/routes/lesson.tsx:359
+#: src/routes/lesson.tsx:360
 #: src/routes/today.tsx:84
 #: src/routes/today.tsx:88
 msgid "Start practice"
@@ -2117,7 +2117,7 @@ msgstr "Towards mastery: {title}"
 msgid "Try again"
 msgstr "Try again"
 
-#: src/routes/lesson.tsx:322
+#: src/routes/lesson.tsx:323
 msgid "Try it on your music"
 msgstr "Try it on your music"
 
@@ -2244,7 +2244,7 @@ msgstr "Waveform"
 msgid "We couldn't find that course."
 msgstr "We couldn't find that course."
 
-#: src/routes/lesson.tsx:261
+#: src/routes/lesson.tsx:262
 #: src/routes/practice.tsx:91
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."
@@ -2399,7 +2399,7 @@ msgstr "Your anchor is {name}: hear it again in Profile and hum along. A few tim
 msgid "Your anchor note"
 msgstr "Your anchor note"
 
-#: src/components/AnswerPad.tsx:121
+#: src/components/AnswerPad.tsx:125
 #: src/exercises/Choices.tsx:100
 msgid "Your answer"
 msgstr "Your answer"

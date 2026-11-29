@@ -66,7 +66,9 @@ describe('dictation answer', () => {
     expect(screen.queryByRole('button', { name: 'Degree 4' })).toBeNull();
     fake.playNow.mockClear();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 3' }), { button: 0 });
-    expect(fake.playNow.mock.calls[0]![0]).toBe(short.tonicMidi + 4);
+    // In the octave nearest the phrase's first note, as Play yours places it.
+    const three = short.tonicMidi + 4;
+    expect(fake.playNow.mock.calls[0]![0]).toBe(three + 12 * Math.round((short.prompt[0]!.midi - three) / 12));
     type(['4', '2']); // 4 is not in the set
     expect(check).toBeDisabled();
     fireEvent.keyDown(window, { key: 'Enter' });

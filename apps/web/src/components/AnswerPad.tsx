@@ -32,6 +32,7 @@ export function AnswerPad({
   selected,
   selects,
   compact,
+  near,
 }: {
   choices: Degree[];
   onAnswer: (d: Degree) => void;
@@ -47,12 +48,15 @@ export function AnswerPad({
   selects?: boolean;
   /** Smaller buttons, for a pad that shares the page with other tools. */
   compact?: boolean;
+  /** A MIDI note: each degree previews in the octave nearest it (dictation: the phrase's note at the slot being filled). */
+  near?: number;
 }) {
   const { t } = useLingui();
   const press = (d: Degree) => {
     if (disabled) return;
     // Selecting plays its own preview.
-    if (!selects) audio.playNow(degreeToMidi(sound.key, d, sound.tonicMidi), sound.timbre);
+    const midi = degreeToMidi(sound.key, d, sound.tonicMidi);
+    if (!selects) audio.playNow(near === undefined ? midi : midi + 12 * Math.round((near - midi) / 12), sound.timbre);
     onAnswer(d);
   };
 

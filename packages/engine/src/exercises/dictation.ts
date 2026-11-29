@@ -32,8 +32,8 @@ export const ENDS_HOME_UP_TO = 5;
 export const PHRASE_RANGE = [-3, 9] as const;
 export const degreeAt = (p: number) => ORDER[((p % 7) + 7) % 7]!;
 const STABLE: Degree[] = ['1', '3', '5'];
-// Tendency tones and the step they lean to: 7 up to 1 (only as a leading tone, a half step under home), 4 down to 3, 6 down to 5.
-const TENDS: Partial<Record<Degree, 1 | -1>> = { '7': 1, '4': -1, '6': -1 };
+// Tendency tones and the step they lean to: 7 up to 1 (only as a leading tone, a half step under home), 4 down to 3.
+const TENDS: Partial<Record<Degree, 1 | -1>> = { '7': 1, '4': -1 };
 const MAX_TRIES = 50;
 
 /** One weighted walk over scale positions, or null when it breaks a phrase rule (the caller draws again). */
@@ -66,9 +66,9 @@ function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, s
       if (prev === undefined) return STABLE.includes(degreeAt(p)) ? 2 : 1;
       const d = Math.abs(p - prev);
       const lean = degreeAt(prev) === '7' && !leading ? 0 : TENDS[degreeAt(prev)] ?? 0;
-      if (lean && p === prev + lean) return 12; // the tendency resolves
-      const w = d === 0 ? 0.2 : d === 1 ? 4 : STABLE.includes(degreeAt(p)) ? 1.2 : 0.4; // leaps lean to 1, 3 and 5
-      return p === out[i - 2] ? w / 4 : w; // seldom straight back (no 5-6-5-6)
+      const w = lean && p === prev + lean ? 12 // the tendency resolves
+        : d === 0 ? 0.2 : d === 1 ? 4 : STABLE.includes(degreeAt(p)) ? 1.2 : 0.4; // leaps lean to 1, 3 and 5
+      return p === out[i - 2] ? w / 4 : w; // seldom straight back (no 7-1-7-1 or 5-6-5-6)
     });
     let x = rng.next() * weights.reduce((a, b) => a + b, 0);
     out.push(cands.find((_, j) => (x -= weights[j]!) < 0) ?? cands.at(-1)!);

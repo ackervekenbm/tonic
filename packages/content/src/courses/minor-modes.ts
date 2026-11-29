@@ -202,10 +202,11 @@ export const minorModes: ContentInput = {
           ],
         },
         { type: 'example', label: 'A minor pentatonic phrase: 5, ♭7, 5, ♭3, 1', play: { phrase: ['5', '7', '5', '3', '1'], keys: 2, mode: 'minor' } },
+        { type: 'example', label: 'Below home: low 5, low ♭7, 1, ♭3, 1', play: { phrase: ['5', '7', '1', '3', '1'], octaves: [-1, -1, 0, 0, 0], keys: 2, mode: 'minor' } },
         {
           type: 'text',
           paragraphs: [
-            'Blues singers and guitarists borrow ♭3 for major songs too. Over a major chord they slide ♭3 up into 3; on a piano, players crush the two, striking ♭3 and moving straight on to 3. The rub between the two is the blues sound.',
+            'Blues singers and guitarists borrow ♭3 for major songs too. Over a major chord they slide ♭3 up into 3; a piano cannot slide, so players strike ♭3 and step straight up to 3. The rub between the two is the blues sound.',
             'First a plain line in C major. Then its end again, above a held C major chord, with the blues ♭3: E♭ sliding into E, then D and C.',
           ],
         },

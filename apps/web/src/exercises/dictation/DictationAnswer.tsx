@@ -194,7 +194,7 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
       )}
 
       <div ref={box}>
-        <AnswerPad choices={q.choices} onAnswer={enter} onReplay={onReplay} onTonic={onTonic} disabled={!answering} sound={q} />
+        <AnswerPad choices={q.choices} onAnswer={enter} onReplay={onReplay} onTonic={onTonic} disabled={!answering} sound={q} near={active === null ? undefined : q.prompt[active]?.midi} />
       </div>
     </div>
   );

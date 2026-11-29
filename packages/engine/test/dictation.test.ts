@@ -2,8 +2,9 @@
 // All rights reserved.
 
 import { AttemptRecord } from '@tonic/shared';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cadence, compare, generate, KIND_REGISTRY, MODE_OFFSETS, phraseOf, type DictationParams, type DictationQuestion } from '../src';
+import { cadence, compare, DICTATION_GENERATOR_VERSION, generate, KIND_REGISTRY, MODE_OFFSETS, phraseOf, type DictationParams, type DictationQuestion } from '../src';
 
 const all = ['piano', 'synth', 'organ', 'pluck'] as const;
 const shapes: DictationParams[] = [
@@ -13,6 +14,8 @@ const shapes: DictationParams[] = [
   { length: [3, 8], degrees: ['1', '2', '3', '5', '6'], start: 'any', maxLeap: 2, register: [48, 76], timbres: [...all], skill: 'melody.pentatonic' },
 ];
 const gen = (p: DictationParams, seed: number) => generate({ id: 'dict', kind: 'dictation', params: p }, seed) as DictationQuestion;
+// What a fixture pins: the key, sound, answer and every note's pitch.
+const pin = (q: DictationQuestion) => ({ key: q.key, tonicMidi: q.tonicMidi, timbre: q.timbre, answer: q.answer, midis: q.prompt.map((e) => e.midi) });
 // Each note's scale position from its pitch: 0 is home, 7 the high 1, −3 the 5 below home.
 const positions = (q: DictationQuestion) => q.prompt.map((e, i) => Math.floor((e.midi - q.tonicMidi) / 12) * 7 + Number(q.notes[i]) - 1);
 
@@ -78,10 +81,37 @@ describe('dictation', () => {
     }
     expect(steps / moves).toBeGreaterThan(0.5);
     expect(repeats / moves).toBeLessThan(0.1);
-    expect(sevenUp / sevens).toBeGreaterThan(0.6);
+    expect(sevenUp / sevens).toBeGreaterThan(0.5); // a uniform walk: about 1 in 5
     expect(fourDown / fours).toBeGreaterThan(0.5);
     expect(Object.keys(ends).sort()).toEqual(['1', '3', '5']);
     expect(ends['1']! / 500).toBeGreaterThan(0.5);
+  });
+
+  it('seldom rocks between two notes: A-B-A-B under 3% of moves in long phrases, under 5% in pentatonic fives', () => {
+    const rate = (p: DictationParams) => {
+      let abab = 0, moves = 0;
+      for (let seed = 0; seed < 500; seed++) {
+        const pos = positions(gen(p, seed));
+        for (let i = 1; i < pos.length; i++) {
+          moves++;
+          if (i >= 3 && pos[i] === pos[i - 2] && pos[i - 1] === pos[i - 3]) abab++;
+        }
+      }
+      return abab / moves;
+    };
+    expect(rate(shapes[2]!)).toBeLessThan(0.03);
+    expect(rate({ ...shapes[3]!, length: [5, 5], maxLeap: 3 })).toBeLessThan(0.05);
+  });
+
+  it('throws when no phrase fits the degrees (no 1 to end a short phrase on)', () => {
+    expect(() => gen({ ...shapes[0]!, length: [3, 3], degrees: ['2', '3'], start: 'any' }, 1)).toThrow(/no phrase of 3 notes/);
+  });
+
+  it('the stored v2 output (test/fixtures/dictation-v2.json): the logged seed reproduces the phrase', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/dictation-v2.json', import.meta.url), 'utf8')) as { id: string; params: DictationParams; questions: unknown[] }[];
+    expect(DICTATION_GENERATOR_VERSION).toBe(2);
+    expect(stored.length).toBeGreaterThan(0);
+    for (const t of stored) expect(t.questions.map((_, seed) => pin(generate({ id: t.id, kind: 'dictation', params: t.params }, seed) as DictationQuestion))).toEqual(t.questions);
   });
 
   it('1, 3 and 5 in four or five notes: every phrase has a 3 and a 5, never the same note twice in a row', () => {

@@ -541,6 +541,19 @@ describe('lesson', () => {
     expect(notes.slice(0, 3).map((m) => m - notes[0]!)).toEqual([0, 5, 0]);
   });
 
+  it('a phrase example with octaves moves those notes below or past home', async () => {
+    await open('/learn/mel-first-phrases');
+    const buttons = screen.getAllByRole('button', { name: 'Play' });
+    const notesOf = (i: number) => {
+      play.mockClear();
+      fireEvent.click(buttons[i]!);
+      const ns = (play.mock.calls[0]![0] as { midi: number; velocity: number }[]).filter((e) => e.velocity === 0.8).map((e) => e.midi);
+      return ns.slice(0, 5).map((m) => m - ns[0]!);
+    };
+    expect(notesOf(1)).toEqual([0, -5, 0, 4, 0]); // 1, low 5, 1, 3, 1
+    expect(notesOf(2)).toEqual([0, 7, 12, 16, 12]); // 1, 5, high 1, high 3, high 1
+  });
+
   it('"Try it on your music" ends a lesson with its task and a working link to the Song lab', async () => {
     const router = await open('/learn/home-1-vs-5');
     expect(screen.getByRole('heading', { name: 'Try it on your music' })).toBeInTheDocument();

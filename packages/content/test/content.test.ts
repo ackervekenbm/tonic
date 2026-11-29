@@ -73,7 +73,7 @@ describe('content', () => {
 
   it('Melody: its lessons in order, every dictation template generating 300 phrases inside its skill\'s band', () => {
     expect(c.courses.find((x) => x.id === 'melody')!.lessons).toEqual(['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors']);
-    const band = { 'melody.short': [3, 5], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] };
+    const band = { 'melody.short': [4, 5], 'melody.medium': [5, 8], 'melody.long': [9, 16], 'melody.pentatonic': [3, 16], 'melody.pentatonic.minor': [3, 16] };
     const dict = c.templates.filter((t) => t.kind === 'dictation');
     expect(dict.map((t) => t.id)).toEqual(['dict-3-135', 'dict-4-all', 'dict-5-penta', 'dict-6-8', 'dict-9-12', 'dict-12-16', 'dict-5-penta-minor']);
     for (const t of dict) {
@@ -100,7 +100,20 @@ describe('content', () => {
       const maxLeap = (t.params as { maxLeap: number }).maxLeap;
       for (const p of l.pages)
         if (p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play)
-          p.play.phrase.forEach((d, i, ds) => i && expect(Math.abs(Number(d) - Number(ds[i - 1]))).toBeLessThanOrEqual(maxLeap));
+          p.play.phrase.forEach((d, i, ds) => {
+            // In scale steps, with each note's octave (low 5 is −3, the high 1 is 7).
+            const at = (j: number) => Number(ds[j]) - 1 + 7 * ((p.play as { octaves?: number[] }).octaves?.[j] ?? 0);
+            if (i) expect(Math.abs(at(i) - at(i - 1))).toBeLessThanOrEqual(maxLeap);
+          });
+    }
+    // Teach before testing: a lesson whose dictation phrases leave the octave above home plays an example that does.
+    for (const l of c.lessons) {
+      const ts = l.exercises.map((id) => c.templates.find((x) => x.id === id)!).filter((t) => t.kind === 'dictation');
+      const crosses = ts.some((t) => Array.from({ length: 300 }, (_, seed) => KIND_REGISTRY.dictation.generate(t.id, t.params as never, seed) as unknown as { prompt: { midi: number }[]; tonicMidi: number })
+        .some((q) => q.prompt.some((e) => e.midi < q.tonicMidi || e.midi >= q.tonicMidi + 12)));
+      if (!crosses) continue;
+      const shown = l.pages.some((p) => p.type === 'example' && typeof p.play === 'object' && 'phrase' in p.play && p.play.octaves?.some((o) => o !== 0));
+      expect(shown, `${l.id} plays no example outside the octave above home`).toBe(true);
     }
     const text = c.lessons.find((l) => l.id === 'mel-intervals')!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ');
     expect(text).not.toContain('practitioner consensus');

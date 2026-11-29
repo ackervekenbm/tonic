@@ -26,7 +26,8 @@ export function reviewOf(attempts: readonly AttemptRecord[], skillId: string, tz
     while (end < mine.length && dayOf(mine[end]!, tzOffsetMin) === day) end++;
     const today = mine.slice(i, end);
     if (review.dueDay === null) {
-      if (masteryOf(mine.slice(0, end), skillId).mastered) review.dueDay = day + 1;
+      // 40 answers always fill masteryOf's window: every answer weighs at least 0.5.
+      if (masteryOf(mine.slice(Math.max(0, end - 40), end), skillId).mastered) review.dueDay = day + 1;
     } else {
       const acc = weightedAccuracy(today);
       // Before dueDay only a miss (>=3 attempts, <80%) counts, so daily practice elsewhere can't postpone or advance review.

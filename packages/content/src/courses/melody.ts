@@ -30,7 +30,8 @@ export const melody: ContentInput = {
           ],
         },
         { type: 'example', label: 'The chords, then a phrase: 1, 3, 5, 3, 1', play: { phrase: ['1', '3', '5', '3', '1'], keys: 2 } },
-        { type: 'example', label: '1, 3, 5, then home an octave up: still 1', play: { degrees: ['1', '3', '5', '1'], keys: 2 } },
+        { type: 'example', label: 'Below home: 1, low 5, 1, 3, 1', play: { phrase: ['1', '5', '1', '3', '1'], octaves: [0, -1, 0, 0, 0], keys: 2 } },
+        { type: 'example', label: 'Past home: 1, 5, high 1, high 3, high 1', play: { phrase: ['1', '5', '1', '3', '1'], octaves: [0, 0, 1, 1, 1], keys: 2 } },
         {
           type: 'text',
           paragraphs: [
@@ -86,6 +87,7 @@ export const melody: ContentInput = {
           ],
         },
         { type: 'example', label: 'An octave: 1, 5, then home an octave up', play: { degrees: ['1', '5', '1'], keys: 2 } },
+        { type: 'example', label: 'From below: low 5, low 6, low 7, then 1', play: { phrase: ['5', '6', '7', '1'], octaves: [-1, -1, -1, 0], keys: 2 } },
         {
           type: 'text',
           paragraphs: ['Now the phrases use all seven degrees and can start anywhere, with moves up to a fifth. Short phrases still end on home. Listen for the size of each move, and name where it lands.'],
@@ -111,6 +113,7 @@ export const melody: ContentInput = {
           paragraphs: ['In the exercise the phrases have five notes from these five degrees, with moves up to a fourth, and they end on home.'],
         },
         { type: 'example', label: 'A pentatonic phrase: 5, 6, 3, 2, 1', play: { phrase: ['5', '6', '3', '2', '1'], keys: 2 } },
+        { type: 'example', label: 'Below home: low 5, low 6, 1, 2, 1', play: { phrase: ['5', '6', '1', '2', '1'], octaves: [-1, -1, 0, 0, 0], keys: 2 } },
       ],
       exercises: ['dict-5-penta'],
       skills: ['melody.pentatonic'],
@@ -127,6 +130,7 @@ export const melody: ContentInput = {
           ],
         },
         { type: 'example', label: 'A longer phrase: 1, 2, 3, 5, 4, 3, 2', play: { phrase: ['1', '2', '3', '5', '4', '3', '2'], keys: 2 } },
+        { type: 'example', label: 'Over the top: 5, 6, 7, high 1, high 2, high 1', play: { phrase: ['5', '6', '7', '1', '2', '1'], octaves: [0, 0, 0, 1, 1, 1], keys: 2 } },
         { type: 'song-lab', task: 'find-notes' },
       ],
       exercises: ['dict-6-8'],
@@ -143,7 +147,7 @@ export const melody: ContentInput = {
             'Listen to the whole phrase first. Write the start you are sure of, then Replay and listen for the next few notes. Each replay fills in a little more.',
           ],
         },
-        { type: 'example', label: 'Ten notes: 1, 2, 3, 4, 5, 3, 4, 2, 3, 1', play: { phrase: ['1', '2', '3', '4', '5', '3', '4', '2', '3', '1'], keys: 2 } },
+        { type: 'example', label: 'Ten notes: 1, 2, 3, 4, 5, 3, 4, 2, low 7, 1', play: { phrase: ['1', '2', '3', '4', '5', '3', '4', '2', '7', '1'], octaves: [0, 0, 0, 0, 0, 0, 0, 0, -1, 0], keys: 2 } },
       ],
       exercises: ['dict-9-12'],
       skills: ['melody.long'],
@@ -161,8 +165,8 @@ export const melody: ContentInput = {
         },
         {
           type: 'example',
-          label: 'Fourteen notes: 1, 2, 3, 1, 3, 4, 5, 5, 6, 5, 4, 3, 2, 1',
-          play: { phrase: ['1', '2', '3', '1', '3', '4', '5', '5', '6', '5', '4', '3', '2', '1'], keys: 2 },
+          label: 'Fourteen notes: 1, 2, 3, 1, 3, 4, 5, 6, 7, high 1, 5, 3, 2, 1',
+          play: { phrase: ['1', '2', '3', '1', '3', '4', '5', '6', '7', '1', '5', '3', '2', '1'], octaves: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0], keys: 2 },
         },
       ],
       exercises: ['dict-12-16'],
@@ -268,7 +272,7 @@ export const melody: ContentInput = {
     // Self-graded at one fixed pitch: no key or timbre spread to ask for.
     { id: 'anchor.recall', title: 'Hum your anchor note from memory', mastery: 'theory' },
     { id: 'anchor.tonic-name', title: 'Name the letter of home by ear', mastery: 'ear' },
-    { id: 'melody.short', title: 'Write down a short phrase (3 to 5 notes)', mastery: 'ear' },
+    { id: 'melody.short', title: 'Write down a short phrase (4 or 5 notes)', mastery: 'ear' },
     { id: 'melody.pentatonic', title: 'Write down a pentatonic phrase', mastery: 'ear' },
     { id: 'melody.medium', title: 'Write down a longer phrase (6 to 8 notes)', mastery: 'ear' },
     { id: 'rhythm.downbeat', title: 'Find beat 1 of each bar', mastery: 'ear' },

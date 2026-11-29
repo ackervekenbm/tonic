@@ -22,9 +22,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   arrangement examples to: major all, minor I IV V vii° ♭VII iv ♭VI i, Mixolydian I ii IV V vi ♭VII iv i, Dorian
   I ii IV V ♭VII i), the seeded RNG, exercise generators
   (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`: the last answers worth 20, 90% right, ear skills in
-  `MASTERY_KEYS` = 4 keys and 2 timbres; self-grades weigh 0.5 in accuracy, and an answer from a pick between two
-  degrees (`params.degrees` of 2, `home-1-vs-5`) counts half, in the window and in accuracy, so 1 vs 5 alone needs 40
-  answers and a skill later asked among seven isn't mastered on it), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
+  `MASTERY_KEYS` = 4 keys and 2 timbres; self-grades weigh 0.5 in accuracy, and a graded degree-id pick between two
+  degrees (`answerWeight`: a `degree.`/`bass.` skill and two `params.degrees`, `home-1-vs-5`; never hum or dictation)
+  counts half, in the window and in accuracy, so 1 vs 5 alone needs 40 answers and a skill later asked among seven
+  isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-11-30) keep full weight), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots in octave 2, close-voiced chords, kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
@@ -53,7 +54,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `index.ts`), validated by `contentSchema`; `contentVersion` hashes it. Lesson
   examples play `'cadence'`, `{ degrees }` (after a cadence, always rising),
   `{ phrase }` (a melody after a cadence in the order given, in the octave above
-  home; dictation questions range wider), `{ chords }` or `{ notes }` (fixed pitches);
+  home unless `octaves` (−1, 0 or 1 per note) moves a note, as dictation's low 5 or high 1; a content test holds every
+  lesson whose dictation crosses home to an example that does, its caption saying "low 5", "high 1"), `{ chords }` or `{ notes }` (fixed pitches);
   `degrees` and `phrase` take `tonic` (0–11) to play that one key instead of
   `keys` random ones (parallel and relative keys side by side); a `phrase` with
   `drone: true` plays over a held low home instead of a cadence, and `notes`
@@ -290,12 +292,14 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   cadence by degree, in slots filled from the degree pad; the answer is the
   degrees joined by `-` whatever octave each sounds in, right only when all match, and `compare()` marks each
   note for feedback; `phraseOf` plays a written answer with each degree in the octave nearest the real note at its
-  place; generator v2 is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
+  place, and the pad previews a degree in the octave nearest the note at the slot being filled (`AnswerPad` `near`);
+  generator v2 (`test/fixtures/dictation-v2.json`) is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
   (`PHRASE_RANGE`), about 60% steps, few repeats (none in templates of up to 5 notes, unless nothing else fits), leaps
-  leaning to 1/3/5, 7 to the high 1 (a leading tone only, not minor's ♭7), 4 to 3 and 6 to 5, never one note
+  leaning to 1/3/5, 7 to the high 1 (a leading tone only, not minor's ♭7) and 4 to 3, seldom straight back to the
+  note before last (so few A-B-A-B rocks), never one note
   throughout, a set of three degrees or fewer heard whole when the phrase has room; phrases up to 5 notes end on 1,
   longer ones on 1 (60%) or else 3 or 5; `maxLeap` counts scale steps, so 7 to the high 1 is one; the template picks
-  its skill, `melody.short|medium|long|pentatonic` (short 3–5 notes), and the schema checks its length band and that
+  its skill, `melody.short|medium|long|pentatonic` (short 4–5 notes), and the schema checks its length band and that
   every degree is within `maxLeap` of the next) and `tonic-name` (name home's letter after a
   cadence in a random key, on a silent one-octave keyboard; the answer is the
   pitch class `C`/`C#/Db`…; feedback plays home at the anchor plus the counted distance (`fromAnchor`, −5…+6), then the anchor;
