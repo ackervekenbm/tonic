@@ -245,8 +245,14 @@ describe('practice screen', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Which degree was it?'); // a tap only previews
       // Check turns primary once something is selected; Space checks as Enter does, even over the answer button.
       expect(check.className).toContain('bg-accent');
-      if (i === 1) fireEvent.keyDown(one, { key: ' ' });
-      else fireEvent.click(check);
+      if (i === 1) {
+        const before = fake.play.mock.calls.length;
+        fireEvent.keyDown(one, { key: ' ' });
+        // Checked, not replayed: no new call carries the cadence again.
+        expect(fake.play.mock.calls.slice(before).some(([es]) => es.length >= 16)).toBe(false);
+        // Continue mounts fresh and takes focus from the (now aria-disabled) pick.
+        expect(screen.getByRole('button', { name: 'Tap anywhere to continue' })).toHaveFocus();
+      } else fireEvent.click(check);
       expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
       await settle();
       proceed();

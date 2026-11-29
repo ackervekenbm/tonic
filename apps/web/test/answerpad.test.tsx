@@ -61,24 +61,18 @@ describe('AnswerPad', () => {
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Degree 1', 'Degree 5']);
   });
 
-  it('with onCheck a tap only selects (no strike of its own) and Enter checks, but not over another control', () => {
+  it('with selects a tap only selects (no strike of its own); Enter is left to the player', () => {
     const onSelect = vi.fn();
-    const onCheck = vi.fn();
     calls.length = 0;
     render(
       <I18nProvider i18n={i18n}>
-        <button type="button">Replay</button>
-        <AnswerPad choices={['1', '5']} onAnswer={onSelect} onReplay={vi.fn()} onTonic={vi.fn()} disabled={false} sound={sound} selected="5" onCheck={onCheck} />
+        <AnswerPad choices={['1', '5']} onAnswer={onSelect} onReplay={vi.fn()} onTonic={vi.fn()} disabled={false} sound={sound} selected="5" selects />
       </I18nProvider>,
     );
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
     expect(onSelect).toHaveBeenCalledWith('1');
     expect(calls).toEqual([]);
     expect(screen.getByRole('button', { name: 'Degree 5' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Degree 1' }), { key: 'Enter' });
-    expect(onCheck).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Replay' }), { key: 'Enter' });
-    expect(onCheck).toHaveBeenCalledTimes(1);
   });
 
   it('in minor shows ♭3, ♭6 and ♭7 in their degree colours, said "flat 3"; the flat 3 plays E♭ (Review Focus 2)', () => {

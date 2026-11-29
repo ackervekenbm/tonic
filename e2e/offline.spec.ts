@@ -57,6 +57,7 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Start practice' })).toBeVisible();
   await page.getByRole('link', { name: 'Start practice' }).click();
+  // Today's session (no lesson page tapped first): the full sound gate.
   await page.getByRole('button', { name: 'Tap to enable sound' }).click();
   await answer(page, 2);
 

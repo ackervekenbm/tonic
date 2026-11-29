@@ -40,14 +40,15 @@ const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
 
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
-function ExamplePage({ label, play, lit, onPlay }: Example & { lit: string | null; onPlay: () => void }) {
+/** `loading`: Play was tapped while the sounds load; it plays once they're in. */
+function ExamplePage({ label, play, lit, onPlay, loading }: Example & { lit: string | null; onPlay: () => void; loading: boolean }) {
   const dim = (x: string) => `transition-opacity duration-[var(--dur-fast)] ${lit === x ? '' : lit ? 'opacity-40' : 'opacity-90'}`;
   return (
     // Stacked on a phone, so the caption keeps its width; in a row from sm up.
     <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line sm:flex-row sm:items-center sm:gap-4">
-      <button type="button" onClick={onPlay} className={`${pill} shrink-0`}>
-        <Play aria-hidden className="size-4" />
-        <Trans>Play</Trans>
+      <button type="button" onClick={onPlay} aria-busy={loading} className={`${pill} shrink-0`}>
+        <Play aria-hidden className={`size-4 ${loading ? 'animate-pulse' : ''}`} />
+        {loading ? <Trans>Loading sounds…</Trans> : <Trans>Play</Trans>}
       </button>
       <p className="min-w-0 text-sm text-muted sm:flex-1">{label}</p>
       {play !== 'cadence' && ('degrees' in play || 'phrase' in play) && (
@@ -215,11 +216,16 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   const { practiced, loaded } = useMastery();
   const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Bumped by every stop (another Play, leaving the page): a Play still waiting for the sounds then never plays.
+  const gen = useRef(0);
+  const [pending, setPending] = useState<number | null>(null);
   const stop = () => {
+    gen.current++;
     timers.current.forEach(clearTimeout);
     timers.current = [];
     audio.stopAll();
     setPlaying(null);
+    setPending(null);
   };
   // Leaving the page (or switching lesson) silences it and drops its timers.
   useEffect(() => stop, [lessonId]);
@@ -228,12 +234,25 @@ function LessonPage({ lessonId }: { lessonId: string }) {
     if (lesson && !lesson.exercises.length) markSeen(userId, lessonId);
   }, [lesson, userId, lessonId]);
   const sound = useAudioState();
+  const unlockOnTap = sound === 'locked' || sound === 'interrupted' ? () => void audio.unlock().catch(unlockFailed) : undefined;
   // Play unlocks audio itself (a click may, on mobile) and plays once the piano is in, so no page needs a sound pill.
   const start = (page: number, play: Example['play']) => {
     stop();
     const go = () => void (timers.current = playExample(play, (lit) => setPlaying({ page, lit }), getAnchor(userId).midi));
-    if (sound === 'ready') go();
-    else audio.unlock().then(go, unlockFailed);
+    if (sound === 'ready') return go();
+    const id = gen.current;
+    setPending(page);
+    audio.unlock().then(
+      () => {
+        if (id !== gen.current) return;
+        setPending(null);
+        go();
+      },
+      (err: unknown) => {
+        if (id === gen.current) setPending(null);
+        unlockFailed(err);
+      },
+    );
   };
   if (!lesson)
     return (
@@ -247,8 +266,9 @@ function LessonPage({ lessonId }: { lessonId: string }) {
       </section>
     );
   return (
-    // Any tap on the page unlocks audio too, so the first key pressed on a keyboard figure sounds.
-    <article className="pt-6 lg:pt-0" onClickCapture={sound === 'locked' || sound === 'interrupted' ? () => void audio.unlock().catch(unlockFailed) : undefined}>
+    // Any tap on the page unlocks audio too, so the first key pressed on a keyboard figure sounds: on pointerdown, before
+    // the key plays (enough on desktop), and again on click, which is what unlocks on a touch screen.
+    <article className="pt-6 lg:pt-0" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
       <Link to="/learn" className="text-sm font-medium text-muted hover:text-fg">
         <Trans>Back to Learn</Trans>
       </Link>
@@ -324,7 +344,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               </Link>
             </section>
           ) : (
-            <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} onPlay={() => start(i, p.play as Example['play'])} />
+            <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} loading={pending === i} onPlay={() => start(i, p.play as Example['play'])} />
           ),
         )}
       </div>

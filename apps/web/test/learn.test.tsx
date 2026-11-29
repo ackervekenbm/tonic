@@ -411,6 +411,39 @@ describe('lesson', () => {
     }
   });
 
+  it('while the sounds load, only the last Play plays, and nothing plays after leaving the page', async () => {
+    sound.state = 'locked';
+    let loaded!: () => void;
+    const loading = new Promise<void>((r) => (loaded = r));
+    sound.unlock.mockImplementation(() => loading);
+    try {
+      await open('/learn/home-1-vs-5');
+      const [a, b] = screen.getAllByRole('button', { name: 'Play' });
+      play.mockClear();
+      fireEvent.click(a!);
+      expect(a).toHaveAttribute('aria-busy', 'true');
+      expect(a).toHaveTextContent('Loading sounds…');
+      fireEvent.click(a!); // twice
+      fireEvent.click(b!);
+      expect(a).toHaveAttribute('aria-busy', 'false');
+      await act(async () => loaded());
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(play.mock.calls[0]![0]).toEqual(expect.arrayContaining([expect.objectContaining({ velocity: 0.8 })])); // B: its degrees
+      // Leaving mid-load: the pending Play is dropped.
+      let loaded2!: () => void;
+      const loading2 = new Promise<void>((r) => (loaded2 = r));
+      sound.unlock.mockImplementation(() => loading2);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+      play.mockClear();
+      cleanup();
+      await act(async () => loaded2());
+      expect(play).not.toHaveBeenCalled();
+    } finally {
+      sound.state = 'ready';
+      sound.unlock.mockImplementation(async () => {});
+    }
+  });
+
   it('an example card says Play even with sound locked; its tap unlocks audio, then plays', async () => {
     sound.state = 'locked';
     try {

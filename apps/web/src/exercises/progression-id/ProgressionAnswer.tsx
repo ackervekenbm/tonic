@@ -37,7 +37,8 @@ export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, sel
     name: spokenName(p.params.set, id),
     label: (
       <span className="flex flex-col items-center gap-1">
-        <span className="text-xl">
+        {/* Smaller on a phone, so "I–V–vi–IV" fits a third of an iPhone SE. */}
+        <span className="text-base sm:text-xl">
           {PROGRESSIONS[p.params.set][id]!.map((r, i) => (
             <span key={i}>
               {i > 0 && '–'}

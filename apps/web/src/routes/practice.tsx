@@ -8,6 +8,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { isTyping } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Spoken } from '../components/Spoken';
 import { useAttemptLog } from '../components/Shell';
@@ -39,8 +40,12 @@ const primary =
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 
 /** A key's name next to its control, for a mouse and keyboard only; drawn by CSS, so it stays out of the control's text. */
-const Kbd = ({ name }: { name: string }) => (
-  <span aria-hidden data-key={name} className="hidden rounded border border-line px-1.5 text-xs font-medium text-muted after:content-[attr(data-key)] pointer-fine:inline" />
+const Kbd = ({ name, onAccent }: { name: string; onAccent?: boolean }) => (
+  <span
+    aria-hidden
+    data-key={name}
+    className={`hidden rounded border px-1.5 text-xs font-medium after:content-[attr(data-key)] pointer-fine:inline ${onAccent ? 'border-current opacity-70' : 'border-line text-muted'}`}
+  />
 );
 
 // Sound on pointerdown (no click delay), click only for keyboard; never bubbles into "tap anywhere".
@@ -223,18 +228,30 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     return () => cancelAnimationFrame(id);
   }, []);
   const check = () => s.selected && s.answer(s.selected);
-  // Warm-up: Enter or Space checks a selected answer, over the answer buttons too. Captured first, so the pad's own
-  // Space (replay) doesn't also run; other focused controls keep their keys.
+  const checkable = previews && s.phase === 'answering' && !!s.selected;
+  // An anchor hum has nothing to replay until Reveal; only questions in a key have a home to play.
+  const replayable = q.prompt.length > 0 && (q.context.length > 0 || s.revealed || q.kind !== 'hum');
+  const tonic = q.tonicMidi !== null;
+  // The player's keys, handled once here for every kind and captured first, so an answer UI's own copy doesn't also run:
+  // Enter or Space checks a selected warm-up answer (over the answer buttons too), else Space replays (not over a focused
+  // control, which keeps Space for itself) and T plays home. Never while typing in a text field.
   const answers = useRef<HTMLDivElement>(null);
-  const latest = useRef({ check, ready: false });
-  latest.current = { check, ready: previews && s.phase === 'answering' && !!s.selected };
+  const latest = useRef({ check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: false, tonic });
+  latest.current = { check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: replayable && s.phase !== 'listening', tonic };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !latest.current.ready) return;
-      if (isControl(e.target) && !answers.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest('[data-check]')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      latest.current.check();
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+      const { check, checkable, replay, playTonic, replayOn, tonic } = latest.current;
+      const run = (fn: () => void) => {
+        e.preventDefault();
+        e.stopPropagation();
+        fn();
+      };
+      if ((e.key === 'Enter' || e.key === ' ') && checkable) {
+        if (isControl(e.target) && !answers.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest('[data-check]')) return;
+        run(check);
+      } else if (e.key === ' ' && replayOn && !isControl(e.target)) run(replay);
+      else if (e.key.toLowerCase() === 't' && tonic) run(playTonic);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -253,7 +270,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
     // height and the two stay together in the middle, so the pad never moves between phases.
     <div className="flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && s.next()}>
-      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-80 sm:flex-none sm:justify-end sm:gap-5">
+      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
           <m.div
@@ -310,16 +327,14 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
       </div>
 
       <div className="mt-2 mb-2 flex shrink-0 items-center justify-center gap-3 sm:mb-3">
-        {/* An anchor hum has nothing to replay until Reveal. */}
-        {q.prompt.length > 0 && (q.context.length > 0 || s.revealed || q.kind !== 'hum') && (
+        {replayable && (
           <button type="button" className={pill} disabled={s.phase === 'listening'} {...tap(s.replay)}>
             <RotateCcw aria-hidden className="size-4" />
             <Trans>Replay</Trans>
-            {!(previews && s.selected) && <Kbd name="Space" />}
+            {!checkable && !feedback && <Kbd name="Space" />}
           </button>
         )}
-        {/* Only questions in a key have a home to play. */}
-        {q.tonicMidi !== null && (
+        {tonic && (
           <button type="button" className={pill} {...tap(s.playTonic)}>
             <House aria-hidden className="size-4" />
             <Trans>Play tonic</Trans>
@@ -348,7 +363,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
       {/* Kept for Continue and Check; on a phone an empty one gives its room to the pad. */}
       <div className={`mt-3 grid h-11 shrink-0 place-items-center ${feedback || previews ? '' : 'max-sm:hidden'}`}>
         {feedback ? (
-          <button type="button" autoFocus onClick={s.next} className="text-sm font-medium text-muted">
+          // Its own key: a fresh node, so autoFocus takes focus from the pick even when Check was this slot's button.
+          <button key="next" type="button" autoFocus onClick={s.next} className="text-sm font-medium text-muted">
             <Trans>Tap anywhere to continue</Trans>
           </button>
         ) : (
@@ -358,12 +374,13 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
               type="button"
               data-check
               aria-keyshortcuts="Enter Space"
-              className={s.selected ? primary : `${pill} disabled:opacity-50`}
-              disabled={s.phase !== 'answering' || !s.selected}
+              key="check"
+              className={checkable ? primary : `${pill} disabled:opacity-50`}
+              disabled={!checkable}
               onClick={check}
             >
               <Trans>Check</Trans>
-              {s.selected && <Kbd name="Enter" />}
+              {checkable && <Kbd name="Enter" onAccent />}
             </button>
           )
         )}
