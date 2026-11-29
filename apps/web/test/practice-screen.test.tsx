@@ -26,7 +26,8 @@ import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
 import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
-import { generateDegreeId, type DegreeIdParams } from '@tonic/engine';
+import { generate, generateDegreeId, type DegreeIdParams } from '@tonic/engine';
+import { COACH, SOUND } from '../src/exercises/registry';
 import { content } from '../src/practice/usePracticeSession';
 import { _resetSeen } from '../src/progress/seen';
 import { guide, Route as Practice } from '../src/routes/practice';
@@ -383,8 +384,26 @@ describe('practice screen', () => {
     expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
   });
 
-  it('every template has a guide; the progression sets each have their own', () => {
+  it('a Song lab attempt or a removed template in the log doesn\'t break the warm-up', async () => {
+    const odd = [
+      { ...earlier, templateId: 'song-find-key', skillIds: ['song.tonic'] },
+      { ...earlier, templateId: 'no-such-template' },
+    ];
+    await open('/practice/home-1-vs-5', 'seen', odd);
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(guide('song-find-key')).toBeNull();
+  });
+
+  it('every template has a guide, the same whatever the seed; the progression sets each have their own', () => {
     for (const t of content.templates) expect(guide(t.id)).toMatch(/\S/);
+    // The guide is the first-question lines; no template's lines depend on the question drawn.
+    for (const t of content.templates) {
+      const lines = (seed: number) => {
+        const q = generate(t, seed);
+        return JSON.stringify(COACH[q.kind].first(q, !!SOUND[q.kind]?.preview));
+      };
+      expect(lines(2), t.id).toBe(lines(3));
+    }
     expect(new Set(['prog-loops-3', 'prog-cadences', 'prog-borrowed'].map(guide)).size).toBe(3);
     expect(guide('name-naturals')).toBe(guide('name-accidentals'));
   });

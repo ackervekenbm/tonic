@@ -127,8 +127,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   page first, and warm-up answers are never logged. A warm-up finished or skipped is remembered per user
   (`warmedUpLessons`, key `tonic.warmedUp.<userId>`, same module); "Skip warm-up" shows (under the header, which still says
   "Warm-up · doesn't count") only when each of the lesson's templates has the same guided first question as one
-  practised before (`guide` in `routes/practice.tsx`: the `COACH` first lines and question of a question generated
-  from the template). Learn folds courses (the next lesson's open, `n of m done`), each lesson card one link
+  practised before (`guide` in `routes/practice.tsx`, cached per template: the `COACH` first lines of a question
+  generated from it; ids in the log that aren't content templates, like `song-find-key`, are ignored). Learn folds courses (the next lesson's open, `n of m done`), each lesson card one link
   to its page with an h3 title, the next lesson marked "Up next" (none once every lesson is done), rings filled by `skillProgress`. A session summary
   says per skill how close it is to mastery and offers the next lesson (once this one is done), Practise again and
   Review the lesson (from Today: the plan's next lesson or Practise again); `buildQuestions` never asks the same

@@ -97,12 +97,19 @@ function NotFound() {
   );
 }
 
-/** A template's guided first question, as the warm-up says it: two templates with the same guide teach the same thing. */
-export const guide = (id: string) => {
-  const t = content.templates.find((t) => t.id === id)!;
-  const q = generate(t, 1);
-  const { listening, answering } = COACH[q.kind].first(q, !!SOUND[q.kind]?.preview);
-  return [listening, answering, COACH[q.kind].ask(q, false)].join('\n');
+const guides = new Map<string, string | null>();
+/**
+ * A template's guided first question, as the warm-up says it (its `COACH` first lines): templates with the same guide
+ * teach the same thing. Null for an id that isn't a content template (a Song lab attempt, a removed template).
+ */
+export const guide = (id: string): string | null => {
+  if (!guides.has(id)) {
+    const t = content.templates.find((t) => t.id === id);
+    const q = t && generate(t, 1);
+    const lines = q && COACH[q.kind].first(q, !!SOUND[q.kind]?.preview);
+    guides.set(id, lines ? `${lines.listening}\n${lines.answering}` : null);
+  }
+  return guides.get(id)!;
 };
 
 /**
@@ -138,8 +145,8 @@ function Practice({ lessonId }: { lessonId: string }) {
   const warmedUp = () => markWarmedUp(userId, lessonId);
   if (scored || warmedUpLessons(userId).has(lessonId))
     return <PracticeRun key="scored" plan={plan(FIRST_SESSION_COUNT)} lessonId={lessonId} onAgain={again} />;
-  const known = new Set([...practiced].map(guide));
-  const skippable = lesson.exercises.every((t) => known.has(guide(t)));
+  const known = new Set([...practiced].map(guide).filter((g): g is string => g !== null));
+  const skippable = lesson.exercises.every((t) => known.has(guide(t) ?? ''));
   const start = () => {
     warmedUp();
     setScored(true);
