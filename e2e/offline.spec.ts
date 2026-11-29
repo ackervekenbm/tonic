@@ -26,12 +26,10 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
 
   // The lesson flow once online: warm-up, then the scored questions.
-  await page.getByRole('link', { name: 'Start your first lesson' }).click();
-  await page.getByRole('link', { name: 'Warm up' }).click();
+  await page.getByRole('link', { name: 'Start lesson' }).click();
+  await page.getByRole('link', { name: 'Start practice' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
-  // The lesson page's Warm up tap already unlocked audio, so no sound gate: straight to the audio check.
-  await page.getByRole('button', { name: 'Yes', exact: true }).click();
-  await page.getByRole('button', { name: 'Skip for now' }).click(); // the optional tap calibration
+  // Naming keys is silent: no sound gate or audio check before it.
   for (let i = 0; i < 5; i++) {
     await expect(page.getByText('Which note has the dot?')).toBeVisible();
     await page.keyboard.press('1');
@@ -57,8 +55,7 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Start practice' })).toBeVisible();
   await page.getByRole('link', { name: 'Start practice' }).click();
-  // Today's session (no lesson page tapped first): the full sound gate.
-  await page.getByRole('button', { name: 'Tap to enable sound' }).click();
+  // Today's session: naming keys is silent, so no sound gate.
   await answer(page, 2);
 
   await context.setOffline(false);

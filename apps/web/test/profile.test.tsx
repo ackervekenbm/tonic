@@ -68,11 +68,17 @@ describe('profile progress', () => {
     expect(await screen.findByText('Find home in a song')).toBeInTheDocument();
   });
 
-  it('lists every skill, labels the calendar day and writes the weekly accuracy', async () => {
+  it('lists practised skills only, by course and folded; labels the calendar day and writes the weekly accuracy', async () => {
     show(Array.from({ length: 14 }, (_, i) => attempt(i, i < 8)));
-    for (const s of content.skills.filter((k) => k.id !== 'song.tonic')) expect(await screen.findByText(s.title)).toBeInTheDocument();
+    const group = await screen.findByRole('button', { name: /^Notes & keyboard/ });
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /^Finding home/ })).toBeNull(); // nothing practised there
+    expect(screen.getByText(content.skills[0]!.title)).not.toBeVisible();
+    await userEvent.click(group);
+    expect(screen.getByText(content.skills[0]!.title)).toBeVisible();
+    expect(screen.queryByText(content.skills[1]!.title)).toBeNull();
     expect(screen.queryByText('Find home in a song')).toBeNull(); // only once a song was tried
-    expect(screen.getAllByText(/^\d+ of \d+ skills mastered|% right recently/).length).toBeGreaterThan(0);
+    expect(screen.getByText('57% right recently')).toBeInTheDocument();
     expect(screen.getByText(/: 14 answers$/)).toBeInTheDocument();
     expect(screen.getByText('57%')).toBeInTheDocument();
     expect(screen.getByText(/^Week of /)).toBeInTheDocument();

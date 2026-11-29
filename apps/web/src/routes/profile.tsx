@@ -5,6 +5,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLazyRoute, useNavigate } from '@tanstack/react-router';
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
 import { SoundGate } from '../components/SoundGate';
@@ -17,7 +18,7 @@ import { useAttemptLog } from '../components/Shell';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
 import { SONG_SKILL } from '../songs/songAttempt';
-import { isMastered, useMastery } from '../progress/useMastery';
+import { isMastered, skillProgress, useMastery } from '../progress/useMastery';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { getNotation, setNotation, type Notation } from '../lib/notation';
 
@@ -183,6 +184,33 @@ export function Credits() {
 
 const MIN_TRIALS = 5; // as on Learn: fewer answers swing the percentage too much to mean anything
 
+/** A course's practised skills, folded until opened. */
+function SkillGroup({ id, title, mastered, children }: { id: string; title: string; mastered: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-b border-line last:border-b-0">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`skills-${id}`}
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-h-11 w-full items-center gap-3 py-2 text-left font-medium focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span className="flex-1">{title}</span>
+          <span className="text-sm font-normal text-muted tabular-nums">
+            <Trans>{mastered} mastered</Trans>
+          </span>
+          <ChevronDown aria-hidden className={`size-5 shrink-0 text-muted transition-transform duration-[var(--dur-fast)] ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </h3>
+      <div id={`skills-${id}`} hidden={!open}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function Progress() {
   const { mastery, attempts, loaded } = useMastery();
   const { i18n, t } = useLingui();
@@ -196,35 +224,52 @@ function Progress() {
   const tz = new Date().getTimezoneOffset();
   const accuracy = weeklyAccuracy(attempts, tz);
   const week = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  // Only skills with answers, by course (a skill under its first course); the Song lab's skill has no lesson.
+  const placed = new Set<string>();
+  const groups = [
+    ...content.courses.map((c) => ({
+      id: c.id,
+      title: c.title,
+      skills: [...new Set(c.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)?.skills ?? []))].filter((s) => (placed.has(s) ? false : (placed.add(s), true))),
+    })),
+    { id: 'song-lab', title: t`Song lab`, skills: [SONG_SKILL].filter((s) => !placed.has(s)) },
+  ]
+    .map((g) => ({ ...g, skills: g.skills.filter((s) => (mastery.get(s)?.trials ?? 0) > 0) }))
+    .filter((g) => g.skills.length);
   return (
     <div className="grid gap-8">
-      <ul className="grid gap-3">
-        {/* No lesson teaches the Song lab skill: it shows once the learner has tried it. */}
-        {content.skills.filter((s) => s.id !== SONG_SKILL || attempts.some((a) => a.skillIds.includes(SONG_SKILL))).map((s) => {
-          const m = mastery.get(s.id);
-          const done = isMastered(mastery, s.id);
-          return (
-            <li key={s.id} className="flex items-center gap-4">
-              <div aria-hidden>
-                <MasteryRing mastered={done ? 1 : 0} total={1} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{s.title}</p>
-                {m && m.trials >= MIN_TRIALS && (
-                  <p className="text-sm text-muted">
-                    <Trans>{Math.round(m.accuracy * 100)}% right recently</Trans>
-                  </p>
-                )}
-              </div>
-              {done && (
-                <span className="rounded-full px-3 py-1 text-sm font-medium ring-1 ring-line">
-                  <Trans>Mastered</Trans>
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="grid gap-2">
+        {groups.map((g) => (
+          <SkillGroup key={g.id} id={g.id} title={g.title} mastered={g.skills.filter((s) => isMastered(mastery, s)).length}>
+            <ul className="grid gap-3 pt-2 pb-3">
+              {g.skills.map((id) => {
+                const m = mastery.get(id);
+                const done = isMastered(mastery, id);
+                return (
+                  <li key={id} className="flex items-center gap-4">
+                    <div aria-hidden>
+                      <MasteryRing mastered={done ? 1 : 0} total={1} progress={skillProgress(m)} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{content.skills.find((s) => s.id === id)?.title ?? id}</p>
+                      {m && m.trials >= MIN_TRIALS && (
+                        <p className="text-sm text-muted">
+                          <Trans>{Math.round(m.accuracy * 100)}% right recently</Trans>
+                        </p>
+                      )}
+                    </div>
+                    {done && (
+                      <span className="rounded-full px-3 py-1 text-sm font-medium ring-1 ring-line">
+                        <Trans>Mastered</Trans>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </SkillGroup>
+        ))}
+      </div>
       <div>
         <h3 id="practice-days" className="mb-3 font-medium">
           <Trans>Practice days</Trans>
@@ -381,7 +426,16 @@ function Profile() {
       <h1 className="text-4xl font-semibold tracking-tight">
         <Trans>Profile</Trans>
       </h1>
-      <p className="mt-2 text-muted">{data?.user.email}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-muted">{data?.user.email}</p>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="h-11 rounded-full px-5 font-medium text-danger ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"
+        >
+          <Trans>Sign out</Trans>
+        </button>
+      </div>
       <Section title={<Trans>Progress</Trans>}>
         <Progress />
       </Section>
@@ -404,13 +458,6 @@ function Profile() {
       <Section title={<Trans>Credits</Trans>}>
         <Credits />
       </Section>
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        className="mt-10 h-12 rounded-full px-6 font-medium text-danger ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised"
-      >
-        <Trans>Sign out</Trans>
-      </button>
     </div>
   );
 }

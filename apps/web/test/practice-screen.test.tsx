@@ -28,6 +28,7 @@ import { i18n } from '../src/i18n';
 import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
 import { generateDegreeId, type DegreeIdParams } from '@tonic/engine';
 import { content } from '../src/practice/usePracticeSession';
+import { _resetSeen } from '../src/progress/seen';
 import { Route as Practice } from '../src/routes/practice';
 import { Route as Session } from '../src/routes/session';
 
@@ -41,15 +42,17 @@ const earlier = {
   selfGrade: null,
   clientTs: new Date(1_700_000_000_000).toISOString(),
 };
-async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = [], checked = true) {
+async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = [], checked = true, storage: Record<string, string[]> = {}) {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
   records.length = 0;
   if (history === 'practised') records.push(earlier);
   records.push(...before);
   localStorage.clear();
+  _resetSeen();
   clearAudioChecked();
   if (checked) setAudioChecked();
   if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5', 'home-hum', 'home-6-and-7']));
+  for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, JSON.stringify(v));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
@@ -113,7 +116,10 @@ describe('practice screen', () => {
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
     expect(records).toHaveLength(21); // the earlier attempt and this session's 20
     expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
-    expect(screen.getAllByText(/correct this session/)).toHaveLength(2);
+    expect(screen.getAllByText(/right this session/)).toHaveLength(2);
+    expect(screen.getAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
   });
 
   // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.
@@ -225,6 +231,8 @@ describe('practice screen', () => {
     const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (frames.push(cb), frames.length));
     await open('/practice/home-1-vs-5', 'seen');
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    // The first degree-id ever: its guided warm-up can't be skipped.
+    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
     // The live region exists empty first: text that arrives with its region is usually not announced.
     const coach = document.querySelector('[aria-live="polite"]');
     expect(coach).toBeEmptyDOMElement();
@@ -260,6 +268,7 @@ describe('practice screen', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
     await act(async () => {});
     expect(records).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['home-1-vs-5']); // not offered again
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(screen.getByText('1/10')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
@@ -329,5 +338,24 @@ describe('practice screen', () => {
     proceed();
     await prompt();
     expect(screen.getByText(/grade yourself honestly/)).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('a finished warm-up is remembered: the lesson opens on the scored questions', async () => {
+    await open('/practice/home-1-vs-5', 'seen', [], true, { 'tonic.warmedUp.u1': ['home-1-vs-5'] });
+    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
+  });
+
+  it('a warm-up of a kind practised before can be skipped, and is then remembered', async () => {
+    await open('/practice/home-1-3-5', 'new', [earlier], true, { 'tonic.seen.u1': ['home-1-3-5'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Skip warm-up' }));
+    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['home-1-3-5']);
+  });
+
+  it('naming keys needs no sound: no gate or audio check before it', async () => {
+    await open('/practice/nk-keyboard', 'seen', [], false);
+    expect(await screen.findByText('Which note has the dot?')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Did you hear a chord?' })).toBeNull();
   });
 });

@@ -15,6 +15,7 @@ import { courseTemplates, testedOutCourses } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+const dayInitial = new Intl.DateTimeFormat('en', { weekday: 'narrow', timeZone: 'UTC' });
 const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
 
 function Today() {
@@ -84,7 +85,7 @@ function Today() {
           </Link>
         ) : (
           <Link to={seen ? '/practice/$lessonId' : '/learn/$lessonId'} params={{ lessonId: target?.id ?? lessonId }} className={btn}>
-            {seen ? <Trans>Warm up</Trans> : practiced.size === 0 ? <Trans>Start your first lesson</Trans> : <Trans>Learn the next lesson</Trans>}
+            {seen ? <Trans>Start practice</Trans> : <Trans>Start lesson</Trans>}
           </Link>
         ))}
       {loaded && plan.items.length > 0 && newLesson && (
@@ -130,7 +131,10 @@ function Today() {
           </p>
           <div role="img" aria-label={t`Practised ${done} of 7 days this week`} className="mt-2 flex gap-2">
             {week.map((on, i) => (
-              <span key={i} aria-hidden="true" className={`size-4 rounded-full border border-accent ${on ? 'bg-accent' : ''}`} />
+              <span key={i} aria-hidden="true" className="grid w-5 justify-items-center gap-1 text-xs text-muted">
+                <span className={`size-4 rounded-full border border-accent ${on ? 'bg-accent' : ''}`} />
+                {dayInitial.format(weekDays(today)[i]! * 86_400_000)}
+              </span>
             ))}
           </div>
         </div>

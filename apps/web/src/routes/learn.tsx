@@ -1,23 +1,29 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { MasteryRing } from '../components/MasteryRing';
 import { useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
-import { isLessonSeen, seenLessons } from '../progress/seen';
+import { seenLessons } from '../progress/seen';
 import { courseTemplates, isLessonDone, testedOutCourses } from '../progress/testOut';
-import { isMastered, useMastery } from '../progress/useMastery';
+import { isMastered, nextLessonId, skillProgress, useMastery } from '../progress/useMastery';
 
 const MIN_TRIALS = 5; // fewer answers than this swing the percentage too much to mean anything
-const btn = 'inline-flex h-10 items-center rounded-full px-5 text-sm font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
+const btn = 'inline-flex h-11 items-center rounded-full px-5 text-sm font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
 
+/** Courses fold (the one with the next lesson starts open); each lesson card is one link, to its page. */
 function Learn() {
+  const { t } = useLingui();
   const { mastery, practiced, attempts, loaded } = useMastery();
   const seen = seenLessons(useSession().data?.user.id ?? '');
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
+  const next = loaded ? nextLessonId(mastery, seen, testedOut, practiced) : null;
+  // Courses opened or closed by hand; the rest follow the next lesson.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   return (
     <section className="pt-6 lg:pt-0">
       <h1 className="text-4xl font-semibold tracking-tight">
@@ -25,82 +31,101 @@ function Learn() {
       </h1>
       {content.courses.map((course) => {
         const skipped = testedOut.has(course.id);
+        const lessons = course.lessons.map((id) => content.lessons.find((l) => l.id === id)!).filter(Boolean);
+        const done = lessons.filter((l) => isLessonDone(l, mastery, seen, testedOut, practiced)).length;
+        const open = toggled[course.id] ?? (next !== null && course.lessons.includes(next));
         // Worth offering while some lesson is still to do and the course has questions to ask.
-        const canTestOut =
-          loaded &&
-          !skipped &&
-          courseTemplates(course.id).length > 0 &&
-          course.lessons.some((id) => {
-            const l = content.lessons.find((l) => l.id === id);
-            return l && !isLessonDone(l, mastery, seen, testedOut, practiced);
-          });
+        const canTestOut = loaded && !skipped && courseTemplates(course.id).length > 0 && done < lessons.length;
+        const panel = `course-${course.id}`;
         return (
-          <div key={course.id} className="mt-8">
-            <h2 className="text-xl font-semibold tracking-tight">{course.title}</h2>
-            <p className="mt-1 text-muted">{course.summary}</p>
-            {skipped && (
-              <p className="mt-2 text-sm font-medium">
-                <Trans>Done by test-out</Trans>
-              </p>
-            )}
-            {canTestOut && (
-              <Link to="/test-out/$courseId" params={{ courseId: course.id }} className={`${btn} mt-3 bg-raised ring-1 ring-line hover:bg-line`}>
-                <Trans>Test out</Trans>
-                <span className="sr-only">: {course.title}</span>
-              </Link>
-            )}
-            <ul className="mt-4 grid gap-3">
-              {course.lessons.map((id) => {
-                const lesson = content.lessons.find((l) => l.id === id);
-                if (!lesson) return null;
-                const done = lesson.skills.filter((s) => isMastered(mastery, s)).length;
-                const started = lesson.exercises.some((t) => practiced.has(t));
-                const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials >= MIN_TRIALS);
-                const pct = trials.length ? Math.round((trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length) * 100) : null;
-                return (
-                  <li key={id} className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line">
-                    <MasteryRing mastered={done} total={lesson.skills.length} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium">{lesson.title}</p>
-                      <p className="text-sm text-muted tabular-nums">
-                        {!started ? (
-                          !skipped && <Trans>Not started</Trans>
-                        ) : pct === null ? (
-                          <Trans>
-                            {done}/{lesson.skills.length} skills mastered
-                          </Trans>
-                        ) : (
-                          <Trans>
-                            {done}/{lesson.skills.length} skills mastered · {pct}% right recently
-                          </Trans>
+          <section key={course.id} className="mt-6">
+            <h2>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={panel}
+                onClick={() => setToggled((s) => ({ ...s, [course.id]: !open }))}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl py-2 text-left focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="flex-1 text-xl font-semibold tracking-tight">{course.title}</span>
+                {loaded && (
+                  <span className="text-sm text-muted tabular-nums">
+                    <Trans>
+                      {done} of {lessons.length} done
+                    </Trans>
+                  </span>
+                )}
+                <ChevronDown aria-hidden className={`size-5 shrink-0 text-muted transition-transform duration-[var(--dur-fast)] ${open ? 'rotate-180' : ''}`} />
+              </button>
+            </h2>
+            <div id={panel} hidden={!open}>
+              <p className="text-muted">{course.summary}</p>
+              {skipped && (
+                <p className="mt-2 text-sm font-medium">
+                  <Trans>Done by test-out</Trans>
+                </p>
+              )}
+              {canTestOut && (
+                <Link
+                  to="/test-out/$courseId"
+                  params={{ courseId: course.id }}
+                  aria-label={t`Test out: ${course.title}`}
+                  className={`${btn} mt-3 bg-raised ring-1 ring-line hover:bg-line`}
+                >
+                  <Trans>Test out</Trans>
+                </Link>
+              )}
+              <ul className="mt-4 grid gap-3">
+                {lessons.map((lesson) => {
+                  const mastered = lesson.skills.filter((s) => isMastered(mastery, s)).length;
+                  const started = lesson.exercises.some((t) => practiced.has(t));
+                  const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials >= MIN_TRIALS);
+                  const pct = trials.length ? Math.round((trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length) * 100) : null;
+                  const progress = lesson.skills.length
+                    ? lesson.skills.reduce((n, s) => n + skillProgress(mastery.get(s)), 0) / lesson.skills.length
+                    : isLessonDone(lesson, mastery, seen, testedOut, practiced) ? 1 : 0;
+                  const isNext = lesson.id === next;
+                  return (
+                    <li
+                      key={lesson.id}
+                      className={`relative flex items-center gap-4 rounded-2xl bg-surface p-4 transition-colors duration-[var(--dur-fast)] hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring ${isNext ? 'ring-2 ring-accent' : 'ring-1 ring-line'}`}
+                    >
+                      <MasteryRing mastered={mastered} total={lesson.skills.length} progress={progress} />
+                      <div className="min-w-0 flex-1">
+                        {isNext && (
+                          <p className="text-xs font-semibold tracking-wide text-accent uppercase">
+                            <Trans>Up next</Trans>
+                          </p>
                         )}
-                      </p>
-                      <div className="mt-3 flex gap-2">
-                        <Link to="/learn/$lessonId" params={{ lessonId: id }} className={`${btn} bg-raised ring-1 ring-line hover:bg-line`}>
-                          <Trans>Learn</Trans>
-                          <span className="sr-only">: {lesson.title}</span>
-                        </Link>
-                        {/* An unread lesson starts on its theory page, as from Today. */}
-                        {loaded &&
-                          lesson.exercises.length > 0 &&
-                          (isLessonSeen(lesson, seen, practiced) ? (
-                            <Link to="/practice/$lessonId" params={{ lessonId: id }} className={`${btn} bg-accent text-on-accent`}>
-                              <Trans>Practice</Trans>
-                              <span className="sr-only">: {lesson.title}</span>
-                            </Link>
+                        <h3 className="font-medium">
+                          {/* The whole card is this one link. */}
+                          <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className="outline-none after:absolute after:inset-0 after:rounded-2xl">
+                            {lesson.title}
+                          </Link>
+                        </h3>
+                        <p className="text-sm text-muted tabular-nums">
+                          {!lesson.exercises.length ? (
+                            seen.has(lesson.id) ? <Trans>Read</Trans> : !skipped && <Trans>Not started</Trans>
+                          ) : !started ? (
+                            !skipped && <Trans>Not started</Trans>
+                          ) : pct === null ? (
+                            <Trans>
+                              {mastered}/{lesson.skills.length} skills mastered
+                            </Trans>
                           ) : (
-                            <Link to="/learn/$lessonId" params={{ lessonId: id }} className={`${btn} bg-accent text-on-accent`}>
-                              <Trans>Start lesson</Trans>
-                              <span className="sr-only">: {lesson.title}</span>
-                            </Link>
-                          ))}
+                            <Trans>
+                              {mastered}/{lesson.skills.length} skills mastered · {pct}% right recently
+                            </Trans>
+                          )}
+                        </p>
                       </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
         );
       })}
     </section>

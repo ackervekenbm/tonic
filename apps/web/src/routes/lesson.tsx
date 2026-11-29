@@ -213,7 +213,7 @@ function CalibrationPage() {
 function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = findLesson(lessonId);
   const userId = useSession().data?.user.id ?? '';
-  const { practiced, loaded } = useMastery();
+  const { loaded } = useMastery();
   const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Bumped by every stop (another Play, leaving the page): a Play still waiting for the sounds then never plays.
@@ -269,10 +269,10 @@ function LessonPage({ lessonId }: { lessonId: string }) {
     // Any tap on the page unlocks audio too, so the first key pressed on a keyboard figure sounds: on pointerdown, before
     // the key plays (enough on desktop), and again on click, which is what unlocks on a touch screen.
     <article className="pt-6 lg:pt-0" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
-      <Link to="/learn" className="text-sm font-medium text-muted hover:text-fg">
+      <Link to="/learn" className="-ml-1 inline-flex h-11 items-center px-1 text-sm font-medium text-muted hover:text-fg">
         <Trans>Back to Learn</Trans>
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance">{lesson.title}</h1>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-balance">{lesson.title}</h1>
       <div className="mt-8 grid gap-6">
         {lesson.pages.map((p, i) =>
           p.type === 'text' ? (
@@ -348,7 +348,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
           ),
         )}
       </div>
-      {/* Rendered once progress is known, so it never flashes "Warm up" for a practised lesson. */}
+      {/* Rendered once progress is known, like every lesson link. */}
       {loaded && lesson.exercises.length > 0 && (
         <Link
           to="/practice/$lessonId"
@@ -356,7 +356,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
           onClick={() => markSeen(userId, lessonId)}
           className="mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]"
         >
-          {lesson.exercises.some((t) => practiced.has(t)) ? <Trans>Start practice</Trans> : <Trans>Warm up</Trans>}
+          <Trans>Start practice</Trans>
         </Link>
       )}
     </article>

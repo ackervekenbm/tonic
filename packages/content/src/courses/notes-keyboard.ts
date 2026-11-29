@@ -17,7 +17,7 @@ export const notesKeyboard: ContentInput = {
   lessons: [
     {
       id: 'nk-keyboard',
-      title: 'The keyboard and note names',
+      title: 'Name the white keys',
       pages: [
         {
           type: 'text',
@@ -47,7 +47,7 @@ export const notesKeyboard: ContentInput = {
     },
     {
       id: 'nk-accidentals',
-      title: 'Sharps and flats',
+      title: 'Name the black keys',
       pages: [
         {
           type: 'text',

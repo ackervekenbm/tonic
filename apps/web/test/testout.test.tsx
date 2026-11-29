@@ -122,6 +122,11 @@ describe('test out', () => {
     await runThrough();
     expect(screen.getByText('0 of 20: not quite. The lessons are waiting.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to the first lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
+    // Where it went wrong: each lesson with a miss, linked, with its count.
+    expect(screen.getByRole('heading', { name: 'Where it went wrong' })).toBeInTheDocument();
+    const wrong = screen.getAllByRole('link', { name: / wrong$/ });
+    expect(wrong[0]).toHaveAttribute('href', '/learn/home-1-vs-5');
+    expect(wrong.reduce((n, a) => n + parseInt(a.querySelector('span')!.textContent!), 0)).toBe(20);
     expect(testedOutCourses(records as AttemptRecord[]).size).toBe(0);
   });
 

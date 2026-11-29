@@ -143,10 +143,20 @@ describe('app shell', () => {
     const fetchFn = async (url: string) =>
       url.startsWith('/api/attempts?') ? new Response(JSON.stringify({ attempts: [practised], next: null })) : emptyPage();
     renderAt('/session/', fetchFn);
-    expect(await screen.findByRole('button', { name: /tap to enable sound/i })).toBeInTheDocument();
+    // Naming keys is silent: no sound gate before it.
+    expect(await screen.findByText('Which note has the dot?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /tap to enable sound/i })).toBeNull();
     for (const name of [/^today$/i, /^song lab$/i, /^profile$/i, /skip to content/i, /tonic, today/i])
       expect(screen.queryByRole('link', { name })).toBeNull();
     expect(screen.getByRole('link', { name: /end practice/i })).toHaveAttribute('href', '/');
+  });
+
+  it('a test-out is full-screen: no shell behind it to tab into', async () => {
+    auth.set(signedIn('ana-testout'));
+    renderAt('/test-out/notes-keyboard', async () => emptyPage());
+    expect(await screen.findByRole('heading', { name: 'Notes & keyboard' })).toBeInTheDocument();
+    for (const name of [/^today$/i, /^song lab$/i, /^profile$/i, /skip to content/i])
+      expect(screen.queryByRole('link', { name })).toBeNull();
   });
 
   // A returning user on a new device: empty device log, attempts still on the server.

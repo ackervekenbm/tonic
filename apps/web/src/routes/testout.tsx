@@ -1,6 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
+import { plural } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -43,31 +44,56 @@ function TestOut() {
       <PracticeRun
         plan={run.items}
         testOut={run.id}
-        summary={(right, total) => (
-          <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-            {right / total >= TEST_OUT_PASS ? (
-              <>
-                <h1 className="text-xl font-semibold text-balance">
-                  <Trans>Passed: {title} is done</Trans>
-                </h1>
-                <Link to="/learn" ref={focus} className={pill}>
-                  <Trans>Back to Learn</Trans>
-                </Link>
-              </>
-            ) : (
-              <>
-                <h1 className="text-xl font-semibold text-balance">
-                  <Trans>
-                    {right} of {total}: not quite. The lessons are waiting.
-                  </Trans>
-                </h1>
-                <Link to="/learn/$lessonId" params={{ lessonId: firstLesson }} ref={focus} className={pill}>
-                  <Trans>Go to the first lesson</Trans>
-                </Link>
-              </>
-            )}
-          </section>
-        )}
+        summary={(right, total, missed) => {
+          // Each miss goes to the course's first lesson with that template.
+          const lessons = course.lessons.map((id) => content.lessons.find((l) => l.id === id)!).filter(Boolean);
+          const wrong = lessons
+            .map((l) => ({ lesson: l, n: missed.filter((t) => lessons.find((m) => m.exercises.includes(t)) === l).length }))
+            .filter((w) => w.n > 0);
+          const firstWrong = wrong[0]?.lesson.id ?? firstLesson;
+          return (
+            <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
+              {right / total >= TEST_OUT_PASS ? (
+                <>
+                  <h1 className="text-xl font-semibold text-balance">
+                    <Trans>Passed: {title} is done</Trans>
+                  </h1>
+                  <Link to="/learn" ref={focus} className={pill}>
+                    <Trans>Back to Learn</Trans>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-xl font-semibold text-balance">
+                    <Trans>
+                      {right} of {total}: not quite. The lessons are waiting.
+                    </Trans>
+                  </h1>
+                  {wrong.length > 0 && (
+                    <div className="grid gap-2">
+                      <h2 className="text-muted">
+                        <Trans>Where it went wrong</Trans>
+                      </h2>
+                      <ul className="grid gap-1">
+                        {wrong.map(({ lesson, n }) => (
+                          <li key={lesson.id}>
+                            <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className="inline-flex min-h-11 items-center gap-2 underline underline-offset-2">
+                              {lesson.title}
+                              <span className="inline-block text-muted">{plural(n, { one: '# wrong', other: '# wrong' })}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <Link to="/learn/$lessonId" params={{ lessonId: firstWrong }} ref={focus} className={pill}>
+                    {firstWrong === firstLesson ? <Trans>Go to the first lesson</Trans> : <Trans>Start with {wrong[0]!.lesson.title}</Trans>}
+                  </Link>
+                </>
+              )}
+            </section>
+          );
+        }}
       />
     );
   // Checked only before a run: the run's own pass must not replace its summary.

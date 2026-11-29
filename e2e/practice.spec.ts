@@ -19,12 +19,10 @@ async function login(page: import('@playwright/test').Page) {
 test('practice, sync and re-login keep progress', async ({ page }) => {
   test.setTimeout(60_000); // five warm-up questions plus three scored ones
   await login(page);
-  await page.getByRole('link', { name: 'Start your first lesson' }).click();
-  await page.getByRole('link', { name: 'Warm up' }).click();
+  await page.getByRole('link', { name: 'Start lesson' }).click();
+  await page.getByRole('link', { name: 'Start practice' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
-  // The lesson page's Warm up tap already unlocked audio, so no sound gate: straight to the audio check.
-  await page.getByRole('button', { name: 'Yes', exact: true }).click(); // the audio check, once per device
-  await page.getByRole('button', { name: 'Skip for now' }).click(); // the optional tap calibration
+  // Naming keys is silent: no sound gate or audio check before it.
 
   // First visit: an unscored warm-up. The first lesson names the key with the dot; 1 picks the first name.
   for (let i = 0; i < 5; i++) {

@@ -144,7 +144,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
 
   return (
     <section className="mx-auto grid max-w-2xl gap-6">
-      <Link to="/song-lab" className="inline-flex items-center gap-2 justify-self-start text-sm text-muted hover:text-fg">
+      <Link to="/song-lab" className="-ml-1 inline-flex h-11 items-center gap-2 justify-self-start px-1 text-sm text-muted hover:text-fg">
         <ArrowLeft aria-hidden className="size-4" />
         <Trans>All songs</Trans>
       </Link>
@@ -200,7 +200,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
             <Trans>Clear loop</Trans>
           </button>
         </div>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-3 justify-self-start">
           <input type="checkbox" checked={snapping} disabled={beats.length === 0} onChange={(e) => setSnapOn(e.target.checked)} className="size-5" />
           <Trans>Snap to beats</Trans>
         </label>
