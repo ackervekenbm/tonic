@@ -1,10 +1,14 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { arrangement } from '../src/arrangement';
 import { modulationMaterial } from '../src/exercises/modulation';
 import { createAudioEngine } from '../src/audio/engine';
+import type { NoteEvent } from '../src/events';
+import type { Timbre } from '../src/exercises/degreeId';
+import { cadence } from '../src/theory';
 
 // The native module needs libasound.so.2. In CI it must load (the test fails otherwise);
 // locally a missing library only skips this file.
@@ -126,9 +130,45 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)).toBeLessThan(1);
   });
 
-  it('the limiter leaves a quiet note at its level: a synth note peaks at 0.3 × velocity', async () => {
-    const x = await render((e) => e.play([{ midi: 69, time: 0, duration: 0.5, velocity: 0.5 }], 'synth'));
-    expect(Math.abs(Math.max(...x.map(Math.abs)) - 0.15)).toBeLessThan(0.15 * 0.05); // within 5%
+  it('the limiter leaves a quiet note at its level: a synth note peaks at 0.137 × velocity', async () => {
+    const x = await render((e) => e.play([{ midi: 69, time: 0, duration: 0.5, velocity: 1 }], 'synth'));
+    expect(Math.abs(Math.max(...x.map(Math.abs)) - 0.137)).toBeLessThan(0.137 * 0.05); // within 5%
+  });
+
+  // On the real piano samples (apps/web/public/samples), as a learner hears them.
+  const REAL = new URL('../../../apps/web/public/samples/piano/', import.meta.url);
+  async function renderReal(events: NoteEvent[], timbre: Timbre, seconds: number) {
+    const { OfflineAudioContext } = nwa as typeof import('node-web-audio-api');
+    const ctx = new OfflineAudioContext(1, Math.ceil(RATE * seconds), RATE) as unknown as globalThis.OfflineAudioContext;
+    Object.defineProperty(ctx, 'resume', { value: () => Promise.resolve() });
+    const engine = createAudioEngine({
+      contextFactory: () => ctx,
+      fetchBuffer: async (url) => {
+        const b = readFileSync(new URL(url.split('/').pop()!, REAL));
+        return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+      },
+    });
+    await engine.unlock();
+    engine.play(events, timbre);
+    return ctx.startRendering().then((b) => b.getChannelData(0));
+  }
+  const dbfs = (x: Float32Array) => 20 * Math.log10(rms(x, 0, x.length / RATE));
+  const peakOf = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+
+  it('every timbre plays a cadence at about the same loudness (within 2 dB RMS of each other)', async () => {
+    const ev = cadence({ tonic: 0, mode: 'major' }, 60);
+    const levels = await Promise.all((['piano', 'synth', 'organ', 'pluck'] as const).map(async (t) => dbfs(await renderReal(ev, t, 3.5))));
+    expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(2);
+  });
+
+  it.each(['piano', 'synth', 'organ', 'pluck'] as const)('a pop band on %s: chords within 6 dB of the drums, bass audible, the mix under the clipper knee', async (t) => {
+    const melody = ['1', '3', '5', '3', '4', '6', '4', '6', '5', '2', '5', '2', '3', '2', '7', '1'] as const;
+    const events = arrangement({ key: { tonic: 0, mode: 'major' }, progression: ['I', 'V', 'vi', 'IV'], bpm: 100, bars: 4, style: 'pop', melody: [...melody], seed: 3, tonicMidi: 48, timbres: { bass: t, chords: t, melody: t } });
+    const part = (p: string) => renderReal(events.filter((e) => (p === 'drums' ? !!e.voice : e.part === p)), 'piano', 11);
+    const [chords, bass, drums, full] = [dbfs(await part('chords')), dbfs(await part('bass')), dbfs(await part('drums')), await renderReal(events, 'piano', 11)];
+    expect(drums - chords).toBeLessThan(6);
+    expect(drums - bass).toBeLessThan(8);
+    expect(peakOf(full)).toBeLessThan(0.8);
   });
 
   it('a drone is audible under 1, on C3 + G3', async () => {

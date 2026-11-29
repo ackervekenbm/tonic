@@ -52,6 +52,9 @@ const KICK = { from: 150, to: 50, length: 0.12 };
 const SNARE = { hz: 1800, body: 180, length: 0.12 }; // noise through a bandpass, plus a sine body
 const HAT = { hz: 7000, length: 0.04 }; // high-passed noise
 const HIT_ATTACK = 0.002;
+// Peak gain per unit velocity, set so a cadence measures about the same RMS on every timbre (the piano samples are
+// quiet, sustained tones loud); the render test holds the spread.
+const LEVEL = { piano: 0.8, synth: 0.137, organ: 0.102, pluck: 0.156 };
 const NOW_DURATION = 0.6; // playNow() has no note-off
 const DRONE_LEVEL = 0.25; // per note at gain 1, so root + fifth stay under 1
 
@@ -154,7 +157,7 @@ export function createAudioEngine(opts: {
       const s = c.createBufferSource();
       s.buffer = piano.get(sample.file)!;
       s.playbackRate.value = sample.playbackRate;
-      const peak = 0.6 * velocity;
+      const peak = LEVEL.piano * velocity;
       g.gain.linearRampToValueAtTime(peak, at + PIANO_ATTACK);
       g.gain.setValueAtTime(peak, rel);
       srcs.push(s);
@@ -194,8 +197,8 @@ export function createAudioEngine(opts: {
       g.gain.linearRampToValueAtTime((timbre === 'snare' ? 0.6 : 0.4) * velocity, at + HIT_ATTACK);
       stopAt = at + (timbre === 'snare' ? SNARE.length : HAT.length);
     } else if (timbre === 'organ') {
-      // Partials 1, 2, 3 at 1, 1/2, 1/4, scaled so the sum peaks like the synth.
-      const peak = 0.3 * velocity;
+      // Partials 1, 2, 3 at 1, 1/2, 1/4, their sum scaled to 1.
+      const peak = LEVEL.organ * velocity;
       for (const [k, amp] of [[1, 1], [2, 0.5], [3, 0.25]] as const) {
         const o = c.createOscillator();
         o.type = 'sine';
@@ -221,7 +224,7 @@ export function createAudioEngine(opts: {
       f.connect(g);
       srcs.push(o);
       // Decays to 0 over PLUCK.decay whatever the note length; a shorter note just ends sooner.
-      const peak = 0.22 * velocity;
+      const peak = LEVEL.pluck * velocity;
       const end = Math.min(at + PLUCK.decay, rel + PLUCK_RELEASE);
       g.gain.linearRampToValueAtTime(peak, at + PIANO_ATTACK);
       g.gain.linearRampToValueAtTime(0, end);
@@ -230,7 +233,7 @@ export function createAudioEngine(opts: {
       const o = c.createOscillator();
       o.type = 'triangle';
       o.frequency.value = hz;
-      const peak = 0.3 * velocity;
+      const peak = LEVEL.synth * velocity;
       g.gain.linearRampToValueAtTime(peak, at + SYNTH.attack);
       const tau = SYNTH.decay / 3;
       const sus = SYNTH.sustain * peak;
