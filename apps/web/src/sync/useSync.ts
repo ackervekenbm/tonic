@@ -31,7 +31,8 @@ const DEBOUNCE_MS = 2000;
 /**
  * Keeps the device attempt log in sync with the server for as long as it is mounted.
  * `onUnauthorized` runs once when the server rejects the session; the caller signs the user out.
- * Returns whether the first pull has settled (ok, offline, rejected or failed alike).
+ * Returns whether the first pull has settled (ok, offline, rejected or failed alike), and whether the device is offline
+ * (the browser says so, or the last request couldn't reach the server).
  */
 export function useSync({
   log,
@@ -45,6 +46,7 @@ export function useSync({
   const unauthorized = useRef(onUnauthorized);
   unauthorized.current = onUnauthorized;
   const [pulled, setPulled] = useState(false);
+  const [offline, setOffline] = useState(() => !navigator.onLine);
 
   useEffect(() => {
     let running: Promise<unknown> | null = null;
@@ -53,6 +55,7 @@ export function useSync({
     let stopped = false;
 
     const handle = (status: FlushStatus) => {
+      setOffline(status === 'offline' || !navigator.onLine);
       if (status !== 'unauthorized' || stopped) return;
       stopped = true; // no more requests with a dead session
       unauthorized.current();
@@ -94,12 +97,14 @@ export function useSync({
       timer = setTimeout(flush, DEBOUNCE_MS);
     };
     const onVisible = () => document.visibilityState === 'visible' && sync();
+    const onOffline = () => setOffline(true);
 
     sync();
     // shortcut: a slow first pull may still briefly show theory to a returning learner; upgrade to an aborted fetch if it matters
     const cap = setTimeout(() => setPulled(true), 4000);
     const unsubscribe = log.subscribe(debounced);
     window.addEventListener('online', sync);
+    window.addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       stopped = true;
@@ -107,8 +112,9 @@ export function useSync({
       clearTimeout(cap);
       unsubscribe();
       window.removeEventListener('online', sync);
+      window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [log, f]);
-  return pulled;
+  return { pulled, offline };
 }

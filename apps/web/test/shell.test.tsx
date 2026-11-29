@@ -195,6 +195,22 @@ describe('app shell', () => {
     expect(router.state.location.pathname).toBe('/practice/home-1-vs-5');
   });
 
+  it('offline, the header says so and counts the answers waiting to sync; back online it goes', async () => {
+    const log = await openUserLog('off-1');
+    await log.add(attempt);
+    log.close();
+    auth.set(signedIn('off-1'));
+    let up = false;
+    renderAt('/song-lab', async (url, init) => {
+      if (!up) throw new TypeError('Failed to fetch');
+      return init?.method === 'POST' ? new Response(JSON.stringify({ accepted: [attempt.id], rejected: [] })) : emptyPage();
+    });
+    expect(await screen.findByText('Offline · 1 to sync')).toBeInTheDocument();
+    up = true;
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(screen.queryByText(/Offline/)).toBeNull());
+  });
+
   it("the next user on the device never uploads or sees the previous user's attempts", async () => {
     const a = await openUserLog('user-a');
     await a.add(attempt); // recorded by A, not yet synced

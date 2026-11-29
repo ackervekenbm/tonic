@@ -8,7 +8,7 @@ export type Loop = { start: number; end: number };
 
 /**
  * Streams a stored song through an <audio> element routed into the app's AudioContext, so a long song is
- * never decoded in full. Play from a user gesture after SoundGate unlocked the context (iOS). Unmounting
+ * never decoded in full. Play from a user gesture, after (or in) the tap that unlocked the context (iOS). Unmounting
  * (leaving the page) stops it, detaches it and frees the object URL.
  */
 export function useSongPlayer(file: Blob) {

@@ -9,13 +9,15 @@ import { useAttemptLog } from '../components/Shell';
 import { formatTime } from '../components/Waveform';
 import { getNotation } from '../lib/notation';
 import { seenLessons } from '../progress/seen';
-import { gradeSong, keyString, parseKey, songAttempt, spell, type AnswerMode, type SongKey } from './songAttempt';
+import { content } from '../practice/usePracticeSession';
+import { foldModes, gradeSong, keyString, parseKey, songAttempt, spell, type AnswerMode, type SongKey } from './songAttempt';
 import { pushSong } from '../sync/songs';
 import { updateSong, type SongMeta } from './store';
 import type { Analysis } from './useAnalysis';
 
 const FROM = 60; // C4: an octave apart from the drone's keyboard
 const SECOND_MIN = 0.15; // a runner-up less likely than this isn't worth naming
+const MODES_COURSE = content.courses.find((c) => c.id === 'minor-modes')!.title;
 const SYLLABLE: Record<string, string> = { C: 'do', D: 're', E: 'mi', F: 'fa', G: 'sol', A: 'la', B: 'si' };
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60 aria-pressed:bg-accent aria-pressed:text-on-accent';
@@ -41,12 +43,15 @@ export function FindKey({
   analysis,
   onHome,
   onVerifiedKey,
+  onCheck,
 }: {
   song: SongMeta;
   userId: string;
   analysis: Analysis;
   onHome: (pc: PitchClass) => void;
   onVerifiedKey?: (k: string | null) => void;
+  /** The answer just checked (Not sure as major), before it is graded or logged. */
+  onCheck?: (k: SongKey) => void;
 }) {
   const { t } = useLingui();
   const log = useAttemptLog();
@@ -74,6 +79,8 @@ export function FindKey({
     };
   }, [log]);
   const showModal = knowsModes || verified?.mode === 'mixolydian' || verified?.mode === 'dorian';
+  // Nor does the analyser name a mode before then: a Dorian song reads as minor, a Mixolydian one as major.
+  const opinion = showModal || !analysis.key ? analysis : { ...analysis, key: foldModes(analysis.key) };
 
   const record = (a: { tonic: PitchClass; mode: AnswerMode }, grade: Parameters<typeof songAttempt>[0]['grade']) => {
     setLogged(true);
@@ -87,6 +94,7 @@ export function FindKey({
     if (tonic === null || mode === null) return;
     const a = { tonic, mode };
     setChecked(a);
+    onCheck?.({ tonic, mode: mode === '?' ? 'major' : mode });
     reveal.current?.focus(); // always mounted, so it can take focus now
     if (verified) record(a, { correct: gradeSong(tonic, mode, verified) });
   };
@@ -144,7 +152,7 @@ export function FindKey({
         </div>
         {!showModal && (
           <p className="text-sm text-muted">
-            <Trans>Some songs use other modes, like Mixolydian or Dorian. They come in Course 4.</Trans>
+            <Trans>Some songs use other modes, like Mixolydian or Dorian. They come later, in {MODES_COURSE}.</Trans>
           </p>
         )}
       </div>
@@ -157,11 +165,11 @@ export function FindKey({
       <div ref={reveal} tabIndex={-1} className={checked ? 'grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line focus-visible:outline-2 focus-visible:outline-ring' : ''}>
         <div role="status" className="grid gap-1">
           {checked && verified && <VerifiedResult answer={checked} verified={verified} keyName={keyName} />}
-          {checked && <OpinionLine analysis={analysis} keyName={keyName} />}
+          {checked && <OpinionLine analysis={opinion} keyName={keyName} />}
         </div>
         {checked && (
           <>
-            <OpinionDetail analysis={analysis} durationSec={song.durationSec} keyName={keyName} />
+            <OpinionDetail analysis={opinion} durationSec={song.durationSec} keyName={keyName} />
             {!verified && !logged && analysis.keyStatus !== 'finding' && (
               <div className="grid gap-2">
                 <p>

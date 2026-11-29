@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { contentVersion } from '@tonic/content';
-import type { AnalyserMode, PitchClass } from '@tonic/engine';
+import type { AnalyserMode, KeyAnalysis, PitchClass } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { v7 } from 'uuid';
 import { content } from '../practice/usePracticeSession';
@@ -36,6 +36,23 @@ export function parseKey(s: string): SongKey | null {
 
 /** Against a verified key: home must match, and the mode too (exactly: Mixolydian is not major) unless the learner said Not sure. */
 export const gradeSong = (tonic: PitchClass, mode: AnswerMode, verified: SongKey) => tonic === verified.tonic && (mode === '?' || mode === verified.mode);
+
+const PARENT: Record<AnalyserMode, AnalyserMode> = { major: 'major', minor: 'minor', mixolydian: 'major', dorian: 'minor' };
+/**
+ * The analyser's opinion with Mixolydian read as major and Dorian as minor, for a learner not yet taught the modes:
+ * a runner-up that folds into a key already named is dropped, and neighbouring timeline segments that now match merge.
+ */
+export function foldModes(k: KeyAnalysis): KeyAnalysis {
+  const fold = <T extends SongKey>(g: T): T => ({ ...g, mode: PARENT[g.mode] });
+  const candidates = k.candidates.map(fold).filter((c, i, all) => all.findIndex((o) => o.tonic === c.tonic && o.mode === c.mode) === i);
+  const timeline = k.timeline.map(fold).reduce<KeyAnalysis['timeline']>((out, s) => {
+    const last = out.at(-1);
+    if (last && last.tonic === s.tonic && last.mode === s.mode) out[out.length - 1] = { ...last, end: s.end };
+    else out.push(s);
+    return out;
+  }, []);
+  return { ...k, best: k.best && fold(k.best), candidates, timeline };
+}
 
 /** Only the fingerprint's prefix, the answer and the grade: nothing from the audio. */
 export function songAttempt(a: {
