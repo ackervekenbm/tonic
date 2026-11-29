@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { degreeLabel, localDay, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
+import { degreeLabel, generate, localDay, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -97,11 +97,12 @@ function NotFound() {
   );
 }
 
-/** What a template's guided first question depends on: its kind and the params that change its coach lines. */
-const guide = (id: string) => {
-  const { kind, params } = content.templates.find((t) => t.id === id)!;
-  const p = params as Record<string, unknown>;
-  return JSON.stringify([kind, p.voice, 'anchor' in p, p.material, p.modes, p.groove, p.target, p.mode]);
+/** A template's guided first question, as the warm-up says it: two templates with the same guide teach the same thing. */
+export const guide = (id: string) => {
+  const t = content.templates.find((t) => t.id === id)!;
+  const q = generate(t, 1);
+  const { listening, answering } = COACH[q.kind].first(q, !!SOUND[q.kind]?.preview);
+  return [listening, answering, COACH[q.kind].ask(q, false)].join('\n');
 };
 
 /**
@@ -598,8 +599,12 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
               <Trans>Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far.</Trans>
             ) : ms.accuracy < 0.9 ? (
               <Trans>Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20.</Trans>
-            ) : (
+            ) : ms.keys < 2 && ms.timbres < 2 ? (
               <Trans>Nearly there: answer it in another key and sound to master it.</Trans>
+            ) : ms.keys < 2 ? (
+              <Trans>Nearly there: answer it in another key to master it.</Trans>
+            ) : (
+              <Trans>Nearly there: answer it in another sound to master it.</Trans>
             )}
           </p>
         </div>

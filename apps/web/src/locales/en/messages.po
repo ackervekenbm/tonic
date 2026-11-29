@@ -64,7 +64,7 @@ msgstr "{a} to {b} is a whole step: one key between them."
 #~ msgid "{correct} of {total} correct this session"
 #~ msgstr "{correct} of {total} correct this session"
 
-#: src/routes/practice.tsx:546
+#: src/routes/practice.tsx:547
 msgid "{correct} of {total} right this session"
 msgstr "{correct} of {total} right this session"
 
@@ -430,11 +430,11 @@ msgstr "Already know this? Answer {size} questions from this course. Get {pass} 
 msgid "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
 msgstr "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
 
-#: src/routes/practice.tsx:598
+#: src/routes/practice.tsx:599
 msgid "Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far."
 msgstr "Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far."
 
-#: src/routes/practice.tsx:600
+#: src/routes/practice.tsx:601
 msgid "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
 msgstr "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
 
@@ -490,14 +490,14 @@ msgstr "Axis: home first, and V goes to vi."
 #: src/routes/lesson.tsx:264
 #: src/routes/lesson.tsx:273
 #: src/routes/practice.tsx:94
-#: src/routes/practice.tsx:521
+#: src/routes/practice.tsx:522
 #: src/routes/testout.tsx:35
 #: src/routes/testout.tsx:62
 #: src/routes/testout.tsx:108
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
-#: src/routes/practice.tsx:521
+#: src/routes/practice.tsx:522
 msgid "Back to Today"
 msgstr "Back to Today"
 
@@ -549,7 +549,7 @@ msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
 
 #: src/exercises/dictation/DictationAnswer.tsx:194
-#: src/routes/practice.tsx:432
+#: src/routes/practice.tsx:433
 #: src/songs/FindKey.tsx:153
 msgid "Check"
 msgstr "Check"
@@ -597,7 +597,7 @@ msgstr "Compare with the drone: does your home feel like rest?"
 
 #: src/components/AnswerPad.tsx:112
 #: src/exercises/Choices.tsx:91
-#: src/routes/practice.tsx:357
+#: src/routes/practice.tsx:358
 msgid "Correct"
 msgstr "Correct"
 
@@ -806,7 +806,7 @@ msgstr "Each square is a day, oldest week first."
 msgid "Email"
 msgstr "Email"
 
-#: src/routes/practice.tsx:191
+#: src/routes/practice.tsx:192
 msgid "End practice"
 msgstr "End practice"
 
@@ -1022,7 +1022,7 @@ msgstr "Hum your anchor note ({name})"
 msgid "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 msgstr "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 
-#: src/routes/practice.tsx:553
+#: src/routes/practice.tsx:554
 msgid "Hummed {hummed}: {nailed} nailed, {close} close"
 msgstr "Hummed {hummed}: {nailed} nailed, {close} close"
 
@@ -1054,11 +1054,11 @@ msgstr "Is your song major, minor or a mode? Open it in the Song lab, find home 
 #~ msgid "It was degree {answer}"
 #~ msgstr "It was degree {answer}"
 
-#: src/routes/practice.tsx:353
+#: src/routes/practice.tsx:354
 msgid "It was degree {said}"
 msgstr "It was degree {said}"
 
-#: src/routes/practice.tsx:353
+#: src/routes/practice.tsx:354
 msgid "It was your anchor"
 msgstr "It was your anchor"
 
@@ -1075,19 +1075,19 @@ msgstr "It was your anchor"
 msgid "Key verified"
 msgstr "Key verified"
 
-#: src/routes/practice.tsx:371
+#: src/routes/practice.tsx:372
 msgid "Key: {key} Dorian"
 msgstr "Key: {key} Dorian"
 
-#: src/routes/practice.tsx:371
+#: src/routes/practice.tsx:372
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
 
-#: src/routes/practice.tsx:371
+#: src/routes/practice.tsx:372
 msgid "Key: {key} minor"
 msgstr "Key: {key} minor"
 
-#: src/routes/practice.tsx:371
+#: src/routes/practice.tsx:372
 msgid "Key: {key} Mixolydian"
 msgstr "Key: {key} Mixolydian"
 
@@ -1149,7 +1149,7 @@ msgstr "Likely {likely}; could be {other}, its relative major: same notes, diffe
 msgid "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 msgstr "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 
-#: src/routes/practice.tsx:345
+#: src/routes/practice.tsx:346
 msgid "Listen…"
 msgstr "Listen…"
 
@@ -1241,7 +1241,7 @@ msgstr "Mark {0} as verified"
 msgid "Marked key"
 msgstr "Marked key"
 
-#: src/routes/practice.tsx:580
+#: src/routes/practice.tsx:581
 #: src/routes/profile.tsx:263
 msgid "Mastered"
 msgstr "Mastered"
@@ -1325,22 +1325,30 @@ msgstr "Nailed it: that was degree {label}."
 msgid "Nailed it: that was your anchor, {name}."
 msgstr "Nailed it: that was your anchor, {name}."
 
-#: src/routes/practice.tsx:602
+#: src/routes/practice.tsx:603
 msgid "Nearly there: answer it in another key and sound to master it."
 msgstr "Nearly there: answer it in another key and sound to master it."
 
-#: src/routes/practice.tsx:494
+#: src/routes/practice.tsx:605
+msgid "Nearly there: answer it in another key to master it."
+msgstr "Nearly there: answer it in another key to master it."
+
+#: src/routes/practice.tsx:607
+msgid "Nearly there: answer it in another sound to master it."
+msgstr "Nearly there: answer it in another sound to master it."
+
+#: src/routes/practice.tsx:495
 msgid "New skill mastered!"
 msgstr "New skill mastered!"
 
 #. placeholder {0}: newLesson.title
 #. placeholder {0}: nextLesson.title
-#: src/routes/practice.tsx:507
+#: src/routes/practice.tsx:508
 #: src/routes/today.tsx:94
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
 
-#: src/routes/practice.tsx:567
+#: src/routes/practice.tsx:568
 msgid "Next review in {dueIn} days"
 msgstr "Next review in {dueIn} days"
 
@@ -1397,7 +1405,7 @@ msgstr "Not enough space on this device for this song."
 msgid "Not now"
 msgstr "Not now"
 
-#: src/routes/practice.tsx:362
+#: src/routes/practice.tsx:363
 msgid "Not quite"
 msgstr "Not quite"
 
@@ -1405,7 +1413,7 @@ msgstr "Not quite"
 #~ msgid "Not quite: it was {answer}"
 #~ msgstr "Not quite: it was {answer}"
 
-#: src/routes/practice.tsx:362
+#: src/routes/practice.tsx:363
 msgid "Not quite: it was {said}"
 msgstr "Not quite: it was {said}"
 
@@ -1573,7 +1581,7 @@ msgstr "Play the phrase"
 msgid "Play the song"
 msgstr "Play the song"
 
-#: src/routes/practice.tsx:390
+#: src/routes/practice.tsx:391
 msgid "Play tonic"
 msgstr "Play tonic"
 
@@ -1597,7 +1605,7 @@ msgstr "Play yours, then the phrase, to hear where they part."
 msgid "Practice days"
 msgstr "Practice days"
 
-#: src/routes/practice.tsx:512
+#: src/routes/practice.tsx:513
 msgid "Practise again"
 msgstr "Practise again"
 
@@ -1610,7 +1618,7 @@ msgstr "Practised {done} of 7 days this week"
 msgid "Profile"
 msgstr "Profile"
 
-#: src/routes/practice.tsx:196
+#: src/routes/practice.tsx:197
 #: src/routes/profile.tsx:439
 msgid "Progress"
 msgstr "Progress"
@@ -1662,7 +1670,7 @@ msgid "Removes its title and verified key from your account, and the file from t
 msgstr "Removes its title and verified key from your account, and the file from this device. Devices that have the file keep their own copy."
 
 #: src/exercises/tap-beat/TapAnswer.tsx:128
-#: src/routes/practice.tsx:383
+#: src/routes/practice.tsx:384
 msgid "Replay"
 msgstr "Replay"
 
@@ -1670,15 +1678,15 @@ msgstr "Replay"
 msgid "Reveal"
 msgstr "Reveal"
 
-#: src/routes/practice.tsx:567
+#: src/routes/practice.tsx:568
 msgid "Review due today"
 msgstr "Review due today"
 
-#: src/routes/practice.tsx:567
+#: src/routes/practice.tsx:568
 msgid "Review due tomorrow"
 msgstr "Review due tomorrow"
 
-#: src/routes/practice.tsx:517
+#: src/routes/practice.tsx:518
 msgid "Review the lesson"
 msgstr "Review the lesson"
 
@@ -1698,7 +1706,7 @@ msgstr "Saved in your account: open the file here to use it"
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
-#: src/routes/practice.tsx:494
+#: src/routes/practice.tsx:495
 msgid "Session complete"
 msgstr "Session complete"
 
@@ -1747,7 +1755,7 @@ msgstr "Signing in…"
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/routes/practice.tsx:220
+#: src/routes/practice.tsx:221
 msgid "Skip warm-up"
 msgstr "Skip warm-up"
 
@@ -1755,7 +1763,7 @@ msgstr "Skip warm-up"
 msgid "Snap to beats"
 msgstr "Snap to beats"
 
-#: src/routes/practice.tsx:226
+#: src/routes/practice.tsx:227
 msgid "Some answers couldn't be saved on this device and won't count towards mastery."
 msgstr "Some answers couldn't be saved on this device and won't count towards mastery."
 
@@ -1787,7 +1795,7 @@ msgstr "Speed"
 
 #: src/components/TapCalibration.tsx:106
 #: src/exercises/tap-beat/TapAnswer.tsx:138
-#: src/routes/practice.tsx:235
+#: src/routes/practice.tsx:236
 #: src/routes/testout.tsx:133
 msgid "Start"
 msgstr "Start"
@@ -1855,7 +1863,7 @@ msgstr "Tap along to the click you hear, 12 times — on the tap area or with Sp
 #~ msgid "Tap along with 12 clicks — on the tap area or with Space."
 #~ msgstr "Tap along with 12 clicks — on the tap area or with Space."
 
-#: src/routes/practice.tsx:418
+#: src/routes/practice.tsx:419
 msgid "Tap anywhere to continue"
 msgstr "Tap anywhere to continue"
 
@@ -2062,7 +2070,7 @@ msgstr "Tonic, today"
 msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 
-#: src/routes/practice.tsx:588
+#: src/routes/practice.tsx:589
 msgid "Towards mastery: {title}"
 msgstr "Towards mastery: {title}"
 
@@ -2117,7 +2125,7 @@ msgstr "Up a whole step"
 msgid "Up a whole step: the new home is two half steps higher, a bigger lift."
 msgstr "Up a whole step: the new home is two half steps higher, a bigger lift."
 
-#: src/routes/practice.tsx:560
+#: src/routes/practice.tsx:561
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 
@@ -2155,11 +2163,11 @@ msgstr "Volume"
 #~ msgid "Warm-up"
 #~ msgstr "Warm-up"
 
-#: src/routes/practice.tsx:209
+#: src/routes/practice.tsx:210
 msgid "Warm-up · doesn't count"
 msgstr "Warm-up · doesn't count"
 
-#: src/routes/practice.tsx:232
+#: src/routes/practice.tsx:233
 msgid "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 msgstr "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 

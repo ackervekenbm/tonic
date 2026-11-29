@@ -29,7 +29,7 @@ import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
 import { generateDegreeId, type DegreeIdParams } from '@tonic/engine';
 import { content } from '../src/practice/usePracticeSession';
 import { _resetSeen } from '../src/progress/seen';
-import { Route as Practice } from '../src/routes/practice';
+import { guide, Route as Practice } from '../src/routes/practice';
 import { Route as Session } from '../src/routes/session';
 
 // A lesson already practised (one earlier attempt), or only read (seen), or neither.
@@ -209,6 +209,14 @@ describe('practice screen', () => {
     expect(await screen.findByText(/Up from \d+% to \d+%/)).toBeInTheDocument();
   });
 
+  it('at 9 in 10 but on one sound only, the summary says just that', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHome();
+    await open('/practice/home-1-vs-5'); // a new skill stays on piano: 20 right, several keys, one sound
+    await playAllHome();
+    expect(await screen.findByText('Nearly there: answer it in another sound to master it.')).toBeInTheDocument();
+  });
+
   it('the summary says when a mastered skill is next reviewed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHome();
@@ -362,11 +370,23 @@ describe('practice screen', () => {
   });
 
   it('a warm-up of a kind practised before can be skipped, and is then remembered', async () => {
-    await open('/practice/home-1-3-5', 'new', [earlier], true, { 'tonic.seen.u1': ['home-1-3-5'] });
+    await open('/practice/nk-accidentals', 'new', [{ ...earlier, templateId: 'name-naturals', skillIds: ['notes.naturals'], key: '-' }], true, { 'tonic.seen.u1': ['nk-accidentals'] });
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument(); // the cue stays
     fireEvent.click(screen.getByRole('button', { name: 'Skip warm-up' }));
     expect(screen.getByText('1/10')).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['home-1-3-5']);
+    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['nk-accidentals']);
+  });
+
+  it('cadences keep their own guided first question after the loops: no skip', async () => {
+    await open('/practice/chords-cadences', 'new', [{ ...earlier, templateId: 'prog-loops-3', skillIds: ['progression.axis'] }], true, { 'tonic.seen.u1': ['chords-cadences'] });
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
+  });
+
+  it('every template has a guide; the progression sets each have their own', () => {
+    for (const t of content.templates) expect(guide(t.id)).toMatch(/\S/);
+    expect(new Set(['prog-loops-3', 'prog-cadences', 'prog-borrowed'].map(guide)).size).toBe(3);
+    expect(guide('name-naturals')).toBe(guide('name-accidentals'));
   });
 
   it('the bass warm-up keeps its guided first question even after melody degrees: no skip', async () => {
