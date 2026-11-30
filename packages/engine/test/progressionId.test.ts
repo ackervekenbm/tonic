@@ -4,7 +4,7 @@
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  generate, KIND_REGISTRY, masteryOf, progressionMaterial, PROGRESSIONS, ROMAN_ROOT,
+  generate, KIND_REGISTRY, masteryOf, PROGRESSION_ID_GENERATOR_VERSION, progressionMaterial, PROGRESSIONS, ROMAN_ROOT,
   type ProgressionIdParams, type ProgressionIdQuestion, type ProgressionSet,
 } from '../src';
 
@@ -31,6 +31,13 @@ describe('PROGRESSIONS', () => {
 });
 
 describe('progression-id', () => {
+  it('v2: home in E3–D♯4 (52–75), as modulation, so no chord sinks to G2–B2', () => {
+    expect(PROGRESSION_ID_GENERATOR_VERSION).toBe(2);
+    const homes = new Set(seeds.map((s) => gen(paramsOf('loops'), s).tonicMidi));
+    for (const h of homes) expect(h >= 52 && h <= 75).toBe(true);
+    expect(Math.min(...homes)).toBe(52);
+  });
+
   it('every choice is asked; skills progression.<id> / cadence.<type>; loops play twice, the others once', () => {
     for (const set of SETS) {
       const many = seeds.map((s) => gen(paramsOf(set), s));

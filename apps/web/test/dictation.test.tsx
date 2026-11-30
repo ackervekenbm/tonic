@@ -25,7 +25,8 @@ vi.mock('@tonic/engine', async (orig) => ({ ...(await orig<object>()), newSeed: 
 
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { generate, type DictationParams, type DictationQuestion } from '@tonic/engine';
+import { generate, noteOctave, type DictationParams, type DictationQuestion } from '@tonic/engine';
+import { Spoken } from '../src/components/Spoken';
 import { ANSWER_UI, COACH, SOUND, type AnswerProps } from '../src/exercises/registry';
 import { i18n } from '../src/i18n';
 import { setAudioChecked } from '../src/lib/audioCheck';
@@ -100,8 +101,38 @@ describe('dictation answer', () => {
     const slot = screen.getByRole('button', { name: 'Note 1: flat 3, tap to change' });
     expect(slot).toHaveTextContent('♭3');
     expect(slot.querySelector<HTMLElement>('[role="img"]')!.style.backgroundColor).toBe('var(--degree-3)');
-    expect(COACH.dictation.name!('1-3-2', minor)).toBe('1 ♭3 2');
-    expect(COACH.dictation.name!('1-3-2', q)).toBe('1 3 2');
+    expect(COACH.dictation.name!(minor.answer, minor).replace(/[\u0323\u0307]/g, '')).toBe(minor.notes.map((d) => (d === '3' ? '♭3' : d)).join(' '));
+  });
+
+  it('"it was …" marks the phrase\'s low and high notes with a dot, read "low 5" and "high 1"', () => {
+    const marks = q.notes.map((_, i) => noteOctave(q, i));
+    expect(marks).toContain(-1); // seed 7 goes below home
+    const name = COACH.dictation.name!(q.answer, q);
+    expect(name.split(' ').map((x) => (x.endsWith('\u0323') ? -1 : x.endsWith('\u0307') ? 1 : 0))).toEqual(marks);
+    render(<I18nProvider i18n={i18n}><p data-testid="s"><Spoken text={'5\u0323 1 ♭7\u0307 ♭3'} /></p></I18nProvider>);
+    expect(screen.getByTestId('s')).toHaveTextContent('low 5');
+    expect(screen.getByTestId('s')).toHaveTextContent('high flat 7');
+    expect(screen.getByTestId('s')).toHaveTextContent('flat 3');
+  });
+
+  it('feedback lines yours up with the phrase: a missed note gets its own slot, the notes after it stay right', () => {
+    // Note 3 left out, and an extra note at the end so all 16 slots are full.
+    const mine = [...q.notes.filter((_, i) => i !== 2), q.notes[15] === '1' ? '2' : '1'];
+    ui({ phase: 'feedback', chosen: mine.join('-'), correct: false });
+    const items = within(screen.getByRole('list', { name: 'Your phrase' })).getAllByRole('listitem');
+    expect(items).toHaveLength(17);
+    expect(items.map((x) => x.dataset.result).filter((r) => r !== 'right')).toEqual(['missed', 'wrong']);
+    expect(items[2]).toHaveAttribute('data-result', 'missed');
+    const low = (i: number) => (noteOctave(q, i) < 0 ? `low ${q.notes[i]}` : noteOctave(q, i) > 0 ? `high ${q.notes[i]}` : q.notes[i]);
+    expect(items[2]).toHaveTextContent(`A note you missed: ${low(2)}`);
+    expect(items[16]).toHaveTextContent(`Note 16: you wrote ${mine[15]}, an extra note`);
+    // Right notes are said with the phrase's octave, and badged with it.
+    const at = q.notes.findIndex((_, i) => i > 2 && noteOctave(q, i) !== 0);
+    expect(items[at]).toHaveTextContent(`Note ${at}: ${low(at)}, right`);
+    expect(items[at]!.querySelector('[role="img"]')).toHaveAccessibleName(`Degree ${low(at)}`);
+    expect(COACH.dictation.explain(q, q.answer, mine.join('-'))).toMatch(/^15 of 16 notes right/);
+    // Feedback lights by place in yours, then in the phrase, whatever the lengths.
+    expect(SOUND.dictation!.lit(q, 0, 14, '1-2-3')).toBe('phrase:11');
   });
 
   it('coach lines: the note count and how many were right', () => {

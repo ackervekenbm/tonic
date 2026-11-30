@@ -126,7 +126,7 @@ export const minorModes: ContentInput = {
           ],
         },
         { type: 'example', label: 'i, iv, V, i: the V holds the raised 7, which steps up into home', play: { cadence: true, mode: 'minor' } },
-        { type: 'example', label: 'Then the scale\'s own 7, in A minor: 5, ♭6, ♭7 and up to home', play: { degrees: ['5', '6', '7', '1'], tonic: 9, mode: 'minor' } },
+        { type: 'example', label: 'Then the scale\'s own 7, in A minor after chords that keep it: home, ♭7, ♭6 and down to 5', play: { phrase: ['1', '7', '6', '5'], octaves: [0, -1, -1, -1], tonic: 9, mode: 'minor', natural: true } },
         {
           type: 'text',
           paragraphs: ['Now the two side by side, over a held A minor chord: G, the ♭7, a whole step below home, then G♯, the raised 7, a half step below. Both go up to A. G♯ leans in; G only touches it.'],
@@ -191,7 +191,7 @@ export const minorModes: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'Now both pairs by ear, from C major. Its relative, A minor, keeps the notes and moves home to A. Its parallel, C minor, keeps home on C and darkens the third.',
+            'Now both pairs by ear, from C major. Its relative, A minor, keeps the notes and moves home to A. Its parallel, C minor, keeps home on C and darkens 3, 6 and 7.',
           ],
         },
         { type: 'example', label: 'C major: the white keys from C', play: { degrees: [...all, '1'], tonic: 0 } },
@@ -291,6 +291,7 @@ export const minorModes: ContentInput = {
         },
         { type: 'example', label: 'Minor with the borrowed V: i, iv, V, i', play: { cadence: true, mode: 'minor' } },
         { type: 'example', label: 'Aeolian: i, ♭VII, iv, i', play: { cadence: true, mode: 'minor', natural: true } },
+        { type: 'example', label: 'The Aeolian close in a band: ♭VI, ♭VII, i', play: { arrangement: { progression: ['bVI', 'bVII', 'i', 'i'], bpm: 90, bars: 4, style: 'ballad', keys: 1, mode: 'minor' } } },
         { type: 'example', label: 'The Aeolian scale after its own chords', play: { degrees: [...all, '1'], keys: 2, mode: 'minor', natural: true } },
         {
           type: 'text',

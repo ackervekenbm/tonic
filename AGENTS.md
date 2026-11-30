@@ -14,8 +14,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   spelling minor by `MINOR_SPELLING` and the modes by their parent major,
   `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode, voice-led (common tones held, upper voices
   near home, the bass on the roots): I–IV–V–I, i–iv–V–i, Mixolydian I–♭VII–IV–I, Dorian i–♭VII–IV–i (not i–IV–♭VII, the
-  relative major's ii–V–I), generator versions bumped to the voice-led cadence (degree-id, hum, chord-id, tonic-name, mode-id 2, dictation 3; fixtures
-  `degree-id-v2.json`, `dictation-v3.json`); degree-id, hum and dictation take an optional
+  relative major's ii–V–I), generator versions bumped to the voice-led cadence (degree-id, hum, chord-id, tonic-name, mode-id 2, dictation 3, then 4 for its phrase rules; progression-id 2 for its range; fixtures
+  `degree-id-v2.json`, `dictation-v4.json`); degree-id, hum and dictation take an optional
   `mode`, none meaning major, skills `degree.<d>.<mode>`; chord numerals `ROMANS` = I ii iii IV V vi vii° bVII iv bVI i,
   each an absolute shape (`ROMAN_ROOT` semitones above home in major terms, `ROMAN_QUALITY`) whatever the mode, except
   I, IV and V, which `triad` builds from the mode's scale (minor's i, iv and harmonic V); `romanLabel(r, mode?)` shows
@@ -62,18 +62,18 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   lesson whose dictation crosses home to an example that does, its caption saying "low 5", "high 1"), `{ chords }` or `{ notes }` (fixed pitches);
   `degrees` and `phrase` take `tonic` (0–11) to play that one key instead of
   `keys` random ones (parallel and relative keys side by side); a `phrase` with
-  `drone: true` plays over a held low home instead of a cadence, and `notes`
+  `drone: true` plays over a held low home instead of a cadence (`natural: true`: after Aeolian's cadence, as on `degrees`), and `notes`
   take a held `chord`. `minor-modes.ts`
   (Minor & modes): mode-id major/minor on cadences then phrases, minor degrees
   (`degree.<d>.minor`, ear) and a minor hum, `minor-two-sevens` (pages only: the cadence's raised 7 against the
-  scale's ♭7, by ear), relative keys (`minor-relative-parallel`, the old id of the lesson it was split from, so seen and
+  scale's ♭7, by ear; the ♭7 steps down, 1 ♭7 ♭6 5, as a natural-minor `phrase`), relative keys (`minor-relative-parallel`, the old id of the lesson it was split from, so seen and
   done carry over) with `key-signature` `mode: 'minor'` (skill `theory.key-signatures.minor`), then `minor-parallel`
   (pages only: C major, its relative A minor and its parallel C minor side by side), minor
   pentatonic dictation (`melody.pentatonic.minor`, degrees 1 ♭3 4 5 ♭7, the
   blues ♭3 taught with a `notes` example), then the modes: `modes-aeolian` (pages
   only: natural minor with its own cadence, an example `{ cadence: true, mode:
   'minor', natural: true }`, also on `degrees`, plays i–♭VII–iv–i via the engine's
-  `cadence(key, tonic, true)`), `modes-mixolydian` and `modes-dorian` (degree-id
+  `cadence(key, tonic, true)`, and ♭VI–♭VII–i as a minor ballad `arrangement`), `modes-mixolydian` and `modes-dorian` (degree-id
   1 5 ♭7 / 1 ♭3 6 in the mode, skills `degree.<d>.mixolydian|dorian`, and a
   phrase mode-id against the parent), `modes-which` (phrase mode-id with all four)
   and last the song-lab card. `modeSkill` gives one skill per taught pair:
@@ -287,7 +287,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`exercises/progressionId.ts`: name a progression of `PROGRESSIONS[set]`, `set` `loops` (`axis` I–V–vi–IV, `axis-vi`,
   `doo-wop`, `fifties-ii`, `three-chord`), `cadences` (I–IV then `authentic` V–I, `plagal` IV–I, `half` ii–V,
   `deceptive` V–vi) or `borrowed` (`mixo-vamp`, `minor-iv`, `aeolian-climb`), every choice of a set four chords; a
-  random major key and a bpm from `bpm`, then the engine's `arrangement` in `style` with no melody (loops twice), all in
+  random major key (generator v2: home E3–D♯4, 52–75, as modulation) and a bpm from `bpm`, then the engine's `arrangement` in `style` with no melody (loops twice), all in
   the prompt with no cadence first, the drums the same whatever the answer; skills `progression.<id>`, `cadence.<type>`;
   buttons show the numerals joined by en dashes and a name, keys 1–n, and in the warm-up a tap plays that progression
   ("Play"); feedback plays the chosen one then the right one, lighting each numeral by place), `modulation`
@@ -305,14 +305,18 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   logged as `correct: null` + `selfGrade`, weighing 0.5 in mastery; skills
   `degree.<d>.major`) and `dictation` (write a 3–16 note phrase heard after the
   cadence by degree, in slots filled from the degree pad; the answer is the
-  degrees joined by `-` whatever octave each sounds in, right only when all match, and `compare()` marks each
-  note for feedback; `phraseOf` plays a written answer with each degree in the octave nearest the real note at its
-  place, and the pad previews a degree in the octave nearest the note at the slot being filled (`AnswerPad` `near`);
-  generator v2 (`test/fixtures/dictation-v2.json`) is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
+  degrees joined by `-` whatever octave each sounds in, right only when all match; `align()` lines the answer up with the phrase by edit distance (a wrong note
+  before a missing plus an extra one), so `compare()` marks each written note and one missed note marks only itself; the
+  feedback shows a missed note as an empty slot of its own, and the phrase's low and high notes (`noteOctave`) with a dot
+  under or over the badge (`DegreeBadge` `octave`; your right notes too; never your own entries while answering) and in
+  "it was …" (`OCTAVE_MARK`, read "low 5", "high 1" by `Spoken`); `phraseOf` plays a written answer with each degree in the octave nearest the phrase note it lines up with, and the pad previews a degree in the octave nearest the note at the slot being filled (`AnswerPad` `near`);
+  generator v4 (`test/fixtures/dictation-v4.json`; v2 and v3 had the same walk without the last three rules below) is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
   (`PHRASE_RANGE`), about 60% steps, few repeats (none in templates of up to 5 notes, unless nothing else fits), leaps
   leaning to 1/3/5, 7 to the high 1 (a leading tone only, not minor's ♭7) and 4 to 3, seldom straight back to the
   note before last (so few A-B-A-B rocks; a tendency may still resolve once after a neighbour, 1-7-1), never one note
-  throughout, a set of three degrees or fewer heard whole when the phrase has room; phrases up to 5 notes end on 1,
+  throughout, a set of three degrees or fewer heard whole when the phrase has room; the last note mostly by step (in the
+  template's own scale, so 6 to 1 in pentatonic; a phrase leaping to it is drawn again 75% of the time), a leap of a
+  fourth or more mostly stepping back, and a tendency tone seldom leaping away from its lean (4 up to the high 1); phrases up to 5 notes end on 1,
   longer ones on 1 (60%) or else 3 or 5; `maxLeap` counts scale steps, so 7 to the high 1 is one; the template picks
   its skill, `melody.short|medium|long|pentatonic` (short 4–5 notes), and the schema checks its length band and that
   every degree is within `maxLeap` of the next) and `tonic-name` (name home's letter after a

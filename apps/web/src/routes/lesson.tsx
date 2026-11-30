@@ -27,7 +27,7 @@ const pill =
 
 type Example = {
   label: string;
-  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true; octaves?: number[] } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } }
+  play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true; octaves?: number[]; natural?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } }
     | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: Style; keys?: number; mode?: Mode; tonic?: number } }
     | { modulation: { move: ModulationMove; bpm: number; style: Style } };
 };
@@ -109,7 +109,7 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     for (let n = 0; n < (tonic === undefined ? keys : 1); n++) {
       const key = pool.splice(pool.indexOf(rng.pick(pool)), 1)[0]!;
       const offset = n * (bars * bar + 0.8);
-      const loop = arrangement({ key, progression, bpm, bars, style, seed: rng.int(0, 2 ** 31 - 1), tonicMidi: tonicMidiInRange(key, 48, 76) });
+      const loop = arrangement({ key, progression, bpm, bars, style, seed: rng.int(0, 2 ** 31 - 1), tonicMidi: tonicMidiInRange(key, 52, 75) }); // as progression-id
       events.push(...loop.map((e) => ({ ...e, time: e.time + offset })));
       for (let b = 0; b < bars; b++) lights.push({ time: offset + b * bar, label: romanLabel(progression[b % progression.length]!, mode) });
     }

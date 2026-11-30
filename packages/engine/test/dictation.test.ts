@@ -4,7 +4,7 @@
 import { AttemptRecord } from '@tonic/shared';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cadence, compare, DICTATION_GENERATOR_VERSION, generate, KIND_REGISTRY, MODE_OFFSETS, phraseOf, type DictationParams, type DictationQuestion } from '../src';
+import { align, cadence, compare, DICTATION_GENERATOR_VERSION, generate, KIND_REGISTRY, MODE_OFFSETS, phraseOf, type DictationParams, type DictationQuestion } from '../src';
 
 const all = ['piano', 'synth', 'organ', 'pluck'] as const;
 const shapes: DictationParams[] = [
@@ -107,9 +107,9 @@ describe('dictation', () => {
     expect(() => gen({ ...shapes[0]!, length: [3, 3], degrees: ['2', '3'], start: 'any' }, 1)).toThrow(/no phrase of 3 notes/);
   });
 
-  it('the stored v3 output (test/fixtures/dictation-v3.json): the logged seed reproduces the phrase', () => {
-    const stored = JSON.parse(readFileSync(new URL('./fixtures/dictation-v3.json', import.meta.url), 'utf8')) as { id: string; params: DictationParams; questions: unknown[] }[];
-    expect(DICTATION_GENERATOR_VERSION).toBe(3);
+  it('the stored v4 output (test/fixtures/dictation-v4.json): the logged seed reproduces the phrase', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/dictation-v4.json', import.meta.url), 'utf8')) as { id: string; params: DictationParams; questions: unknown[] }[];
+    expect(DICTATION_GENERATOR_VERSION).toBe(4);
     expect(stored.length).toBeGreaterThan(0);
     for (const t of stored) expect(t.questions.map((_, seed) => pin(generate({ id: t.id, kind: 'dictation', params: t.params }, seed) as DictationQuestion))).toEqual(t.questions);
   });
@@ -135,13 +135,51 @@ describe('dictation', () => {
     expect(up / sevens).toBeLessThan(0.5);
   });
 
-  it('a written phrase plays each degree in the octave nearest the real note at its place', () => {
+  it('a written phrase plays each degree in the octave nearest the phrase note it lines up with', () => {
     for (let seed = 0; seed < 100; seed++) {
       const q = gen(shapes[2]!, seed);
       expect(phraseOf(q, q.answer).map((e) => e.midi)).toEqual(q.prompt.map((e) => e.midi));
-      const mine = phraseOf(q, q.notes.map(() => '1').join('-'));
-      mine.forEach((e, i) => expect(Math.abs(e.midi - q.prompt[i]!.midi)).toBeLessThanOrEqual(6));
+      const ones = q.notes.map(() => '1').join('-');
+      const at = align(q, ones).filter((a) => a.mine !== null);
+      phraseOf(q, ones).forEach((e, i) => expect(Math.abs(e.midi - q.prompt[at[i]!.it ?? 0]!.midi)).toBeLessThanOrEqual(6));
+      // One note left out: the rest still sound where the phrase has them.
+      const short = q.notes.filter((_, i) => i !== 2).join('-');
+      expect(phraseOf(q, short).map((e) => e.midi)).toEqual(q.prompt.filter((_, i) => i !== 2).map((e) => e.midi));
     }
+  });
+
+  it('compare lines the answer up first: one missed or extra note marks only itself', () => {
+    const q = { notes: ['1', '2', '3', '4', '5', '1'] as DictationQuestion['notes'] };
+    expect(compare(q, '1-2-3-4-5-1')).toEqual([true, true, true, true, true, true]);
+    expect(compare(q, '1-2-7-4-5-1')).toEqual([true, true, false, true, true, true]); // a wrong note stays in place
+    // Note 2 missed and an extra 1 at the end: the slots after it are still right (by position, four would be wrong).
+    expect(compare(q, '1-3-4-5-1-1')).toEqual([true, true, true, true, false, true]);
+    expect(align(q, '1-3-4-5-1-1')).toEqual([
+      { mine: 0, it: 0 }, { mine: null, it: 1 }, { mine: 1, it: 2 }, { mine: 2, it: 3 }, { mine: 3, it: 4 }, { mine: 4, it: null }, { mine: 5, it: 5 },
+    ]);
+    // Other lengths: a missing note, an extra one.
+    expect(compare(q, '1-2-4-5-1')).toEqual([true, true, true, true, true]);
+    expect(align(q, '1-2-4-5-1').filter((a) => a.mine === null)).toEqual([{ mine: null, it: 2 }]);
+    expect(compare(q, '1-2-3-3-4-5-1').filter((ok) => !ok)).toHaveLength(1); // one of the two 3s is extra
+    expect(KIND_REGISTRY.dictation.grade({ ...gen(shapes[2]!, 1), notes: q.notes, answer: '1-2-3-4-5-1' } as DictationQuestion, '1-3-4-5-1-1')).toBe(false);
+  });
+
+  it('v4 shape: the last note mostly by step, leaps of a fourth or more mostly step back, 4 seldom leaps to the high 1', () => {
+    const p: DictationParams = { length: [9, 12], degrees: ['1', '2', '3', '4', '5', '6', '7'], start: 'any', maxLeap: 4, register: [48, 76], timbres: ['piano'], skill: 'melody.long' };
+    let byStep = 0, leaps = 0, back = 0, fours = 0, fourUp = 0;
+    const N = 500;
+    for (let seed = 0; seed < N; seed++) {
+      const pos = positions(gen(p, seed));
+      if (Math.abs(pos.at(-1)! - pos.at(-2)!) === 1) byStep++;
+      for (let i = 1; i < pos.length; i++) {
+        const d = pos[i]! - pos[i - 1]!;
+        if (Math.abs(d) >= 3 && i + 1 < pos.length) { leaps++; if (pos[i + 1]! - pos[i]! === -Math.sign(d)) back++; }
+        if (((pos[i - 1]! % 7) + 7) % 7 === 3) { fours++; if (d === 4) fourUp++; }
+      }
+    }
+    expect(byStep / N).toBeGreaterThanOrEqual(0.7); // v3: about 45%
+    expect(back / leaps).toBeGreaterThan(0.5); // v3: about 45% stepped back at all
+    expect(fourUp / fours).toBeLessThan(0.05); // v3: about 8%
   });
 
   it('a 16-note answer fits an attempt record; grading is all or nothing, compare is per note', () => {
