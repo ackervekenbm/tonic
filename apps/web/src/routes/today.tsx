@@ -14,6 +14,7 @@ import { getWeeklyGoal, hasWeeklyGoal, setWeeklyGoal } from '../progress/goal';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { courseTemplates, testedOutCourses } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
+import { useTitle } from '../lib/title';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
@@ -22,6 +23,7 @@ function Today() {
   const { mastery, practiced, attempts, loaded } = useMastery();
   const [, setAsked] = useState(false); // re-render after the goal is chosen
   const { i18n, t } = useLingui();
+  useTitle(t`Today`);
   const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
   const userId = useSession().data?.user.id ?? '';
   const seenSet = seenLessons(userId);

@@ -71,6 +71,13 @@ describe('Find the key', () => {
     await check();
     expect(screen.getByText('Likely A minor; could be C major, its relative major: same notes, different home.')).toBeInTheDocument();
     expect(screen.getByText('0:00–1:20 A minor, 1:20–3:20 B minor')).toBeInTheDocument();
+    // The checked pick stays locked in full accent with a tick (not a faded disabled pill); the others fade.
+    const minor = screen.getByRole('button', { name: 'Minor' });
+    expect(minor).toBeDisabled();
+    expect(minor).toHaveAttribute('aria-pressed', 'true');
+    expect(minor.className).toContain('aria-pressed:disabled:opacity-100');
+    expect(minor.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Major' }).querySelector('svg')).toBeNull();
   });
 
   it('a parallel runner-up is named as such; an unrelated one plainly (Review Focus 3)', async () => {

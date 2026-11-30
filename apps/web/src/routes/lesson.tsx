@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { arrangement, bassHome, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
@@ -15,10 +15,11 @@ import { TapCalibration } from '../components/TapCalibration';
 import { getAnchor } from '../lib/anchor';
 import { audio, useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
-import { getTapOffset } from '../lib/tapOffset';
+import { useTapOffset } from '../lib/tapOffset';
 import { markSeen } from '../progress/seen';
 import { useMastery } from '../progress/useMastery';
 import { findLesson } from '../practice/usePracticeSession';
+import { useTitle } from '../lib/title';
 
 const unlockFailed = (err: unknown) => console.error('audio unlock failed', err);
 const STEP = 0.6; // seconds between melody notes
@@ -197,24 +198,22 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
 
 /** This device's tap offset, calibrated here when there is none yet. */
 function CalibrationPage() {
-  const [offset, setOffset] = useState(getTapOffset);
+  const offset = useTapOffset();
   const [open, setOpen] = useState(offset === null);
   return (
     <div className="grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
-      {offset !== null && (
+      {/* Once open, the calibration says the result itself. */}
+      {open ? (
+        <TapCalibration />
+      ) : (
         <div className="flex flex-wrap items-center gap-3">
           <p className="font-medium">
-            <Trans>Calibrated: about {offset} ms</Trans>
+            <Trans>Calibrated for this device</Trans>
           </p>
-          {!open && (
-            <button type="button" className={pill} onClick={() => setOpen(true)}>
-              <Trans>Recalibrate</Trans>
-            </button>
-          )}
+          <button type="button" className={pill} onClick={() => setOpen(true)}>
+            <Trans>Recalibrate</Trans>
+          </button>
         </div>
-      )}
-      {open && (
-        <TapCalibration onDone={setOffset} />
       )}
     </div>
   );
@@ -222,6 +221,8 @@ function CalibrationPage() {
 
 function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = findLesson(lessonId);
+  const { t } = useLingui();
+  useTitle(lesson?.title ?? t`Not found`);
   const userId = useSession().data?.user.id ?? '';
   const { loaded } = useMastery();
   const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);

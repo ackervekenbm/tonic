@@ -3,6 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { keyRelation, type KeyGuess, type PitchClass } from '@tonic/engine';
+import { Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from '../components/Keyboard';
 import { useAttemptLog } from '../components/Shell';
@@ -20,7 +21,7 @@ const SECOND_MIN = 0.15; // a runner-up less likely than this isn't worth naming
 const MODES_COURSE = content.courses.find((c) => c.id === 'minor-modes')!.title;
 const SYLLABLE: Record<string, string> = { C: 'do', D: 're', E: 'mi', F: 'fa', G: 'sol', A: 'la', B: 'si' };
 const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60 aria-pressed:bg-accent aria-pressed:text-on-accent';
+  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60 aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:disabled:opacity-100';
 
 /** "A minor", "re♭ major": the key's usual spelling in the notation setting. */
 export function useKeyName() {
@@ -149,7 +150,9 @@ export function FindKey({
         </h3>
         <div role="group" aria-labelledby="mode-h" className="flex flex-wrap gap-2">
           {modes.map(([m, label]) => (
+            // Locked after Check: the pick stays in full accent, with a tick.
             <button key={m} type="button" aria-pressed={mode === m} disabled={!!checked} onClick={() => setMode(m)} className={pill}>
+              {checked && mode === m && <Check aria-hidden className="size-4" strokeWidth={3} />}
               {label}
             </button>
           ))}

@@ -389,7 +389,7 @@ export const COACH: Record<Kind, Coach> = {
     explain: (q, answer, chosen) => {
       if (!q.key) {
         const name = displayNoteName(answer);
-        return chosen === 'nailed' ? t`Nailed it: that was your anchor, ${name}.` : t`Your anchor is ${name}: hear it again in Profile and hum along. A few times a day and it sticks.`;
+        return chosen === 'nailed' ? t`Nailed it: that was your anchor, ${name}.` : t`Your anchor is ${name}: hear it again in Settings and hum along. A few times a day and it sticks.`;
       }
       const { three, six, seven } = flats(q);
       const label = degreeLabel(q.key, answer as Degree);
@@ -464,7 +464,7 @@ export const COACH: Record<Kind, Coach> = {
     explain(q, _answer, chosen) {
       const a = parseTapAnswer(chosen ?? '');
       if (!a || a.hits + a.extra === 0) return t`No taps heard — tap the big area, or press Space`;
-      if (!a.hits) return t`None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio`;
+      if (!a.hits) return t`None of your taps landed near the beat`;
       if (a.medianMs !== null && Math.abs(a.medianMs) > TAP_PASS.medianMs) {
         const ms = Math.abs(a.medianMs);
         return a.medianMs > 0 ? t`Your taps were about ${ms} ms late — try leaning in` : t`Your taps were about ${ms} ms early — try holding back`;

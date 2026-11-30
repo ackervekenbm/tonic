@@ -240,7 +240,7 @@ export const melody: ContentInput = {
           type: 'text',
           paragraphs: [
             'Choose a note you already know well. A is the tuning note an orchestra plays before a concert. The low E string is the deepest note of a guitar. Middle C sits in the middle of a piano. Or take the first note of a song you know by heart, the way you always hear it.',
-            'Play your anchor a few times and hum along. You can change it later in Profile.',
+            'Play your anchor a few times and hum along. You can change it later in Settings, on Profile.',
           ],
         },
         { type: 'anchor-picker' },

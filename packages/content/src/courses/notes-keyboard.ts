@@ -38,7 +38,7 @@ export const notesKeyboard: ContentInput = {
           type: 'text',
           paragraphs: [
             'In the exercise, one key on the keyboard has a dot. Tap the name of that key. Only the letter counts, not the octave number.',
-            'Prefer do, re, mi? In Profile you can show note names as fixed do, where do is always C.',
+            'Prefer do, re, mi? In Settings, on Profile, you can show note names as fixed do, where do is always C.',
           ],
         },
       ],

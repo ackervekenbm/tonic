@@ -4,138 +4,21 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createLazyRoute, useNavigate } from '@tanstack/react-router';
-import { ChevronDown } from 'lucide-react';
+import { createLazyRoute, Link, useNavigate } from '@tanstack/react-router';
+import { ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AnchorPicker } from '../components/AnchorPicker';
-import { TapCalibration } from '../components/TapCalibration';
-import { getTapOffset } from '../lib/tapOffset';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { MasteryRing } from '../components/MasteryRing';
 import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession } from '../lib/auth';
 import { useAttemptLog } from '../components/Shell';
+import { Section } from './settings';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
 import { SONG_SKILL } from '../songs/songAttempt';
 import { isMastered, skillProgress, useMastery } from '../progress/useMastery';
-import { getTheme, setTheme, type Theme } from '../lib/theme';
-import { getNotation, setNotation, type Notation } from '../lib/notation';
+import { useTitle } from '../lib/title';
 
 type Credit = { name: string; author: string; license: string; licenseUrl?: string; source?: string; url?: string };
-
-const Section = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
-  <section className="mt-10">
-    <h2 className="mb-3 text-sm font-medium tracking-wide text-muted uppercase">{title}</h2>
-    <div className="rounded-2xl bg-surface p-5 ring-1 ring-line">{children}</div>
-  </section>
-);
-
-function NotationSetting() {
-  const { t } = useLingui();
-  const [value, setValue] = useState(getNotation);
-  const options: { id: Notation; label: string; sample: string }[] = [
-    { id: 'letter', label: t`Letters`, sample: 'C D E F G A B' },
-    { id: 'fixed-do', label: t`Fixed do`, sample: 'do re mi fa sol la si' },
-  ];
-  return (
-    <fieldset>
-      <legend className="mb-3 font-medium">
-        <Trans>Note names</Trans>
-      </legend>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {options.map((o) => (
-          <label
-            key={o.id}
-            className="flex cursor-pointer flex-col gap-1 rounded-xl p-4 ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
-          >
-            <input
-              type="radio"
-              name="notation"
-              value={o.id}
-              checked={value === o.id}
-              onChange={() => {
-                setNotation(o.id);
-                setValue(o.id);
-              }}
-              className="sr-only"
-            />
-            <span className="font-medium">{o.label}</span>
-            <span className="text-sm text-muted">{o.sample}</span>
-          </label>
-        ))}
-      </div>
-      <p className="mt-3 text-sm text-muted">
-        <Trans>Scale degrees are always shown as numbers.</Trans>
-      </p>
-    </fieldset>
-  );
-}
-
-function ThemeSetting() {
-  const { t } = useLingui();
-  const [value, setValue] = useState(getTheme);
-  const options: { id: Theme; label: string }[] = [
-    { id: 'system', label: t`System` },
-    { id: 'light', label: t`Light` },
-    { id: 'dark', label: t`Dark` },
-  ];
-  return (
-    <fieldset>
-      <legend className="mb-3 font-medium">
-        <Trans>Appearance</Trans>
-      </legend>
-      <div className="grid gap-2 sm:grid-cols-3">
-        {options.map((o) => (
-          <label
-            key={o.id}
-            className="flex cursor-pointer flex-col gap-1 rounded-xl p-4 ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] has-[:checked]:ring-2 has-[:checked]:ring-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
-          >
-            <input
-              type="radio"
-              name="theme"
-              value={o.id}
-              checked={value === o.id}
-              onChange={() => {
-                setTheme(o.id);
-                setValue(o.id);
-              }}
-              className="sr-only"
-            />
-            <span className="font-medium">{o.label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function AudioSetting() {
-  const [offset, setOffset] = useState(getTapOffset);
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="grid gap-3">
-      <h3 className="font-medium">
-        <Trans>Audio</Trans>
-      </h3>
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="h-11 rounded-full bg-raised px-5 font-medium ring-1 ring-line focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Trans>Calibrate taps</Trans>
-        </button>
-        <span className="text-muted">
-          {offset === null ? <Trans>Not calibrated yet</Trans> : <Trans>{offset} ms</Trans>}
-        </span>
-      </div>
-      {open && (
-        <TapCalibration onDone={setOffset} />
-      )}
-    </div>
-  );
-}
 
 export function Credits() {
   const { data, isError } = useQuery({
@@ -412,6 +295,8 @@ function SetAside() {
 }
 
 function Profile() {
+  const { t } = useLingui();
+  useTitle(t`Profile`);
   const { data } = useSession();
   const navigate = useNavigate();
   const signOut = async () => {
@@ -433,20 +318,24 @@ function Profile() {
           <Trans>Sign out</Trans>
         </button>
       </div>
+      {/* Settings have their own page: this one is about you (progress, account). */}
+      <Link
+        to="/profile/settings"
+        className="mt-6 flex min-h-11 items-center gap-4 rounded-2xl bg-surface p-5 ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Settings aria-hidden className="size-5 shrink-0 text-muted" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">
+            <Trans>Settings</Trans>
+          </span>
+          <span className="block text-sm text-muted">
+            <Trans>Note names, appearance, your anchor note and tap calibration</Trans>
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
+      </Link>
       <Section title={<Trans>Progress</Trans>}>
         <Progress />
-      </Section>
-      <Section title={<Trans>Settings</Trans>}>
-        <NotationSetting />
-        <div className="mt-6">
-          <ThemeSetting />
-        </div>
-        <div className="mt-6">
-          <AnchorPicker userId={data?.user.id ?? ''} />
-        </div>
-        <div className="mt-6">
-          <AudioSetting />
-        </div>
       </Section>
       <Section title={<Trans>Account</Trans>}>
         <Passkeys signOut={signOut} />

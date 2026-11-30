@@ -312,7 +312,7 @@ describe('learn', () => {
     );
   });
 
-  it('Feel the beat: a groove example (its count lit along), and calibration on the page (then its offset, with Recalibrate)', async () => {
+  it('Feel the beat: a groove example (its count lit along), and calibration on the page (then "Calibrated for this device", with Recalibrate)', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/learn/rhythm-beat');
     fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[0]!);
@@ -325,10 +325,12 @@ describe('learn', () => {
     cleanup();
     setTapOffset(180);
     await open('/learn/rhythm-beat');
-    expect(screen.getByText('Calibrated: about 180 ms')).toBeInTheDocument();
+    expect(screen.getByText('Calibrated for this device')).toBeInTheDocument();
+    expect(screen.queryByText(/180/)).toBeNull(); // no raw ms
     expect(screen.queryByText(/Tap along to the click you hear/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Recalibrate' }));
     expect(screen.getByText(/Tap along to the click you hear/)).toBeInTheDocument();
+    expect(screen.queryByText('Calibrated for this device')).toBeNull(); // the calibration says its own result
     clearTapOffset();
   });
 

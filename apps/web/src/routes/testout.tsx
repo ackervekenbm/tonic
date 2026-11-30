@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { plural } from '@lingui/core/macro';
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { v7 } from 'uuid';
@@ -11,6 +11,7 @@ import { content } from '../practice/usePracticeSession';
 import { TEST_OUT_PASS, TEST_OUT_SIZE, testedOutCourses, testOutTemplates } from '../progress/testOut';
 import { useMastery } from '../progress/useMastery';
 import { FullScreen, PracticeRun } from './practice';
+import { useTitle } from '../lib/title';
 
 const shape = 'inline-flex h-11 items-center gap-2 rounded-full px-5 font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
 const pill = `${shape} bg-raised ring-1 ring-line hover:bg-line`;
@@ -21,7 +22,9 @@ const focus = (el: HTMLElement | null) => el?.focus();
 function TestOut() {
   const { courseId } = Route.useParams();
   const course = content.courses.find((c) => c.id === courseId);
+  const { t } = useLingui();
   const templates = testOutTemplates(courseId);
+  useTitle(course && templates.length ? t`Test out: ${course.title}` : t`Not found`);
   const { attempts, loaded } = useMastery();
   // One id per run, made when it starts; its attempts carry it as params.testOut.
   const [run, setRun] = useState<{ id: string; items: PlanItem[] }>();

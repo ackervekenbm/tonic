@@ -83,7 +83,8 @@ describe('tap-beat answer', () => {
     expect(fake.play).toHaveBeenCalledWith(expect.any(Array), 'click'); // the calibration clicks, not the groove
     tapAt([...Array(12).keys()].map((i) => (i * 60) / 90), 0.18, pointer);
     act(() => void vi.advanceTimersByTime(10_000));
-    expect(screen.getByText('Calibrated: about 180 ms')).toBeInTheDocument();
+    expect(screen.getByText('Calibrated for this device')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recalibrate' })).toBeInTheDocument();
     fake.play.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(fake.play).toHaveBeenCalledWith(q.groove, 'piano');
@@ -175,7 +176,7 @@ describe('tap-beat answer', () => {
     expect(c.explain(q, q.answer, '12/16 x4 10ms')).toBe('12 of 16 beats, 4 extra taps');
     expect(c.explain(down, down.answer, '4/4 x0 -35ms')).toBe('4 of 4 first beats, mostly a little early');
     expect(c.explain(phrase, phrase.answer, '1/2 x0 45ms')).toBe('1 of 2 phrase endings, mostly a little late');
-    expect(c.explain(q, q.answer, '0/16 x6 -ms')).toBe('None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio');
+    expect(c.explain(q, q.answer, '0/16 x6 -ms')).toBe('None of your taps landed near the beat');
     expect(c.explain(q, q.answer, '15/16 x0 90ms')).toBe('Your taps were about 90 ms late — try leaning in');
     expect(c.explain(q, q.answer, '15/16 x0 -75ms')).toBe('Your taps were about 75 ms early — try holding back');
   });
@@ -247,6 +248,36 @@ describe('tap-beat calibration and retakes in the player', () => {
     await act(async () => void vi.advanceTimersByTime(10_000));
     // Calibrated: the line moves on to the take.
     expect(screen.getByText(/^Tap Start: four clicks count you in/)).toBeInTheDocument();
+  });
+
+  it('the result is labelled as the answer; a steady lean past the window is coached in place, with Recalibrate there', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    tapAt(q.targets, 0.2, pointer); // every beat, 0.2 s late
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByRole('status')).toHaveTextContent(/^Your answer:\s*Not quite/);
+    expect(screen.getByRole('status')).toHaveTextContent('None of your taps landed near the beat');
+    expect(screen.getByText("Your taps were steady but about 0.2 s late. If that's this device's delay, recalibrate.")).toBeInTheDocument();
+    // A practice take: the tap area spans the pad, and continuing is off (its line hidden by CSS while something is busy).
+    fireEvent.click(screen.getByRole('button', { name: 'Practise again' }));
+    expect(screen.getByRole('button', { name: 'Tap' }).parentElement).toHaveClass('w-full');
+    expect(document.querySelector('[data-busy]')).not.toBeNull();
+    expect(screen.getByText('Tap anywhere to continue').closest('div')).toHaveClass('group-has-[[data-busy]]/player:invisible');
+    tapAt(q.targets, 0.2, pointer);
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByText(/^Practice take: not a pass yet\./)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^Your answer:\s*Not quite/); // the answer is still the first take
+    fireEvent.click(screen.getByRole('button', { name: 'Recalibrate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' })); // the calibration's Start
+    // Calibrating here: a tap elsewhere doesn't skip the question.
+    await act(async () => void vi.advanceTimersByTime(1500));
+    fireEvent.pointerDown(screen.getAllByRole('status')[0]!, { button: 0 });
+    await act(async () => void vi.advanceTimersByTime(1100));
+    expect(screen.getByText(/of 12$/)).toBeInTheDocument();
+    tapAt([...Array(12).keys()].map((i) => (i * 60) / 90), 0.2, pointer);
+    await act(async () => void vi.advanceTimersByTime(10_000));
+    expect(screen.getByText('Calibrated for this device')).toBeInTheDocument();
+    expect(screen.queryByText(/steady but/)).toBeNull();
   });
 
   it('Practise again on the result runs a practice take: says whether it would pass, never logged, the question keeps its one answer', async () => {

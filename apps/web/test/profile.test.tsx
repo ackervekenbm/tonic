@@ -3,7 +3,7 @@
 
 import { I18nProvider } from '@lingui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,25 +23,34 @@ vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), 
 
 import { i18n } from '../src/i18n';
 import { content } from '../src/practice/usePracticeSession';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { Route } from '../src/routes/profile';
+import { Route as SettingsRoute } from '../src/routes/settings';
 import { getTheme } from '../src/lib/theme';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 
-const Profile = Route.options.component as () => React.ReactElement;
 const skill = content.skills[0]!.id;
 const now = new Date();
 const attempt = (i: number, correct: boolean): AttemptRecord =>
   ({ id: `a${i}`, skillIds: [skill], templateId: 't', key: 'C:major', timbre: 'piano', correct, selfGrade: null, clientTs: now.toISOString() }) as unknown as AttemptRecord;
 
-const show = (attempts: AttemptRecord[]) => {
+// Profile, or with `path` its Settings page, in a router (both link to each other).
+const show = async (attempts: AttemptRecord[], path = '/profile') => {
   log.attempts = attempts;
+  const root = createRootRoute();
+  const page = (p: string, c: unknown) => createRoute({ getParentRoute: () => root, path: p, component: c as never });
+  const router = createRouter({
+    routeTree: root.addChildren([page('/profile', Route.options.component), page('/profile/settings', SettingsRoute.options.component)]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
   render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <Profile />
+        <RouterProvider router={router as never} />
       </QueryClientProvider>
     </I18nProvider>,
   );
+  await act(async () => {});
 };
 
 beforeEach(() => {
@@ -52,24 +61,24 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('profile progress', () => {
   it('shows one line before any practice', async () => {
-    show([]);
+    await show([]);
     expect(await screen.findByText("Your progress shows up here once you've practised.")).toBeInTheDocument();
   });
 
   it('says how many answers could not be uploaded', async () => {
     log.aside = 2;
-    show([]);
+    await show([]);
     expect(await screen.findByText("2 answers couldn't be uploaded")).toBeInTheDocument();
     log.aside = 0;
   });
 
   it('shows the Song lab skill once there is a song attempt', async () => {
-    show([attempt(0, true), { ...attempt(1, true), skillIds: ['song.tonic'], templateId: 'song-find-key' }]);
+    await show([attempt(0, true), { ...attempt(1, true), skillIds: ['song.tonic'], templateId: 'song-find-key' }]);
     expect(await screen.findByText('Find home in a song')).toBeInTheDocument();
   });
 
   it('lists practised skills only, by course and folded; labels the calendar day and writes the weekly accuracy', async () => {
-    show(Array.from({ length: 14 }, (_, i) => attempt(i, i < 8)));
+    await show(Array.from({ length: 14 }, (_, i) => attempt(i, i < 8)));
     const group = await screen.findByRole('button', { name: /^Notes & keyboard/ });
     expect(group).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: /^Finding home/ })).toBeNull(); // nothing practised there
@@ -85,7 +94,7 @@ describe('profile progress', () => {
   });
 
   it('reads "1 answer", hides future days, and shows a new learner 4 weeks summed up in one line', async () => {
-    show([attempt(0, true)]);
+    await show([attempt(0, true)]);
     expect(await screen.findByTitle(/: 1 answer$/)).toBeInTheDocument();
     const cells = screen.getAllByTitle(/: (no answers|\d+ answers?)$/).length;
     const future = (7 - ((new Date().getDay() + 6) % 7) - 1);
@@ -95,7 +104,7 @@ describe('profile progress', () => {
 
   it('grows the calendar to 12 weeks at most', async () => {
     const old = (days: number, i: number) => ({ ...attempt(i, true), clientTs: new Date(now.getTime() - days * 86_400_000).toISOString() });
-    show([old(200, 1), old(30, 2), attempt(0, true)]);
+    await show([old(200, 1), old(30, 2), attempt(0, true)]);
     expect(await screen.findByRole('img', { name: 'Practice days' })).toHaveAccessibleDescription('Practised on 2 days in the last 12 weeks.');
     expect(screen.getAllByTitle(/: (no answers|\d+ answers?)$/).length).toBe(84 - (7 - ((new Date().getDay() + 6) % 7) - 1));
   });
@@ -104,16 +113,37 @@ describe('profile progress', () => {
 describe('profile audio', () => {
   afterEach(clearTapOffset);
 
-  it('Calibrate taps shows the offset and opens the calibration, with no sound pill anywhere', async () => {
-    show([]);
-    expect(await screen.findByText('Not calibrated yet')).toBeInTheDocument();
+  it('Calibrate taps opens the calibration, with no sound pill anywhere; once calibrated it says so, never the ms', async () => {
+    await show([], '/profile/settings');
+    expect(await screen.findByText('Taps not calibrated yet')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Calibrate taps' }));
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument(); // Start unlocks audio itself
     expect(screen.queryByRole('button', { name: 'Tap to enable sound' })).toBeNull();
     cleanup();
     setTapOffset(180);
-    show([]);
-    expect(await screen.findByText('180 ms')).toBeInTheDocument();
+    await show([], '/profile/settings');
+    expect(await screen.findByText('Calibrated for this device')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recalibrate' })).toBeInTheDocument();
+    expect(screen.queryByText(/180/)).toBeNull();
+  });
+});
+
+describe('profile and settings', () => {
+  afterEach(() => void (document.title = 'Tonic'));
+
+  it('Profile links to Settings, a page of its own with its own title; Account stays on Profile', async () => {
+    await show([]);
+    expect(document.title).toBe('Profile · Tonic');
+    expect(screen.queryByRole('radio', { name: 'Light' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Passkeys' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: /^Settings/ }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(document.title).toBe('Settings · Tonic');
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Letters/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Passkeys' })).toBeNull();
+    await userEvent.click(screen.getByRole('link', { name: 'Profile' }));
+    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
   });
 });
 
@@ -124,12 +154,12 @@ describe('profile theme', () => {
   });
 
   it('applies the chosen theme and System removes it', async () => {
-    show([]);
+    await show([], '/profile/settings');
     await userEvent.click(await screen.findByRole('radio', { name: 'Light' }));
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(getTheme()).toBe('light');
     cleanup();
-    show([]);
+    await show([], '/profile/settings');
     expect(await screen.findByRole('radio', { name: 'Light' })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: 'System' }));
     expect(document.documentElement.dataset.theme).toBeUndefined();
@@ -144,7 +174,7 @@ describe('profile passkeys', () => {
 
   it('lists passkeys by name, or "Passkey", with the date added', async () => {
     pk.listUserPasskeys.mockResolvedValue({ data: [{ id: 'p1', name: 'MacBook', createdAt: created }, { id: 'p2', name: null, createdAt: created }], error: null });
-    show([]);
+    await show([]);
     expect(await screen.findByText('MacBook')).toBeInTheDocument();
     expect(screen.getByText('Passkey')).toBeInTheDocument();
     const day = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(created));
@@ -153,7 +183,7 @@ describe('profile passkeys', () => {
 
   it('adds a passkey and refreshes the list', async () => {
     pk.addPasskey.mockResolvedValue({ data: { id: 'p1' }, error: null });
-    show([]);
+    await show([]);
     await waitFor(() => expect(pk.listUserPasskeys).toHaveBeenCalledTimes(1));
     pk.listUserPasskeys.mockResolvedValue({ data: [{ id: 'p1', name: null, createdAt: created }], error: null });
     await add();
@@ -164,7 +194,7 @@ describe('profile passkeys', () => {
   it('asks to sign in again when the session is too old', async () => {
     pk.addPasskey.mockResolvedValue({ data: null, error: { status: 403, code: 'SESSION_NOT_FRESH', message: 'Session is not fresh' } });
     pk.signOut.mockResolvedValue(undefined);
-    show([]);
+    await show([]);
     await add();
     expect(await screen.findByText('To add a passkey, sign in again with your password first.')).toBeInTheDocument();
     const signOuts = screen.getAllByRole('button', { name: 'Sign out' });
@@ -175,7 +205,7 @@ describe('profile passkeys', () => {
 
   it('says quietly that nothing was added when the prompt is cancelled', async () => {
     pk.addPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', message: 'not allowed' } });
-    show([]);
+    await show([]);
     await add();
     expect(await screen.findByText('Passkey not added.')).toBeInTheDocument();
   });
@@ -183,7 +213,7 @@ describe('profile passkeys', () => {
   it('disables Add a passkey while the prompt is open', async () => {
     let finish!: (v: unknown) => void;
     pk.addPasskey.mockReturnValue(new Promise((r) => (finish = r)));
-    show([]);
+    await show([]);
     await add();
     expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeDisabled();
     finish({ data: { id: 'p1' }, error: null });
@@ -192,7 +222,7 @@ describe('profile passkeys', () => {
 
   it('says so when the passkey list cannot be loaded', async () => {
     pk.listUserPasskeys.mockResolvedValue({ data: null, error: { status: 500 } });
-    show([]);
+    await show([]);
     expect(await screen.findByText("Couldn't load your passkeys.")).toBeInTheDocument();
   });
 
@@ -201,7 +231,7 @@ describe('profile passkeys', () => {
     pk.deletePasskey.mockResolvedValue({ data: { status: true }, error: null });
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
-    show([]);
+    await show([]);
     const remove = await screen.findByRole('button', { name: /^Remove MacBook/ });
     await userEvent.click(remove);
     expect(confirm).toHaveBeenCalled();
@@ -222,7 +252,7 @@ describe('profile sign-out', () => {
 
   it('signs out and goes to the login screen', async () => {
     pk.signOut.mockResolvedValue(undefined);
-    show([]);
+    await show([]);
     const signOuts = await screen.findAllByRole('button', { name: 'Sign out' });
     await userEvent.click(signOuts.at(-1)!);
     expect(pk.signOut).toHaveBeenCalled();

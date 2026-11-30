@@ -115,7 +115,8 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
   const total = CALIBRATION.clicks;
   const ms = phase.at === 'done' ? phase.offset : null;
   return (
-    <div className="grid gap-4">
+    // data-busy while it runs: the player's "tap anywhere to continue" waits (a recalibration in the feedback).
+    <div className="grid gap-4" data-busy={running || undefined}>
       {running ? (
         <>
           <button
@@ -145,9 +146,9 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
           (ms === null ? (
             <Trans>Let's try that again</Trans>
           ) : ms < 0 ? (
-            <Trans>Your taps land about {-ms} ms before the click. Saved for this device.</Trans>
+            <Trans>Calibrated for this device: your taps land about {-ms} ms before the click.</Trans>
           ) : (
-            <Trans>Your taps land about {ms} ms after the click. Saved for this device.</Trans>
+            <Trans>Calibrated for this device: your taps land about {ms} ms after the click.</Trans>
           ))}
       </p>
       {!running && (

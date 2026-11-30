@@ -3,7 +3,7 @@
 
 import { arrangement } from '../arrangement';
 import type { NoteEvent } from '../events';
-import { beatGrid, scoreTaps } from '../rhythm';
+import { beatGrid, median, scoreTaps } from '../rhythm';
 import { createRng } from '../rng';
 import { MAJOR_KEYS, degreeToMidi, tonicMidiInRange, type Degree, type Key } from '../theory';
 import type { Timbre } from './degreeId';
@@ -110,6 +110,20 @@ const WINDOW_S = 0.12; // scoreTaps' default window
 export function scoreTake(q: TapBeatQuestion, tapsSec: number[], startsAt: number, offsetMs: number): string {
   const from = startsAt + (BEATS * 60) / q.bpm - WINDOW_S + offsetMs / 1000;
   return tapAnswer(scoreTaps(tapsSec.filter((t) => t >= from), q.targets.map((t) => startsAt + t), offsetMs), q.targets.length);
+}
+
+/**
+ * A steady lean past the scoring window (a device's delay changed, or calibrated wrong): with a window of almost half a
+ * beat, 80% of the targets hit, their median over 120 ms off and tight around it (median absolute deviation within
+ * 60 ms, so a drifting tapper isn't called steady), in ms (late positive). Null otherwise.
+ */
+export function takeLean(q: TapBeatQuestion, tapsSec: number[], startsAt: number, offsetMs: number): number | null {
+  const window = (0.45 * 60) / q.bpm;
+  const from = startsAt + (BEATS * 60) / q.bpm - window + offsetMs / 1000;
+  const s = scoreTaps(tapsSec.filter((t) => t >= from), q.targets.map((t) => startsAt + t), offsetMs, window * 1000);
+  const m = s.medianErrorMs;
+  if (m === null || s.hits < TAP_PASS.hits * q.targets.length || Math.abs(m) <= WINDOW_S * 1000) return null;
+  return median(s.errorsMs.map((e) => Math.abs(e - m)))! <= TAP_PASS.medianMs ? Math.round(m) : null;
 }
 
 export const TAP_PASS = { hits: 0.8, medianMs: 60 } as const;

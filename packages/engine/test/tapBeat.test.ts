@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { arrangement, generate, KIND_REGISTRY, parseTapAnswer, scoreTake, tonicMidiInRange, type TapBeatParams, type TapBeatQuestion } from '../src';
+import { arrangement, generate, KIND_REGISTRY, parseTapAnswer, scoreTake, takeLean, tonicMidiInRange, type TapBeatParams, type TapBeatQuestion } from '../src';
 
 const params = (target: TapBeatParams['target'], timbres: TapBeatParams['timbres'] = ['piano', 'synth', 'organ', 'pluck']): TapBeatParams =>
   ({ target, bpm: [70, 110], bars: 5, register: [48, 76], timbres });
@@ -121,6 +121,20 @@ describe('tap-beat grading', () => {
     expect(a).toBe('16/16 x0 0ms');
     expect(grade(q, a)).toBe(true);
     expect(grade(q, q.answer)).toBe(true);
+  });
+
+  it('a steady lean past the window is told apart from scattered taps', () => {
+    const late = q.targets.map((t) => startsAt + t + 0.18 + 0.2);
+    expect(scoreTake(q, late, startsAt, 180)).toBe('0/16 x16 -ms');
+    expect(takeLean(q, late, startsAt, 180)).toBe(200);
+    expect(takeLean(q, q.targets.map((t) => startsAt + t - 0.15), startsAt, 0)).toBe(-150);
+    expect(takeLean(q, q.targets.map((t) => startsAt + t + 0.18), startsAt, 180)).toBeNull(); // on time
+    expect(takeLean(q, q.targets.slice(0, 8).map((t) => startsAt + t + 0.2), startsAt, 0)).toBeNull(); // half the beats
+    // Steady with a little scatter (±30 ms around 0.2 s late): still steady.
+    expect(takeLean(q, q.targets.map((t, i) => startsAt + t + 0.2 + (i % 2 ? 0.03 : -0.03)), startsAt, 0)).toBe(200);
+    // Drifting from on time to 0.26 s late: not steady, so no "recalibrate" advice.
+    const n = q.targets.length;
+    expect(takeLean(q, q.targets.map((t, i) => startsAt + t + (0.26 * i) / (n - 1)), startsAt, 0)).toBeNull();
   });
 
   it('Review fix: taps along the count-in are not scored', () => {
