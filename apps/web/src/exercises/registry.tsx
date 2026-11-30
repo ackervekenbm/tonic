@@ -464,7 +464,7 @@ export const COACH: Record<Kind, Coach> = {
     explain(q, _answer, chosen) {
       const a = parseTapAnswer(chosen ?? '');
       if (!a || a.hits + a.extra === 0) return t`No taps heard — tap the big area, or press Space`;
-      if (!a.hits) return t`None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio`;
+      if (!a.hits) return t`None of your taps landed near the beat`;
       if (a.medianMs !== null && Math.abs(a.medianMs) > TAP_PASS.medianMs) {
         const ms = Math.abs(a.medianMs);
         return a.medianMs > 0 ? t`Your taps were about ${ms} ms late — try leaning in` : t`Your taps were about ${ms} ms early — try holding back`;

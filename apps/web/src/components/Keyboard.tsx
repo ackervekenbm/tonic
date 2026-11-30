@@ -3,6 +3,7 @@
 
 import { useLingui } from '@lingui/react/macro';
 import { degreeLabel, MODE_OFFSETS, noteName, type Degree, type Key, type Timbre } from '@tonic/engine';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { audio } from '../lib/audio';
 import { degreeName } from '../lib/degree';
@@ -178,23 +179,36 @@ export function Keyboard({
     );
   };
 
+  // A chevron in a plain chip at an edge with keys cut off (not a mask: a fade over a black key looked like a glitch).
+  // A tap on it scrolls that way; out of the tab order and hidden from assistive tech, as arrows already move along keys.
+  const chevron = (side: 'left' | 'right') => (
+    <button
+      type="button"
+      aria-hidden
+      tabIndex={-1}
+      data-edge={side}
+      onClick={() => scroller.current?.scrollBy({ left: (side === 'left' ? -0.6 : 0.6) * scroller.current.clientWidth, behavior: 'smooth' })}
+      className={`absolute bottom-2 z-10 grid size-7 place-items-center rounded-full bg-surface text-fg shadow-md ring-1 ring-line ${side === 'left' ? 'left-1' : 'right-1'}`}
+    >
+      {side === 'left' ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+    </button>
+  );
   return (
     // isolate: the black keys' z-index stays inside, so keys never paint over (or catch taps meant for) the tab bar.
     // contain-inline-size: its width comes from the parent, never from the keys, so it scrolls instead of widening a grid.
-    <div
-      ref={scroller}
-      onScroll={edges}
-      data-fade={[fadeLeft && 'left', fadeRight && 'right'].filter(Boolean).join(' ') || undefined}
-      className="isolate w-full overflow-x-auto contain-inline-size"
-      style={
-        fadeLeft || fadeRight
-          ? { maskImage: `linear-gradient(to right, ${fadeLeft ? 'transparent' : '#000'}, #000 2.5rem, #000 calc(100% - 2.5rem), ${fadeRight ? 'transparent' : '#000'})` }
-          : undefined
-      }
-    >
-      {/* Each white key at least 2.5rem (min-w-10): one octave fits a phone; two (C3–B4) scroll there, from the marked key. */}
-      <div role="group" aria-label={label ?? t`Keyboard`} className="relative flex h-32 sm:h-40" style={{ minWidth: `${whites.length * 2.5}rem` }}>
-        {midis.map((m) => key(m, BLACK.has(m % 12)))}
+    <div className="relative isolate w-full contain-inline-size">
+      {fadeLeft && chevron('left')}
+      {fadeRight && chevron('right')}
+      <div
+        ref={scroller}
+        onScroll={edges}
+        data-fade={[fadeLeft && 'left', fadeRight && 'right'].filter(Boolean).join(' ') || undefined}
+        className="isolate w-full overflow-x-auto contain-inline-size"
+      >
+        {/* Each white key at least 2.5rem (min-w-10): one octave fits a phone; two (C3–B4) scroll there, from the marked key. */}
+        <div role="group" aria-label={label ?? t`Keyboard`} className="relative flex h-32 sm:h-40" style={{ minWidth: `${whites.length * 2.5}rem` }}>
+          {midis.map((m) => key(m, BLACK.has(m % 12)))}
+        </div>
       </div>
     </div>
   );

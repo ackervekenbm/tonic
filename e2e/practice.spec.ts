@@ -56,7 +56,14 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
   await expect.poll(() => status(page)).not.toBe('Not started');
   const before = await status(page);
 
+  // Settings have their own page, linked from Profile, each page its own title.
   await page.goto('/profile');
+  await expect(page).toHaveTitle('Profile · Tonic');
+  await page.getByRole('link', { name: /^Settings/ }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page).toHaveTitle('Settings · Tonic');
+  await expect(page.getByRole('radio', { name: 'System' })).toBeChecked();
+  await page.getByRole('main').getByRole('link', { name: 'Profile', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   await login(page);

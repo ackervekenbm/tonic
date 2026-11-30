@@ -42,9 +42,9 @@ export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, sel
           {PROGRESSIONS[p.params.set][id]!.map((r, i) => (
             <span key={i}>
               {i > 0 && '–'}
-              {/* Every numeral a little padded and at least 0.9em wide: a lit "I" gets a whole pill, it never covers a dash,
-                  and nothing shifts. */}
-              <span className={`inline-block min-w-[0.9em] rounded-md px-0.5 text-center ${lit === `${id}:${i}` ? 'bg-accent text-bg' : ''}`}>{romanLabel(r)}</span>
+              {/* Every numeral padded the same on both sides, so the gaps around each dash match ("I–V", not "I –V"); a lit
+                  "I" still gets a whole pill and nothing shifts. */}
+              <span className={`inline-block rounded-md px-0.5 ${lit === `${id}:${i}` ? 'bg-accent text-bg' : ''}`}>{romanLabel(r)}</span>
             </span>
           ))}
         </span>

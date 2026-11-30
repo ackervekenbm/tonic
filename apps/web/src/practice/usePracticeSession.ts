@@ -73,10 +73,12 @@ export function usePracticeSession(
     warmup = false,
     testOut,
     anchorMidi = DEFAULT_ANCHOR_MIDI,
-  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; testOut?: string; anchorMidi?: number },
+    startAt = 0,
+  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; testOut?: string; anchorMidi?: number; startAt?: number },
 ) {
   const [questions] = useState(() => buildQuestions(plan, seed, anchorMidi));
-  const [index, setIndex] = useState(0);
+  // `startAt`: a warm-up resumed where it was left.
+  const [index, setIndex] = useState(() => Math.max(0, Math.min(startAt, questions.length - 1)));
   const [phase, setPhaseState] = useState<Phase>('listening');
   // The ref is the guard: two taps in one tick both see the same rendered `phase`.
   const phaseRef = useRef<Phase>('listening');
@@ -95,7 +97,7 @@ export function usePracticeSession(
   const cadenceEnd = useRef(0);
   const answeredAt = useRef(0);
   // After an interruption the listener has lost the key, so the next playback includes the cadence.
-  const forceCadence = useRef(false);
+  const forceCadence = useRef(startAt > 0); // a resumed run never heard the question before its first
   const lights = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Sound counts as available only once the learner has confirmed they can hear it (the audio check).
   const checked = useAudioChecked();

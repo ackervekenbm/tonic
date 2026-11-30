@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
+import { createLazyRoute, Link, Navigate, useNavigate } from '@tanstack/react-router';
 import { counts, degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, modulationNames, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
@@ -29,10 +29,11 @@ import {
   WARMUP_COUNT,
   type SkillResult,
 } from '../practice/usePracticeSession';
-import { isLessonSeen, markWarmedUp, seenLessons, warmedUpLessons } from '../progress/seen';
+import { isLessonSeen, markWarmedUp, seenLessons, setWarmUpAt, warmedUpLessons, warmUpAt } from '../progress/seen';
 import { isLessonDone, practicedTemplates, testedOutCourses } from '../progress/testOut';
 import { skillProgress, useMastery } from '../progress/useMastery';
 import type { AttemptLog } from '../sync/outbox';
+import { useTitle } from '../lib/title';
 
 type Session = ReturnType<typeof usePracticeSession>;
 
@@ -69,6 +70,7 @@ const keyName = (q: Question) => (q.key && q.tonicMidi !== null && q.kind !== 't
 
 function PracticePage() {
   const { lessonId } = Route.useParams();
+  useTitle(findLesson(lessonId)?.title);
   return <FullScreen>{findLesson(lessonId) ? <Practice key={lessonId} lessonId={lessonId} /> : <NotFound />}</FullScreen>;
 }
 
@@ -154,14 +156,27 @@ function Practice({ lessonId }: { lessonId: string }) {
     warmedUp();
     setScored(true);
   };
-  return <PracticeRun key="warmup" plan={plan(WARMUP_COUNT)} warmup onStart={start} onSkip={skippable ? start : undefined} onWarmedUp={warmedUp} />;
+  // A warm-up left midway resumes at the question it was on.
+  return (
+    <PracticeRun
+      key="warmup"
+      plan={plan(WARMUP_COUNT)}
+      warmup
+      onStart={start}
+      onSkip={skippable ? start : undefined}
+      onWarmedUp={warmedUp}
+      startAt={warmUpAt(userId, lessonId)}
+      onIndex={(i) => setWarmUpAt(userId, lessonId, i)}
+    />
+  );
 }
 
 /**
  * `home`: started from Today (/session), so leaving goes back there rather than to Learn.
  * `testOut`: the run id stamped on its attempts; each kind's first question is guided and `summary` replaces the usual one.
  * `lessonId`: the lesson practised, for the summary's next step. `onAgain`: Practise again, `againCount` its length. Warm-up only: `onStart` starts
- * the scored questions, `onSkip` (when offered) skips the rest, `onWarmedUp` runs when the warm-up is done.
+ * the scored questions, `onSkip` (when offered) skips the rest, `onWarmedUp` runs when the warm-up is done. `startAt`: the
+ * question to start at; `onIndex` hears each question's index as it comes up.
  */
 export function PracticeRun({
   plan,
@@ -175,6 +190,8 @@ export function PracticeRun({
   home = false,
   testOut,
   summary,
+  startAt,
+  onIndex,
 }: {
   plan: PlanItem[];
   warmup?: boolean;
@@ -187,21 +204,37 @@ export function PracticeRun({
   home?: boolean;
   testOut?: string;
   summary?: (right: number, total: number, missed: string[]) => ReactNode;
+  startAt?: number;
+  onIndex?: (index: number) => void;
 }) {
   const { t } = useLingui();
   const log = useAttemptLog();
   const userId = useSession().data?.user.id ?? '';
-  const s = usePracticeSession(plan, { engine: audio, log, warmup, testOut, anchorMidi: getAnchor(userId).midi });
+  const s = usePracticeSession(plan, { engine: audio, log, warmup, testOut, anchorMidi: getAnchor(userId).midi, startAt });
   // Attempts before this session, to tell which skills become mastered in it.
   const [before] = useState(() => log.all());
   const done = s.phase === 'summary' ? s.total : s.index + (s.phase === 'feedback' ? 1 : 0);
   useEffect(() => {
     if (warmup && s.phase === 'summary') onWarmedUp?.();
   }, [warmup, s.phase]);
+  useEffect(() => {
+    if (s.phase !== 'summary') onIndex?.(s.index);
+  }, [s.index]);
+  // Esc leaves as ✕ does; not while typing, nor when something else (an open dialog) already took the key.
+  const leave = home ? '/' : '/learn';
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || isTyping(e.target) || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      void navigate({ to: leave });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [leave, navigate]);
   return (
     <>
       <header className="flex items-center gap-4">
-        <Link to={home ? '/' : '/learn'} aria-label={t`End practice`} className="-ml-2 grid size-11 place-items-center rounded-full text-muted hover:text-fg">
+        <Link to={leave} aria-label={t`End practice`} aria-keyshortcuts="Escape" className="-ml-2 grid size-11 place-items-center rounded-full text-muted hover:text-fg">
           <X aria-hidden className="size-5" />
         </Link>
         <div
@@ -348,7 +381,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
     // height and the two stay together in the middle, so the pad never moves between phases; a short screen (a phone on
     // its side) keeps the phone's column.
-    <div className="flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && next()}>
+    <div className="group/player flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && next()}>
       <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
@@ -379,6 +412,12 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
             <span className="flex flex-col items-center gap-1">
               {/* Inline, so a wrapped heading keeps its icon next to the first words. */}
               <span>
+                {/* A tap-beat's first take is the answer; practice takes after it are said apart, below. */}
+                {q.kind === 'tap-beat' && (
+                  <span className="mr-2 font-medium text-muted">
+                    <Trans>Your answer:</Trans>
+                  </span>
+                )}
                 {s.correct === null ? (
                   q.key ? <Trans>It was degree {said}</Trans> : <Trans>It was your anchor</Trans>
                 ) : right ? (
@@ -460,7 +499,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
       </div>
 
       {/* Kept for Continue and Check; on a phone an empty one gives its room to the pad. */}
-      <div className={`mt-3 grid h-11 shrink-0 place-items-center ${feedback || previews ? '' : 'max-sm:hidden'}`}>
+      {/* Hidden while the answer UI is busy (a tap-beat practice take), when continuing is off. */}
+      <div className={`mt-3 grid h-11 shrink-0 place-items-center group-has-[[data-busy]]/player:invisible ${feedback || previews ? '' : 'max-sm:hidden'}`}>
         {feedback ? (
           // Its own key: a fresh node, so autoFocus takes focus from the pick even when Check was this slot's button.
           <button key="next" type="button" autoFocus onClick={next} className="text-sm font-medium text-muted">
@@ -565,6 +605,14 @@ function Summary({
   const lesson = lessonId ? findLesson(lessonId) : undefined;
   const nextLesson = next?.nextLesson;
   const again = !!next?.more && !!onAgain;
+  // Under half right: going back over the lesson is the better next step, so it leads.
+  const graded = results.reduce((n, r) => n + r.total, 0);
+  const struggled = !!lesson && graded > 0 && results.reduce((n, r) => n + r.correct, 0) / graded < 0.5;
+  const review = lesson && (
+    <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className={struggled || !(nextLesson || again) ? primary : pill}>
+      <Trans>Review the lesson</Trans>
+    </Link>
+  );
   return (
     <section className="mt-3 flex flex-1 flex-col sm:mt-10">
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -590,23 +638,20 @@ function Summary({
       </p>
       {/* Side by side where they fit, so a phone (iPhone 13) shows every action without scrolling. */}
       <div className="mt-4 flex flex-col items-center gap-3 sm:mt-10">
-        {/* The first offered is the main button. */}
+        {/* The first offered is the main button; under half right, Review the lesson. */}
         <div className="flex flex-wrap justify-center gap-3">
+          {struggled && review}
           {nextLesson && (
-            <Link to="/learn/$lessonId" params={{ lessonId: nextLesson.id }} className={primary}>
+            <Link to="/learn/$lessonId" params={{ lessonId: nextLesson.id }} className={struggled ? pill : primary}>
               <Trans>Next lesson: {nextLesson.title}</Trans>
             </Link>
           )}
           {again && (
-            <button type="button" onClick={onAgain} className={nextLesson ? pill : primary}>
+            <button type="button" onClick={onAgain} className={nextLesson || struggled ? pill : primary}>
               <Trans>Practise again</Trans>
             </button>
           )}
-          {lesson && (
-            <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className={nextLesson || again ? pill : primary}>
-              <Trans>Review the lesson</Trans>
-            </Link>
-          )}
+          {!struggled && review}
         </div>
         <Link to={home ? '/' : '/learn'} className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted hover:text-fg">
           {home ? <Trans>Back to Today</Trans> : <Trans>Back to Learn</Trans>}

@@ -17,6 +17,7 @@ import { removeFromAccount, pushSong } from '../sync/songs';
 import type { SongKey } from '../songs/songAttempt';
 import { useAnalysis } from '../songs/useAnalysis';
 import { useSongPlayer } from '../songs/useSongPlayer';
+import { useTitle } from '../lib/title';
 
 const unlock = () => void audio.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
@@ -30,8 +31,8 @@ const nearest = (beats: number[], sec: number) => beats.reduce((b, x) => (Math.a
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
 
-/** What a tool is for, until dismissed; remembered per device (storage can throw: then per visit). */
-function Intro({ id, children }: { id: string; children: ReactNode }) {
+/** What a tool is for, until dismissed; remembered per device (storage can throw: then per visit). Only while `show`. */
+function Intro({ id, show, children }: { id: string; show: boolean; children: ReactNode }) {
   const [seen, setSeen] = useState(() => {
     try {
       return localStorage.getItem(id) === '1';
@@ -39,7 +40,7 @@ function Intro({ id, children }: { id: string; children: ReactNode }) {
       return false;
     }
   });
-  if (seen) return null;
+  if (seen || !show) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
       <p>{children}</p>
@@ -76,6 +77,9 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const [verifiedKey, setVerifiedKey] = useState(song.verifiedKey ?? null);
   const [checkedKey, setCheckedKey] = useState<SongKey | null>(null);
   const keyHeading = useRef<HTMLHeadingElement>(null);
+  // One first-use intro at a time: the one for the part of the page last used (the tools to begin with).
+  const [using, setUsing] = useState(TOOLS_INTRO);
+  const uses = (id: string) => ({ onPointerDownCapture: () => setUsing(id), onFocusCapture: () => setUsing(id) });
 
   const { setLoop } = player;
   useEffect(() => setLoop(loop.start !== undefined && loop.end !== undefined ? { start: loop.start, end: loop.end } : null), [loop, setLoop]);
@@ -97,6 +101,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
     else if (at < loop.start) setLoopState({ start: at, end: loop.start });
   };
   const [title, setTitle] = useState(song.title);
+  useTitle(title.trim() || song.title);
   const saved = useRef(song.title);
   const typed = useRef(song.title);
   typed.current = title;
@@ -195,10 +200,10 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           <Trans>Couldn't read this file. Try an MP3, M4A, WAV or FLAC.</Trans>
         </p>
       )}
-      <Intro id={TOOLS_INTRO}>
+      <Intro id={TOOLS_INTRO} show={using === TOOLS_INTRO}>
         <Trans>Loop a phrase and slow it down to hear each note. The pitch stays the same.</Trans>
       </Intro>
-      <section aria-labelledby="loop-h" className="grid gap-3">
+      <section aria-labelledby="loop-h" className="grid gap-3" {...uses(TOOLS_INTRO)}>
         <h2 id="loop-h" className="text-lg font-semibold">
           <Trans>Loop</Trans>
         </h2>
@@ -213,8 +218,9 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
             <Trans>Clear loop</Trans>
           </button>
         </div>
-        <label className="flex min-h-11 items-center gap-3 justify-self-start">
-          <input type="checkbox" checked={snapping} disabled={beats.length === 0} onChange={(e) => setSnapOn(e.target.checked)} className="size-5" />
+        {/* The whole row is the target: at least 44 px high and wide. */}
+        <label className="-ml-2 flex min-h-11 min-w-11 cursor-pointer items-center gap-3 justify-self-start rounded-lg px-2 has-[:disabled]:cursor-default">
+          <input type="checkbox" checked={snapping} disabled={beats.length === 0} onChange={(e) => setSnapOn(e.target.checked)} className="size-6 accent-accent" />
           <Trans>Snap to beats</Trans>
         </label>
         <p role="status" className="text-sm text-muted">
@@ -227,7 +233,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           ) : null}
         </p>
       </section>
-      <section aria-labelledby="speed-h" className="grid gap-3">
+      <section aria-labelledby="speed-h" className="grid gap-3" {...uses(TOOLS_INTRO)}>
         <h2 id="speed-h" className="text-lg font-semibold">
           <Trans>Speed</Trans>
         </h2>
@@ -257,16 +263,16 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
         </p>
         <DronePicker note={home} />
       </section>
-      <section aria-labelledby="key-h" className="grid gap-3">
+      <section aria-labelledby="key-h" className="grid gap-3" {...uses(KEY_INTRO)}>
         <h2 id="key-h" ref={keyHeading} tabIndex={-1} className="scroll-mt-4 rounded-lg text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           <Trans>Find the key</Trans>
         </h2>
-        <Intro id={KEY_INTRO}>
+        <Intro id={KEY_INTRO} show={using === KEY_INTRO}>
           <Trans>Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks.</Trans>
         </Intro>
         <FindKey song={song} userId={userId} analysis={analysis} onHome={(pc) => setHome({ pc })} onVerifiedKey={setVerifiedKey} onCheck={setCheckedKey} />
       </section>
-      <section aria-labelledby="notes-h" className="grid gap-3">
+      <section aria-labelledby="notes-h" className="grid gap-3" {...uses(NOTES_INTRO)}>
         <h2 id="notes-h" className="text-lg font-semibold">
           <Trans>Find notes</Trans>
         </h2>
@@ -280,7 +286,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           onToggle={toggle}
           toggleDisabled={player.failed}
           intro={
-            <Intro id={NOTES_INTRO}>
+            <Intro id={NOTES_INTRO} show={using === NOTES_INTRO}>
               <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down.</Trans>{' '}
               {/* T is a key: on touch, 1 plays home (and writes a 1, like any degree). */}
               <span className="pointer-fine:hidden">

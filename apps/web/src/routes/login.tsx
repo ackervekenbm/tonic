@@ -7,6 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Wordmark } from '../components/Shell';
 import { authClient, clearSignOutPending, passkeyCancelled, useSession } from '../lib/auth';
+import { useTitle } from '../lib/title';
 
 const field =
   'h-12 w-full rounded-xl bg-surface px-4 text-base text-fg ring-1 ring-field-line transition-shadow duration-[var(--dur-fast)] placeholder:text-muted focus:ring-2 focus:ring-ring focus:outline-none';
@@ -89,6 +90,8 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
 const degrees = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export function LoginPage() {
+  const { t } = useLingui();
+  useTitle(t`Sign in`);
   const navigate = useNavigate();
   const { data } = useSession();
   if (data) return <Navigate to="/" replace />;

@@ -1,8 +1,8 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { Trans } from '@lingui/react/macro';
-import { beatGrid, KIND_REGISTRY, scoreTake, type TapBeatQuestion } from '@tonic/engine';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { beatGrid, KIND_REGISTRY, scoreTake, takeLean, type TapBeatQuestion } from '@tonic/engine';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { TapCalibration } from '../../components/TapCalibration';
@@ -12,6 +12,7 @@ import { COACH, type AnswerProps } from '../registry';
 
 const TAIL = 0.6; // s after the groove before scoring, so a late last tap still counts
 const BEATS = 4;
+const link = 'inline-flex h-11 items-center px-2 font-medium text-fg underline underline-offset-2';
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 focus-visible:outline-2 focus-visible:outline-ring';
 
@@ -28,7 +29,12 @@ export function TapAnswer(props: AnswerProps) {
  */
 function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
   const q = question as TapBeatQuestion;
+  const { i18n } = useLingui();
   const offset = useTapOffset();
+  // The last take's steady lean past the scoring window (ms, late positive): coached here, with Recalibrate.
+  const [lean, setLean] = useState<number | null>(null);
+  // Recalibrating in place: closed, open (the calibration shown), or done (calibrated again just now).
+  const [recal, setRecal] = useState<'closed' | 'open' | 'done'>('closed');
   // The last practice take's answer, after the result.
   const [retake, setRetake] = useState<string | null>(null);
   // null: no take running; 0: started, before the first beat; then the beat heard last (1-based).
@@ -58,6 +64,8 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
     if ((!scored && phase !== 'feedback') || offset === null) return;
     cleanup.current();
     setRetake(null);
+    setLean(null);
+    setRecal('closed');
     taps.current = [];
     const handle = audio.play(q.groove, q.timbre);
     // The light follows the audio clock, shifted to when the beat is heard; timers only wake it up.
@@ -69,6 +77,7 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
     timers.push(
       setTimeout(() => {
         const take = scoreTake(q, taps.current, handle.startsAt, offset);
+        setLean(takeLean(q, taps.current, handle.startsAt, offset));
         cleanup.current();
         setBeat(null);
         if (scored) answer.current(take);
@@ -108,7 +117,7 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
   const countIn = !!beat && beat <= BEATS;
   const inBar = beat ? ((beat - 1) % BEATS) + 1 : 0;
   const take = running ? (
-    <div className="grid gap-4">
+    <div className="grid w-full gap-4">
       <button
         ref={tapButton}
         type="button"
@@ -139,6 +148,39 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
       </div>
     </div>
   ) : null;
+  const seconds = lean === null ? '' : i18n.number(Math.abs(lean) / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  // Recalibrate in place: the calibration, then "Calibrated for this device" again.
+  const calibration =
+    recal === 'open' ? (
+      <div className="w-full rounded-2xl bg-surface p-4 text-left ring-1 ring-line">
+        <TapCalibration
+          onDone={() => {
+            setLean(null);
+            setRecal('done');
+          }}
+        />
+      </div>
+    ) : lean !== null && !running ? (
+      <div className="grid justify-items-center gap-1 text-center text-sm text-balance">
+        <p>
+          {lean > 0 ? (
+            <Trans>Your taps were steady but about {seconds} s late. If that's this device's delay, recalibrate.</Trans>
+          ) : (
+            <Trans>Your taps were steady but about {seconds} s early. If that's off, recalibrate.</Trans>
+          )}
+        </p>
+        <button type="button" className={pill} onClick={() => setRecal('open')}>
+          <Trans>Recalibrate</Trans>
+        </button>
+      </div>
+    ) : (
+      <p className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted">
+        <Trans>Calibrated for this device</Trans>
+        <button type="button" className={link} onClick={() => setRecal('open')}>
+          <Trans>Recalibrate</Trans>
+        </button>
+      </p>
+    );
   if (phase === 'feedback') {
     const said = retake && !running ? COACH['tap-beat'].explain(q, q.answer, retake) : null;
     const passed = !!retake && !!KIND_REGISTRY['tap-beat'].grade(q, retake);
@@ -147,6 +189,7 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
       <div className="grid justify-items-center gap-3" data-busy={running || undefined} onPointerDown={(e) => e.stopPropagation()}>
         {take ?? (
           <>
+            {(lean !== null || recal !== 'closed') && calibration}
             <button ref={again} type="button" className={pill} onClick={start}>
               <RotateCcw aria-hidden className="size-4" />
               <Trans>Practise again</Trans>
@@ -168,12 +211,12 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
   return (
     take ?? (
       <div className="grid justify-items-center gap-3">
-        <p className="text-sm text-muted">
-          <Trans>Calibrated: about {offset} ms</Trans>
-        </p>
-        <button type="button" className="h-14 rounded-full bg-accent px-10 text-lg font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-ring" onClick={start}>
-          <Trans>Start</Trans>
-        </button>
+        {calibration}
+        {recal !== 'open' && (
+          <button type="button" className="h-14 rounded-full bg-accent px-10 text-lg font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-ring" onClick={start}>
+            <Trans>Start</Trans>
+          </button>
+        )}
       </div>
     )
   );

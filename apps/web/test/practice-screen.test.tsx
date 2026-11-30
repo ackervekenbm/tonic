@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { NoteEvent } from '@tonic/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -367,6 +367,75 @@ describe('practice screen', () => {
     proceed();
     await prompt();
     expect(screen.getByText(/grade yourself honestly/)).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('a warm-up left midway resumes at its question, and forgets where once finished', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-1-vs-5', 'seen');
+    const answerOne = async () => {
+      await prompt();
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+      await settle();
+      proceed();
+    };
+    await answerOne();
+    await answerOne();
+    expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({ 'home-1-vs-5': 2 });
+    cleanup();
+    fake.play.mockClear();
+    const kept = localStorage.getItem('tonic.warmUpAt.u1')!;
+    await open('/practice/home-1-vs-5', 'seen', [], true, { 'tonic.warmUpAt.u1': JSON.parse(kept) as never });
+    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuenow', '2');
+    await prompt();
+    expect(fake.play.mock.calls[0]![0].length).toBeGreaterThan(16); // the resumed question sets its key again
+    for (let i = 2; i < 5; i++) await answerOne();
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
+    await act(async () => {});
+    expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({});
+  });
+
+  it('Esc leaves the player as ✕ does, but not from a text field', async () => {
+    const router = await open('/practice/home-1-vs-5');
+    const field = document.body.appendChild(document.createElement('input'));
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(router.state.location.pathname).toBe('/practice/home-1-vs-5');
+    field.remove();
+    expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('aria-keyshortcuts', 'Escape');
+    await act(async () => void fireEvent.keyDown(document.body, { key: 'Escape' }));
+    expect(router.state.location.pathname).toBe('/learn');
+  });
+
+  it("names the tab after the lesson", async () => {
+    await open('/practice/home-1-vs-5');
+    expect(document.title).toBe(`${content.lessons.find((l) => l.id === 'home-1-vs-5')!.title} · Tonic`);
+  });
+
+  it('under half right, Review the lesson leads the summary; otherwise Practise again does', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const run = async (want: '1' | '5') => {
+      pinAnswer(want); // every question the same: answered 1, all right or all wrong
+      await open('/practice/home-1-vs-5');
+      for (let i = 0; i < 20; i++) {
+        await prompt();
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+        await settle();
+        proceed();
+      }
+      await screen.findByRole('heading', { name: 'Session complete' });
+      await act(async () => {});
+    };
+    await run('5');
+    const review = screen.getByRole('link', { name: 'Review the lesson' });
+    expect(review.className).toContain('bg-accent');
+    expect(screen.getByRole('button', { name: 'Practise again' }).className).not.toContain('bg-accent');
+    expect(review.compareDocumentPosition(screen.getByRole('button', { name: 'Practise again' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    vi.restoreAllMocks();
+    await run('1');
+    expect(screen.getByRole('link', { name: 'Review the lesson' }).className).not.toContain('bg-accent');
+    expect(screen.getByRole('button', { name: 'Practise again' }).className).toContain('bg-accent');
   });
 
   it('a finished warm-up is remembered: the lesson opens on the scored questions', async () => {

@@ -1,6 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
+import { useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Navigate } from '@tanstack/react-router';
 import { localDay } from '@tonic/engine';
 import { useEffect, useState } from 'react';
@@ -11,9 +12,12 @@ import { content } from '../practice/usePracticeSession';
 import { seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
 import { FullScreen, PracticeRun } from './practice';
+import { useTitle } from '../lib/title';
 
 /** Today's session. Planned once, when the log is read after the first pull: its own attempts don't change it. */
 function Session() {
+  const { t } = useLingui();
+  useTitle(t`Today's practice`);
   const log = useAttemptLog();
   const pulled = useFirstPull();
   const userId = useSession().data?.user.id ?? '';

@@ -135,7 +135,7 @@ describe('TapCalibration', () => {
     expect(getTapOffset()).toBe(180);
     expect(localStorage.getItem('tonic.tapOffsetMs')).toBe('180');
     expect(onDone).toHaveBeenCalledWith(180);
-    expect(screen.getByRole('status')).toHaveTextContent('Your taps land about 180 ms after the click. Saved for this device.');
+    expect(screen.getByRole('status')).toHaveTextContent('Calibrated for this device: your taps land about 180 ms after the click.');
     expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
   });
 

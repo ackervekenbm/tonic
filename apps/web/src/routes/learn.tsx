@@ -11,6 +11,7 @@ import { content } from '../practice/usePracticeSession';
 import { seenLessons } from '../progress/seen';
 import { courseTemplates, isLessonDone, testedOutCourses } from '../progress/testOut';
 import { isMastered, nextLessonId, skillProgress, useMastery } from '../progress/useMastery';
+import { useTitle } from '../lib/title';
 
 const MIN_TRIALS = 5; // fewer answers than this swing the percentage too much to mean anything
 const btn = 'inline-flex h-11 items-center rounded-full px-5 text-sm font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
@@ -18,6 +19,7 @@ const btn = 'inline-flex h-11 items-center rounded-full px-5 text-sm font-medium
 /** Courses fold (the one with the next lesson starts open); each lesson card is one link, to its page. */
 function Learn() {
   const { t } = useLingui();
+  useTitle(t`Learn`);
   const { mastery, practiced, attempts, loaded } = useMastery();
   const seen = seenLessons(useSession().data?.user.id ?? '');
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);

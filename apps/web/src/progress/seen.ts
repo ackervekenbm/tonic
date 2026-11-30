@@ -39,9 +39,41 @@ export const _resetSeen = () => (seen.reset(), warm.reset());
 export const seenLessons = seen.get;
 export const markSeen = seen.mark;
 
-/** Lessons whose warm-up the learner finished or skipped: it isn't offered again. */
+/** Lessons whose warm-up the learner finished or skipped: it isn't offered again (and it no longer resumes). */
 export const warmedUpLessons = warm.get;
-export const markWarmedUp = warm.mark;
+export const markWarmedUp = (userId: string, lessonId: string): void => {
+  warm.mark(userId, lessonId);
+  setWarmUpAt(userId, lessonId, 0);
+};
+
+// Where each unfinished warm-up was left, per user: `tonic.warmUpAt.<userId>`, { lessonId: question index }.
+const atKey = (userId: string) => `tonic.warmUpAt.${userId}`;
+function warmUpPositions(userId: string): Record<string, number> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(atKey(userId)) ?? '{}');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The warm-up question to resume this lesson at (0: from the start). */
+export function warmUpAt(userId: string, lessonId: string): number {
+  const n = warmUpPositions(userId)[lessonId];
+  return Number.isInteger(n) && n! > 0 ? n! : 0;
+}
+
+/** Remembers where a warm-up is; 0 forgets it. */
+export function setWarmUpAt(userId: string, lessonId: string, index: number): void {
+  const all = warmUpPositions(userId);
+  if (index > 0) all[lessonId] = index;
+  else delete all[lessonId];
+  try {
+    localStorage.setItem(atKey(userId), JSON.stringify(all));
+  } catch {
+    // Not persisted: the warm-up starts over next time.
+  }
+}
 
 // Practised templates count too: a returning user on a new device has attempts but empty storage.
 export function isLessonSeen(lesson: Lesson, seen: Set<string>, practiced: Set<string>): boolean {

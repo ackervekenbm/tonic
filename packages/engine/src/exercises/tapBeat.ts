@@ -112,6 +112,17 @@ export function scoreTake(q: TapBeatQuestion, tapsSec: number[], startsAt: numbe
   return tapAnswer(scoreTaps(tapsSec.filter((t) => t >= from), q.targets.map((t) => startsAt + t), offsetMs), q.targets.length);
 }
 
+/**
+ * A steady lean past the scoring window (a device's delay changed, or calibrated wrong): with a window of almost half a
+ * beat, 80% of the targets hit and their median over 120 ms off, in ms (late positive). Null otherwise.
+ */
+export function takeLean(q: TapBeatQuestion, tapsSec: number[], startsAt: number, offsetMs: number): number | null {
+  const window = (0.45 * 60) / q.bpm;
+  const from = startsAt + (BEATS * 60) / q.bpm - window + offsetMs / 1000;
+  const s = scoreTaps(tapsSec.filter((t) => t >= from), q.targets.map((t) => startsAt + t), offsetMs, window * 1000);
+  return s.medianErrorMs !== null && s.hits >= TAP_PASS.hits * q.targets.length && Math.abs(s.medianErrorMs) > WINDOW_S * 1000 ? Math.round(s.medianErrorMs) : null;
+}
+
 export const TAP_PASS = { hits: 0.8, medianMs: 60 } as const;
 /** Extra taps allowed: 15% of the targets, at least one. */
 export const extraAllowed = (targets: number) => Math.max(1, Math.floor(0.15 * targets));

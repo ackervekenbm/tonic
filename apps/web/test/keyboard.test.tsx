@@ -32,10 +32,19 @@ describe('Keyboard', () => {
       render(ui({ label: 'Drone note' }));
       const scroller = screen.getByRole('group', { name: 'Drone note' }).parentElement!;
       expect(scroller).toHaveAttribute('data-fade', 'right');
-      expect(scroller.style.maskImage).toContain('transparent');
+      // A chevron chip at the cut-off edge, no mask over the keys.
+      expect(scroller.style.maskImage).toBe('');
+      expect(scroller.parentElement!.querySelector('[data-edge="right"]')).not.toBeNull();
+      expect(scroller.parentElement!.querySelector('[data-edge="left"]')).toBeNull();
       scroller.scrollLeft = 150;
       fireEvent.scroll(scroller);
       expect(scroller).toHaveAttribute('data-fade', 'left right');
+      expect(scroller.parentElement!.querySelectorAll('[data-edge]')).toHaveLength(2);
+      // A tap on a chevron scrolls that way.
+      const scrollBy = vi.fn();
+      scroller.scrollBy = scrollBy;
+      fireEvent.click(scroller.parentElement!.querySelector('[data-edge="right"]')!);
+      expect(scrollBy).toHaveBeenCalledWith({ left: 60, behavior: 'smooth' });
       scroller.scrollLeft = 300;
       fireEvent.scroll(scroller);
       expect(scroller).toHaveAttribute('data-fade', 'left');
