@@ -62,18 +62,17 @@ Lessons end with a task to try in the Song lab on music you know.
 
 ## Running it
 
+You need [Node 22](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
+
 ```bash
-pnpm install
-pnpm build
-DATABASE_URL=pglite://./.data TONIC_PASSWORD=<a password of 12+ characters> \
-  node apps/api/dist/cli.js create-user --email you@example.com --name You
-DATABASE_URL=pglite://./.data BETTER_AUTH_SECRET=$(openssl rand -hex 32) \
-  BASE_URL=http://localhost:8080 STATIC_DIR=apps/web/dist node apps/api/dist/server.js
+pnpm install && pnpm build
+pnpm user:add you@example.com "Your Name"   # asks for a password (12+ characters)
+pnpm start                                   # then open http://localhost:8080
 ```
 
-Open <http://localhost:8080> and sign in. Accounts are invite-only: there is no
-sign-up page, so each user is created with the command above. `pglite://`
-keeps the database in a local folder; production uses `postgres://…`.
+There is no sign-up page: everyone who uses Tonic gets an account this way.
+`pnpm user:password you@example.com` sets a new password. Everything is kept in
+the `.data` folder; production runs on Postgres instead (see Deployment below).
 
 <details>
 <summary><strong>Passkeys</strong></summary>
