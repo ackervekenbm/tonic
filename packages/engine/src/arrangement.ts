@@ -13,6 +13,8 @@ export interface ArrangementOptions {
   /** One degree a beat from the first bar, in the octave above home; cut at the last bar. */
   melody?: Degree[];
   seed: number; tonicMidi: number;
+  /** Home's bass note; default `loopBassHome(tonicMidi)`. A key change passes the old one moved by the change, so the bass never wraps. */
+  bassMidi?: number;
   timbres?: { bass?: Timbre; chords?: Timbre; melody?: Timbre };
 }
 
@@ -21,9 +23,25 @@ const BEATS = 4;
 // full mix peaks under the limiter's 0.8 knee; the render test holds both.
 const VEL = { kick: 0.55, snare: 0.45, hat: 0.75, bass: 0.75, chords: 0.4, melody: 0.55 } as const;
 const HIT = 0.05; // percussion ignores duration; kept short so nothing runs past the last bar
+/**
+ * The bass roots around home's (`loopBassHome`): each at its nearest place −7…+4 half steps from it, so IV, V, ♭VI, vi,
+ * ♭VII and vii° sit below home and ii and iii above, in every key: ♭VI–♭VII–i climbs to home and IV–V steps up, never
+ * wrapping.
+ */
+export const BASS_SPAN = [-7, 4] as const;
+/**
+ * Home's bass: the highest home at or below both an octave under home (`tonicMidi − 12`) and MIDI 54. Every root (+4 at
+ * most) then sounds at or below `tonicMidi − 8`, under the chords (folded down to `tonicMidi − 5`); for homes in 52–75,
+ * home's bass is 40–51 and the roots 33–55.
+ */
+export const loopBassHome = (tonicMidi: number) => tonicMidi - 12 * Math.max(1, Math.ceil((tonicMidi - 54) / 12));
+const bassRoot = (root: number, tonicMidi: number, home: number) => {
+  const up = (((root - tonicMidi) % 12) + 12) % 12;
+  return home + (up > BASS_SPAN[1] ? up - 12 : up);
+};
 
 /**
- * A full-band loop: one chord a bar (the progression repeated or cut to `bars`), bass on the root in octave 2, the chord
+ * A full-band loop: one chord a bar (the progression repeated or cut to `bars`), bass on the root placed from home (`BASS_SPAN`), the chord
  * in close voicing around home, drums, and an optional melody. Pop: kick on 1 and 3, snare on 2 and 4, hats on 8ths,
  * bass on 1 and the "and" of 2, the chord on every beat. Ballad: kick on 1, snare on 3, hats on quarters, bass and chord
  * held. Pitched notes carry `part` and `timbre` (piano unless `timbres` says otherwise),
@@ -41,7 +59,7 @@ export function arrangement(opts: ArrangementOptions): NoteEvent[] {
     const t0 = b * bar;
     // triad() is [root an octave below home, root, third, fifth]; the upper three fold into home − 5 … home + 7.
     const [low, ...upper] = triad(key, progression[b % progression.length]!, tonicMidi);
-    const root = 36 + (((low! % 12) + 12) % 12);
+    const root = bassRoot(low!, tonicMidi, opts.bassMidi ?? loopBassHome(tonicMidi));
     const voicing = upper.map((m) => (m > tonicMidi + 7 ? m - 12 : m));
     const bass = pop ? [[0, 1.4], [1.5, 2.4]] : [[0, 3.9]];
     for (const [at, len] of bass) out.push({ midi: root, time: t0 + at! * beat, duration: len! * beat, velocity: VEL.bass, timbre: t.bass, part: 'bass' });

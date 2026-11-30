@@ -4,13 +4,14 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, phraseOf, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
+  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, noteOctave, phraseOf, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
   modeMaterial, type Mode, type ModeIdQuestion, progressionMaterial, type ProgressionIdQuestion, modulationMaterial, modulationTarget, type ModulationMove, type ModulationQuestion,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Quality, type Roman, type TriadQualityQuestion,
 } from '@tonic/engine';
 import type { JSX } from 'react';
 import { keyLabel, relativeMajorLabel, signatureText } from '../components/CircleOfFifths';
 import { pitchName } from '../components/Keyboard';
+import { OCTAVE_MARK } from '../lib/degree';
 import { getNotation } from '../lib/notation';
 import type { Phase } from '../practice/usePracticeSession';
 import { ChordAnswer } from './chord-id/ChordAnswer';
@@ -208,8 +209,8 @@ export const SOUND: Partial<Record<Kind, Sound>> = {
     },
     // By place, as degrees repeat: "yours:<i>" for your notes, "phrase:<i>" for the phrase after them. Right, the
     // phrase alone plays, and lights your (identical) slots.
-    lit: (q, _midi, index) => {
-      const n = (q as DictationQuestion).notes.length;
+    lit: (_q, _midi, index, chosen) => {
+      const n = chosen.split('-').length; // yours may be shorter or longer than the phrase
       return index < n ? `yours:${index}` : `phrase:${index - n}`;
     },
   },
@@ -425,7 +426,8 @@ export const COACH: Record<Kind, Coach> = {
         ? t`All ${n} notes right: you heard every step from home.`
         : `${plural(n, { one: `${right} of # note right.`, other: `${right} of # notes right.` })} ${t`Play yours, then the phrase, to hear where they part.`}`;
     },
-    name: (answer, q) => answer.split('-').map((d) => degreeLabel(q.key!, d as Degree)).join(' '),
+    // A dot under a low note and over a high one (`Spoken` says "low 5", "high 1").
+    name: (answer, q) => answer.split('-').map((d, i) => degreeLabel(q.key!, d as Degree) + OCTAVE_MARK[noteOctave(q as DictationQuestion, i)]).join(' '),
   },
   'tonic-name': {
     first: () => ({

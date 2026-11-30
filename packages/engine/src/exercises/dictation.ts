@@ -15,8 +15,8 @@ export type DictationParams = {
   length: [number, number]; degrees: Degree[]; start: 'tonic' | 'any'; maxLeap: number;
   register: [number, number]; timbres: Timbre[]; skill: MelodySkill; mode?: Mode;
 };
-// 3: the voice-led cadence, phrases unchanged. 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
-export const DICTATION_GENERATOR_VERSION = 3;
+// 4: endings mostly by step, leaps of a fourth or more stepping back, tendency tones seldom leaping away. 3: the voice-led cadence, phrases unchanged. 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
+export const DICTATION_GENERATOR_VERSION = 4;
 export const NOTE_GAP = 0.5;
 export const NOTE_LENGTH = 0.45;
 /** A phrase after the cadence; `answer` is its degrees joined by `-` ("1-3-2-1"), whatever octave each sounds in. */
@@ -35,6 +35,7 @@ const STABLE: Degree[] = ['1', '3', '5'];
 // Tendency tones and the step they lean to: 7 up to 1 (only as a leading tone, a half step under home), 4 down to 3.
 const TENDS: Partial<Record<Degree, 1 | -1>> = { '7': 1, '4': -1 };
 const MAX_TRIES = 50;
+const SHORT_REDRAW = 0.4;
 
 /** One weighted walk over scale positions, or null when it breaks a phrase rule (the caller draws again). */
 function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, strict: boolean): number[] | null {
@@ -57,25 +58,37 @@ function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, s
   // Short templates never repeat a note right away, unless their degrees and leaps leave no other phrase.
   let { moves, can } = reach(params.length[1] > ENDS_HOME_UP_TO);
   if (!first.some((p) => can[n - 1]!.has(p))) ({ moves, can } = reach(true));
+  // Positions a step from an ending (in the template's own scale: 6 to 1 in pentatonic), so the last note mostly comes by step.
+  const nearEnd = new Set([...can[0]!].flatMap((p) => [allowed[allowed.indexOf(p) - 1], allowed[allowed.indexOf(p) + 1]]));
   const out: number[] = [];
   for (let i = 0; i < n; i++) {
     const prev = out[i - 1];
+    // After a leap of a fourth or more, its direction: the next note mostly steps back.
+    const leapt = prev !== undefined && i >= 2 && Math.abs(prev - out[i - 2]!) >= 3 ? Math.sign(prev - out[i - 2]!) : 0;
     const cands = (prev === undefined ? first : moves(prev)).filter((p) => can[n - 1 - i]!.has(p));
     if (!cands.length) return null;
     const weights = cands.map((p) => {
       if (prev === undefined) return STABLE.includes(degreeAt(p)) ? 2 : 1;
       const d = Math.abs(p - prev);
       const lean = degreeAt(prev) === '7' && !leading ? 0 : TENDS[degreeAt(prev)] ?? 0;
-      const w = lean && p === prev + lean ? 12 // the tendency resolves
-        : d === 0 ? 0.2 : d === 1 ? 4 : STABLE.includes(degreeAt(p)) ? 1.2 : 0.4; // leaps lean to 1, 3 and 5
+      const resolves = lean !== 0 && p === prev + lean;
+      let w = resolves ? 12 // the tendency resolves
+        : d === 0 ? 0.2 : d === 1 ? 3 : STABLE.includes(degreeAt(p)) ? 1.2 : 0.4; // leaps lean to 1, 3 and 5
+      if (lean && d > 1 && Math.sign(p - prev) !== lean) w *= 0.3; // a tendency tone seldom leaps away (4 up to the high 1)
+      if (leapt && !resolves) w *= p === allowed[allowed.indexOf(prev) - leapt] ? 2 : 0.6; // a step back, in the template's own scale
+      // Long phrases lean toward a step to the ending, not onto it; short ones keep their variety (only the redraw below).
+      if (i === n - 2 && n > ENDS_HOME_UP_TO && !nearEnd.has(p)) w *= can[0]!.has(p) ? 0.05 : 0.3;
       // Seldom straight back (no 5-6-5-6), but a tendency may resolve once after a neighbour note (1-7-1), never rocking.
-      return p === out[i - 2] && (lean === 0 || p !== prev + lean || prev === out[i - 3]) ? w / 4 : w;
+      return p === out[i - 2] && (!resolves || prev === out[i - 3]) ? w / 4 : w;
     });
     let x = rng.next() * weights.reduce((a, b) => a + b, 0);
     out.push(cands.find((_, j) => (x -= weights[j]!) < 0) ?? cands.at(-1)!);
   }
   const degrees = new Set(out.map(degreeAt));
   if (!strict) return out;
+  // Most endings come by step: a phrase that leaps to its last note is often drawn again (less often when short, so
+  // four- and five-note phrases don't all end 2-1 or 7-1).
+  if (n > 1 && !nearEnd.has(out.at(-2)!) && rng.next() < (n > ENDS_HOME_UP_TO ? 0.75 : SHORT_REDRAW)) return null;
   if (degrees.size === 1) return null;
   // A small set (three degrees or fewer, as 1, 3 and 5) is heard whole whenever the phrase has room.
   if (choices.length <= 3 && n > choices.length && degrees.size < choices.length) return null;
@@ -110,15 +123,47 @@ export function generateDictation(templateId: string, params: DictationParams, s
 export const phrase = (key: Key, tonicMidi: number, degrees: Degree[], start = 0) =>
   degrees.map((d, i) => ({ midi: degreeToMidi(key, d, tonicMidi), time: start + i * NOTE_GAP, duration: NOTE_LENGTH, velocity: 0.8 }));
 
-/** A written phrase ("1-3-2") from time 0, each degree in the octave nearest the question's note at that place. */
-export const phraseOf = (q: Pick<DictationQuestion, 'key' | 'tonicMidi' | 'prompt'>, answer: string) =>
-  phrase(q.key, q.tonicMidi, answer.split('-') as Degree[]).map((e, i) => {
-    const near = q.prompt[i]?.midi ?? e.midi;
+/** The octave of the phrase's note `i` from home's: −1 below it (the low 5), 1 above it (the high 1), else 0. */
+export const noteOctave = (q: Pick<DictationQuestion, 'prompt' | 'tonicMidi'>, i: number) => Math.floor((q.prompt[i]!.midi - q.tonicMidi) / 12);
+
+/** A written phrase ("1-3-2") from time 0, each degree in the octave nearest the phrase note it lines up with (`align`). */
+export const phraseOf = (q: Pick<DictationQuestion, 'key' | 'tonicMidi' | 'prompt' | 'notes'>, answer: string) => {
+  // Each written note's phrase note; an extra one takes the last one before it.
+  const at: number[] = [];
+  for (const a of align(q, answer)) if (a.mine !== null) at[a.mine] = a.it ?? at[a.mine - 1] ?? 0;
+  return phrase(q.key, q.tonicMidi, answer.split('-') as Degree[]).map((e, i) => {
+    const near = q.prompt[at[i]!]?.midi ?? e.midi;
     return { ...e, midi: e.midi + 12 * Math.round((near - e.midi) / 12) };
   });
+};
 
-/** Per-note correctness of an answer ("1-3-2-1"), for feedback; missing notes are wrong. */
+/** A written note (`mine`, its place in the answer) against a phrase note (`it`, its place in `notes`); null: an extra or a missed note. */
+export type Aligned = { mine: number; it: number | null } | { mine: null; it: number };
+
+/**
+ * The answer lined up with the phrase in order, by the fewest wrong, missing and extra notes (edit distance), a wrong
+ * note preferred to a missing plus an extra one: so one missed note doesn't put every later note out of place.
+ */
+export function align(q: Pick<DictationQuestion, 'notes'>, answer: string): Aligned[] {
+  const mine = answer.split('-'), its = q.notes, n = its.length, m = mine.length;
+  // cost[i][j]: the first i phrase notes against the first j written ones.
+  const cost = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= n; i++)
+    for (let j = 1; j <= m; j++)
+      cost[i]![j] = Math.min(cost[i - 1]![j - 1]! + (its[i - 1] === mine[j - 1] ? 0 : 1), cost[i - 1]![j]! + 1, cost[i]![j - 1]! + 1);
+  const out: Aligned[] = [];
+  for (let i = n, j = m; i || j; ) {
+    if (i && j && cost[i]![j] === cost[i - 1]![j - 1]! + (its[i - 1] === mine[j - 1] ? 0 : 1)) out.push({ mine: --j, it: --i });
+    else if (j && cost[i]![j] === cost[i]![j - 1]! + 1) out.push({ mine: --j, it: null });
+    else out.push({ mine: null, it: --i });
+  }
+  return out.reverse();
+}
+
+/** Each written note of an answer ("1-3-2-1") right or wrong, lined up with the phrase (`align`), for feedback. */
 export const compare = (q: Pick<DictationQuestion, 'notes'>, answer: string): boolean[] => {
   const mine = answer.split('-');
-  return q.notes.map((d, i) => mine[i] === d);
+  const right = mine.map(() => false);
+  for (const a of align(q, answer)) if (a.mine !== null && a.it !== null) right[a.mine] = mine[a.mine] === q.notes[a.it];
+  return right;
 };

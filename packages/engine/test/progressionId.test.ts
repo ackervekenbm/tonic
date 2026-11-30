@@ -2,9 +2,10 @@
 // All rights reserved.
 
 import type { AttemptRecord } from '@tonic/shared';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  generate, KIND_REGISTRY, masteryOf, progressionMaterial, PROGRESSIONS, ROMAN_ROOT,
+  generate, KIND_REGISTRY, masteryOf, PROGRESSION_ID_GENERATOR_VERSION, progressionMaterial, PROGRESSIONS, ROMAN_ROOT,
   type ProgressionIdParams, type ProgressionIdQuestion, type ProgressionSet,
 } from '../src';
 
@@ -31,6 +32,24 @@ describe('PROGRESSIONS', () => {
 });
 
 describe('progression-id', () => {
+  it('v2: home in E3–D♯4 (52–75), as modulation, so no chord sinks to G2–B2', () => {
+    expect(PROGRESSION_ID_GENERATOR_VERSION).toBe(2);
+    const homes = new Set(seeds.map((s) => gen(paramsOf('loops'), s).tonicMidi));
+    for (const h of homes) expect(h >= 52 && h <= 75).toBe(true);
+    expect(Math.min(...homes)).toBe(52);
+  });
+
+  it('the stored v2 output (test/fixtures/progression-id-v2.json): the logged seed reproduces the key, tempo, bass and chords', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/progression-id-v2.json', import.meta.url), 'utf8')) as { id: string; params: ProgressionIdParams; questions: unknown[] }[];
+    expect(stored.length).toBeGreaterThan(0);
+    const pin = (q: ProgressionIdQuestion) => ({
+      key: q.key, tonicMidi: q.tonicMidi, timbre: q.timbre, bpm: q.bpm, answer: q.answer,
+      bass: q.prompt.filter((e) => e.part === 'bass').map((e) => e.midi),
+      chords: q.prompt.filter((e) => e.part === 'chords' && Math.abs(((e.time * q.bpm) / 240) % 1) < 1e-6).map((e) => e.midi),
+    });
+    for (const t of stored) expect(t.questions.map((_, seed) => pin(generate({ id: t.id, kind: 'progression-id', params: t.params }, seed) as ProgressionIdQuestion))).toEqual(t.questions);
+  });
+
   it('every choice is asked; skills progression.<id> / cadence.<type>; loops play twice, the others once', () => {
     for (const set of SETS) {
       const many = seeds.map((s) => gen(paramsOf(set), s));

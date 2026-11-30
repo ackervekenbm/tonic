@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { arrangement, type Style } from '../arrangement';
+import { arrangement, loopBassHome, type Style } from '../arrangement';
 import type { NoteEvent } from '../events';
 import { createRng } from '../rng';
 import { KEYS, tonicMidiInRange, type Key, type PitchClass, type Roman } from '../theory';
@@ -20,7 +20,8 @@ export const MODULATION_RANGE: [number, number] = [52, 75];
 
 /** `moves`: two or more; `bpm`: [min, max], drawn per question; every move plays the same length, tempo and style. */
 export type ModulationParams = { moves: ModulationMove[]; bpm: [number, number]; style: Style; timbres: Timbre[] };
-export const MODULATION_GENERATOR_VERSION = 1;
+// 2: the bass placed from home, the new home's moved from the old by the change.
+export const MODULATION_GENERATOR_VERSION = 2;
 export const modulationSkill = (move: ModulationMove) => `modulation.${move}`;
 export interface ModulationQuestion extends BaseQuestion {
   kind: 'modulation'; params: ModulationParams & { skillOf: Record<string, string> };
@@ -42,8 +43,9 @@ export function modulationTarget(from: Key, tonicMidi: number, move: ModulationM
  */
 export function modulationMaterial(q: Pick<ModulationQuestion, 'key' | 'tonicMidi' | 'bpm' | 'seed' | 'timbre'> & { params: Pick<ModulationParams, 'style'> }, move: ModulationMove): NoteEvent[] {
   const to = modulationTarget(q.key, q.tonicMidi, move);
+  // The new home's bass moves from the old one by the change itself (up a half step is a half step up), never wrapped.
   const half = (key: Key, tonicMidi: number) =>
-    arrangement({ key, progression: HALF, bpm: q.bpm, bars: HALF.length, style: q.params.style, seed: q.seed, tonicMidi, timbres: { chords: q.timbre } });
+    arrangement({ key, progression: HALF, bpm: q.bpm, bars: HALF.length, style: q.params.style, seed: q.seed, tonicMidi, bassMidi: loopBassHome(q.tonicMidi) + tonicMidi - q.tonicMidi, timbres: { chords: q.timbre } });
   const offset = (HALF.length * 4 * 60) / q.bpm;
   const bar = (4 * 60) / q.bpm, five = to.tonicMidi + 7; // V's root in arrangement's close voicing
   const second = half(to.key, to.tonicMidi);

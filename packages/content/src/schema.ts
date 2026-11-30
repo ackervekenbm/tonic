@@ -38,9 +38,10 @@ const page = z.discriminatedUnion('type', [
       // A melody after a cadence, in the order given, each degree in the octave above the tonic; `octaves` moves notes
       // an octave down (−1, the 5 below home) or up (1, the high 1), as dictation phrases range.
       // `drone`: no cadence, a low home held under the phrase instead (as mode-id's phrase questions play it).
+      // `natural` (minor): after Aeolian's i–♭VII–iv–i, as on degrees.
       z.object({
         phrase: z.array(degree).min(1), keys: z.number().int().min(1).max(4).optional(), mode, tonic, drone: z.literal(true).optional(),
-        octaves: z.array(z.number().int().min(-1).max(1)).optional(),
+        octaves: z.array(z.number().int().min(-1).max(1)).optional(), natural: z.literal(true).optional(),
       }).refine((p) => !p.octaves || p.octaves.length === p.phrase.length, 'octaves: one per note'),
       // Each chord on its own after a cadence.
       z.object({ chords: z.array(z.enum(ROMANS)).min(1), keys: z.number().int().min(1).max(4).optional() }),
@@ -204,6 +205,6 @@ export type LessonPage =
   | { type: 'anchor-picker' }
   | { type: 'tap-calibration' }
   | { type: 'song-lab'; task: 'find-home' | 'find-notes' | 'major-or-minor' | 'which-loop' | 'full-workflow' | 'check-analyser' }
-  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } } | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: 'pop' | 'ballad'; keys?: number; mode?: Mode; tonic?: number } } | { modulation: { move: ModulationMove; bpm: number; style: 'pop' | 'ballad' } } };
+  | { type: 'example'; label: string; play: 'cadence' | { cadence: true; mode?: Mode; natural?: true } | { degrees: Degree[]; keys?: number; voice?: 'bass'; anchor?: true; mode?: Mode; tonic?: number; natural?: true } | { phrase: Degree[]; keys?: number; mode?: Mode; tonic?: number; drone?: true; octaves?: number[]; natural?: true } | { chords: Roman[]; keys?: number } | { triad: { root: number; quality: Quality } } | { notes: number[]; chord?: number[] } | { groove: { bpm: number; bars: number; arrangement?: true } } | { arrangement: { progression: Roman[]; bpm: number; bars: number; style: 'pop' | 'ballad'; keys?: number; mode?: Mode; tonic?: number } } | { modulation: { move: ModulationMove; bpm: number; style: 'pop' | 'ballad' } } };
 export type Lesson = Content['lessons'][number];
 export type Course = Content['courses'][number];

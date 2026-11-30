@@ -15,7 +15,8 @@ export type TapTarget = 'beat' | 'downbeat' | 'phrase-end';
  * engine's pop I–V–vi–IV band loop after the count-in instead of the kick, clicks and melody (no melody, so no phrase ends).
  */
 export type TapBeatParams = { target: TapTarget; bpm: [number, number]; bars: number; register: [number, number]; timbres: Timbre[]; groove?: 'click' | 'arrangement' };
-export const TAP_BEAT_GENERATOR_VERSION = 1;
+// 2: the band groove's bass placed from home (arrangement `BASS_SPAN`); the click groove unchanged.
+export const TAP_BEAT_GENERATOR_VERSION = 2;
 /** `rhythm.<target>`; over the band its own skill (`rhythm.downbeat-band`), so it never shares mastery with the click groove's. */
 export const tapSkill = (p: Pick<TapBeatParams, 'target' | 'groove'>) => `rhythm.${p.target}${p.groove === 'arrangement' ? '-band' : ''}`;
 /**
@@ -55,7 +56,8 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
   const timbre = rng.pick(params.timbres);
   const key = rng.pick(MAJOR_KEYS);
   const bpm = rng.int(params.bpm[0], params.bpm[1]);
-  const tonicMidi = tonicMidiInRange(key, params.register[0], params.register[1]);
+  // The band's home in E3–D♯4 (52–75), as the other band exercises, so its bass sits under its chords.
+  const tonicMidi = params.groove === 'arrangement' ? tonicMidiInRange(key, 52, 75) : tonicMidiInRange(key, params.register[0], params.register[1]);
   const beats = beatGrid(bpm, params.bars, BEATS);
   const beat = 60 / bpm;
   const groove: NoteEvent[] = beats.map((time, i) => ({ midi: 0, time, duration: 0.03, velocity: i % BEATS ? 0.5 : 0.8, voice: 'click' }));

@@ -35,7 +35,8 @@ export const PROGRESSIONS: Record<ProgressionSet, Record<string, Roman[]>> = {
 
 /** `choices`: ids from `PROGRESSIONS[set]`; `bpm`: [min, max], drawn per question; all in major. */
 export type ProgressionIdParams = { set: ProgressionSet; choices: string[]; bpm: [number, number]; style: Style; timbres: Timbre[] };
-export const PROGRESSION_ID_GENERATOR_VERSION = 1;
+// 2: home in 52–75, the bass placed from home (arrangement `BASS_SPAN`).
+export const PROGRESSION_ID_GENERATOR_VERSION = 2;
 export const progressionSkill = (set: ProgressionSet, id: string) => `${set === 'cadences' ? 'cadence' : 'progression'}.${id}`;
 /** Loops play twice, cadences and borrowed progressions once. */
 export const passesOf = (set: ProgressionSet) => (set === 'loops' ? 2 : 1);
@@ -63,7 +64,7 @@ export function generateProgressionId(templateId: string, params: ProgressionIdP
   const key = rng.pick(KEYS.major);
   const bpm = rng.int(params.bpm[0], params.bpm[1]);
   const timbre = rng.pick(params.timbres); // one draw, so a piano-staged question keeps its material
-  const tonicMidi = tonicMidiInRange(key, 48, 76);
+  const tonicMidi = tonicMidiInRange(key, 52, 75); // E3–D♯4, as modulation's MODULATION_RANGE: no chords down in G2–B2
   return {
     kind: 'progression-id', templateId, generatorVersion: PROGRESSION_ID_GENERATOR_VERSION, seed,
     // A wrong answer also counts against the chosen progression's skill (see `counts`).

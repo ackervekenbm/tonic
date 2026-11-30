@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { arrangement, generate, KIND_REGISTRY, parseTapAnswer, scoreTake, type TapBeatParams, type TapBeatQuestion } from '../src';
+import { arrangement, generate, KIND_REGISTRY, parseTapAnswer, scoreTake, tonicMidiInRange, type TapBeatParams, type TapBeatQuestion } from '../src';
 
 const params = (target: TapBeatParams['target'], timbres: TapBeatParams['timbres'] = ['piano', 'synth', 'organ', 'pluck']): TapBeatParams =>
   ({ target, bpm: [70, 110], bars: 5, register: [48, 76], timbres });
@@ -67,8 +67,8 @@ describe('tap-beat groove', () => {
     expect(KIND_REGISTRY['tap-beat'].testOut).toBe(false);
   });
 
-  it('the click groove is unchanged: the stored v1 questions regenerate, with or without `groove: \'click\'`', () => {
-    const stored = JSON.parse(readFileSync(new URL('./fixtures/tap-beat-v1.json', import.meta.url), 'utf8')) as TapBeatQuestion[];
+  it('the click groove is unchanged: the stored v1 questions, now v2 (only the band changed), regenerate, with or without `groove: \'click\'`', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/tap-beat-v2.json', import.meta.url), 'utf8')) as TapBeatQuestion[];
     for (const q of stored) {
       expect(generate({ id: q.templateId, kind: 'tap-beat', params: q.params }, q.seed)).toEqual(q);
       expect({ ...tap(q.params.target, q.seed, { ...q.params, groove: 'click' }), params: 0, templateId: 0 }).toEqual({ ...q, params: 0, templateId: 0 });
@@ -81,7 +81,8 @@ describe('tap-beat groove', () => {
       const q = tap('downbeat', seed, { ...p, groove: 'arrangement' });
       const click = tap('downbeat', seed, p);
       const bar = (4 * 60) / q.bpm;
-      expect([q.key, q.bpm, q.tonicMidi, q.timbre]).toEqual([click.key, click.bpm, click.tonicMidi, click.timbre]);
+      expect([q.key, q.bpm, q.timbre]).toEqual([click.key, click.bpm, click.timbre]);
+      expect(q.tonicMidi).toBe(tonicMidiInRange(q.key, 52, 75)); // the band's home, as the other band exercises
       expect(q.targets).toEqual(click.targets);
       const countIn = q.groove.filter((e) => e.time < bar - 1e-9);
       expect(countIn.map((e) => e.voice)).toEqual(['click', 'click', 'click', 'click']);

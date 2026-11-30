@@ -166,6 +166,9 @@ describe('content', () => {
     expect(lessons['minor-two-sevens']).toMatchObject({ title: 'Minor\'s two 7s', exercises: [], skills: [] });
     expect(playsOf('minor-two-sevens')).toContainEqual({ cadence: true, mode: 'minor' });
     expect(playsOf('minor-two-sevens')).toContainEqual({ notes: [67, 69, 68, 69], chord: [45, 48, 52] });
+    // The scale's own ♭7 steps down, after chords that keep it: 1 ♭7 ♭6 5 going down.
+    expect(playsOf('minor-two-sevens')).toContainEqual({ phrase: ['1', '7', '6', '5'], octaves: [0, -1, -1, -1], tonic: 9, mode: 'minor', natural: true });
+    expect(textOf('minor-parallel')).toContain('darkens 3, 6 and 7');
     expect(lessons['minor-what']!.pages.flatMap((p) => (p.type === 'text' ? p.paragraphs : [])).join(' ')).toContain('are called parallel keys');
   });
 
@@ -175,6 +178,8 @@ describe('content', () => {
     const plays = (id: string) => lessons[id]!.pages.flatMap((p) => (p.type === 'example' && p.play !== 'cadence' ? [p.play] : []));
     expect(lessons['modes-aeolian']).toMatchObject({ title: 'Aeolian is natural minor', exercises: [], skills: [] });
     expect(plays('modes-aeolian')).toContainEqual({ cadence: true, mode: 'minor', natural: true });
+    // The close the page names, played: ♭VI, ♭VII, i.
+    expect(plays('modes-aeolian')).toContainEqual(expect.objectContaining({ arrangement: expect.objectContaining({ progression: ['bVI', 'bVII', 'i', 'i'], mode: 'minor' }) }));
     expect(lessons['modes-mixolydian']).toMatchObject({
       title: 'Mixolydian: major with a ♭7', exercises: ['deg-1-5-7-mixolydian', 'mode-major-mixolydian'],
       skills: ['degree.1.mixolydian', 'degree.5.mixolydian', 'degree.7.mixolydian', 'mode.mixolydian'],

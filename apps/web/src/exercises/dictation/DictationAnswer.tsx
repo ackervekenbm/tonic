@@ -2,13 +2,13 @@
 // All rights reserved.
 
 import { Trans, useLingui } from '@lingui/react/macro';
-import { compare, phraseOf, type Degree, type DictationQuestion, type Mode } from '@tonic/engine';
+import { align, noteOctave, phraseOf, type Aligned, type Degree, type DictationQuestion, type Mode } from '@tonic/engine';
 import { Check, Delete, Play, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnswerPad } from '../../components/AnswerPad';
 import { DegreeBadge } from '../../components/DegreeBadge';
 import { audio } from '../../lib/audio';
-import { degreeName } from '../../lib/degree';
+import { degreeName, octaveName } from '../../lib/degree';
 import type { AnswerProps } from '../registry';
 
 type Badge = Parameters<typeof DegreeBadge>[0]['degree'];
@@ -18,10 +18,10 @@ const pill = 'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 fo
 const SETTLE_MS = 400; // the second tap of a double tap on Check lands on a Play button
 // The sounding note grows while it sounds; never a black ring, which read as the slot still being selected.
 const grow = 'scale-115';
-const badge = (mode: Mode, d: Degree, size?: 'sm') => (
+const badge = (mode: Mode, d: Degree, size?: 'sm', octave = 0) => (
   // The slot says its note once, in its own words.
   <span aria-hidden>
-    <DegreeBadge degree={Number(d) as Badge} size={size} mode={mode} />
+    <DegreeBadge degree={Number(d) as Badge} size={size} mode={mode} octave={octave} />
   </span>
 );
 // The player's feedback lights "yours:<i>" or "phrase:<i>" (see SOUND.dictation.lit).
@@ -38,7 +38,10 @@ export function DictationAnswer(props: AnswerProps) {
 /**
  * One slot per note, filled by the degree pad (a tap plays the degree in the key). Tap a slot to rewrite it.
  * Keys: 1–7 enter, Backspace deletes, Enter checks, Space replays, T plays the tonic (the last two via AnswerPad).
- * After Check each slot shows ✓ or ✗, with Play yours and Play the phrase; the sounding note's slot grows.
+ * After Check your notes are lined up with the phrase (`align`): each shows ✓ or ✗ and, when wrong, the phrase's note under
+ * it; a note you missed gets an empty slot of its own, with the phrase's note under it. The phrase's notes (and yours where
+ * right) carry a dot under a low note and over a high one: your own entries have no octave. Play yours and Play the phrase
+ * follow; the sounding note's slot grows.
  */
 function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, lit }: AnswerProps) {
   const { t } = useLingui();
@@ -102,7 +105,7 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
   }, []);
 
   const written = feedback ? (chosen.split('-') as Degree[]) : notes;
-  const right = feedback ? compare(q, chosen) : [];
+  const lined = feedback ? align(q, chosen) : [];
   const play = (row: 'yours' | 'phrase') => {
     if (!feedback || Date.now() - checkedAt.current < SETTLE_MS) return;
     audio.stopAll();
@@ -121,25 +124,43 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
   // Taps on these never reach "tap anywhere to continue".
   const stay = { onPointerDown: (e: { stopPropagation(): void }) => e.stopPropagation() };
 
+  // After Check: one item per written note and per missed phrase note, in order.
+  const result = (a: Aligned, k: number): ReactNode => {
+    const d = a.mine === null ? null : written[a.mine]!;
+    const it = a.it === null ? null : q.notes[a.it]!;
+    const ok = d !== null && d === it;
+    const octave = a.it === null ? 0 : noteOctave(q, a.it);
+    const pos = (a.mine ?? 0) + 1;
+    const dn = d && degreeName(mode, d), itn = it && octaveName(mode, it, octave);
+    // Your note rings when yours plays, and when the phrase plays it if it was right; the phrase's own badge otherwise.
+    const mine = !!sounding && ((sounding.row === 'yours' && sounding.index === a.mine) || (ok && sounding.row === 'phrase' && sounding.index === a.it));
+    const theirs = !ok && sounding?.row === 'phrase' && sounding.index === a.it;
+    // A missed note's place among yours: how many of your notes come before it.
+    const before = lined.slice(0, k).filter((x) => x.mine !== null).length, after = before + 1;
+    const missed = before === 0 ? t`A note you missed, before note 1: ${itn}` : before === written.length ? t`A note you missed, after note ${before}: ${itn}` : t`A note you missed, between notes ${before} and ${after}: ${itn}`;
+    const said = ok ? t`Note ${pos}: ${itn}, right` : d === null ? missed : it === null ? t`Note ${pos}: you wrote ${dn}, an extra note` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`;
+    return (
+      <div key={k} role="listitem" data-result={ok ? 'right' : d === null ? 'missed' : 'wrong'} data-playing={mine || undefined} className="flex h-24 w-11 flex-col items-center gap-1">
+        {d === null ? (
+          <span className="size-10 rounded-xl border-2 border-dashed border-danger" />
+        ) : (
+          <span className={`rounded-xl ring-2 transition-transform duration-[var(--dur-fast)] ${ok ? 'ring-accent' : 'ring-danger'} ${mine ? grow : ''}`}>{badge(mode, d, undefined, ok ? octave : 0)}</span>
+        )}
+        {ok ? <Check aria-hidden className="size-4 text-accent" strokeWidth={3} /> : <X aria-hidden className="size-4 text-danger" strokeWidth={3} />}
+        {!ok && it && <span data-playing={theirs || undefined} className={`rounded-lg transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'sm', octave)}</span>}
+        {it === null && (
+          <span aria-hidden className="text-xs text-muted">
+            {t`extra`}
+          </span>
+        )}
+        <span className="sr-only">{said}</span>
+      </div>
+    );
+  };
+
   const slot = (i: number): ReactNode => {
     const d = written[i] ?? null;
     const pos = i + 1;
-    if (feedback && d) {
-      const ok = right[i]!;
-      const it = q.notes[i]!;
-      const dn = degreeName(mode, d), itn = degreeName(mode, it);
-      // The phrase's note i rings its correct badge, or the slot when it was right.
-      const mine = sounding?.index === i && (sounding.row === 'yours' || ok);
-      const theirs = sounding?.index === i && sounding.row === 'phrase' && !ok;
-      return (
-        <div key={i} role="listitem" data-result={ok ? 'right' : 'wrong'} data-playing={mine || undefined} className="flex h-24 w-11 flex-col items-center gap-1">
-          <span className={`rounded-xl ring-2 transition-transform duration-[var(--dur-fast)] ${ok ? 'ring-accent' : 'ring-danger'} ${mine ? grow : ''}`}>{badge(mode, d)}</span>
-          {ok ? <Check aria-hidden className="size-4 text-accent" strokeWidth={3} /> : <X aria-hidden className="size-4 text-danger" strokeWidth={3} />}
-          {!ok && <span data-playing={theirs || undefined} className={`rounded-lg transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'sm')}</span>}
-          <span className="sr-only">{ok ? t`Note ${pos}: ${dn}, right` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`}</span>
-        </div>
-      );
-    }
     const dn = d && degreeName(mode, d);
     return (
       <div key={i} role="listitem">
@@ -157,6 +178,8 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
     );
   };
 
+  const items = feedback ? lined.map(result) : Array.from({ length: n }, (_, i) => slot(i));
+
   return (
     <div className="grid gap-3 sm:gap-4 [@media(max-height:600px)]:gap-2">
       <p aria-live="polite" className="sr-only">
@@ -164,9 +187,9 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
       </p>
       {/* Groups of four, so long phrases wrap at bar-like places; one gap throughout, so a group's end doesn't read as a gap in the phrase. */}
       <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap justify-center gap-x-2 gap-y-1.5 sm:gap-y-3">
-        {Array.from({ length: Math.ceil(n / 4) }, (_, g) => (
+        {Array.from({ length: Math.ceil(items.length / 4) }, (_, g) => (
           <div key={g} className="flex gap-2">
-            {Array.from({ length: Math.min(4, n - g * 4) }, (_, j) => slot(g * 4 + j))}
+            {items.slice(g * 4, g * 4 + 4)}
           </div>
         ))}
       </div>

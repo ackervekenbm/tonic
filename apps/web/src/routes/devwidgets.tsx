@@ -78,18 +78,20 @@ for (const revealed of [false, true])
     </div>,
   );
 
-// Dictation: empty slots while answering, and checked with two notes wrong.
+// Dictation: empty slots while answering, checked with two notes wrong, and with one missed.
 const DictationAnswer = ANSWER_UI.dictation;
 const dictation = generate(
-  { id: 'dictation', kind: 'dictation', params: { length: [8, 8], degrees: ['1', '2', '3', '4', '5'], start: 'tonic', maxLeap: 2, register: [48, 76], timbres: ['piano'], skill: 'melody.medium' } },
-  7,
+  { id: 'dictation', kind: 'dictation', params: { length: [8, 8], degrees: ['1', '2', '3', '4', '5', '6', '7'], start: 'tonic', maxLeap: 3, register: [48, 76], timbres: ['piano'], skill: 'melody.medium' } },
+  25, // goes below home and above its octave, so the dots show
 ) as DictationQuestion;
-const misheard = dictation.notes.map((d, i) => (i === 2 || i === 5 ? (d === '3' ? '4' : '3') : d)).join('-');
-for (const checked of [false, true])
+const misheard = dictation.notes.map((d, i) => (i === 1 || i === 5 ? (d === '3' ? '4' : '3') : d)).join('-'); // a low and a high note missed
+// Note 3 missed, an extra 1 at the end: lined up, only those two are marked.
+const skipped = [...dictation.notes.filter((_, i) => i !== 2), '1'].join('-');
+for (const [label, chosen] of [['dictation, answering', null], ['dictation, checked with mistakes', misheard], ['dictation, checked with a note missed', skipped]] as const)
   answers.push(
-    <div key={`dictation-${checked}`} className="w-full">
-      <p className="mb-2 text-sm text-muted">{checked ? 'dictation, checked with mistakes' : 'dictation, answering'}</p>
-      <DictationAnswer q={dictation} phase={checked ? 'feedback' : 'answering'} onAnswer={noop} onReplay={noop} onTonic={noop} selected={null} chosen={checked ? misheard : null} correct={checked ? false : null} lit={null} />
+    <div key={label} className="w-full">
+      <p className="mb-2 text-sm text-muted">{label}</p>
+      <DictationAnswer q={dictation} phase={chosen ? 'feedback' : 'answering'} onAnswer={noop} onReplay={noop} onTonic={noop} selected={null} chosen={chosen} correct={chosen ? false : null} lit={null} />
     </div>,
   );
 
