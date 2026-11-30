@@ -1,11 +1,11 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { arrangement, type Style } from '../arrangement';
+import { arrangement, loopBassHome, type Style } from '../arrangement';
 import type { NoteEvent } from '../events';
 import { createRng } from '../rng';
 import { KEYS, tonicMidiInRange, type Key, type PitchClass, type Roman } from '../theory';
-import { bassHome, type Timbre } from './degreeId';
+import type { Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';
 
 export type ModulationMove = 'up-half' | 'up-whole' | 'to-relative-minor' | 'up-fourth';
@@ -45,7 +45,7 @@ export function modulationMaterial(q: Pick<ModulationQuestion, 'key' | 'tonicMid
   const to = modulationTarget(q.key, q.tonicMidi, move);
   // The new home's bass moves from the old one by the change itself (up a half step is a half step up), never wrapped.
   const half = (key: Key, tonicMidi: number) =>
-    arrangement({ key, progression: HALF, bpm: q.bpm, bars: HALF.length, style: q.params.style, seed: q.seed, tonicMidi, bassMidi: bassHome(q.tonicMidi) + tonicMidi - q.tonicMidi, timbres: { chords: q.timbre } });
+    arrangement({ key, progression: HALF, bpm: q.bpm, bars: HALF.length, style: q.params.style, seed: q.seed, tonicMidi, bassMidi: loopBassHome(q.tonicMidi) + tonicMidi - q.tonicMidi, timbres: { chords: q.timbre } });
   const offset = (HALF.length * 4 * 60) / q.bpm;
   const bar = (4 * 60) / q.bpm, five = to.tonicMidi + 7; // V's root in arrangement's close voicing
   const second = half(to.key, to.tonicMidi);

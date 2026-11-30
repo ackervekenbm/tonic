@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import type { NoteEvent } from './events';
-import { bassHome, type Timbre } from './exercises/degreeId';
+import type { Timbre } from './exercises/degreeId';
 import { createRng } from './rng';
 import { degreeToMidi, triad, type Degree, type Key, type Roman } from './theory';
 
@@ -13,7 +13,7 @@ export interface ArrangementOptions {
   /** One degree a beat from the first bar, in the octave above home; cut at the last bar. */
   melody?: Degree[];
   seed: number; tonicMidi: number;
-  /** Home's bass note; default `bassHome(tonicMidi)`. A key change passes the old one moved by the change, so the bass never wraps. */
+  /** Home's bass note; default `loopBassHome(tonicMidi)`. A key change passes the old one moved by the change, so the bass never wraps. */
   bassMidi?: number;
   timbres?: { bass?: Timbre; chords?: Timbre; melody?: Timbre };
 }
@@ -24,10 +24,13 @@ const BEATS = 4;
 const VEL = { kick: 0.55, snare: 0.45, hat: 0.75, bass: 0.75, chords: 0.4, melody: 0.55 } as const;
 const HIT = 0.05;
 /**
- * The bass roots around home's (`bassHome`, MIDI 40–51): each at its nearest place −6…+5 half steps from it, so V, ♭VII,
- * ♭VI and vi sit below home and ii, iii and IV above, in every key (♭VI–♭VII–i climbs to home, never wraps).
+ * The bass roots around home's (`loopBassHome`, MIDI 43–54): each at its nearest place −7…+4 half steps from it, so IV,
+ * V, ♭VI, vi, ♭VII and vii° sit below home and ii and iii above, in every key: ♭VI–♭VII–i climbs to home and IV–V
+ * steps up, never wrapping. Roots stay in C2–A♯3 (36–58).
  */
-export const BASS_SPAN = [-6, 5] as const;
+export const BASS_SPAN = [-7, 4] as const;
+export const LOOP_BASS_HOME = [43, 54] as const;
+export const loopBassHome = (tonicMidi: number) => LOOP_BASS_HOME[0] + ((((tonicMidi - LOOP_BASS_HOME[0]) % 12) + 12) % 12);
 const bassRoot = (root: number, tonicMidi: number, home: number) => {
   const up = (((root - tonicMidi) % 12) + 12) % 12;
   return home + (up > BASS_SPAN[1] ? up - 12 : up);
@@ -52,7 +55,7 @@ export function arrangement(opts: ArrangementOptions): NoteEvent[] {
     const t0 = b * bar;
     // triad() is [root an octave below home, root, third, fifth]; the upper three fold into home − 5 … home + 7.
     const [low, ...upper] = triad(key, progression[b % progression.length]!, tonicMidi);
-    const root = bassRoot(low!, tonicMidi, opts.bassMidi ?? bassHome(tonicMidi));
+    const root = bassRoot(low!, tonicMidi, opts.bassMidi ?? loopBassHome(tonicMidi));
     const voicing = upper.map((m) => (m > tonicMidi + 7 ? m - 12 : m));
     const bass = pop ? [[0, 1.4], [1.5, 2.4]] : [[0, 3.9]];
     for (const [at, len] of bass) out.push({ midi: root, time: t0 + at! * beat, duration: len! * beat, velocity: VEL.bass, timbre: t.bass, part: 'bass' });

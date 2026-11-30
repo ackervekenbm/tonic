@@ -30,9 +30,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   counts half, in the window and in accuracy, so 1 vs 5 alone needs 40 answers and a skill later asked among seven
   isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-12-07) keep full weight), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
-  one chord a bar through `triad`, bass roots placed from home's bass (`bassHome`, MIDI 40–51) at their nearest −6…+5
-  half steps (`BASS_SPAN`: V, ♭VII, ♭VI and vi below, ii, iii and IV above, so ♭VI–♭VII–i climbs in every key; no loop's
-  bass leaps more than a sixth but IV to V, a seventh; `bassMidi` overrides home's bass, as modulation's new key moves it from the old), close-voiced chords, kick/snare/hat, an optional melody a beat
+  one chord a bar through `triad`, bass roots placed from home's bass (`loopBassHome`, MIDI 43–54) at their nearest −7…+4
+  half steps (`BASS_SPAN`: IV, V, ♭VI, vi, ♭VII and vii° below, ii and iii above, so ♭VI–♭VII–i climbs and IV–V steps up
+  in every key, roots in 36–58; no loop's bass leaps more than a sixth; `bassMidi` overrides home's bass, as modulation's
+  new key moves it from the old by the change, so its bass reaches 33–59), close-voiced chords, kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
   velocities and a last-bar pickup; levels set so the chords sit about 4 dB under the drums; the render test, on the real piano samples, holds chords
   within 6 dB of the drums and a full mix under the 0.8 clipper knee) and the Web Audio
