@@ -15,14 +15,14 @@ export function median(xs: number[]): number | null {
 
 /**
  * Each target takes its nearest unmatched tap within `windowMs`, after the tap is moved back by `offsetMs`.
- * `medianErrorMs` is the median signed error (tap late is positive) of the hits.
+ * `medianErrorMs` is the median signed error (tap late is positive) of the hits, `errorsMs` each hit's.
  */
 export function scoreTaps(
   tapsSec: number[],
   targetsSec: number[],
   offsetMs: number,
   windowMs = 120,
-): { hits: number; misses: number; extra: number; medianErrorMs: number | null } {
+): { hits: number; misses: number; extra: number; medianErrorMs: number | null; errorsMs: number[] } {
   const taps = tapsSec.map((t) => t - offsetMs / 1000);
   const used = new Set<number>();
   const errors: number[] = [];
@@ -36,7 +36,7 @@ export function scoreTaps(
     used.add(best);
     errors.push((taps[best]! - target) * 1000);
   }
-  return { hits: errors.length, misses: targetsSec.length - errors.length, extra: taps.length - errors.length, medianErrorMs: median(errors) };
+  return { hits: errors.length, misses: targetsSec.length - errors.length, extra: taps.length - errors.length, medianErrorMs: median(errors), errorsMs: errors };
 }
 
 // A calibration tap belongs to a click when it lands in [click - early, click + late]: narrower than a beat

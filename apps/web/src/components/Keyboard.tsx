@@ -180,17 +180,19 @@ export function Keyboard({
   };
 
   // A chevron in a plain chip at an edge with keys cut off (not a mask: a fade over a black key looked like a glitch).
-  // A tap on it scrolls that way; out of the tab order and hidden from assistive tech, as arrows already move along keys.
+  // A tap on it scrolls that way; out of the tab order and hidden from assistive tech, as arrows already move along keys,
+  // and it never takes focus from a key. Small, below the black keys and above the white keys' names.
   const chevron = (side: 'left' | 'right') => (
     <button
       type="button"
       aria-hidden
       tabIndex={-1}
       data-edge={side}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => scroller.current?.scrollBy({ left: (side === 'left' ? -0.6 : 0.6) * scroller.current.clientWidth, behavior: 'smooth' })}
-      className={`absolute bottom-2 z-10 grid size-7 place-items-center rounded-full bg-surface text-fg shadow-md ring-1 ring-line ${side === 'left' ? 'left-1' : 'right-1'}`}
+      className={`absolute top-[62%] z-10 grid size-6 place-items-center rounded-full bg-surface text-fg shadow-md ring-1 ring-line ${side === 'left' ? 'left-1' : 'right-1'}`}
     >
-      {side === 'left' ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+      {side === 'left' ? <ChevronLeft className="size-3.5" /> : <ChevronRight className="size-3.5" />}
     </button>
   );
   return (

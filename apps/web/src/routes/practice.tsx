@@ -70,7 +70,8 @@ const keyName = (q: Question) => (q.key && q.tonicMidi !== null && q.kind !== 't
 
 function PracticePage() {
   const { lessonId } = Route.useParams();
-  useTitle(findLesson(lessonId)?.title);
+  const { t } = useLingui();
+  useTitle(findLesson(lessonId)?.title ?? t`Not found`);
   return <FullScreen>{findLesson(lessonId) ? <Practice key={lessonId} lessonId={lessonId} /> : <NotFound />}</FullScreen>;
 }
 
@@ -146,7 +147,11 @@ function Practice({ lessonId }: { lessonId: string }) {
     setFirst(false);
     setRound((n) => n + 1);
   };
-  if (!first) return <PracticeRun key={round} plan={plan()} lessonId={lessonId} onAgain={again} againCount={againCount} />;
+  if (!first) {
+    // Practised before: no warm-up, so a position left from one is stale.
+    if (warmUpAt(userId, lessonId)) setWarmUpAt(userId, lessonId, 0);
+    return <PracticeRun key={round} plan={plan()} lessonId={lessonId} onAgain={again} againCount={againCount} />;
+  }
   const warmedUp = () => markWarmedUp(userId, lessonId);
   if (scored || warmedUpLessons(userId).has(lessonId))
     return <PracticeRun key="scored" plan={plan(FIRST_SESSION_COUNT)} lessonId={lessonId} onAgain={again} againCount={againCount} />;
@@ -176,7 +181,7 @@ function Practice({ lessonId }: { lessonId: string }) {
  * `testOut`: the run id stamped on its attempts; each kind's first question is guided and `summary` replaces the usual one.
  * `lessonId`: the lesson practised, for the summary's next step. `onAgain`: Practise again, `againCount` its length. Warm-up only: `onStart` starts
  * the scored questions, `onSkip` (when offered) skips the rest, `onWarmedUp` runs when the warm-up is done. `startAt`: the
- * question to start at; `onIndex` hears each question's index as it comes up.
+ * question to start at; `onIndex` hears where to resume: each question's index as it comes up, the next one's once it is answered.
  */
 export function PracticeRun({
   plan,
@@ -217,9 +222,10 @@ export function PracticeRun({
   useEffect(() => {
     if (warmup && s.phase === 'summary') onWarmedUp?.();
   }, [warmup, s.phase]);
+  // Once a question is answered, the next one is where to resume.
   useEffect(() => {
-    if (s.phase !== 'summary') onIndex?.(s.index);
-  }, [s.index]);
+    if (s.phase !== 'summary') onIndex?.(s.phase === 'feedback' ? s.index + 1 : s.index);
+  }, [s.index, s.phase]);
   // Esc leaves as ✕ does; not while typing, nor when something else (an open dialog) already took the key.
   const leave = home ? '/' : '/learn';
   const navigate = useNavigate();

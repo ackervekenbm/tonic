@@ -582,23 +582,21 @@ describe('song tools', () => {
     expect(screen.getByRole('button', { name: '100%' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('explains the loop and slow-down, and finding the key, once per device each, one at a time as each part is used', async () => {
+  it('explains the loop and slow-down, then finding the key, once per device each and one at a time in page order', async () => {
     await putSong(session.id, meta('fp', 'Tune'), file('a'));
     const router = await open('/song-lab/fp');
     const gotIt = (text: RegExp) => within(screen.getByText(text).parentElement!).getByRole('button', { name: 'Got it' });
     expect(screen.getByText('Loop a phrase and slow it down to hear each note. The pitch stays the same.')).toBeInTheDocument();
-    expect(screen.queryByText(/Find home by ear first/)).toBeNull(); // not until Find the key is used
+    expect(screen.queryByText(/Find home by ear first/)).toBeNull(); // one at a time
+    // Using another part doesn't switch intros (nothing moves under the finger).
     fireEvent.pointerDown(screen.getByRole('button', { name: 'C4' }), { button: 0 });
-    expect(
-      screen.getByText('Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Loop a phrase/)).toBeNull(); // one at a time: the loop's comes back with the loop
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Set A' }), { button: 0 });
+    expect(screen.getByText(/Loop a phrase/)).toBeInTheDocument();
     expect(screen.queryByText(/Find home by ear first/)).toBeNull();
     fireEvent.click(gotIt(/Loop a phrase/));
     expect(screen.queryByText(/Loop a phrase/)).toBeNull();
-    fireEvent.focus(screen.getByRole('button', { name: 'C4' }));
-    expect(screen.getByText(/Find home by ear first/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks.'),
+    ).toBeInTheDocument();
     fireEvent.click(gotIt(/Find home by ear first/));
     await act(() => router.navigate({ to: '/song-lab' }));
     await act(() => router.navigate({ to: '/song-lab/$fingerprint', params: { fingerprint: 'fp' } }));
@@ -619,8 +617,9 @@ describe('song tools', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Nailed it' })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Mark C major as verified' })));
     expect(screen.getByText('Degrees in C major, the key you verified.')).toBeInTheDocument();
-    expect(screen.queryByText(/^Loop a short phrase/)).toBeNull(); // explained once Find notes is used
-    fireEvent.pointerDown(screen.getByText('Degrees in C major, the key you verified.'), { button: 0 });
+    expect(screen.queryByText(/^Loop a short phrase/)).toBeNull(); // after the intros before it
+    fireEvent.click(within(screen.getByText(/^Loop a phrase/).parentElement!).getByRole('button', { name: 'Got it' }));
+    fireEvent.click(within(screen.getByText(/^Find home by ear first/).parentElement!).getByRole('button', { name: 'Got it' }));
     expect(screen.getByText(/^Loop a short phrase and slow it down\. Tap degrees until one matches each note, and write the phrase down\./)).toBeInTheDocument();
     // The home key named per pointer: T on a keyboard, 1 on touch (CSS shows one).
     expect(screen.getByText('Press T to hear home.')).toHaveClass('pointer-fine:inline');

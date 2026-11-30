@@ -88,6 +88,7 @@ describe('practice screen', () => {
     await open('/practice/nope');
     expect(await screen.findByText("We couldn't find that lesson.")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
+    expect(document.title).toBe('Not found · Tonic');
   });
 
   it('does not play the first question until the audio check is answered', async () => {
@@ -380,7 +381,10 @@ describe('practice screen', () => {
       proceed();
     };
     await answerOne();
-    await answerOne();
+    await prompt();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    // Answered, still in its feedback: resuming starts at the next question, not this one again.
     expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({ 'home-1-vs-5': 2 });
     cleanup();
     fake.play.mockClear();
@@ -394,6 +398,12 @@ describe('practice screen', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
     await act(async () => {});
     expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({});
+  });
+
+  it('a lesson already practised forgets a warm-up position left over', async () => {
+    await open('/practice/home-1-vs-5', 'practised', [], true, { 'tonic.warmUpAt.u1': { 'home-1-vs-5': 3, other: 1 } as never });
+    expect(screen.queryByText(/Warm-up/)).toBeNull();
+    expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({ other: 1 });
   });
 
   it('Esc leaves the player as ✕ does, but not from a text field', async () => {

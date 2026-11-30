@@ -31,31 +31,23 @@ const nearest = (beats: number[], sec: number) => beats.reduce((b, x) => (Math.a
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
 
-/** What a tool is for, until dismissed; remembered per device (storage can throw: then per visit). Only while `show`. */
-function Intro({ id, show, children }: { id: string; show: boolean; children: ReactNode }) {
-  const [seen, setSeen] = useState(() => {
-    try {
-      return localStorage.getItem(id) === '1';
-    } catch {
-      return false;
-    }
-  });
-  if (seen || !show) return null;
+const INTROS = [TOOLS_INTRO, KEY_INTRO, NOTES_INTRO];
+// Storage can throw: then an intro is dismissed for this visit only.
+const dismissedBefore = (id: string) => {
+  try {
+    return localStorage.getItem(id) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** What a tool is for, until dismissed (remembered per device). Shown only while it is the page's current intro. */
+function Intro({ show, onDone, children }: { show: boolean; onDone: () => void; children: ReactNode }) {
+  if (!show) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
       <p>{children}</p>
-      <button
-        type="button"
-        className={pill}
-        onClick={() => {
-          setSeen(true);
-          try {
-            localStorage.setItem(id, '1');
-          } catch {
-            // Not persisted.
-          }
-        }}
-      >
+      <button type="button" className={pill} onClick={onDone}>
         <Trans>Got it</Trans>
       </button>
     </div>
@@ -77,9 +69,21 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
   const [verifiedKey, setVerifiedKey] = useState(song.verifiedKey ?? null);
   const [checkedKey, setCheckedKey] = useState<SongKey | null>(null);
   const keyHeading = useRef<HTMLHeadingElement>(null);
-  // One first-use intro at a time: the one for the part of the page last used (the tools to begin with).
-  const [using, setUsing] = useState(TOOLS_INTRO);
-  const uses = (id: string) => ({ onPointerDownCapture: () => setUsing(id), onFocusCapture: () => setUsing(id) });
+  // One first-use intro at a time, in page order: the first not yet dismissed. Never switched by a tap, so nothing
+  // moves under a finger.
+  const [dismissed, setDismissed] = useState(() => new Set(INTROS.filter(dismissedBefore)));
+  const current = INTROS.find((id) => !dismissed.has(id));
+  const intro = (id: string) => ({
+    show: current === id,
+    onDone: () => {
+      setDismissed((d) => new Set(d).add(id));
+      try {
+        localStorage.setItem(id, '1');
+      } catch {
+        // Not persisted.
+      }
+    },
+  });
 
   const { setLoop } = player;
   useEffect(() => setLoop(loop.start !== undefined && loop.end !== undefined ? { start: loop.start, end: loop.end } : null), [loop, setLoop]);
@@ -200,10 +204,10 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           <Trans>Couldn't read this file. Try an MP3, M4A, WAV or FLAC.</Trans>
         </p>
       )}
-      <Intro id={TOOLS_INTRO} show={using === TOOLS_INTRO}>
+      <Intro {...intro(TOOLS_INTRO)}>
         <Trans>Loop a phrase and slow it down to hear each note. The pitch stays the same.</Trans>
       </Intro>
-      <section aria-labelledby="loop-h" className="grid gap-3" {...uses(TOOLS_INTRO)}>
+      <section aria-labelledby="loop-h" className="grid gap-3">
         <h2 id="loop-h" className="text-lg font-semibold">
           <Trans>Loop</Trans>
         </h2>
@@ -233,7 +237,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           ) : null}
         </p>
       </section>
-      <section aria-labelledby="speed-h" className="grid gap-3" {...uses(TOOLS_INTRO)}>
+      <section aria-labelledby="speed-h" className="grid gap-3">
         <h2 id="speed-h" className="text-lg font-semibold">
           <Trans>Speed</Trans>
         </h2>
@@ -263,16 +267,16 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
         </p>
         <DronePicker note={home} />
       </section>
-      <section aria-labelledby="key-h" className="grid gap-3" {...uses(KEY_INTRO)}>
+      <section aria-labelledby="key-h" className="grid gap-3">
         <h2 id="key-h" ref={keyHeading} tabIndex={-1} className="scroll-mt-4 rounded-lg text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           <Trans>Find the key</Trans>
         </h2>
-        <Intro id={KEY_INTRO} show={using === KEY_INTRO}>
+        <Intro {...intro(KEY_INTRO)}>
           <Trans>Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks.</Trans>
         </Intro>
         <FindKey song={song} userId={userId} analysis={analysis} onHome={(pc) => setHome({ pc })} onVerifiedKey={setVerifiedKey} onCheck={setCheckedKey} />
       </section>
-      <section aria-labelledby="notes-h" className="grid gap-3" {...uses(NOTES_INTRO)}>
+      <section aria-labelledby="notes-h" className="grid gap-3">
         <h2 id="notes-h" className="text-lg font-semibold">
           <Trans>Find notes</Trans>
         </h2>
@@ -286,7 +290,7 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           onToggle={toggle}
           toggleDisabled={player.failed}
           intro={
-            <Intro id={NOTES_INTRO} show={using === NOTES_INTRO}>
+            <Intro {...intro(NOTES_INTRO)}>
               <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down.</Trans>{' '}
               {/* T is a key: on touch, 1 plays home (and writes a 1, like any degree). */}
               <span className="pointer-fine:hidden">
@@ -334,19 +338,24 @@ function SongPage() {
   const song = loaded && loaded.fp === fingerprint ? loaded.song : undefined;
 
   if (song === undefined || !userId) return null;
-  if (song === null)
-    return (
-      <section className="grid min-h-[50dvh] place-content-center justify-items-center gap-4 text-center">
-        <p className="text-xl font-semibold">
-          <Trans>This song isn't on this device.</Trans>
-        </p>
-        <Link to="/song-lab" className={pill}>
-          <Trans>All songs</Trans>
-        </Link>
-      </section>
-    );
+  if (song === null) return <NotOnDevice />;
   const { file, ...meta } = song;
   return <SongView key={meta.fingerprint} song={meta} file={file} userId={userId} />;
+}
+
+function NotOnDevice() {
+  const { t } = useLingui();
+  useTitle(t`Not found`);
+  return (
+    <section className="grid min-h-[50dvh] place-content-center justify-items-center gap-4 text-center">
+      <p className="text-xl font-semibold">
+        <Trans>This song isn't on this device.</Trans>
+      </p>
+      <Link to="/song-lab" className={pill}>
+        <Trans>All songs</Trans>
+      </Link>
+    </section>
+  );
 }
 
 export const Route = createLazyRoute('/_app/song-lab/$fingerprint')({ component: SongPage });

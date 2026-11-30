@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { arrangement, bassHome, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { Play } from 'lucide-react';
@@ -221,7 +221,8 @@ function CalibrationPage() {
 
 function LessonPage({ lessonId }: { lessonId: string }) {
   const lesson = findLesson(lessonId);
-  useTitle(lesson?.title);
+  const { t } = useLingui();
+  useTitle(lesson?.title ?? t`Not found`);
   const userId = useSession().data?.user.id ?? '';
   const { loaded } = useMastery();
   const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);

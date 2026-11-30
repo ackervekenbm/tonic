@@ -21,7 +21,7 @@ describe('scoreTaps', () => {
     expect(Math.abs(s.medianErrorMs!)).toBeLessThan(1e-6);
   });
   it('zero taps miss everything with no median', () => {
-    expect(scoreTaps([], targets, 0)).toEqual({ hits: 0, misses: 8, extra: 0, medianErrorMs: null });
+    expect(scoreTaps([], targets, 0)).toEqual({ hits: 0, misses: 8, extra: 0, medianErrorMs: null, errorsMs: [] });
   });
   it('a tap matches one target only, and a doubled tap is extra', () => {
     expect(scoreTaps([0.01, 0.02], [0, 0.05], 0, 20)).toMatchObject({ hits: 1, misses: 1, extra: 1 });

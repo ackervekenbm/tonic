@@ -130,6 +130,11 @@ describe('tap-beat grading', () => {
     expect(takeLean(q, q.targets.map((t) => startsAt + t - 0.15), startsAt, 0)).toBe(-150);
     expect(takeLean(q, q.targets.map((t) => startsAt + t + 0.18), startsAt, 180)).toBeNull(); // on time
     expect(takeLean(q, q.targets.slice(0, 8).map((t) => startsAt + t + 0.2), startsAt, 0)).toBeNull(); // half the beats
+    // Steady with a little scatter (±30 ms around 0.2 s late): still steady.
+    expect(takeLean(q, q.targets.map((t, i) => startsAt + t + 0.2 + (i % 2 ? 0.03 : -0.03)), startsAt, 0)).toBe(200);
+    // Drifting from on time to 0.26 s late: not steady, so no "recalibrate" advice.
+    const n = q.targets.length;
+    expect(takeLean(q, q.targets.map((t, i) => startsAt + t + (0.26 * i) / (n - 1)), startsAt, 0)).toBeNull();
   });
 
   it('Review fix: taps along the count-in are not scored', () => {

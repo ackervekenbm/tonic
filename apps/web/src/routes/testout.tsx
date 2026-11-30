@@ -23,8 +23,8 @@ function TestOut() {
   const { courseId } = Route.useParams();
   const course = content.courses.find((c) => c.id === courseId);
   const { t } = useLingui();
-  useTitle(course ? t`Test out: ${course.title}` : undefined);
   const templates = testOutTemplates(courseId);
+  useTitle(course && templates.length ? t`Test out: ${course.title}` : t`Not found`);
   const { attempts, loaded } = useMastery();
   // One id per run, made when it starts; its attempts carry it as params.testOut.
   const [run, setRun] = useState<{ id: string; items: PlanItem[] }>();

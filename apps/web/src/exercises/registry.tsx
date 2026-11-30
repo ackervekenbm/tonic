@@ -389,7 +389,7 @@ export const COACH: Record<Kind, Coach> = {
     explain: (q, answer, chosen) => {
       if (!q.key) {
         const name = displayNoteName(answer);
-        return chosen === 'nailed' ? t`Nailed it: that was your anchor, ${name}.` : t`Your anchor is ${name}: hear it again in Profile and hum along. A few times a day and it sticks.`;
+        return chosen === 'nailed' ? t`Nailed it: that was your anchor, ${name}.` : t`Your anchor is ${name}: hear it again in Settings and hum along. A few times a day and it sticks.`;
       }
       const { three, six, seven } = flats(q);
       const label = degreeLabel(q.key, answer as Degree);

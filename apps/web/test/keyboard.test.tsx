@@ -43,6 +43,8 @@ describe('Keyboard', () => {
       // A tap on a chevron scrolls that way.
       const scrollBy = vi.fn();
       scroller.scrollBy = scrollBy;
+      // Pressing it never moves focus off a key (its mousedown default is prevented).
+      expect(fireEvent.mouseDown(scroller.parentElement!.querySelector('[data-edge="right"]')!)).toBe(false);
       fireEvent.click(scroller.parentElement!.querySelector('[data-edge="right"]')!);
       expect(scrollBy).toHaveBeenCalledWith({ left: 60, behavior: 'smooth' });
       scroller.scrollLeft = 300;

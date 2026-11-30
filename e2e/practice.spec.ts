@@ -4,6 +4,26 @@
 import { expect, test } from '@playwright/test';
 import { USER } from './global-setup';
 
+// A 3 s mono WAV of a 220 Hz tone: something the Song lab can open.
+function wav(seconds = 3, rate = 22050): Buffer {
+  const n = seconds * rate;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(8000 * Math.sin((2 * Math.PI * 220 * i) / rate)), 44 + i * 2);
+  return b;
+}
+
 // The first lesson's status line: "Not started" until its attempts are on this device.
 const status = (page: import('@playwright/test').Page) =>
   page.getByRole('img', { name: /abilities mastered/ }).first().locator('..').locator('p.text-muted').innerText();
@@ -17,7 +37,7 @@ async function login(page: import('@playwright/test').Page) {
 }
 
 test('practice, sync and re-login keep progress', async ({ page }) => {
-  test.setTimeout(60_000); // five warm-up questions plus three scored ones
+  test.setTimeout(90_000); // five warm-up questions plus three scored ones, then the Song lab
   await login(page);
   await page.getByRole('link', { name: 'Start practice' }).first().click();
   await page.waitForURL(/\/learn\//);
@@ -55,6 +75,25 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
   await expect.poll(() => status(page)).not.toBe('Not started');
   const before = await status(page);
+
+  // Song lab on a phone: first-use intros show one at a time in page order and never appear mid-tap, so a first press
+  // on Major (fresh intros in this browser) lands where it was aimed.
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/song-lab');
+  await page.locator('input[type=file]').setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wav() });
+  await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(1);
+  await expect(page.getByText(/^Loop a phrase/)).toBeVisible();
+  const major = page.getByRole('button', { name: 'Major', exact: true });
+  await major.scrollIntoViewIfNeeded();
+  const was = (await major.boundingBox())!;
+  await page.mouse.move(was.x + was.width / 2, was.y + was.height / 2);
+  await page.mouse.down();
+  expect((await major.boundingBox())!.y).toBe(was.y); // nothing mounted above it mid-press
+  await page.mouse.up();
+  await expect(major).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(1); // still the loop's intro, no flash
+  await expect(page.getByText(/^Loop a phrase/)).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   // Settings have their own page, linked from Profile, each page its own title.
   await page.goto('/profile');
