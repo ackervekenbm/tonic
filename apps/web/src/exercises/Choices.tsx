@@ -77,7 +77,7 @@ export function Choices({
             // rest fade.
             className={`relative flex min-h-18 flex-col items-center justify-center gap-1 rounded-3xl px-2 py-2 text-2xl font-semibold transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 sm:min-h-24 ${
               isWrong ? 'bg-transparent' : 'bg-raised'
-            } ${feedback && !isCorrect && !isWrong ? 'opacity-30' : disabled && !feedback ? 'opacity-60' : ''} ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : selected === id && !feedback ? 'ring-4 ring-fg' : 'ring-1 ring-line'}`}
+            } ${feedback && !isCorrect && !isWrong ? 'opacity-30' : disabled && !feedback ? 'opacity-60' : ''} ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : isWrong ? 'ring-2 ring-danger' : selected === id && !feedback ? 'ring-4 ring-fg' : 'ring-1 ring-line'}`}
             style={{ touchAction: 'manipulation' }}
           >
             {/* Its key, for a mouse and keyboard; drawn by CSS, so it stays out of the button's text. */}

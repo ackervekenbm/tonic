@@ -50,6 +50,8 @@ export interface AnswerProps {
   /** Self-graded kinds: play the target; then `revealed` and the grade buttons. */
   onReveal?(): void;
   revealed?: boolean;
+  /** A warm-up question: nothing in it counts. */
+  warmup?: boolean;
 }
 
 export interface Coach {

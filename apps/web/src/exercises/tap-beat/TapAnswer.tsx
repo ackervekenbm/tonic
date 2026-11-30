@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { Trans } from '@lingui/react/macro';
-import { beatGrid, scoreTake, type TapBeatQuestion } from '@tonic/engine';
+import { beatGrid, KIND_REGISTRY, scoreTake, type TapBeatQuestion } from '@tonic/engine';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { TapCalibration } from '../../components/TapCalibration';
@@ -23,10 +23,10 @@ export function TapAnswer(props: AnswerProps) {
 /**
  * Calibrate first on a new device. Start plays the groove (bar 1 a count-in of clicks, its count shown); taps on the big
  * area or Space are collected on the audio clock, and after the groove the take is answered once, scored with the offset.
- * Replay starts the take over, taps cleared. On the result, Try again runs a practice take of the same groove: shown
- * here, never answered, so the question keeps its one answer (the first take).
+ * Replay starts the take over, taps cleared. On the result, Practise again runs a practice take of the same groove: shown
+ * here (would it pass?), never answered, so the question keeps its one answer (the first take).
  */
-function Take({ q: question, phase, onAnswer }: AnswerProps) {
+function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
   const q = question as TapBeatQuestion;
   const offset = useTapOffset();
   // The last practice take's answer, after the result.
@@ -36,6 +36,7 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
   const taps = useRef<number[]>([]);
   const cleanup = useRef<() => void>(() => {});
   const tapButton = useRef<HTMLButtonElement>(null);
+  const again = useRef<HTMLButtonElement>(null);
   const answer = useRef(onAnswer);
   answer.current = onAnswer;
   const running = beat !== null;
@@ -46,9 +47,11 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
     cleanup.current();
     setBeat(null);
   }, [phase]);
+  // The focused control unmounts at each switch: the tap area while running, then Practise again after a practice take.
   useEffect(() => {
     if (running) tapButton.current?.focus();
-  }, [running]);
+    else if (retake) again.current?.focus();
+  }, [running, retake]);
 
   const start = () => {
     const scored = phase === 'answering';
@@ -138,17 +141,26 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
   ) : null;
   if (phase === 'feedback') {
     const said = retake && !running ? COACH['tap-beat'].explain(q, q.answer, retake) : null;
+    const passed = !!retake && !!KIND_REGISTRY['tap-beat'].grade(q, retake);
     return (
-      // Taps here (a practice take, Try again) never reach "tap anywhere to continue".
-      <div className="grid justify-items-center gap-3" onPointerDown={(e) => e.stopPropagation()}>
+      // Taps here (a practice take, Practise again) never reach "tap anywhere to continue"; while one runs, nothing does.
+      <div className="grid justify-items-center gap-3" data-busy={running || undefined} onPointerDown={(e) => e.stopPropagation()}>
         {take ?? (
-          <button type="button" className={pill} onClick={start}>
-            <RotateCcw aria-hidden className="size-4" />
-            <Trans>Try again</Trans>
-          </button>
+          <>
+            <button ref={again} type="button" className={pill} onClick={start}>
+              <RotateCcw aria-hidden className="size-4" />
+              <Trans>Practise again</Trans>
+            </button>
+            {/* The warm-up's header already says nothing counts. */}
+            {!warmup && (
+              <p className="text-center text-sm text-muted text-balance">
+                <Trans>Practice takes don't count: your first take is your answer.</Trans>
+              </p>
+            )}
+          </>
         )}
-        <p aria-live="polite" className="text-center text-sm text-muted text-balance">
-          {said && <Trans>Practice take: {said}. Only your first take counts.</Trans>}
+        <p aria-live="polite" className="text-center text-sm text-balance">
+          {said && (passed ? <Trans>Practice take: that would pass. {said}.</Trans> : <Trans>Practice take: not a pass yet. {said}.</Trans>)}
         </p>
       </div>
     );

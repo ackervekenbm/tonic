@@ -183,6 +183,12 @@ describe('dictation in the player', () => {
     expect(document.querySelectorAll('[data-playing]')).toHaveLength(1);
     // Still on the feedback: the tap did not continue.
     expect(screen.getByRole('button', { name: 'Play the phrase' })).toBeInTheDocument();
+    // Enter on a focused feedback control is that control's: it doesn't continue.
+    const phrase = screen.getByRole('button', { name: 'Play the phrase' });
+    phrase.focus();
+    fireEvent.keyDown(phrase, { key: 'Enter' });
+    await act(async () => void vi.advanceTimersByTime(500));
+    expect(screen.getByRole('button', { name: 'Play the phrase' })).toBeInTheDocument();
   });
 
   it('the warm-up guides the slots and logs nothing', async () => {

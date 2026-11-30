@@ -249,10 +249,17 @@ describe('tap-beat calibration and retakes in the player', () => {
     expect(screen.getByText(/^Tap Start: four clicks count you in/)).toBeInTheDocument();
   });
 
-  it('Try again on the result runs a practice take: shown, never logged, the question keeps its one answer', async () => {
+  it('Practise again on the result runs a practice take: says whether it would pass, never logged, the question keeps its one answer', async () => {
     await open();
-    // Past the warm-up to the scored questions.
-    for (let i = 0; i < 5; i++) {
+    // In the warm-up nothing counts, and the header already says so.
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
+    expect(screen.queryByText(/first take/)).toBeNull();
+    fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+    await act(async () => {});
+    // Past the rest of the warm-up to the scored questions.
+    for (let i = 1; i < 5; i++) {
       fireEvent.click(screen.getByRole('button', { name: 'Start' }));
       await act(async () => void vi.advanceTimersByTime(30_000));
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
@@ -265,15 +272,27 @@ describe('tap-beat calibration and retakes in the player', () => {
     await act(async () => void vi.advanceTimersByTime(30_000));
     expect(screen.getByRole('status')).toHaveTextContent('Not quite');
     expect(records).toHaveLength(1);
-    // The practice take's taps never reach "tap anywhere to continue".
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    // Said before the take runs, in a scored question.
+    expect(screen.getByText("Practice takes don't count: your first take is your answer.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Practise again' }));
     tapAt(q.targets, 0, pointer);
+    // Mid-take, a stray tap outside the tap area or Enter doesn't skip the question.
+    await act(async () => void vi.advanceTimersByTime(3_000));
+    fireEvent.pointerDown(screen.getByRole('status'), { button: 0 });
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument();
     await act(async () => void vi.advanceTimersByTime(30_000));
-    expect(screen.getByText('Practice take: 16 of 16 beats, right on time. Only your first take counts.')).toBeInTheDocument();
+    expect(screen.getByText('Practice take: that would pass. 16 of 16 beats, right on time.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Practise again' })).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent('Not quite');
     expect(records).toHaveLength(1);
     expect((records[0] as { answer: string }).answer).toBe('4/16 x0 0ms');
-    // Focus left with the tap area: Enter still continues.
+    // A take with no taps: not a pass, said as a sentence.
+    fireEvent.click(screen.getByRole('button', { name: 'Practise again' }));
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByText('Practice take: not a pass yet. No taps heard — tap the big area, or press Space.')).toBeInTheDocument();
+    expect(records).toHaveLength(1);
+    // Enter on the page (not a control) continues.
     fireEvent.keyDown(document.body, { key: 'Enter' });
     await act(async () => {});
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();

@@ -42,8 +42,9 @@ export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, sel
           {PROGRESSIONS[p.params.set][id]!.map((r, i) => (
             <span key={i}>
               {i > 0 && '–'}
-              {/* The lit pill reaches past its numeral (px-1.5 -mx-1.5): a whole pill even round a narrow "I", and nothing shifts. */}
-              <span className={lit === `${id}:${i}` ? '-mx-1.5 rounded-md bg-accent px-1.5 text-bg' : undefined}>{romanLabel(r)}</span>
+              {/* Every numeral a little padded and at least 0.9em wide: a lit "I" gets a whole pill, it never covers a dash,
+                  and nothing shifts. */}
+              <span className={`inline-block min-w-[0.9em] rounded-md px-0.5 text-center ${lit === `${id}:${i}` ? 'bg-accent text-bg' : ''}`}>{romanLabel(r)}</span>
             </span>
           ))}
         </span>

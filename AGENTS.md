@@ -327,9 +327,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   |median| ≤ 60 ms; tap-to-continue waits 1 s after a take. No Play tonic, coach line about home or key line: timing
   is the question. While a device calibrates (`useTapOffset` null) the guided line is about calibrating, and the
   calibration counts the clicks ("3 of 12"). The result says which way the taps lean ("right on time" within 20 ms,
-  "mostly a little early/late" up to 60, past that how many ms and which way to lean) and offers Try again: a practice
-  take of the same groove, shown under the result ("Practice take: …. Only your first take counts.") and never
-  answered, so a question keeps one logged answer. Targets `beat`,
+  "mostly a little early/late" up to 60, past that how many ms and which way to lean) and offers Practise again: a practice
+  take of the same groove, never answered, so a question keeps one logged answer (a scored question says so next to
+  the button; the warm-up's header already does), then shown as "Practice take: that would pass. …" or "…: not a pass
+  yet. …". While it runs it marks itself `data-busy` and the player ignores continue. Targets `beat`,
   `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
   skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
   device. Lesson `rhythm-beat` (with calibration) ends Finding home;
