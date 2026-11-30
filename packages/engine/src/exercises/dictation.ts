@@ -15,8 +15,8 @@ export type DictationParams = {
   length: [number, number]; degrees: Degree[]; start: 'tonic' | 'any'; maxLeap: number;
   register: [number, number]; timbres: Timbre[]; skill: MelodySkill; mode?: Mode;
 };
-// 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
-export const DICTATION_GENERATOR_VERSION = 2;
+// 3: the voice-led cadence, phrases unchanged. 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
+export const DICTATION_GENERATOR_VERSION = 3;
 export const NOTE_GAP = 0.5;
 export const NOTE_LENGTH = 0.45;
 /** A phrase after the cadence; `answer` is its degrees joined by `-` ("1-3-2-1"), whatever octave each sounds in. */

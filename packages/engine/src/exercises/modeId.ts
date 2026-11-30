@@ -14,7 +14,8 @@ import type { BaseQuestion } from './kinds';
  * `arrangement`: a 4-bar pop loop in the mode (`LOOPS`) with a melody on 1-3-5, 6 and 7.
  */
 export type ModeIdParams = { modes: Mode[]; material: 'cadence' | 'phrase' | 'arrangement'; register: [number, number]; timbres: Timbre[] };
-export const MODE_ID_GENERATOR_VERSION = 1;
+// 2: the voice-led cadence (1: root-position block chords); otherwise unchanged.
+export const MODE_ID_GENERATOR_VERSION = 2;
 export const MODE_ORDER: Mode[] = ['major', 'minor', 'mixolydian', 'dorian'];
 const isPair = (modes: Mode[], a: Mode, b: Mode) => modes.length === 2 && modes.includes(a) && modes.includes(b);
 /** One skill per pair taught on its own (major/minor, major/Mixolydian, minor/Dorian); any other set is `mode.modal`. */

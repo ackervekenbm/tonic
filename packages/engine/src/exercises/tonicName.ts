@@ -9,7 +9,8 @@ import { PC_NAMES } from './noteName';
 
 /** `anchorMidi`: the learner's anchor, filled in when the question is built (feedback and explanation measure from it). */
 export type TonicNameParams = { timbres: Timbre[]; register: [number, number]; anchorMidi?: number };
-export const TONIC_NAME_GENERATOR_VERSION = 1;
+// 2: the voice-led cadence (1: root-position block chords); otherwise unchanged.
+export const TONIC_NAME_GENERATOR_VERSION = 2;
 export interface TonicNameQuestion extends BaseQuestion {
   kind: 'tonic-name'; params: TonicNameParams; key: Key; tonicMidi: number; timbre: Timbre;
 }

@@ -107,9 +107,9 @@ describe('dictation', () => {
     expect(() => gen({ ...shapes[0]!, length: [3, 3], degrees: ['2', '3'], start: 'any' }, 1)).toThrow(/no phrase of 3 notes/);
   });
 
-  it('the stored v2 output (test/fixtures/dictation-v2.json): the logged seed reproduces the phrase', () => {
-    const stored = JSON.parse(readFileSync(new URL('./fixtures/dictation-v2.json', import.meta.url), 'utf8')) as { id: string; params: DictationParams; questions: unknown[] }[];
-    expect(DICTATION_GENERATOR_VERSION).toBe(2);
+  it('the stored v3 output (test/fixtures/dictation-v3.json): the logged seed reproduces the phrase', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/dictation-v3.json', import.meta.url), 'utf8')) as { id: string; params: DictationParams; questions: unknown[] }[];
+    expect(DICTATION_GENERATOR_VERSION).toBe(3);
     expect(stored.length).toBeGreaterThan(0);
     for (const t of stored) expect(t.questions.map((_, seed) => pin(generate({ id: t.id, kind: 'dictation', params: t.params }, seed) as DictationQuestion))).toEqual(t.questions);
   });

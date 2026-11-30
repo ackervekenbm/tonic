@@ -10,7 +10,8 @@ import { PC_NAMES } from './noteName';
 export type HumParams =
   | { degrees: Degree[]; register: [number, number]; timbres: Timbre[]; mode?: Mode }
   | { anchor: true; anchorMidi?: number };
-export const HUM_GENERATOR_VERSION = 1;
+// 2: the voice-led cadence (1: root-position block chords); otherwise unchanged.
+export const HUM_GENERATOR_VERSION = 2;
 export const SELF_GRADES = ['nailed', 'close', 'missed'] as const;
 /** A4, the tuning note: the anchor until the learner picks one. */
 export const DEFAULT_ANCHOR_MIDI = 69;

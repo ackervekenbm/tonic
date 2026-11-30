@@ -8,7 +8,8 @@ import type { BaseQuestion } from './kinds';
 
 /** `mode`: the key and cadence the chord is heard in (none: major). */
 export type ChordIdParams = { chords: Roman[]; mode?: Mode; register: [number, number]; timbres: Timbre[] };
-export const CHORD_ID_GENERATOR_VERSION = 1;
+// 2: the voice-led cadence (1: root-position block chords); otherwise unchanged.
+export const CHORD_ID_GENERATOR_VERSION = 2;
 /**
  * Skill ids are slugs: the numeral lower-cased, a flat as b, ° dropped (`chord.iv.major`, `chord.bvii.major`,
  * `chord.vii.major` for vii°). i and iv are always minor; where the mode's own I or IV is major they would share its

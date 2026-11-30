@@ -17,8 +17,9 @@ export interface ArrangementOptions {
 }
 
 const BEATS = 4;
-// Levels picked so a full mix (kick, snare, hat, bass, three chord notes, melody) peaks under 1.
-const VEL = { kick: 0.7, snare: 0.6, bass: 0.6, chords: 0.22, melody: 0.55 } as const;
+// Levels picked so the chords sit within about 4 dB of the drums (harmony is the answer in several exercises) and a
+// full mix peaks under the limiter's 0.8 knee; the render test holds both.
+const VEL = { kick: 0.55, snare: 0.45, hat: 0.75, bass: 0.75, chords: 0.4, melody: 0.55 } as const;
 const HIT = 0.05; // percussion ignores duration; kept short so nothing runs past the last bar
 
 /**
@@ -49,7 +50,7 @@ export function arrangement(opts: ArrangementOptions): NoteEvent[] {
       for (const midi of voicing) out.push({ midi, time: t0 + at! * beat, duration: len! * beat, velocity: VEL.chords, timbre: t.chords, part: 'chords' });
     for (const at of pop ? [0, 2] : [0]) hit('kick', t0 + at * beat, VEL.kick);
     for (const at of pop ? [1, 3] : [2]) hit('snare', t0 + at * beat, VEL.snare);
-    for (let at = 0; at < BEATS; at += pop ? 0.5 : 1) hit('hat', t0 + at * beat, 0.25 + 0.15 * rng.next());
+    for (let at = 0; at < BEATS; at += pop ? 0.5 : 1) hit('hat', t0 + at * beat, VEL.hat * (0.25 + 0.15 * rng.next()));
   }
   if (bars > 1 && rng.next() < 0.5) hit('snare', (bars * BEATS - 0.5) * beat, VEL.snare * 0.6); // a pickup on the last "and"
   melody.slice(0, bars * BEATS).forEach((d, i) =>

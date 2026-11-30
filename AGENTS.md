@@ -12,8 +12,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `packages/engine` — music theory (`theory.ts`; modes `major`, `minor`,
   `mixolydian`, `dorian` with `MODE_OFFSETS`, `KEYS`/`MINOR_KEYS`, `scaleOf`
   spelling minor by `MINOR_SPELLING` and the modes by their parent major,
-  `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode: i–iv–V–i,
-  I–♭VII–♭VII–I, i–IV–IV–i; degree-id, hum and dictation take an optional
+  `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode, voice-led (common tones held, upper voices
+  near home, the bass on the roots): I–IV–V–I, i–iv–V–i, Mixolydian I–♭VII–IV–I, Dorian i–♭VII–IV–i (not i–IV–♭VII, the
+  relative major's ii–V–I), generator versions bumped to the voice-led cadence (degree-id, hum, chord-id, tonic-name, mode-id 2, dictation 3; fixtures
+  `degree-id-v2.json`, `dictation-v3.json`); degree-id, hum and dictation take an optional
   `mode`, none meaning major, skills `degree.<d>.<mode>`; chord numerals `ROMANS` = I ii iii IV V vi vii° bVII iv bVI i,
   each an absolute shape (`ROMAN_ROOT` semitones above home in major terms, `ROMAN_QUALITY`) whatever the mode, except
   I, IV and V, which `triad` builds from the mode's scale (minor's i, iv and harmonic V); `romanLabel(r, mode?)` shows
@@ -29,8 +31,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots in octave 2, close-voiced chords, kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
-  velocities and a last-bar pickup; a full mix peaks under 1 in the render test) and the Web Audio
-  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `'click'`, `'kick'`, `'snare'` (bandpassed noise plus a 180 Hz body) and `'hat'` (high-passed noise) are percussion voices for `play()`, not content timbres; `play` uses an event's `voice`, else its `timbre`, else the call's, so one call mixes parts; every `play`/`playNow` voice goes through one limiter per context (a `DynamicsCompressor` at −3 dB, ratio 20, its makeup gain trimmed off, then a soft clipper linear to 0.8 and under 0.95), while the drone and `attachMedia` keep their own path; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
+  velocities and a last-bar pickup; levels set so the chords sit about 4 dB under the drums; the render test, on the real piano samples, holds chords
+  within 6 dB of the drums and a full mix under the 0.8 clipper knee) and the Web Audio
+  engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `LEVEL` sets each timbre's peak so a cadence
+  measures the same RMS (about −25 dBFS) on piano, synth, organ and pluck, within 2 dB in the render test; `'click'`, `'kick'`, `'snare'` (bandpassed noise plus a 180 Hz body) and `'hat'` (high-passed noise) are percussion voices for `play()`, not content timbres; `play` uses an event's `voice`, else its `timbre`, else the call's, so one call mixes parts; every `play`/`playNow` voice goes through one limiter per context (a `DynamicsCompressor` at −3 dB, ratio 20, its makeup gain trimmed off, then a soft clipper linear to 0.8 and under 0.95), while the drone and `attachMedia` keep their own path; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
   `analyser/` is the in-house key analyser (pure TS, no DOM or Web Audio types,
   so it runs in a worker or Node): `chroma.ts` (8192-point FFT at 11025 Hz,
   spectral peaks log-compressed into treble 65–2000 Hz and bass 40–260 Hz
@@ -61,12 +65,14 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `drone: true` plays over a held low home instead of a cadence, and `notes`
   take a held `chord`. `minor-modes.ts`
   (Minor & modes): mode-id major/minor on cadences then phrases, minor degrees
-  (`degree.<d>.minor`, ear) and a minor hum, relative vs parallel keys with
-  `key-signature` `mode: 'minor'` (skill `theory.key-signatures.minor`), minor
+  (`degree.<d>.minor`, ear) and a minor hum, `minor-two-sevens` (pages only: the cadence's raised 7 against the
+  scale's ♭7, by ear), relative keys (`minor-relative-parallel`, the old id of the lesson it was split from, so seen and
+  done carry over) with `key-signature` `mode: 'minor'` (skill `theory.key-signatures.minor`), then `minor-parallel`
+  (pages only: C major, its relative A minor and its parallel C minor side by side), minor
   pentatonic dictation (`melody.pentatonic.minor`, degrees 1 ♭3 4 5 ♭7, the
   blues ♭3 taught with a `notes` example), then the modes: `modes-aeolian` (pages
   only: natural minor with its own cadence, an example `{ cadence: true, mode:
-  'minor', natural: true }`, also on `degrees`, plays i–♭VI–♭VII–i via the engine's
+  'minor', natural: true }`, also on `degrees`, plays i–♭VII–iv–i via the engine's
   `cadence(key, tonic, true)`), `modes-mixolydian` and `modes-dorian` (degree-id
   1 5 ♭7 / 1 ♭3 6 in the mode, skills `degree.<d>.mixolydian|dorian`, and a
   phrase mode-id against the parent), `modes-which` (phrase mode-id with all four)

@@ -92,19 +92,22 @@ function spellPc(n: string): number {
   return (((base + acc) % 12) + 12) % 12;
 }
 
-// [root offset, third] per chord. Minor: i–iv–V–i (harmonic V); Mixolydian I–♭VII–I and Dorian i–IV–i, the middle chord held for two.
-const CADENCES: Record<Mode, [number, number][]> = {
-  major: [[0, 4], [5, 4], [7, 4], [0, 4]],
-  minor: [[0, 3], [5, 3], [7, 4], [0, 3]],
-  mixolydian: [[0, 4], [10, 4], [10, 4], [0, 4]],
-  dorian: [[0, 3], [5, 4], [5, 4], [0, 3]],
+// Each chord as [bass, ...upper voices] in semitones from home, voice-led: common tones held, the rest moving by step
+// (C major: C3 | C4 E4 G4, F3 | C4 F4 A4, G3 | B3 D4 G4, C3 | C4 E4 G4), the bass on the roots. Major I–IV–V–I and
+// minor i–iv–V–i (harmonic V). The modes share one shape, I–♭VII–IV–I, each in its own qualities: ♭VII–IV–I falls by
+// fourths into home, each chord the IV of the next, and the colour note sits on top (♭7 in ♭VII, then 6 or ♭6).
+const CADENCES: Record<Mode, number[][]> = {
+  major: [[-12, 0, 4, 7], [-7, 0, 5, 9], [-5, -1, 2, 7], [-12, 0, 4, 7]],
+  minor: [[-12, 0, 3, 7], [-7, 0, 5, 8], [-5, -1, 2, 7], [-12, 0, 3, 7]],
+  mixolydian: [[-12, 0, 4, 7], [-14, 2, 5, 10], [-7, 0, 5, 9], [-12, 0, 4, 7]],
+  dorian: [[-12, 0, 3, 7], [-14, 2, 5, 10], [-7, 0, 5, 9], [-12, 0, 3, 7]],
 };
-// Aeolian, natural minor's own: i–♭VI–♭VII–i, no borrowed leading tone (lesson examples only).
-const AEOLIAN: [number, number][] = [[0, 3], [8, 4], [10, 4], [0, 3]];
-/** The mode's cadence; `natural` (minor only) plays Aeolian's i–♭VI–♭VII–i instead. */
+// Aeolian, natural minor's own: i–♭VII–iv–i, no borrowed leading tone (lesson examples only).
+const AEOLIAN = [[-12, 0, 3, 7], [-14, 2, 5, 10], [-7, 0, 5, 8], [-12, 0, 3, 7]];
+/** The mode's cadence; `natural` (minor only) plays Aeolian's i–♭VII–iv–i instead. */
 export function cadence(key: Key, tonicMidi: number, natural = false): NoteEvent[] {
-  return (natural && key.mode === 'minor' ? AEOLIAN : CADENCES[key.mode]).flatMap(([root, third], i) =>
-    chord(tonicMidi, root, third).map((midi) => ({ midi, time: i * 0.6, duration: 0.55, velocity: 0.7 })));
+  return (natural && key.mode === 'minor' ? AEOLIAN : CADENCES[key.mode]).flatMap((notes, i) =>
+    notes.map((n) => ({ midi: tonicMidi + n, time: i * 0.6, duration: 0.55, velocity: 0.7 })));
 }
 
 /** The key's signature, from its spelling (`KEY_SPELLING`: F# is 6 sharps, Db 5 flats); minor and the modes share their parent major's. */
@@ -145,7 +148,7 @@ export const CHORD_ROMANS: Record<Mode, readonly Roman[]> = {
 };
 const MODAL_INDEX: Partial<Record<Roman, number>> = { I: 0, IV: 3, V: 4 };
 /**
- * The chord in root position as the cadence voices it. I, IV and V take their quality from the mode's scale (minor's V
+ * The chord in root position (`chord`). I, IV and V take their quality from the mode's scale (minor's V
  * is major, harmonic minor); every other numeral is its fixed shape (`ROMAN_ROOT`, `ROMAN_QUALITY`) whatever the mode.
  */
 export function triad(key: Key, roman: Roman, tonicMidi: number): number[] {
@@ -161,7 +164,7 @@ export function romanLabel(r: Roman, mode: Mode = 'major'): string {
   const label = r.replace('b', '♭');
   return third! - root! === 3 ? label.toLowerCase() : label;
 }
-/** A root-position triad as the cadence voices it: the root an octave below the tonic, then root, third and fifth above it. */
+/** A root-position triad: the root an octave below the tonic, then root, third and fifth above it. */
 const chord = (tonicMidi: number, root: number, third: number, fifth = 7) => {
   const bass = tonicMidi - 12 + root;
   return [bass, bass + 12, bass + 12 + third, bass + 12 + fifth];

@@ -48,25 +48,42 @@ describe('modes in theory', () => {
     expect(noteName(71, { tonic: 0, mode: 'minor' }, 'letter')).toBe('B');
     expect(noteName(68, Am, 'letter')).toBe('G#');
   });
-  it('cadences: minor i–iv–V–i with G♯, Mixolydian I–♭VII–I, Dorian i–IV–i', () => {
+  it('cadences: minor i–iv–V–i with G♯, Mixolydian I–♭VII–IV–I, Dorian i–♭VII–IV–i, Aeolian i–♭VII–iv–i', () => {
     const am = cadence(Am, 57);
     expect(at(am, 0)).toEqual([45, 57, 60, 64]);
-    expect(at(am, 0.6)).toEqual([50, 62, 65, 69]);
-    expect(at(am, 1.2)).toEqual([52, 64, 68, 71]); // E G♯ B
+    expect(at(am, 0.6)).toEqual([50, 57, 62, 65]); // D minor over D, A held
+    expect(at(am, 1.2)).toEqual([52, 56, 59, 64]); // E G♯ B over E
     expect(at(am, 1.8)).toEqual([45, 57, 60, 64]);
+    const pcs = (ev: ReturnType<typeof cadence>) => [0, 0.6, 1.2, 1.8].map((t) => at(ev, t).map((m) => m % 12));
     const g = cadence(Gmix, 55);
-    expect(at(g, 0.6).map((m) => m % 12)).toEqual([5, 5, 9, 0]); // F major
-    expect(at(g, 1.2)).toEqual(at(g, 0.6));
+    expect(pcs(g)).toEqual([[7, 7, 11, 2], [5, 9, 0, 5], [0, 7, 0, 4], [7, 7, 11, 2]]); // G F C G
     const d = cadence(Ddor, 50);
-    expect(at(d, 0)).toEqual([38, 50, 53, 57]);
-    expect(at(d, 0.6).map((m) => m % 12)).toEqual([7, 7, 11, 2]); // G major
-    // Aeolian (natural minor): i–♭VI–♭VII–i, no G♯; other modes ignore `natural`.
+    expect(pcs(d)).toEqual([[2, 2, 5, 9], [0, 4, 7, 0], [7, 2, 7, 11], [2, 2, 5, 9]]); // Dm C G Dm, G major's B on top
+    // Aeolian (natural minor): i–♭VII–iv–i, no G♯; other modes ignore `natural`.
     const aeo = cadence(Am, 57, true);
-    expect([0, 0.6, 1.2, 1.8].map((t) => at(aeo, t).map((m) => m % 12))).toEqual([[9, 9, 0, 4], [5, 5, 9, 0], [7, 7, 11, 2], [9, 9, 0, 4]]);
+    expect(pcs(aeo)).toEqual([[9, 9, 0, 4], [7, 11, 2, 7], [2, 9, 2, 5], [9, 9, 0, 4]]);
     expect(cadence(Gmix, 55, true)).toEqual(g);
     [am, g, d, aeo].forEach((ev) => expect(ev).toHaveLength(16));
     expect(triad(Am, 'V', 57)).toEqual([52, 64, 68, 71]);
     expect(triad(Am, 'I', 57)).toEqual([45, 57, 60, 64]);
+  });
+  it('every cadence is voice-led: the bass on the roots within an octave below home, upper voices near home moving at most 3 half steps, no parallel fifths or octaves, home chord first and last', () => {
+    const chordsOf = (ev: ReturnType<typeof cadence>) => [0, 0.6, 1.2, 1.8].map((t) => at(ev, t));
+    for (const ev of [...(['major', 'minor', 'mixolydian', 'dorian'] as const).map((mode) => cadence({ tonic: 0, mode }, 60)), cadence(Am, 60, true)]) {
+      const chords = chordsOf(ev);
+      expect(chords[3]).toEqual(chords[0]);
+      for (const [bass, ...upper] of chords) {
+        expect(bass! >= 46 && bass! <= 55).toBe(true);
+        for (const m of upper) expect(m >= 58 && m <= 70).toBe(true);
+      }
+      for (let i = 1; i < 4; i++) for (let v = 1; v < 4; v++) expect(Math.abs(chords[i]![v]! - chords[i - 1]![v]!)).toBeLessThanOrEqual(3);
+      // No parallel fifths or octaves between any two voices that move.
+      for (let i = 1; i < 4; i++) for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+        const [p, q] = [chords[i - 1]!, chords[i]!].map((c) => (c[b]! - c[a]!) % 12);
+        const moved = chords[i - 1]![a] !== chords[i]![a] || chords[i - 1]![b] !== chords[i]![b];
+        expect(moved && p === q && (p === 7 || p === 0)).toBe(false);
+      }
+    }
   });
 });
 
