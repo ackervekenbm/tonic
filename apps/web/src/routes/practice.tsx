@@ -297,11 +297,11 @@ export function PracticeRun({
           {isSilent(s.question) ? (
             // Nothing plays until the answer, so no gate: the answer's tap unlocks sound for its feedback note.
             <div className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
-              <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && s.firstOfTemplate} />
+              <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && guidedHere(s)} />
             </div>
           ) : (
             <SoundGate>
-              <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && s.firstOfTemplate} />
+              <Player s={s} warmup={warmup} coached={warmup || !!testOut} guided={(warmup || !!testOut) && guidedHere(s)} />
             </SoundGate>
           )}
         </div>
@@ -309,6 +309,12 @@ export function PracticeRun({
     </>
   );
 }
+
+/** Its template's first question, unless an earlier one in the run already said the same guided lines (two hum templates). */
+export const guidedHere = (s: Pick<Session, 'question' | 'firstOfTemplate' | 'earlierTemplates'>) => {
+  const mine = guide(s.question.templateId);
+  return s.firstOfTemplate && !s.earlierTemplates.some((id) => mine !== null && guide(id) === mine);
+};
 
 /** `coached`: the run has coach lines; `guided`: this question shows them. */
 function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; coached: boolean; guided: boolean }) {

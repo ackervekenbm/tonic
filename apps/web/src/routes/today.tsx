@@ -12,7 +12,7 @@ import { content, findLesson } from '../practice/usePracticeSession';
 import { todayPlan } from '../practice/plan';
 import { getWeeklyGoal, hasWeeklyGoal, setWeeklyGoal } from '../progress/goal';
 import { isLessonSeen, seenLessons } from '../progress/seen';
-import { courseTemplates, testedOutCourses } from '../progress/testOut';
+import { courseTemplates, testedOutCourses, testOutTemplates } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 import { useTitle } from '../lib/title';
 
@@ -48,7 +48,7 @@ function Today() {
   const courseAt = content.courses.findIndex((c) => c.lessons.includes(lessonId));
   const skipCourse = content.courses[courseAt];
   const offerTestOut =
-    !!skipCourse && courseTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
+    !!skipCourse && testOutTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
   const skipTitle = skipCourse?.title;
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
   // One line per lesson whose skills are all mastered: its degrees ("degree.5.major" -> 5, "degree.3.minor" -> ♭3), or

@@ -105,7 +105,8 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     const params = { target: 'beat', bpm: [bpm, bpm], bars, register: [48, 76], timbres: ['piano'], ...(band && { groove: 'arrangement' }) };
     const q = generate({ id: 'example', kind: 'tap-beat', params }, newSeed()) as TapBeatQuestion;
     const { startsAt } = audio.play(q.groove, 'piano');
-    const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
+    // Lit when heard, not when scheduled: outputLatency covers the trip to the speaker (large on Bluetooth).
+    const at = (t: number) => (startsAt + t + audio.outputLatency() - audio.currentTime()) * 1000;
     // The count lights along: 1 to 4 in each bar.
     const beats = beatGrid(bpm, bars);
     return [...beats.map((t, i) => setTimeout(() => onLit(String((i % 4) + 1)), at(t))), setTimeout(() => onLit(null), at(beats.length * (60 / bpm)))];
@@ -126,7 +127,7 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
       for (let b = 0; b < bars; b++) lights.push({ time: offset + b * bar, label: romanLabel(progression[b % progression.length]!, mode) });
     }
     const { startsAt } = audio.play(events, 'piano');
-    const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
+    const at = (t: number) => (startsAt + t + audio.outputLatency() - audio.currentTime()) * 1000;
     return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + bar))]);
   }
   if (play !== 'cadence' && 'modulation' in play) {
@@ -192,7 +193,7 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     offset = Math.max(...events.map((e) => e.time + e.duration)) + 0.8;
   }
   const { startsAt } = audio.play(events, 'piano');
-  const at = (t: number) => (startsAt + t - audio.currentTime()) * 1000;
+  const at = (t: number) => (startsAt + t + audio.outputLatency() - audio.currentTime()) * 1000;
   return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + l.duration))]);
 }
 
@@ -296,7 +297,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
             // Always drawn (naming keys needs no sound); the page's first tap unlocks audio.
             p.figure === 'keyboard' ? (
               <div key={i} className="grid justify-items-start gap-3">
-                <Keyboard labels="names" playOnPress lit={p.lit} />
+                <Keyboard labels="names" blackNames playOnPress lit={p.lit} />
               </div>
             ) : p.figure === 'major-scale' ? (
               <figure key={i} aria-labelledby={`scale-${i}`} className="grid justify-items-start gap-3">

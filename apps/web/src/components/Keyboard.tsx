@@ -29,6 +29,7 @@ export function Keyboard({
   from = 48,
   to = 71,
   labels,
+  blackNames = false,
   keyRef,
   tonicMidi,
   lit = [],
@@ -44,6 +45,8 @@ export function Keyboard({
   to?: number;
   /** 'tonic': only home is labelled ("1"; needs `keyRef` and `tonicMidi`). */
   labels: 'none' | 'names' | 'degrees' | 'tonic';
+  /** With 'names': the black keys show their names too, both spellings stacked. */
+  blackNames?: boolean;
   keyRef?: Key;
   tonicMidi?: number;
   lit?: number[];
@@ -155,6 +158,8 @@ export function Keyboard({
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') move(m + 1);
           else if (e.key === 'ArrowLeft') move(m - 1);
+          else if (e.key === 'Home') move(from);
+          else if (e.key === 'End') move(to);
           else return;
           e.preventDefault();
         }}
@@ -173,7 +178,16 @@ export function Keyboard({
         {/* A lit white key's outline frames only the part below the black keys, so it never turns L-shaped. */}
         {isLit && !black && <span aria-hidden className="pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ring-key-black" />}
         {marked === m && <span aria-hidden className="size-2 rounded-full bg-current" />}
-        {labels === 'names' && <span aria-hidden>{black ? '' : nameOf(m)}</span>}
+        {labels === 'names' && !black && <span aria-hidden>{nameOf(m)}</span>}
+        {labels === 'names' && black && blackNames && (
+          <span aria-hidden className="flex flex-col items-center text-[0.65rem] leading-tight">
+            {nameOf(m)
+              .split(' / ')
+              .map((n) => (
+                <span key={n}>{n}</span>
+              ))}
+          </span>
+        )}
         {(labels === 'degrees' || (labels === 'tonic' && d === '1')) && d && <span aria-hidden>{degreeLabel(keyRef!, d)}</span>}
       </button>
     );

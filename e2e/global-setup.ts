@@ -11,6 +11,7 @@ export const USER = { email: 'e2e@tonic.test', name: 'E2E', password: 'e2e-passw
 // A second account, so each spec starts from an empty history.
 export const OFFLINE_USER = { email: 'offline@tonic.test', name: 'Offline', password: USER.password };
 export const LAYOUT_USER = { email: 'layout@tonic.test', name: 'Layout', password: USER.password };
+export const DEGREE_USER = { email: 'degree@tonic.test', name: 'Degree', password: USER.password };
 
 // PGlite is single-process: seed the user with the CLI first, then start the server on the same dir.
 export default async function globalSetup() {
@@ -25,7 +26,7 @@ export default async function globalSetup() {
     STATIC_DIR: join(root, 'apps/web/dist'),
     TONIC_PASSWORD: USER.password,
   };
-  for (const u of [USER, OFFLINE_USER, LAYOUT_USER])
+  for (const u of [USER, OFFLINE_USER, LAYOUT_USER, DEGREE_USER])
     execFileSync('node', ['apps/api/dist/cli.js', 'create-user', '--email', u.email, '--name', u.name], { cwd: root, env, stdio: 'inherit' });
   const server = spawn('node', ['apps/api/dist/server.js'], { cwd: root, env, stdio: 'inherit' });
   for (let i = 0; ; i++) {

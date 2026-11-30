@@ -128,6 +128,20 @@ describe('Keyboard', () => {
     c.focus();
     fireEvent.keyDown(c, { key: 'ArrowRight' });
     expect(screen.getByRole('button', { name: 'C♯3 / D♭3' })).toHaveFocus();
+    const keys = screen.getAllByRole('button');
+    fireEvent.keyDown(keys[1]!, { key: 'End' });
+    expect(keys.at(-1)).toHaveFocus();
+    fireEvent.keyDown(keys.at(-1)!, { key: 'Home' });
+    expect(keys[0]).toHaveFocus();
+  });
+
+  it('shows black-key names, stacked, only with blackNames', () => {
+    const { unmount } = render(ui({ labels: 'names' }));
+    expect(screen.queryByText('C♯')).toBeNull();
+    unmount();
+    render(ui({ labels: 'names', blackNames: true }));
+    expect(screen.getAllByText('C♯').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('D♭').length).toBeGreaterThan(0);
   });
 
   it('marks lit keys with aria-current and names degrees', () => {

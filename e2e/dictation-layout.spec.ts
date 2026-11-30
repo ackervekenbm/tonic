@@ -1,10 +1,11 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { loadContent } from '../packages/content/src';
 import { align, generate, type DictationQuestion } from '../packages/engine/src';
 import { LAYOUT_USER } from './global-setup';
+import { afterCadence, SPY } from './sound';
 
 // Long dictation feedback on a phone, with a missed and an extra note: everything in view, nothing scrolled away.
 // A layout check needs a real browser (jsdom has no layout), so it runs here, on the built app.
@@ -30,35 +31,6 @@ const SEEDED = `(() => {
   };
 })();`;
 
-// Records the piano samples the app starts (window.__notes), to learn the phrase it played.
-const SPY = `(() => {
-  const PC = { C: 0, Ds: 3, Fs: 6, A: 9 };
-  const urls = new WeakMap(), files = new WeakMap();
-  const ab = Response.prototype.arrayBuffer;
-  Response.prototype.arrayBuffer = async function () { const b = await ab.call(this); urls.set(b, this.url); return b; };
-  const dec = BaseAudioContext.prototype.decodeAudioData;
-  BaseAudioContext.prototype.decodeAudioData = async function (b, ...r) { const u = urls.get(b); const out = await dec.call(this, b, ...r); if (u) files.set(out, u); return out; };
-  window.__notes = [];
-  const start = AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start = function (when, ...r) {
-    const m = this.buffer && files.get(this.buffer)?.match(/\\/(A|C|Ds|Fs)(\\d)\\.mp3/);
-    if (m) window.__notes.push({ when: +(when || 0).toFixed(2), midi: Math.round(12 * (+m[2] + 1) + PC[m[1]] + 12 * Math.log2(this.playbackRate.value)) });
-    return start.call(this, when, ...r);
-  };
-})();`;
-
-// The phrase as degrees: the notes after the cadence's last chord (3 or more notes at once), home its bass (I).
-async function phrase(page: Page): Promise<string[]> {
-  const notes = await page.evaluate(() => (window as unknown as { __notes: { when: number; midi: number }[] }).__notes);
-  const at = new Map<number, number[]>();
-  for (const n of notes) at.set(n.when, [...(at.get(n.when) ?? []), n.midi]);
-  const groups = [...at.entries()].sort((a, b) => a[0] - b[0]).map(([, ms]) => ms.sort((a, b) => a - b));
-  const chords = groups.flatMap((g, i) => (g.length >= 3 ? [i] : []));
-  const root = groups[chords.at(-1)!]![0]! % 12;
-  const DEGREE: Record<number, string> = { 0: '1', 2: '2', 4: '3', 5: '4', 7: '5', 9: '6', 11: '7' };
-  return groups.slice(chords.at(-1)! + 1).map((g) => DEGREE[(g[0]! - root + 120) % 12]!);
-}
-
 for (const [name, viewport] of [['iPhone 13', { width: 390, height: 664 }], ['iPhone SE', { width: 320, height: 568 }]] as const) {
   test.describe(name, () => {
     test.use({ viewport, isMobile: true, hasTouch: true });
@@ -81,7 +53,7 @@ for (const [name, viewport] of [['iPhone 13', { width: 390, height: 664 }], ['iP
       await yes.click();
 
       await expect(page.getByRole('button', { name: 'Note 1: empty' })).toBeEnabled({ timeout: 30_000 });
-      const notes = await phrase(page);
+      const notes = await afterCadence(page);
       expect(notes).toHaveLength(16);
       for (const d of slip(notes)) await page.getByRole('button', { name: `Degree ${d}`, exact: true }).first().click();
       await page.getByRole('button', { name: 'Check' }).click();

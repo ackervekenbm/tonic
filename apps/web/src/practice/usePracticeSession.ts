@@ -210,7 +210,8 @@ export function usePracticeSession(
     // A preview or Replay still running would play out of time with the feedback; a note the pad just struck rings on.
     if (!sounding) engine.stopAll();
     const { startsAt } = engine.play(played, q.timbre ?? 'piano');
-    const at = (time: number) => (startsAt + time - engine.currentTime()) * 1000;
+    // Lit when heard: outputLatency is the delay from the scheduled time to the speaker (large on Bluetooth).
+    const at = (time: number) => (startsAt + time + engine.outputLatency() - engine.currentTime()) * 1000;
     if (sounding) setLit(d);
     lights.current = [
       ...played.map((e, i) => setTimeout(() => setLit(sound.lit(q, e.midi, i + (sounding ? 1 : 0), d)), at(e.time))),
@@ -283,9 +284,11 @@ export function usePracticeSession(
 
   // This question is its template's first in the run: a test-out guides it (a bass degree-id differs from a melody one).
   const firstOfTemplate = questions.findIndex((x) => x.templateId === q.templateId) === index;
+  /** The templates of the questions before this one, in order. */
+  const earlierTemplates = questions.slice(0, index).map((x) => x.templateId);
   const right = answered.filter((a) => a.correct).length;
   /** The template of each wrong answer, in order. */
   const missed = answered.filter((a) => a.correct === false).map((a) => a.templateId);
 
-  return { phase, question: q, index, total: questions.length, firstOfTemplate, right, missed, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
+  return { phase, question: q, index, total: questions.length, firstOfTemplate, earlierTemplates, right, missed, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
 }

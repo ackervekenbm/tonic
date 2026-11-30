@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('better-auth/react', () => ({ createAuthClient: () => ({ signOut: vi.fn(), useSession: vi.fn() }) }));
 
 import { renderHook, waitFor } from '@testing-library/react';
-import { authClient, clearSignOutPending, forgetLastUser, signOut, useSession, withOfflineUser } from '../src/lib/auth';
+import { authClient, clearSignOutPending, forgetLastUser, signOut, signOutSettled, useSession, withOfflineUser } from '../src/lib/auth';
 
 type State = Parameters<typeof withOfflineUser>[0];
 const user = { id: 'u1', email: 'a@example.com', name: 'A', image: null };
@@ -131,6 +131,21 @@ describe('sign-out that cannot reach the server', () => {
     await new Promise((r) => setTimeout(r));
     window.dispatchEvent(new Event('online'));
     await waitFor(() => expect(out).toHaveBeenCalledTimes(2));
+  });
+
+  it('a sign-in waits for a retried sign-out in flight, whose response clears the cookie', async () => {
+    online(true);
+    localStorage.setItem('tonic.signOutPending', '1');
+    sessionIs(signedIn);
+    let finish!: (v: unknown) => void;
+    vi.mocked(authClient.signOut).mockReturnValue(new Promise((r) => (finish = r)) as never);
+    renderHook(() => useSession());
+    let settled = false;
+    void signOutSettled().then(() => (settled = true));
+    await new Promise((r) => setTimeout(r));
+    expect(settled).toBe(false);
+    finish({ data: { success: true }, error: null });
+    await waitFor(() => expect(settled).toBe(true));
   });
 
   it('a fresh sign-in clears the flag, so the session is reported', () => {
