@@ -17,6 +17,7 @@ const slip = (notes: string[]) => [notes[0]!, ...notes.slice(2, -1), notes.at(-1
 const template = loadContent().templates.find((t) => t.id === 'dict-12-16')!;
 const SEEDS: number[] = [];
 for (let seed = 1; SEEDS.length < 3; seed++) {
+  if (seed > 2000) throw new Error(`only ${SEEDS.length} of 3 seeds with a 16-note phrase that lines up in 2000`);
   const q = generate(template, seed) as DictationQuestion;
   if (q.notes.length === 16 && align(q, slip(q.notes).join('-')).filter((a) => a.mine === null).length === 1) SEEDS.push(seed);
 }

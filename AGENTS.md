@@ -304,8 +304,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `modulation.<move>`, in test-outs; buttons Up a half step / Up a whole step / To the relative minor / Up a fourth,
   keys 1–n, a warm-up tap plays that move (its "Play" hint gone once answered, as in progression-id); Play tonic plays the first home; the
   feedback names the move mid-sentence ("it was up a fourth") and both keys ("From C major to F major", `modulationNames`: the new key on the letter
-  the interval reaches, F major up a whole step G major, both keys with at most six sharps or flats as the course shows them; past that the
-  first key takes its other name if both then fit, F♯ up a whole step is "G♭ major to A♭ major", else each key keeps its usual name, B♭ to B, D♭ to D); feedback plays the first home then the
+  the interval reaches, F major up a whole step G major, B up a whole step C♯ major, up to seven sharps or flats; past that the first key
+  takes its other name, F♯ up a whole step is "G♭ major to A♭ major"; a half step keeps to six at most, else each key keeps its usual
+  name, B♭ to B, D♭ to D); feedback plays the first home then the
   chosen move's new one, and when wrong the first home and the right new one), `key-signature` (name the major key of a
   signature; silent, theory; `mode: 'minor'` names the minor key, its
   explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
