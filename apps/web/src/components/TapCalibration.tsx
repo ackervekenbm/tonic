@@ -4,7 +4,7 @@
 import { Trans } from '@lingui/react/macro';
 import { beatGrid, CALIBRATION, calibrateOffset, type NoteEvent } from '@tonic/engine';
 import { useEffect, useRef, useState } from 'react';
-import { audio } from '../lib/audio';
+import { audio, useAudioState } from '../lib/audio';
 import { setTapOffset } from '../lib/tapOffset';
 
 const CLICKS: NoteEvent[] = beatGrid(CALIBRATION.bpm, CALIBRATION.clicks / 4).map((time) => ({ midi: 0, time, duration: 0.03, velocity: 1 }));
@@ -14,7 +14,7 @@ const btn =
 
 type Phase = { at: 'idle' } | { at: 'running'; beat: number } | { at: 'done'; offset: number | null };
 
-/** Tap along 12 clicks at 90 bpm; saves this device's tap offset (scored from the 5th click). Needs audio unlocked. */
+/** Tap along 12 clicks at 90 bpm; saves this device's tap offset (scored from the 5th click). Start unlocks audio first. */
 export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void }) {
   const [phase, setPhase] = useState<Phase>({ at: 'idle' });
   const taps = useRef<number[]>([]);
@@ -22,7 +22,18 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
   const tapButton = useRef<HTMLButtonElement>(null);
   const again = useRef<HTMLButtonElement>(null);
   const running = phase.at === 'running';
-  useEffect(() => () => cleanup.current(), []);
+  const sound = useAudioState();
+  const [waiting, setWaiting] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const gone = useRef(false);
+  const tries = useRef(0);
+  useEffect(
+    () => () => {
+      gone.current = true;
+      cleanup.current();
+    },
+    [],
+  );
   // The focused control unmounts at each switch: Tap while running, then Try again.
   useEffect(() => {
     if (running) tapButton.current?.focus();
@@ -66,6 +77,40 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
     setPhase({ at: 'running', beat: 0 });
   };
 
+  // Sound stopped mid-run (iOS interruption, a suspended context): the clicks went silent, so stop and say so.
+  useEffect(() => {
+    if (!running || sound === 'ready') return;
+    cleanup.current();
+    setPhase({ at: 'idle' });
+    setPaused(true);
+  }, [running, sound]);
+
+  // Start is the tap that unlocks audio, so no sound pill: the clicks are scheduled only once the context runs, which
+  // keeps the click times on a running audio clock. unlock() may resolve with the context still interrupted, so the
+  // state is checked again; Start stays tappable while loading, since unlock() is safe to call again.
+  const begin = () => {
+    setPaused(false);
+    const id = ++tries.current;
+    if (audio.getState() === 'ready') return start();
+    setWaiting(true);
+    const settle = (ok: boolean) => {
+      if (gone.current || id !== tries.current) return;
+      setWaiting(false);
+      if (ok && audio.getState() === 'ready') start();
+      else {
+        setPhase({ at: 'idle' }); // one message: the paused one replaces a last result
+        setPaused(true);
+      }
+    };
+    audio.unlock().then(
+      () => settle(true),
+      (err: unknown) => {
+        console.error('audio unlock failed', err);
+        settle(false);
+      },
+    );
+  };
+
   const beat = running ? phase.beat : 0;
   const total = CALIBRATION.clicks;
   const ms = phase.at === 'done' ? phase.offset : null;
@@ -95,6 +140,7 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
         </p>
       )}
       <p role="status" aria-live="polite">
+        {paused && <Trans>Sound paused — tap Start again</Trans>}
         {phase.at === 'done' &&
           (ms === null ? (
             <Trans>Let's try that again</Trans>
@@ -106,8 +152,8 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
       </p>
       {!running && (
         <div>
-          <button ref={again} type="button" className={`${btn} bg-accent text-on-accent`} onClick={start}>
-            {phase.at === 'done' ? <Trans>Try again</Trans> : <Trans>Start</Trans>}
+          <button ref={again} type="button" aria-busy={waiting} className={`${btn} bg-accent text-on-accent`} onClick={begin}>
+            {waiting ? <Trans>Loading sounds…</Trans> : phase.at === 'done' ? <Trans>Try again</Trans> : <Trans>Start</Trans>}
           </button>
         </div>
       )}

@@ -122,6 +122,8 @@ describe('practice screen', () => {
     expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ of 20 counted so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
+    // Why a skill can count more answers than it was asked, and how long a session is.
+    expect(screen.getByText(/^A wrong pick also counts as a miss for the answer you picked\. This session had 20 questions; Practise again asks 20\.$/)).toBeInTheDocument();
   });
 
   // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.
@@ -226,6 +228,7 @@ describe('practice screen', () => {
     await open('/practice/home-1-vs-5', 'practised', past(20, 20));
     await playAllHome();
     expect(await screen.findByText('Next review in 3 days')).toBeInTheDocument();
+    expect(screen.queryByText(/A wrong pick/)).toBeNull(); // every pick right: nothing counted elsewhere
     expect(screen.queryByText(/Up from/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
     // Degree 5 isn't mastered, so the lesson isn't done: practise it again rather than move on.

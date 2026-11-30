@@ -95,9 +95,12 @@ export function FindKey({
     const a = { tonic, mode };
     setChecked(a);
     onCheck?.({ tonic, mode: mode === '?' ? 'major' : mode });
-    reveal.current?.focus(); // always mounted, so it can take focus now
     if (verified) record(a, { correct: gradeSong(tonic, mode, verified) });
   };
+  // Focused once its text is in, so focusing scrolls the whole card into view (clear of the tab bar: scroll-mb).
+  useEffect(() => {
+    if (checked) reveal.current?.focus();
+  }, [checked]);
   const again = () => {
     setChecked(null);
     setLogged(false);
@@ -130,6 +133,7 @@ export function FindKey({
           from={FROM}
           to={FROM + 11}
           labels="names"
+          label={t`Home`}
           playOnPress
           lit={tonic === null ? [] : [FROM + tonic]}
           onKey={(m) => {
@@ -162,7 +166,11 @@ export function FindKey({
         </button>
       )}
       {/* Always mounted, so the reveal (or "Still listening…") is announced when its text changes; focused at Check. */}
-      <div ref={reveal} tabIndex={-1} className={checked ? 'grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line focus-visible:outline-2 focus-visible:outline-ring' : ''}>
+      <div
+        ref={reveal}
+        tabIndex={-1}
+        className={checked ? 'grid scroll-mb-[calc(var(--tabbar-h)+var(--safe-bottom)+1rem)] gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line focus-visible:outline-2 focus-visible:outline-ring lg:scroll-mb-4' : ''}
+      >
         <div role="status" className="grid gap-1">
           {checked && verified && <VerifiedResult answer={checked} verified={verified} keyName={keyName} />}
           {checked && <OpinionLine analysis={opinion} keyName={keyName} />}

@@ -20,9 +20,19 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Inter has no ♭ ♮ ♯, so these three come from a Noto Music subset instead of a wide system fallback. */
+@font-face {
+  font-family: 'Noto Music';
+  font-style: normal;
+  font-display: swap; /* no weight range: semibold text gets a synthesised bold ♭ */
+  src: url('/fonts/noto-music-accidentals.woff2') format('woff2');
+  size-adjust: 125%; /* drawn small for a staff; this matches Inter's cap height */
+  unicode-range: U+266D-266F;
+}
+
 /* Dark is the default. Utilities read these vars, so the light theme only overrides them. */
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Noto Music', ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: #0b0b0d;
   --color-surface: #141417;

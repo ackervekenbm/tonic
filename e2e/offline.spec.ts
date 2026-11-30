@@ -26,7 +26,8 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
 
   // The lesson flow once online: warm-up, then the scored questions.
-  await page.getByRole('link', { name: 'Start lesson' }).click();
+  await page.getByRole('link', { name: 'Start practice' }).first().click();
+  await page.waitForURL(/\/learn\//);
   await page.getByRole('link', { name: 'Start practice' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
   // Naming keys is silent: no sound gate or audio check before it.

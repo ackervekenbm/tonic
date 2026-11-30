@@ -8,7 +8,6 @@ import { createLazyRoute, useNavigate } from '@tanstack/react-router';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
-import { SoundGate } from '../components/SoundGate';
 import { TapCalibration } from '../components/TapCalibration';
 import { getTapOffset } from '../lib/tapOffset';
 import { PracticeCalendar } from '../components/PracticeCalendar';
@@ -132,9 +131,7 @@ function AudioSetting() {
         </span>
       </div>
       {open && (
-        <SoundGate size="compact">
-          <TapCalibration onDone={setOffset} />
-        </SoundGate>
+        <TapCalibration onDone={setOffset} />
       )}
     </div>
   );

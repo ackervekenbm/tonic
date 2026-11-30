@@ -6,7 +6,7 @@ import { USER } from './global-setup';
 
 // The first lesson's status line: "Not started" until its attempts are on this device.
 const status = (page: import('@playwright/test').Page) =>
-  page.getByRole('img', { name: /skills mastered/ }).first().locator('..').locator('p.text-muted').innerText();
+  page.getByRole('img', { name: /abilities mastered/ }).first().locator('..').locator('p.text-muted').innerText();
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/login');
@@ -19,7 +19,8 @@ async function login(page: import('@playwright/test').Page) {
 test('practice, sync and re-login keep progress', async ({ page }) => {
   test.setTimeout(60_000); // five warm-up questions plus three scored ones
   await login(page);
-  await page.getByRole('link', { name: 'Start lesson' }).click();
+  await page.getByRole('link', { name: 'Start practice' }).first().click();
+  await page.waitForURL(/\/learn\//);
   await page.getByRole('link', { name: 'Start practice' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
   // Naming keys is silent: no sound gate or audio check before it.

@@ -127,6 +127,7 @@ describe('test out', () => {
     expect(screen.getByRole('heading', { name: 'Where it went wrong' })).toBeInTheDocument();
     const wrong = screen.getAllByRole('link', { name: / wrong$/ });
     expect(wrong[0]).toHaveAttribute('href', '/learn/home-1-vs-5');
+    expect(wrong[0]).toHaveAccessibleName(/^\S.*\S, \d+ wrong$/); // no stray space before the comma
     expect(wrong.reduce((n, a) => n + parseInt(a.querySelector('span:last-child')!.textContent!), 0)).toBe(20);
     expect(testedOutCourses(records as AttemptRecord[]).size).toBe(0);
   });

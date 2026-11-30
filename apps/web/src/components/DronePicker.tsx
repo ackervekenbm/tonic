@@ -73,6 +73,7 @@ export function DronePicker({ note }: { note?: { pc: PitchClass } | null }) {
         from={FROM}
         to={FROM + 11}
         labels="names"
+        label={t`Drone note`}
         lit={[FROM + pc]}
         onKey={(m) => {
           const p = (m % 12) as PitchClass;

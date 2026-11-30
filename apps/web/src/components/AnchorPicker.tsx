@@ -5,9 +5,8 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { Check, Play } from 'lucide-react';
 import { useState } from 'react';
 import { ANCHOR_LABEL_MAX, getAnchor, setAnchor, type Anchor } from '../lib/anchor';
-import { audio } from '../lib/audio';
+import { audio, useAudioState } from '../lib/audio';
 import { Keyboard } from './Keyboard';
-import { SoundGate } from './SoundGate';
 
 const pill =
   'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
@@ -17,6 +16,7 @@ const PRESETS: Anchor[] = [
   { midi: 40, label: 'E, the low E string' },
   { midi: 60, label: 'C, middle C' },
 ];
+const unlockFailed = (err: unknown) => console.error('audio unlock failed', err);
 const isPreset = (a: Anchor) => PRESETS.findIndex((p) => p.midi === a.midi && p.label === a.label);
 
 /** Choose the anchor note: three presets or your own song's first note (picked on the keyboard, with a label). Per user. */
@@ -30,8 +30,16 @@ export function AnchorPicker({ userId }: { userId: string }) {
     setState(a);
   };
   const choice = own ? 'own' : String(isPreset(anchor));
+  // No sound pill: any tap here unlocks audio (as on lesson pages), and Play waits for it.
+  const sound = useAudioState();
+  const unlockOnTap = sound === 'locked' || sound === 'interrupted' ? () => void audio.unlock().catch(unlockFailed) : undefined;
+  const play = () =>
+    void audio.unlock().then(
+      () => audio.playNow(anchor.midi, 'piano'),
+      unlockFailed,
+    );
   return (
-    <fieldset className="grid gap-3">
+    <fieldset className="grid gap-3" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
       <legend className="mb-3 font-medium">
         <Trans>Your anchor note</Trans>
       </legend>
@@ -79,12 +87,10 @@ export function AnchorPicker({ userId }: { userId: string }) {
           </label>
         </div>
       )}
-      <SoundGate size="compact">
-        <button type="button" onClick={() => audio.playNow(anchor.midi, 'piano')} className={`${pill} justify-self-start`}>
-          <Play aria-hidden className="size-4" />
-          <Trans>Play your anchor</Trans>
-        </button>
-      </SoundGate>
+      <button type="button" onClick={play} disabled={sound === 'loading'} className={`${pill} justify-self-start disabled:opacity-60`}>
+        <Play aria-hidden className="size-4" />
+        {sound === 'loading' ? <Trans>Loading sounds…</Trans> : <Trans>Play your anchor</Trans>}
+      </button>
     </fieldset>
   );
 }

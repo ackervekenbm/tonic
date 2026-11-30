@@ -21,6 +21,7 @@ function Learn() {
   const { mastery, practiced, attempts, loaded } = useMastery();
   const seen = seenLessons(useSession().data?.user.id ?? '');
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
+  const answeredTemplates = useMemo(() => new Set(attempts.map((a) => a.templateId)), [attempts]);
   // None once every lesson is done: nothing is up next, and no course opens by itself.
   const allDone = content.lessons.every((l) => isLessonDone(l, mastery, seen, testedOut, practiced));
   const next = loaded && !allDone ? nextLessonId(mastery, seen, testedOut, practiced) : null;
@@ -80,19 +81,28 @@ function Learn() {
               <ul className="mt-4 grid gap-3">
                 {lessons.map((lesson) => {
                   const mastered = lesson.skills.filter((s) => isMastered(mastery, s)).length;
-                  const started = lesson.exercises.some((t) => practiced.has(t));
+                  // Its own templates' answers, test-outs included; until then the ring stays empty too, even when its skills are shared.
+                  const answered = lesson.exercises.some((t) => answeredTemplates.has(t));
                   const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials >= MIN_TRIALS);
                   const pct = trials.length ? Math.round((trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length) * 100) : null;
-                  const progress = lesson.skills.length
-                    ? lesson.skills.reduce((n, s) => n + skillProgress(mastery.get(s)), 0) / lesson.skills.length
-                    : isLessonDone(lesson, mastery, seen, testedOut, practiced) ? 1 : 0;
+                  const done = isLessonDone(lesson, mastery, seen, testedOut, practiced);
+                  const progress = done
+                    ? 1
+                    : !answered || !lesson.skills.length
+                      ? 0
+                      : lesson.skills.reduce((n, s) => n + skillProgress(mastery.get(s)), 0) / lesson.skills.length;
                   const isNext = lesson.id === next;
                   return (
                     <li
                       key={lesson.id}
                       className={`relative flex items-center gap-4 rounded-2xl bg-surface p-4 transition-colors duration-[var(--dur-fast)] hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring ${isNext ? 'ring-2 ring-accent' : 'ring-1 ring-line'}`}
                     >
-                      <MasteryRing mastered={mastered} total={lesson.skills.length} progress={progress} />
+                      <MasteryRing
+                        mastered={mastered}
+                        total={lesson.skills.length}
+                        progress={progress}
+                        label={lesson.skills.length ? undefined : seen.has(lesson.id) ? t`Read` : t`Not read yet`}
+                      />
                       <div className="min-w-0 flex-1">
                         {isNext && (
                           <p className="text-xs font-semibold tracking-wide text-accent uppercase">
@@ -108,16 +118,14 @@ function Learn() {
                         <p className="text-sm text-muted tabular-nums">
                           {!lesson.exercises.length ? (
                             seen.has(lesson.id) ? <Trans>Read</Trans> : !skipped && <Trans>Not started</Trans>
-                          ) : !started ? (
+                          ) : !answered ? (
                             !skipped && <Trans>Not started</Trans>
+                          ) : done && lesson.skills.length && !skipped ? (
+                            <Trans>Mastered</Trans>
                           ) : pct === null ? (
-                            <Trans>
-                              {mastered}/{lesson.skills.length} skills mastered
-                            </Trans>
+                            <Trans>Practised</Trans>
                           ) : (
-                            <Trans>
-                              {mastered}/{lesson.skills.length} skills mastered · {pct}% right recently
-                            </Trans>
+                            <Trans>Practised · {pct}% right recently</Trans>
                           )}
                         </p>
                       </div>
