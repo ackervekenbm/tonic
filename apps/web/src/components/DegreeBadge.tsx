@@ -5,8 +5,8 @@ import { useLingui } from '@lingui/react/macro';
 import { degreeLabel, type Degree, type Mode } from '@tonic/engine';
 import { octaveName } from '../lib/degree';
 
-// xs: 26 px on a phone (nine across an iPhone SE, dictation's feedback), 36 px from sm up.
-const sizes = { xs: 'size-[1.625rem] text-sm rounded-lg sm:size-9 sm:text-base sm:rounded-xl', sm: 'size-7 text-sm rounded-lg', md: 'size-10 text-lg rounded-xl', lg: 'size-16 text-3xl rounded-2xl' };
+// xs: 26 px on a phone or a short screen (nine across an iPhone SE, dictation's feedback), 36 px from sm up.
+const sizes = { xs: 'size-[1.625rem] text-sm rounded-lg sm:size-9 sm:text-base sm:rounded-xl [@media(max-height:600px)]:size-[1.625rem] [@media(max-height:600px)]:rounded-lg [@media(max-height:600px)]:text-sm', sm: 'size-7 text-sm rounded-lg', md: 'size-10 text-lg rounded-xl', lg: 'size-16 text-3xl rounded-2xl' };
 // The octave dot's place [low, high] per size, clear of the number.
 const dots = { xs: ['bottom-px', 'top-px'], sm: ['bottom-px', 'top-px'], md: ['bottom-1', 'top-1'], lg: ['bottom-2', 'top-2'] };
 

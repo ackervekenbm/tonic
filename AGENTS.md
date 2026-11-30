@@ -36,8 +36,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   under the chords; no loop's bass leaps more than a sixth; `bassMidi` overrides home's bass, as modulation's new key
   moves it from the old by the change, so its bass reaches 30–56), close-voiced chords (pop on every beat, ballad struck on 1 and 3 so a piano or pluck chord doesn't fade under the drums), kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
-  velocities and a last-bar pickup; levels set so the chords sit about 4 dB under the drums; the render test, on the real piano samples, holds chords
-  within 6 dB of the drums and a full mix under the 0.8 clipper knee, pop and ballad on every timbre and the Aeolian-close ballad example, and the tap-beat click groove under the knee) and the Web Audio
+  velocities and a last-bar pickup; levels set so the chords sit about 3–5 dB under the drums; the render test, on the real piano samples, holds chords
+  within 6 dB of the drums and a full mix under the 0.8 clipper knee, pop and ballad on every timbre from homes 52, 57 and 63 and the Aeolian-close ballad example, and the tap-beat click groove under the knee) and the Web Audio
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `LEVEL` sets each timbre's peak so a cadence
   measures the same RMS (about −25 dBFS) on piano, synth, organ and pluck, within 2 dB in the render test; `'click'`, `'kick'`, `'snare'` (bandpassed noise plus a 180 Hz body) and `'hat'` (high-passed noise) are percussion voices for `play()`, not content timbres; `play` uses an event's `voice`, else its `timbre`, else the call's, so one call mixes parts; every `play`/`playNow` voice goes through one limiter per context (a `DynamicsCompressor` at −3 dB, ratio 20, its makeup gain trimmed off, then a soft clipper linear to 0.8 and under 0.95), while the drone and `attachMedia` keep their own path; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
   `analyser/` is the in-house key analyser (pure TS, no DOM or Web Audio types,
@@ -304,8 +304,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `modulation.<move>`, in test-outs; buttons Up a half step / Up a whole step / To the relative minor / Up a fourth,
   keys 1–n, a warm-up tap plays that move (its "Play" hint gone once answered, as in progression-id); Play tonic plays the first home; the
   feedback names the move mid-sentence ("it was up a fourth") and both keys ("From C major to F major", `modulationNames`: the new key on the letter
-  the interval reaches, F major up a whole step G major; past seven sharps or flats the first key takes its other name, F♯ up a whole step is
-  "G♭ major to A♭ major", and when neither name works each key keeps its usual one, A♭ to A); feedback plays the first home then the
+  the interval reaches, F major up a whole step G major, both keys with at most six sharps or flats as the course shows them; past that the
+  first key takes its other name if both then fit, F♯ up a whole step is "G♭ major to A♭ major", else each key keeps its usual name, B♭ to B, D♭ to D); feedback plays the first home then the
   chosen move's new one, and when wrong the first home and the right new one), `key-signature` (name the major key of a
   signature; silent, theory; `mode: 'minor'` names the minor key, its
   explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
@@ -313,12 +313,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   logged as `correct: null` + `selfGrade`, weighing 0.5 in mastery; skills
   `degree.<d>.major`) and `dictation` (write a 3–16 note phrase heard after the
   cadence by degree, in slots filled from the degree pad; the answer is the
-  degrees joined by `-` whatever octave each sounds in, right only when all match; `align()` lines the answer up with the phrase by edit distance (a wrong note
-  before a missing plus an extra one), so `compare()` marks each written note and one missed note marks only itself, but only when
-  lining up pays: it must save at least one wrong note per note it calls missed or extra (two for a missed note padded at the end),
-  else the notes are compared place by place (1234567 for 4312345 is 0 of 7, not 5); the
+  degrees joined by `-` whatever octave each sounds in, right only when all match; `align()` lines the answer up with the phrase by edit distance with a missed or extra note costing two wrong
+  notes (a tie goes to the place-by-place compare), so `compare()` marks each written note and one missed note padded at the end of a
+  long phrase marks only itself, while a shifted guess is compared place by place (1234567 for 4312345 is 0 of 7, not 5); the
   feedback shows a missed note as an empty slot of its own (after Check the slots go compact, 26 px on a phone in one
-  full-width wrapping row, so 16 notes plus a missed one fit two rows on an iPhone SE; a phone hides the disabled pad then, and
+  full-width wrapping row, so 16 notes plus a missed one fit two rows on an iPhone SE; a phone or a short screen (a phone on its side) hides the disabled pad then, and
   the heading puts "it was" and the phrase, a span per note, on its own line), and the phrase's low and high notes (`noteOctave`) with a dot
   under or over the badge (`DegreeBadge` `octave`; your right notes too; never your own entries while answering) and in
   "it was …" (`OCTAVE_MARK`, read "low 5", "high 1" by `Spoken`); `phraseOf` plays a written answer with each degree in the octave nearest the phrase note it lines up with, and the pad previews a degree in the octave nearest the note at the slot being filled (`AnswerPad` `near`);
@@ -338,7 +337,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   which ask `testOutTemplates` in `src/progress/testOut.ts`; `mel-anchors` is
   Melody's last lesson so it blocks nothing) and `tap-beat` (`exercises/tapBeat.ts`:
   a seeded groove of `bars` bars, bar 1 a count-in of clicks, then a kick on 1
-  and 3 (kick and downbeat click trimmed so the groove peaks under the 0.8 knee, a level, unbumped), a click on every beat and a melody in two-bar phrases ending on 1 or 5
+  and 3 (kick 0.55, beat 1's click 0.6 and the others 0.375, about 4 dB under it as beat 1's cue, so the groove peaks under the 0.8 knee; a level, unbumped), a click on every beat and a melody in two-bar phrases ending on 1 or 5
   in a random key, and in a phrase's second bar only its last note is 1 or 5; one `play()` mixes them, percussion by a per-event `voice`.
   `groove: 'arrangement'` (none or `'click'`: the above, unchanged, `test/fixtures/tap-beat-v2.json`, v1's questions) keeps the count-in
   and plays the engine's pop I–V–vi–IV `arrangement()` in the key (home in 52–75) from bar 2 instead (no melody, so not with
@@ -386,8 +385,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   done once seen.
 - `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`),
   offline practice through the service worker (`offline.spec.ts`) and dictation feedback with a missed and an extra
-  note fitting 390×664 and 320×568 with nothing scrolled (`dictation-layout.spec.ts`, its own user; it reads the phrase
-  from the piano samples the page starts).
+  note fitting 390×664 and 320×568 with nothing scrolled (`dictation-layout.spec.ts`, its own user; the page's
+  `crypto.getRandomValues` for one Uint32 cycles through seeds whose dict-12-16 phrase has 16 notes and lines up, so the
+  worst case, 17 results, every run; it reads the phrase from the piano samples the page starts).
 
 ## Build, lint, verify
 

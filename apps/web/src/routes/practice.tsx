@@ -346,9 +346,10 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   return (
     // Tap anywhere to continue. Checks the rendered phase, so the tap that answered doesn't also advance.
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
-    // height and the two stay together in the middle, so the pad never moves between phases.
+    // height and the two stay together in the middle, so the pad never moves between phases; a short screen (a phone on
+    // its side) keeps the phone's column.
     <div className="flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && next()}>
-      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5">
+      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
           <m.div

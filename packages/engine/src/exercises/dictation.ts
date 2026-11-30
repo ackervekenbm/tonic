@@ -145,29 +145,28 @@ export const phraseOf = (q: Pick<DictationQuestion, 'key' | 'tonicMidi' | 'promp
 export type Aligned = { mine: number; it: number | null } | { mine: null; it: number };
 
 /**
- * The answer lined up with the phrase in order, by the fewest wrong, missing and extra notes (edit distance), a wrong
- * note preferred to a missing plus an extra one: so one missed note doesn't put every later note out of place.
- * Only when lining up pays: it must save at least one wrong note per note it calls missed or extra (a missed note plus
- * the extra one that pads a full answer must save two), else the notes are compared place by place. So a shifted guess
- * (1234567 for 4312345) isn't "5 of 7 right", nor 1-5-3-5-1 for 1-3-5-3-1 a missed and an extra note.
+ * The answer lined up with the phrase in order, by the fewest wrong notes, where a missed or an extra note costs two
+ * (edit distance with insert and delete at 2): lining up must save a wrong note for each note it calls missed or extra,
+ * so one missed note padded at the end of a long phrase lines up (only it and the pad are marked), while a shifted guess
+ * (1234567 for 4312345) isn't "5 of 7 right", nor 1-5-3-5-1 for 1-3-5-3-1 a missed and an extra note. A tie goes to
+ * comparing place by place.
  */
 export function align(q: Pick<DictationQuestion, 'notes'>, answer: string): Aligned[] {
   const mine = answer.split('-'), its = q.notes, n = its.length, m = mine.length;
+  // In hundredths: a wrong note 100, a missed or extra one 201, so a tie with wrong notes goes to them (by place).
+  const WRONG = 100, GAP = 201;
+  const sub = (i: number, j: number) => (its[i - 1] === mine[j - 1] ? 0 : WRONG);
   // cost[i][j]: the first i phrase notes against the first j written ones.
-  const cost = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  const cost = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i + j) * GAP * Number(!i || !j)));
   for (let i = 1; i <= n; i++)
-    for (let j = 1; j <= m; j++)
-      cost[i]![j] = Math.min(cost[i - 1]![j - 1]! + (its[i - 1] === mine[j - 1] ? 0 : 1), cost[i - 1]![j]! + 1, cost[i]![j - 1]! + 1);
+    for (let j = 1; j <= m; j++) cost[i]![j] = Math.min(cost[i - 1]![j - 1]! + sub(i, j), cost[i - 1]![j]! + GAP, cost[i]![j - 1]! + GAP);
   const out: Aligned[] = [];
   for (let i = n, j = m; i || j; ) {
-    if (i && j && cost[i]![j] === cost[i - 1]![j - 1]! + (its[i - 1] === mine[j - 1] ? 0 : 1)) out.push({ mine: --j, it: --i });
-    else if (j && cost[i]![j] === cost[i]![j - 1]! + 1) out.push({ mine: --j, it: null });
+    if (i && j && cost[i]![j] === cost[i - 1]![j - 1]! + sub(i, j)) out.push({ mine: --j, it: --i });
+    else if (j && cost[i]![j] === cost[i]![j - 1]! + GAP) out.push({ mine: --j, it: null });
     else out.push({ mine: null, it: --i });
   }
-  // By place: each written note against the phrase note at its place, the rest missed or extra.
-  const plain: Aligned[] = Array.from({ length: Math.max(n, m) }, (_, i) => (i < m ? { mine: i, it: i < n ? i : null } : { mine: null, it: i }));
-  const wrong = (as: Aligned[], indel: number) => as.reduce((e, a) => e + (a.mine === null || a.it === null ? indel : mine[a.mine] === its[a.it] ? 0 : 1), 0);
-  return wrong(out, 2) <= wrong(plain, 1) ? out.reverse() : plain;
+  return out.reverse();
 }
 
 /** Each written note of an answer ("1-3-2-1") right or wrong, lined up with the phrase (`align`), for feedback. */

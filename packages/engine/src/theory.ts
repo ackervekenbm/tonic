@@ -110,9 +110,9 @@ export function stepNames(a: number, b: number): [string, string] {
   return pairs.reduce((best, p) => (accidentals(p) < accidentals(best) ? p : best));
 }
 
-/** Whether a key name is a real key signature (seven sharps or flats at most): G# major (8 sharps) isn't. */
-export const isKeySignature = (name: string, mode: 'major' | 'minor') =>
-  !/##|bb/.test(name) && Math.abs((mode === 'major' ? TonalKey.majorKey(name) : TonalKey.minorKey(name)).alteration) <= 7;
+/** A key's sharps or flats (G# major: 8, a theoretical key); a double sharp or flat in the name counts as past 7. */
+export const keyAccidentals = (name: string, mode: 'major' | 'minor') =>
+  /##|bb/.test(name) ? Infinity : Math.abs((mode === 'major' ? TonalKey.majorKey(name) : TonalKey.minorKey(name)).alteration);
 
 function spellPc(n: string): number {
   const base = SHARPS.indexOf(n[0]!);

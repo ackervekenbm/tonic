@@ -19,9 +19,9 @@ export interface ArrangementOptions {
 }
 
 const BEATS = 4;
-// Levels picked so the chords sit within about 4 dB of the drums (harmony is the answer in several exercises) and a
+// Levels picked so the chords sit 3–5 dB under the drums in every home a band has (harmony is the answer in several exercises) and a
 // full mix peaks under the limiter's 0.8 knee; the render test holds both.
-const VEL = { kick: 0.55, snare: 0.45, hat: 0.75, bass: 0.75, chords: 0.4, melody: 0.55 } as const;
+const VEL = { kick: 0.55, snare: 0.45, hat: 0.75, bass: 0.75, chords: 0.45, melody: 0.55 } as const;
 const HIT = 0.05; // percussion ignores duration; kept short so nothing runs past the last bar
 /**
  * The bass roots around home's (`loopBassHome`): each at its nearest place −7…+4 half steps from it, so IV, V, ♭VI, vi,

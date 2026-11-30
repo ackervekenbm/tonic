@@ -163,10 +163,11 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(2);
   });
 
-  const bands = (['pop', 'ballad'] as const).flatMap((style) => (['piano', 'synth', 'organ', 'pluck'] as const).map((t) => [style, t] as const));
-  it.each(bands)('a %s band on %s: chords within 6 dB of the drums, bass audible, the mix under the clipper knee', async (style, t) => {
+  // Homes a band has (52–75): E3, A3 and E♭4, low, middle and high.
+  const bands = (['pop', 'ballad'] as const).flatMap((style) => (['piano', 'synth', 'organ', 'pluck'] as const).flatMap((t) => [52, 57, 63].map((home) => [style, t, home] as const)));
+  it.each(bands)('a %s band on %s from home %i: chords within 6 dB of the drums, bass audible, the mix under the clipper knee', async (style, t, home) => {
     const melody = ['1', '3', '5', '3', '4', '6', '4', '6', '5', '2', '5', '2', '3', '2', '7', '1'] as const;
-    const events = arrangement({ key: { tonic: 0, mode: 'major' }, progression: ['I', 'V', 'vi', 'IV'], bpm: 100, bars: 4, style, melody: [...melody], seed: 3, tonicMidi: 48, timbres: { bass: t, chords: t, melody: t } });
+    const events = arrangement({ key: { tonic: (home % 12) as PitchClass, mode: 'major' }, progression: ['I', 'V', 'vi', 'IV'], bpm: 100, bars: 4, style, melody: [...melody], seed: 3, tonicMidi: home, timbres: { bass: t, chords: t, melody: t } });
     const part = (p: string) => renderReal(events.filter((e) => (p === 'drums' ? !!e.voice : e.part === p)), 'piano', 11);
     const [chords, bass, drums, full] = [dbfs(await part('chords')), dbfs(await part('bass')), dbfs(await part('drums')), await renderReal(events, 'piano', 11)];
     expect(drums - chords).toBeLessThan(6);

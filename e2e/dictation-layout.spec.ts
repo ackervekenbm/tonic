@@ -2,10 +2,32 @@
 // All rights reserved.
 
 import { expect, test, type Page } from '@playwright/test';
+import { loadContent } from '../packages/content/src';
+import { align, generate, type DictationQuestion } from '../packages/engine/src';
 import { LAYOUT_USER } from './global-setup';
 
 // Long dictation feedback on a phone, with a missed and an extra note: everything in view, nothing scrolled away.
 // A layout check needs a real browser (jsdom has no layout), so it runs here, on the built app.
+
+// The answer the test writes: note 2 missed, a note added before the last (one slot more than the phrase, two wrong).
+const slip = (notes: string[]) => [notes[0]!, ...notes.slice(2, -1), notes.at(-1) === '2' ? '3' : '2', notes.at(-1)!];
+// The worst case, every time: seeds whose dict-12-16 phrase has 16 notes and whose slip lines up (a missed and an extra
+// note, never compared by place), so the feedback has 17 results. The app draws its seeds through
+// crypto.getRandomValues(Uint32Array(1)) (`newSeed`); the page's copy cycles through these.
+const template = loadContent().templates.find((t) => t.id === 'dict-12-16')!;
+const SEEDS: number[] = [];
+for (let seed = 1; SEEDS.length < 3; seed++) {
+  const q = generate(template, seed) as DictationQuestion;
+  if (q.notes.length === 16 && align(q, slip(q.notes).join('-')).filter((a) => a.mine === null).length === 1) SEEDS.push(seed);
+}
+const SEEDED = `(() => {
+  const seeds = ${JSON.stringify(SEEDS)}; let n = 0;
+  const get = Crypto.prototype.getRandomValues;
+  Crypto.prototype.getRandomValues = function (a) {
+    if (a instanceof Uint32Array && a.length === 1) { a[0] = seeds[n++ % seeds.length]; return a; }
+    return get.call(this, a);
+  };
+})();`;
 
 // Records the piano samples the app starts (window.__notes), to learn the phrase it played.
 const SPY = `(() => {
@@ -44,11 +66,12 @@ for (const [name, viewport] of [['iPhone 13', { width: 390, height: 664 }], ['iP
       test.setTimeout(90_000);
       await page.addInitScript(SPY);
       await page.goto('/login');
+      await page.addInitScript(SEEDED); // after signing in: the auth client keeps its own randomness
       await page.getByLabel('Email').fill(LAYOUT_USER.email);
       await page.getByLabel('Password').fill(LAYOUT_USER.password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
-      await page.goto('/learn/mel-long'); // 12 to 16 notes
+      await page.goto('/learn/mel-long'); // dict-12-16, seeded to 16 notes
       await page.getByRole('link', { name: 'Start practice' }).last().click();
       // The sound gate, unless the browser lets audio start, then "Did you hear a chord?" (once per device).
       const gate = page.getByRole('button', { name: 'Tap to enable sound' }).first(), yes = page.getByRole('button', { name: 'Yes' });
@@ -58,14 +81,12 @@ for (const [name, viewport] of [['iPhone 13', { width: 390, height: 664 }], ['iP
 
       await expect(page.getByRole('button', { name: 'Note 1: empty' })).toBeEnabled({ timeout: 30_000 });
       const notes = await phrase(page);
-      expect(notes.length).toBeGreaterThanOrEqual(12);
-      // Note 2 missed, a note added before the last: one slot more than the phrase, two wrong.
-      const answer = [notes[0]!, ...notes.slice(2, -1), notes.at(-1) === '2' ? '3' : '2', notes.at(-1)!];
-      for (const d of answer) await page.getByRole('button', { name: `Degree ${d}`, exact: true }).first().click();
+      expect(notes).toHaveLength(16);
+      for (const d of slip(notes)) await page.getByRole('button', { name: `Degree ${d}`, exact: true }).first().click();
       await page.getByRole('button', { name: 'Check' }).click();
 
       const results = page.getByRole('list', { name: 'Your phrase' }).getByRole('listitem');
-      await expect(results).toHaveCount(notes.length + 1);
+      await expect(results).toHaveCount(17);
       await expect(page.locator('[data-result="missed"]')).toHaveCount(1);
       const shown = [
         page.getByRole('link', { name: 'End practice' }),

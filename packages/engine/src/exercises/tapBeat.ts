@@ -61,8 +61,9 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
   const tonicMidi = params.groove === 'arrangement' ? tonicMidiInRange(key, 52, 75) : tonicMidiInRange(key, params.register[0], params.register[1]);
   const beats = beatGrid(bpm, params.bars, BEATS);
   const beat = 60 / bpm;
-  // Kick and downbeat click are trimmed so, where they meet on 1 and 3, the groove peaks under the limiter's 0.8 knee.
-  const groove: NoteEvent[] = beats.map((time, i) => ({ midi: 0, time, duration: 0.03, velocity: i % BEATS ? 0.5 : 0.6, voice: 'click' }));
+  // Kick and downbeat click are trimmed so, where they meet on 1 and 3, the groove peaks under the limiter's 0.8 knee; the
+  // other clicks sit 4 dB under beat 1's, its main cue (the kick, on 1 and 3, is faint on a phone).
+  const groove: NoteEvent[] = beats.map((time, i) => ({ midi: 0, time, duration: 0.03, velocity: i % BEATS ? 0.375 : 0.6, voice: 'click' }));
   const ends: number[] = [];
   if (params.groove === 'arrangement') {
     // The count-in's clicks, then the band from bar 2.

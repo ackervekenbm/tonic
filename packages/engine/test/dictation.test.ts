@@ -165,19 +165,21 @@ describe('dictation', () => {
   });
 
   it('compare lines the answer up first: one missed or extra note marks only itself', () => {
-    const q = { notes: ['1', '2', '3', '4', '5', '1'] as DictationQuestion['notes'] };
-    expect(compare(q, '1-2-3-4-5-1')).toEqual([true, true, true, true, true, true]);
-    expect(compare(q, '1-2-7-4-5-1')).toEqual([true, true, false, true, true, true]); // a wrong note stays in place
-    // Note 2 missed and an extra 1 at the end: the slots after it are still right (by position, four would be wrong).
-    expect(compare(q, '1-3-4-5-1-1')).toEqual([true, true, true, true, false, true]);
-    expect(align(q, '1-3-4-5-1-1')).toEqual([
-      { mine: 0, it: 0 }, { mine: null, it: 1 }, { mine: 1, it: 2 }, { mine: 2, it: 3 }, { mine: 3, it: 4 }, { mine: 4, it: null }, { mine: 5, it: 5 },
+    const q = { notes: ['1', '2', '3', '4', '5', '6', '1'] as DictationQuestion['notes'] };
+    expect(compare(q, '1-2-3-4-5-6-1')).toEqual([true, true, true, true, true, true, true]);
+    expect(compare(q, '1-2-7-4-5-6-1')).toEqual([true, true, false, true, true, true, true]); // a wrong note stays in place
+    // Note 2 missed and an extra 1 at the end: the slots after it are still right (by position, five would be wrong).
+    expect(compare(q, '1-3-4-5-6-1-1')).toEqual([true, true, true, true, true, false, true]);
+    expect(align(q, '1-3-4-5-6-1-1')).toEqual([
+      { mine: 0, it: 0 }, { mine: null, it: 1 }, { mine: 1, it: 2 }, { mine: 2, it: 3 }, { mine: 3, it: 4 }, { mine: 4, it: 5 }, { mine: 5, it: null }, { mine: 6, it: 6 },
     ]);
+    // A tie (one note fewer: four wrong by place, a missed and an extra note lined up) goes by place.
+    expect(compare({ notes: ['1', '2', '3', '4', '5', '1'] }, '1-3-4-5-1-1')).toEqual([true, false, false, false, false, true]);
     // Other lengths: a missing note, an extra one.
-    expect(compare(q, '1-2-4-5-1')).toEqual([true, true, true, true, true]);
-    expect(align(q, '1-2-4-5-1').filter((a) => a.mine === null)).toEqual([{ mine: null, it: 2 }]);
-    expect(compare(q, '1-2-3-3-4-5-1').filter((ok) => !ok)).toHaveLength(1); // one of the two 3s is extra
-    expect(KIND_REGISTRY.dictation.grade({ ...gen(shapes[2]!, 1), notes: q.notes, answer: '1-2-3-4-5-1' } as DictationQuestion, '1-3-4-5-1-1')).toBe(false);
+    expect(compare(q, '1-2-4-5-6-1')).toEqual([true, true, true, true, true, true]);
+    expect(align(q, '1-2-4-5-6-1').filter((a) => a.mine === null)).toEqual([{ mine: null, it: 2 }]);
+    expect(compare(q, '1-2-3-3-4-5-6-1').filter((ok) => !ok)).toHaveLength(1); // one of the two 3s is extra
+    expect(KIND_REGISTRY.dictation.grade({ ...gen(shapes[2]!, 1), notes: q.notes, answer: '1-2-3-4-5-6-1' } as DictationQuestion, '1-3-4-5-6-1-1')).toBe(false);
   });
 
   it('lines up only when it pays: a shifted guess or a swap is compared place by place', () => {

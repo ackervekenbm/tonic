@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  generate, isKeySignature, KIND_REGISTRY, MODULATION_MOVES, modulationMaterial, modulationNames, modulationTarget, ROMAN_ROOT,
+  generate, keyAccidentals, KIND_REGISTRY, MODULATION_MOVES, modulationMaterial, modulationNames, modulationTarget, ROMAN_ROOT,
   type ModulationMove, type ModulationParams, type ModulationQuestion, type PitchClass,
 } from '../src';
 
@@ -111,15 +111,16 @@ describe('modulation key names', () => {
     expect(name(6, 'up-fourth')).toBe('F# to B');
     expect(name(4, 'up-half')).toBe('E to F');
   });
-  it('never past seven sharps or flats: the first key takes its other name, else both keep their usual one', () => {
+  it('only keys the course shows (six sharps or flats at most): the first key takes its other name, else both keep their usual one', () => {
     expect(name(6, 'up-whole')).toBe('Gb to Ab'); // not F# to G# (8 sharps), nor F# to Ab
-    expect(name(1, 'up-half')).toBe('C# to D'); // not Db to Ebb
+    expect(name(1, 'up-half')).toBe('Db to D'); // not Db to Ebb, nor C# (7 sharps) to D
+    expect(name(10, 'up-half')).toBe('Bb to B'); // not Bb to Cb (7 flats)
     expect(name(8, 'up-half')).toBe('Ab to A'); // Bbb and G# major are no keys
     for (const tonic of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const)
       for (const move of MODULATION_MOVES) {
         const [a, b] = modulationNames({ tonic, mode: 'major' }, move);
-        expect(isKeySignature(a, 'major')).toBe(true);
-        expect(isKeySignature(b, move === 'to-relative-minor' ? 'minor' : 'major')).toBe(true);
+        expect(keyAccidentals(a, 'major')).toBeLessThanOrEqual(6);
+        expect(keyAccidentals(b, move === 'to-relative-minor' ? 'minor' : 'major')).toBeLessThanOrEqual(6);
       }
   });
 });

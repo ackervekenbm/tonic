@@ -141,14 +141,14 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
     const said = ok ? t`Note ${pos}: ${itn}, right` : d === null ? missed : it === null ? t`Note ${pos}: you wrote ${dn}, an extra note` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`;
     // Compact, so 16 notes plus a missed one fit two rows on a phone (nine to a row on an iPhone SE); only a wrong note's column grows by its correction.
     return (
-      <div key={k} role="listitem" data-result={ok ? 'right' : d === null ? 'missed' : 'wrong'} data-playing={mine || undefined} className="flex w-[1.625rem] flex-col items-center gap-0.5 sm:w-9 sm:gap-1">
+      <div key={k} role="listitem" data-result={ok ? 'right' : d === null ? 'missed' : 'wrong'} data-playing={mine || undefined} className="flex w-[1.625rem] flex-col items-center gap-0.5 sm:w-9 sm:gap-1 [@media(max-height:600px)]:w-[1.625rem] [@media(max-height:600px)]:gap-0.5">
         {d === null ? (
-          <span className="size-[1.625rem] rounded-lg border-2 border-dashed border-danger sm:size-9 sm:rounded-xl" />
+          <span className="size-[1.625rem] rounded-lg border-2 border-dashed border-danger sm:size-9 sm:rounded-xl [@media(max-height:600px)]:size-[1.625rem] [@media(max-height:600px)]:rounded-lg" />
         ) : (
-          <span className={`rounded-lg ring-2 sm:rounded-xl transition-transform duration-[var(--dur-fast)] ${ok ? 'ring-accent' : 'ring-danger'} ${mine ? grow : ''}`}>{badge(mode, d, 'xs', ok ? octave : 0)}</span>
+          <span className={`rounded-lg ring-2 sm:rounded-xl [@media(max-height:600px)]:rounded-lg transition-transform duration-[var(--dur-fast)] ${ok ? 'ring-accent' : 'ring-danger'} ${mine ? grow : ''}`}>{badge(mode, d, 'xs', ok ? octave : 0)}</span>
         )}
         {ok ? <Check aria-hidden className="size-3 text-accent sm:size-4" strokeWidth={3} /> : <X aria-hidden className="size-3 text-danger sm:size-4" strokeWidth={3} />}
-        {!ok && it && <span data-playing={theirs || undefined} className={`rounded-lg sm:rounded-xl transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'xs', octave)}</span>}
+        {!ok && it && <span data-playing={theirs || undefined} className={`rounded-lg sm:rounded-xl [@media(max-height:600px)]:rounded-lg transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'xs', octave)}</span>}
         {it === null && (
           <span aria-hidden className="text-[0.6875rem] leading-4 text-muted">
             {t`extra`}
@@ -227,8 +227,8 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
         </div>
       )}
 
-      {/* Disabled after Check, so on a phone it gives its room to the result: 16 notes, a missed one and the lines above. */}
-      <div ref={box} className={feedback ? 'max-sm:hidden' : undefined}>
+      {/* Disabled after Check, so on a phone (or a short screen, a phone on its side) it gives its room to the result: 16 notes, a missed one and the lines above. */}
+      <div ref={box} className={feedback ? 'max-sm:hidden [@media(max-height:600px)]:hidden' : undefined}>
         <AnswerPad choices={q.choices} onAnswer={enter} onReplay={onReplay} onTonic={onTonic} disabled={!answering} sound={q} near={active === null ? undefined : q.prompt[active]?.midi} />
       </div>
     </div>

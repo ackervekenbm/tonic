@@ -75,6 +75,14 @@ describe('tap-beat groove', () => {
     }
   });
 
+  it('beat 1\'s click stands about 4 dB over the others, its main cue', () => {
+    const clicks = tap('beat', 3, { ...params('beat'), bars: 9 }).groove.filter((e) => e.voice === 'click');
+    const [one, rest] = [clicks.filter((_, i) => i % 4 === 0), clicks.filter((_, i) => i % 4 !== 0)];
+    expect(new Set(one.map((e) => e.velocity)).size).toBe(1);
+    expect(new Set(rest.map((e) => e.velocity)).size).toBe(1);
+    expect(20 * Math.log10(one[0]!.velocity / rest[0]!.velocity)).toBeGreaterThanOrEqual(4);
+  });
+
   it('the arrangement groove: count-in clicks, then the pop I–V–vi–IV band in the key, with the click groove\'s downbeats', () => {
     for (let seed = 0; seed < 100; seed++) {
       const p = { ...params('downbeat'), bars: 9 };
