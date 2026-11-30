@@ -11,6 +11,17 @@
         "/fonts/inter-latin-wght.woff2",
         "/fonts/inter-latin-ext-wght.woff2"
       ]
+    },
+    {
+      "name": "Noto Music",
+      "author": "The Noto Project Authors",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "/fonts/NotoMusic-OFL.txt",
+      "source": "https://github.com/google/fonts/tree/main/ofl/notomusic",
+      "via": "NotoMusic-Regular.ttf v2.004, subset to U+266D-266F (♭ ♮ ♯) with fontTools pyftsubset",
+      "files": [
+        "/fonts/noto-music-accidentals.woff2"
+      ]
     }
   ],
   "samples": [
