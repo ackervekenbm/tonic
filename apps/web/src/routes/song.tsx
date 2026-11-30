@@ -281,7 +281,14 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           toggleDisabled={player.failed}
           intro={
             <Intro id={NOTES_INTRO}>
-              <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home.</Trans>
+              <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down.</Trans>{' '}
+              {/* T is a key: on touch, 1 plays home. */}
+              <span className="pointer-fine:hidden">
+                <Trans>Tap 1 to hear home.</Trans>
+              </span>
+              <span className="hidden pointer-fine:inline">
+                <Trans>Press T to hear home.</Trans>
+              </span>
             </Intro>
           }
         />

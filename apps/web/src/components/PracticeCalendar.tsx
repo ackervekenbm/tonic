@@ -2,48 +2,80 @@
 // All rights reserved.
 
 import { plural } from '@lingui/core/macro';
-import { Trans, useLingui } from '@lingui/react/macro';
-import { localDay } from '@tonic/engine';
+import { useLingui } from '@lingui/react/macro';
+import { localDay, weekDays } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { bucket, calendarWeeks } from '../progress/history';
 
 // Practised days carry a ring as well as a shade, so they never depend on a faint fill.
 const shade = ['bg-raised ring-1 ring-line', 'bg-accent/45 ring-1 ring-accent', 'bg-accent/75 ring-1 ring-accent', 'bg-accent ring-1 ring-accent'];
+const DAY = 86_400_000;
 
-/** 12 weeks of days (columns are weeks, rows Monday to Sunday); every cell carries its date and count in words. */
+/**
+ * Weeks of days (columns are weeks, rows Monday to Sunday), from the week of the first answer (at least 4, at most 12),
+ * with month and weekday cues. One picture with a one-line summary for assistive tech; each day's count is its tooltip.
+ */
 export function PracticeCalendar({ attempts, tzOffsetMin }: { attempts: AttemptRecord[]; tzOffsetMin: number }) {
   const { i18n, t } = useLingui();
   const today = localDay(Date.now(), tzOffsetMin);
+  const first = attempts.reduce((d, a) => Math.min(d, localDay(Date.parse(a.clientTs), tzOffsetMin)), today);
+  const weeks = Math.min(12, Math.max(4, (weekDays(today)[0]! - weekDays(first)[0]!) / 7 + 1));
+  const grid = calendarWeeks(attempts, today, tzOffsetMin, weeks);
+  const days = grid.flat().filter((c) => c.count > 0).length;
   const fmt = new Intl.DateTimeFormat(i18n.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const label = (day: number, n: number) =>
-    `${fmt.format(day * 86_400_000)}: ${n === 0 ? t`no answers` : plural(n, { one: '# answer', other: '# answers' })}`;
+  const month = new Intl.DateTimeFormat(i18n.locale, { month: 'short', timeZone: 'UTC' });
+  const weekday = new Intl.DateTimeFormat(i18n.locale, { weekday: 'short', timeZone: 'UTC' });
+  const label = (day: number, n: number) => `${fmt.format(day * DAY)}: ${n === 0 ? t`no answers` : plural(n, { one: '# answer', other: '# answers' })}`;
   const legend = [t`no answers`, t`1–9 answers`, t`10–19 answers`, t`20 or more answers`];
+  // A month's name over its first week, unless the next week starts another month (no overlapping names).
+  const monthOf = (w: number) => new Date(grid[w]![0]!.day * DAY).getUTCMonth();
+  const monthAt = (w: number) => (w === 0 || monthOf(w) !== monthOf(w - 1)) && (w + 1 >= weeks || monthOf(w + 1) === monthOf(w));
   return (
     <div>
-      <ul aria-labelledby="practice-days" className="grid grid-flow-col grid-rows-7 gap-1" style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))' }}>
-        {calendarWeeks(attempts, today, tzOffsetMin).flatMap((week) =>
-          week.map((c) =>
-            c.future ? (
-              <li key={c.day} aria-hidden className="aspect-square" />
-            ) : (
-              <li key={c.day} className={`aspect-square rounded-sm ${shade[bucket(c.count)]}`}>
-                <span className="sr-only">{label(c.day, c.count)}</span>
-              </li>
+      <div
+        role="img"
+        aria-labelledby="practice-days"
+        aria-describedby="practice-days-summary"
+        className="inline-grid gap-1 text-xs text-muted"
+        style={{ gridTemplateColumns: `auto repeat(${weeks}, 1.125rem)`, gridTemplateRows: 'auto repeat(7, 1.125rem)' }}
+      >
+        {grid.map((week, w) =>
+          monthAt(w) ? (
+            <span key={`m${w}`} className="whitespace-nowrap" style={{ gridRow: 1, gridColumn: w + 2 }}>
+              {month.format(week[0]!.day * DAY)}
+            </span>
+          ) : null,
+        )}
+        {/* Monday, Wednesday and Friday, as wall calendars cue the rows. */}
+        {[0, 2, 4].map((i) => (
+          <span key={`d${i}`} className="pr-1 leading-[1.125rem]" style={{ gridRow: i + 2, gridColumn: 1 }}>
+            {weekday.format(grid[0]![i]!.day * DAY)}
+          </span>
+        ))}
+        {grid.flatMap((week, w) =>
+          week.map((c, i) =>
+            c.future ? null : (
+              <span
+                key={c.day}
+                title={label(c.day, c.count)}
+                className={`rounded-sm ${shade[bucket(c.count)]}`}
+                style={{ gridRow: i + 2, gridColumn: w + 2 }}
+              />
             ),
           ),
         )}
-      </ul>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      </div>
+      <p id="practice-days-summary" className="sr-only">
+        {plural(days, { one: `Practised on # day in the last ${weeks} weeks.`, other: `Practised on # days in the last ${weeks} weeks.` })}
+      </p>
+      <ul aria-hidden className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         {legend.map((l, i) => (
           <li key={l} className="flex items-center gap-1.5">
-            <span aria-hidden className={`size-3 rounded-sm ${shade[i]}`} />
+            <span className={`size-3 rounded-sm ${shade[i]}`} />
             {l}
           </li>
         ))}
       </ul>
-      <p className="sr-only">
-        <Trans>Each square is a day, oldest week first.</Trans>
-      </p>
     </div>
   );
 }

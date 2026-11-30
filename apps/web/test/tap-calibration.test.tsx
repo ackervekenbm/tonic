@@ -12,8 +12,10 @@ const fake = vi.hoisted(() => ({
   audioTimeAt: () => fake.now,
   latency: 0,
   outputLatency: () => fake.latency,
+  state: 'ready',
+  unlock: vi.fn(async () => {}),
 }));
-vi.mock('../src/lib/audio', () => ({ audio: fake }));
+vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => fake.state }));
 
 import { I18nProvider } from '@lingui/react';
 import { TapCalibration } from '../src/components/TapCalibration';
@@ -48,6 +50,19 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('TapCalibration', () => {
+  it('with sound locked, Start unlocks it and then plays the clicks (no sound pill)', async () => {
+    fake.state = 'locked';
+    render(
+      <I18nProvider i18n={i18n}>
+        <TapCalibration />
+      </I18nProvider>,
+    );
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start' })));
+    expect(fake.unlock).toHaveBeenCalled();
+    expect(fake.play).toHaveBeenCalledWith(expect.any(Array), 'click');
+    fake.state = 'ready';
+  });
+
   it('plays 12 clicks at 90 bpm; taps 180 ms late store 180 for the device', () => {
     const { onDone } = show();
     expect(fake.play).toHaveBeenCalledWith(expect.any(Array), 'click');

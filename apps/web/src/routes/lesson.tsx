@@ -11,7 +11,6 @@ import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { DiatonicChords } from '../components/DiatonicChords';
 import { Keyboard } from '../components/Keyboard';
-import { SoundGate } from '../components/SoundGate';
 import { TapCalibration } from '../components/TapCalibration';
 import { getAnchor } from '../lib/anchor';
 import { audio, useAudioState } from '../lib/audio';
@@ -203,9 +202,7 @@ function CalibrationPage() {
         </div>
       )}
       {open && (
-        <SoundGate size="compact">
-          <TapCalibration onDone={setOffset} />
-        </SoundGate>
+        <TapCalibration onDone={setOffset} />
       )}
     </div>
   );

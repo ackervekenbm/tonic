@@ -172,12 +172,13 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
       </div>
 
       {feedback ? (
-        <div className="flex flex-wrap justify-center gap-3">
-          <button type="button" className={pill} {...stay} onClick={() => play('yours')}>
+        // Smaller on a phone so both fit one row (iPhone SE) and the feedback above, "Key: …" included, stays in view.
+        <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+          <button type="button" className={`${pill} max-sm:px-3 max-sm:text-sm`} {...stay} onClick={() => play('yours')}>
             <Play aria-hidden className="size-4" />
             <Trans>Play yours</Trans>
           </button>
-          <button type="button" className={pill} {...stay} onClick={() => play('phrase')}>
+          <button type="button" className={`${pill} max-sm:px-3 max-sm:text-sm`} {...stay} onClick={() => play('phrase')}>
             <Play aria-hidden className="size-4" />
             <Trans>Play the phrase</Trans>
           </button>

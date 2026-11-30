@@ -10,7 +10,7 @@ const C = 2 * Math.PI * R;
 export function MasteryRing({ mastered, total, progress }: { mastered: number; total: number; progress?: number }) {
   const { t } = useLingui();
   return (
-    <div role="img" aria-label={t`${mastered} of ${total} skills mastered`} className="size-16 shrink-0">
+    <div role="img" aria-label={t`${mastered} of ${total} abilities mastered`} className="size-16 shrink-0">
       <svg viewBox="0 0 64 64" aria-hidden className="size-full -rotate-90">
         <circle cx="32" cy="32" r={R} fill="none" strokeWidth="5" className="stroke-line" />
         <circle

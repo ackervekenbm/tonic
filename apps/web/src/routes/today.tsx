@@ -1,6 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { localDay, practiceDays, weekDays } from '@tonic/engine';
@@ -30,7 +31,7 @@ function Today() {
   const today = localDay(Date.now(), tz);
   const plan = useMemo(() => todayPlan(content, attempts, today, tz, seenLessons(userId), testedOut), [attempts, today, tz, userId, testedOut]);
   const target = findLesson(plan.newLessonId ?? lessonId);
-  const seen = !target || isLessonSeen(target, seenSet, practiced);
+  const seen = !target || isLessonSeen(target, seenSet, practiced); // an unread lesson starts on its page
   const newLesson = plan.newLessonId ? findLesson(plan.newLessonId) : undefined;
   const days = useMemo(() => practiceDays(attempts, tz), [attempts, tz]);
   const week = weekDays(today).map((d) => days.has(d));
@@ -85,19 +86,19 @@ function Today() {
           </Link>
         ) : (
           <Link to={seen ? '/practice/$lessonId' : '/learn/$lessonId'} params={{ lessonId: target?.id ?? lessonId }} className={btn}>
-            {seen ? <Trans>Start practice</Trans> : <Trans>Start lesson</Trans>}
+            <Trans>Start practice</Trans>
           </Link>
         ))}
       {loaded && plan.items.length > 0 && newLesson && (
-        <p className="mt-4">
-          <Link to="/learn/$lessonId" params={{ lessonId: newLesson.id }} className="text-muted underline">
+        <p className="mt-2">
+          <Link to="/learn/$lessonId" params={{ lessonId: newLesson.id }} className="inline-flex min-h-11 items-center text-muted underline">
             <Trans>Next lesson: {newLesson.title}</Trans>
           </Link>
         </p>
       )}
       {loaded && offerTestOut && (
-        <p className="mt-4">
-          <Link to="/test-out/$courseId" params={{ courseId: skipCourse.id }} className="text-muted underline">
+        <p className="mt-2">
+          <Link to="/test-out/$courseId" params={{ courseId: skipCourse.id }} className="inline-flex min-h-11 items-center text-muted underline">
             <Trans>Already know {skipTitle}? Test out</Trans>
           </Link>
         </p>
@@ -127,7 +128,8 @@ function Today() {
       {loaded && (
         <div className="mt-10">
           <p className="font-medium">
-            <Trans>{done} of {goal} days this week</Trans>
+            {/* No target until one is chosen. */}
+            {hasWeeklyGoal(userId) ? <Trans>{done} of {goal} days this week</Trans> : plural(done, { one: 'Practised # day this week', other: 'Practised # days this week' })}
           </p>
           <div role="img" aria-label={t`Practised ${done} of 7 days this week`} className="mt-2 flex gap-2">
             {week.map((on, i) => (

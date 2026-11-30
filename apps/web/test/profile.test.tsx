@@ -79,29 +79,37 @@ describe('profile progress', () => {
     expect(screen.queryByText(content.skills[1]!.title)).toBeNull();
     expect(screen.queryByText('Find home in a song')).toBeNull(); // only once a song was tried
     expect(screen.getByText('57% right recently')).toBeInTheDocument();
-    expect(screen.getByText(/: 14 answers$/)).toBeInTheDocument();
+    expect(screen.getByTitle(/: 14 answers$/)).toBeInTheDocument();
     expect(screen.getByText('57%')).toBeInTheDocument();
     expect(screen.getByText(/^Week of /)).toBeInTheDocument();
   });
 
-  it('reads "1 answer" and hides future days of the current week', async () => {
+  it('reads "1 answer", hides future days, and shows a new learner 4 weeks summed up in one line', async () => {
     show([attempt(0, true)]);
-    expect(await screen.findByText(/: 1 answer$/)).toBeInTheDocument();
-    const cells = screen.getAllByText(/: (no answers|\d+ answers?)$/).length;
+    expect(await screen.findByTitle(/: 1 answer$/)).toBeInTheDocument();
+    const cells = screen.getAllByTitle(/: (no answers|\d+ answers?)$/).length;
     const future = (7 - ((new Date().getDay() + 6) % 7) - 1);
-    expect(cells).toBe(84 - future);
+    expect(cells).toBe(28 - future);
+    expect(screen.getByRole('img', { name: 'Practice days' })).toHaveAccessibleDescription('Practised on 1 day in the last 4 weeks.');
+  });
+
+  it('grows the calendar to 12 weeks at most', async () => {
+    const old = (days: number, i: number) => ({ ...attempt(i, true), clientTs: new Date(now.getTime() - days * 86_400_000).toISOString() });
+    show([old(200, 1), old(30, 2), attempt(0, true)]);
+    expect(await screen.findByRole('img', { name: 'Practice days' })).toHaveAccessibleDescription('Practised on 2 days in the last 12 weeks.');
+    expect(screen.getAllByTitle(/: (no answers|\d+ answers?)$/).length).toBe(84 - (7 - ((new Date().getDay() + 6) % 7) - 1));
   });
 });
 
 describe('profile audio', () => {
   afterEach(clearTapOffset);
 
-  it('Calibrate taps shows the offset and opens the calibration behind the sound gate', async () => {
+  it('Calibrate taps shows the offset and opens the calibration, with no sound pill anywhere', async () => {
     show([]);
     expect(await screen.findByText('Not calibrated yet')).toBeInTheDocument();
-    const gates = screen.queryAllByRole('button', { name: 'Tap to enable sound' }).length;
     await userEvent.click(screen.getByRole('button', { name: 'Calibrate taps' }));
-    expect(screen.getAllByRole('button', { name: 'Tap to enable sound' })).toHaveLength(gates + 1);
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument(); // Start unlocks audio itself
+    expect(screen.queryByRole('button', { name: 'Tap to enable sound' })).toBeNull();
     cleanup();
     setTapOffset(180);
     show([]);

@@ -122,6 +122,8 @@ describe('practice screen', () => {
     expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ of 20 counted so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
+    // Why a skill can count more answers than it was asked, and how long a session is.
+    expect(screen.getByText(/^A wrong pick also counts as a miss for the answer you picked\. This session had 20 questions; Practise again asks 20\.$/)).toBeInTheDocument();
   });
 
   // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.

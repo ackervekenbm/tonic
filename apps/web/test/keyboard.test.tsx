@@ -25,6 +25,31 @@ beforeEach(() => {
 });
 
 describe('Keyboard', () => {
+  it('fades an edge with keys cut off, so a wide keyboard shows it scrolls; takes a group name', () => {
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const scrollW = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+    try {
+      render(ui({ label: 'Drone note' }));
+      const scroller = screen.getByRole('group', { name: 'Drone note' }).parentElement!;
+      expect(scroller).toHaveAttribute('data-fade', 'right');
+      expect(scroller.style.maskImage).toContain('transparent');
+      scroller.scrollLeft = 150;
+      fireEvent.scroll(scroller);
+      expect(scroller).toHaveAttribute('data-fade', 'left right');
+      scroller.scrollLeft = 300;
+      fireEvent.scroll(scroller);
+      expect(scroller).toHaveAttribute('data-fade', 'left');
+    } finally {
+      client.mockRestore();
+      scrollW.mockRestore();
+    }
+  });
+
+  it('has no fade when every key fits', () => {
+    render(ui());
+    expect(screen.getByRole('group', { name: 'Keyboard' }).parentElement).not.toHaveAttribute('data-fade');
+  });
+
   it('centres the marked key in its own scroller, again when it moves, and never scrolls an ancestor', () => {
     const into = vi.fn();
     Element.prototype.scrollIntoView = into;

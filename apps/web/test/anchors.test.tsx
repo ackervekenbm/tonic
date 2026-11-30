@@ -1,11 +1,12 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const playNow = vi.hoisted(() => vi.fn());
-vi.mock('../src/lib/audio', () => ({ audio: { playNow }, useAudioState: () => 'ready' }));
+const snd = vi.hoisted(() => ({ state: 'ready', unlock: vi.fn(async () => {}) }));
+vi.mock('../src/lib/audio', () => ({ audio: { playNow, unlock: snd.unlock }, useAudioState: () => snd.state }));
 
 import { I18nProvider } from '@lingui/react';
 import { generate, type Question } from '@tonic/engine';
@@ -93,5 +94,15 @@ describe('anchor picker', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'G4' }), { button: 0 });
     fireEvent.change(screen.getByRole('textbox', { name: 'Song' }), { target: { value: 'Happy birthday' } });
     expect(getAnchor('u1')).toEqual({ midi: 67, label: 'Happy birthday' });
+  });
+
+  it('has no sound pill: a tap unlocks audio, and Play waits for it', async () => {
+    snd.state = 'locked';
+    render(<I18nProvider i18n={i18n}><AnchorPicker userId="u2" /></I18nProvider>);
+    expect(screen.queryByRole('button', { name: 'Tap to enable sound' })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play your anchor' })));
+    expect(snd.unlock).toHaveBeenCalled();
+    expect(playNow).toHaveBeenCalledWith(69, 'piano');
+    snd.state = 'ready';
   });
 });

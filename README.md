@@ -40,7 +40,7 @@ invited people.
 - 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored. A finished warm-up isn't repeated, and once an earlier lesson has guided you through the same kind of question you can skip it.
 - 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
 - 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
-- 📈 **Progress you can read.** Learn folds each course (with how many lessons are done), marks the lesson up next and fills each ring as its skills near mastery (20 answers, 9 in 10 right, in four keys and two sounds; a pick between just two degrees counts half). After a session, each skill says how close it is to mastery, with a next step: the next lesson, Practise again or Review the lesson. Profile lists the skills you've practised by course, a 12-week practice calendar and weekly accuracy.
+- 📈 **Progress you can read.** Learn folds each course (with how many lessons are done), marks the lesson up next and fills each ring as its skills near mastery (20 answers, 9 in 10 right, in four keys and two sounds; a pick between just two degrees counts half). After a session, each skill says how close it is to mastery, with a next step: the next lesson, Practise again or Review the lesson. Profile lists the skills you've practised by course, a practice calendar (up to 12 weeks) and weekly accuracy.
 - 🌗 **Your way.** Note names, System / Light / Dark appearance, your anchor note and **Calibrate taps** (Profile → Settings → Audio: tap along 12 clicks so rhythm lessons know your device's delay; also asked by the first rhythm lesson), saved on this device.
 - 📱 **Made for the phone.** Full-screen practice that fits the screen, the answer buttons always in reach; keys 1–7, Space, T and R (reveal) on a keyboard, shown next to the buttons on a computer. In a warm-up, Enter or Space checks your pick; after an answer, Enter (or a click anywhere) moves on. Lesson examples just say Play: the first tap turns the sound on.
 - 📴 **Works offline.** Install it to your home screen and practise without a network; your answers stay on the device and sync when you are back online. While offline, a small chip in the header says so and how many changes wait to sync.
@@ -120,4 +120,4 @@ All rights reserved.
 The code is public so you can read it, but it isn't open source and comes with
 no licence: you may not use, copy, change or redistribute it without written
 permission. The piano samples (Salamander Grand Piano, CC BY 3.0) and the Inter
-font (SIL OFL) keep their own licences; see `apps/web/public/samples/CREDITS.json`.
+and Noto Music fonts (SIL OFL) keep their own licences; see `apps/web/public/samples/CREDITS.json`.

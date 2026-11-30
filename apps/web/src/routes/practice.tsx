@@ -139,14 +139,15 @@ function Practice({ lessonId }: { lessonId: string }) {
       lesson.exercises.map((templateId) => ({ templateId, count: count ?? content.templates.find((t) => t.id === templateId)!.questionCount })),
       attempts,
     );
+  const againCount = plan().reduce((n, i) => n + i.count, 0);
   const again = () => {
     setFirst(false);
     setRound((n) => n + 1);
   };
-  if (!first) return <PracticeRun key={round} plan={plan()} lessonId={lessonId} onAgain={again} />;
+  if (!first) return <PracticeRun key={round} plan={plan()} lessonId={lessonId} onAgain={again} againCount={againCount} />;
   const warmedUp = () => markWarmedUp(userId, lessonId);
   if (scored || warmedUpLessons(userId).has(lessonId))
-    return <PracticeRun key="scored" plan={plan(FIRST_SESSION_COUNT)} lessonId={lessonId} onAgain={again} />;
+    return <PracticeRun key="scored" plan={plan(FIRST_SESSION_COUNT)} lessonId={lessonId} onAgain={again} againCount={againCount} />;
   const known = new Set([...practiced].map(guide).filter((g): g is string => g !== null));
   const skippable = lesson.exercises.every((t) => known.has(guide(t) ?? ''));
   const start = () => {
@@ -159,7 +160,7 @@ function Practice({ lessonId }: { lessonId: string }) {
 /**
  * `home`: started from Today (/session), so leaving goes back there rather than to Learn.
  * `testOut`: the run id stamped on its attempts; each kind's first question is guided and `summary` replaces the usual one.
- * `lessonId`: the lesson practised, for the summary's next step. `onAgain`: Practise again. Warm-up only: `onStart` starts
+ * `lessonId`: the lesson practised, for the summary's next step. `onAgain`: Practise again, `againCount` its length. Warm-up only: `onStart` starts
  * the scored questions, `onSkip` (when offered) skips the rest, `onWarmedUp` runs when the warm-up is done.
  */
 export function PracticeRun({
@@ -169,6 +170,7 @@ export function PracticeRun({
   onSkip,
   onWarmedUp,
   onAgain,
+  againCount,
   lessonId,
   home = false,
   testOut,
@@ -180,6 +182,7 @@ export function PracticeRun({
   onSkip?: () => void;
   onWarmedUp?: () => void;
   onAgain?: () => void;
+  againCount?: number;
   lessonId?: string;
   home?: boolean;
   testOut?: string;
@@ -248,7 +251,7 @@ export function PracticeRun({
       ) : s.phase === 'summary' && summary ? (
         summary(s.right, s.total, s.missed)
       ) : s.phase === 'summary' ? (
-        <Summary results={s.results} before={before} log={log} home={home} lessonId={lessonId} onAgain={onAgain} />
+        <Summary results={s.results} total={s.total} before={before} log={log} home={home} lessonId={lessonId} onAgain={onAgain} againCount={againCount} />
       ) : (
         // min-h-0 down to the player, so it fits the screen: the pad stays in view and only the prompt scrolls.
         <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6">
@@ -477,7 +480,25 @@ type Status = Record<string, { mastery: Mastery; was: Mastery; newly: boolean; d
 /** The next step offered: the lesson after this one once it is done, else this one again. */
 type Next = { nextLesson: { id: string; title: string } | null; more: boolean };
 
-function Summary({ results, before, log, home, lessonId, onAgain }: { results: SkillResult[]; before: Promise<AttemptRecord[]>; log: AttemptLog; home: boolean; lessonId?: string; onAgain?: () => void }) {
+function Summary({
+  results,
+  total,
+  before,
+  log,
+  home,
+  lessonId,
+  onAgain,
+  againCount,
+}: {
+  results: SkillResult[];
+  total: number;
+  before: Promise<AttemptRecord[]>;
+  log: AttemptLog;
+  home: boolean;
+  lessonId?: string;
+  onAgain?: () => void;
+  againCount?: number;
+}) {
   const userId = useSession().data?.user.id ?? '';
   const [status, setStatus] = useState<Status | null>(null);
   const [next, setNext] = useState<Next | null>(null);
@@ -523,34 +544,48 @@ function Summary({ results, before, log, home, lessonId, onAgain }: { results: S
   const nextLesson = next?.nextLesson;
   const again = !!next?.more && !!onAgain;
   return (
-    <section className="mt-10 flex flex-1 flex-col">
-      <h1 className="text-3xl font-semibold tracking-tight">
+    <section className="mt-3 flex flex-1 flex-col sm:mt-10">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
         {celebrate ? <Trans>New skill mastered!</Trans> : <Trans>Session complete</Trans>}
       </h1>
       {/* The lesson's name, unless its one skill already says it. */}
       {lesson && !results.some((r) => content.skills.find((k) => k.id === r.skillId)?.title === lesson.title) && <p className="mt-2 text-muted">{lesson.title}</p>}
-      <ul className="mt-8 grid gap-3">
+      <ul className="mt-4 grid gap-3 sm:mt-6">
         {results.map((r) => (
           <SkillRow key={r.skillId} result={r} status={status?.[r.skillId]} />
         ))}
       </ul>
-      <div className="mt-10 flex flex-col items-center gap-3">
+      <p className="mt-4 text-sm text-muted">
+        {/* Why "counted so far" can run ahead of a skill's questions here (mastery's `counts`); only when choices were skills. */}
+        {results.filter((r) => r.total > 0).length > 1 && <Trans>A wrong pick also counts as a miss for the answer you picked.</Trans>}{' '}
+        {again && againCount ? (
+          <Trans>
+            This session had {total} questions; Practise again asks {againCount}.
+          </Trans>
+        ) : (
+          <Trans>This session had {total} questions.</Trans>
+        )}
+      </p>
+      {/* Side by side where they fit, so a phone (iPhone 13) shows every action without scrolling. */}
+      <div className="mt-4 flex flex-col items-center gap-3 sm:mt-10">
         {/* The first offered is the main button. */}
-        {nextLesson && (
-          <Link to="/learn/$lessonId" params={{ lessonId: nextLesson.id }} className={primary}>
-            <Trans>Next lesson: {nextLesson.title}</Trans>
-          </Link>
-        )}
-        {again && (
-          <button type="button" onClick={onAgain} className={nextLesson ? pill : primary}>
-            <Trans>Practise again</Trans>
-          </button>
-        )}
-        {lesson && (
-          <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className={nextLesson || again ? pill : primary}>
-            <Trans>Review the lesson</Trans>
-          </Link>
-        )}
+        <div className="flex flex-wrap justify-center gap-3">
+          {nextLesson && (
+            <Link to="/learn/$lessonId" params={{ lessonId: nextLesson.id }} className={primary}>
+              <Trans>Next lesson: {nextLesson.title}</Trans>
+            </Link>
+          )}
+          {again && (
+            <button type="button" onClick={onAgain} className={nextLesson ? pill : primary}>
+              <Trans>Practise again</Trans>
+            </button>
+          )}
+          {lesson && (
+            <Link to="/learn/$lessonId" params={{ lessonId: lesson.id }} className={nextLesson || again ? pill : primary}>
+              <Trans>Review the lesson</Trans>
+            </Link>
+          )}
+        </div>
         <Link to={home ? '/' : '/learn'} className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted hover:text-fg">
           {home ? <Trans>Back to Today</Trans> : <Trans>Back to Learn</Trans>}
         </Link>
@@ -571,7 +606,7 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
   const towards = Math.round(skillProgress(ms) * 100);
   const tenths = Math.floor((ms?.accuracy ?? 0) * 10); // never rounds up to the 9 in 10 mastery needs
   return (
-    <li className="grid gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+    <li className="grid gap-2 rounded-2xl bg-surface p-3 ring-1 ring-line sm:gap-3 sm:p-4">
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="font-medium">{title}</p>

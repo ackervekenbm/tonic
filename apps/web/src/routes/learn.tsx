@@ -21,6 +21,7 @@ function Learn() {
   const { mastery, practiced, attempts, loaded } = useMastery();
   const seen = seenLessons(useSession().data?.user.id ?? '');
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
+  const answeredTemplates = useMemo(() => new Set(attempts.map((a) => a.templateId)), [attempts]);
   // None once every lesson is done: nothing is up next, and no course opens by itself.
   const allDone = content.lessons.every((l) => isLessonDone(l, mastery, seen, testedOut, practiced));
   const next = loaded && !allDone ? nextLessonId(mastery, seen, testedOut, practiced) : null;
@@ -80,10 +81,13 @@ function Learn() {
               <ul className="mt-4 grid gap-3">
                 {lessons.map((lesson) => {
                   const mastered = lesson.skills.filter((s) => isMastered(mastery, s)).length;
-                  const started = lesson.exercises.some((t) => practiced.has(t));
+                  // Its own templates' answers, test-outs included; until then the ring stays empty too, even when its skills are shared.
+                  const answered = lesson.exercises.some((t) => answeredTemplates.has(t));
                   const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials >= MIN_TRIALS);
                   const pct = trials.length ? Math.round((trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length) * 100) : null;
-                  const progress = lesson.skills.length
+                  const progress = !answered && lesson.exercises.length
+                    ? 0
+                    : lesson.skills.length
                     ? lesson.skills.reduce((n, s) => n + skillProgress(mastery.get(s)), 0) / lesson.skills.length
                     : isLessonDone(lesson, mastery, seen, testedOut, practiced) ? 1 : 0;
                   const isNext = lesson.id === next;
@@ -108,16 +112,14 @@ function Learn() {
                         <p className="text-sm text-muted tabular-nums">
                           {!lesson.exercises.length ? (
                             seen.has(lesson.id) ? <Trans>Read</Trans> : !skipped && <Trans>Not started</Trans>
-                          ) : !started ? (
+                          ) : lesson.skills.length && mastered === lesson.skills.length ? (
+                            <Trans>Mastered</Trans>
+                          ) : !answered ? (
                             !skipped && <Trans>Not started</Trans>
                           ) : pct === null ? (
-                            <Trans>
-                              {mastered}/{lesson.skills.length} skills mastered
-                            </Trans>
+                            <Trans>Practised</Trans>
                           ) : (
-                            <Trans>
-                              {mastered}/{lesson.skills.length} skills mastered · {pct}% right recently
-                            </Trans>
+                            <Trans>Practised · {pct}% right recently</Trans>
                           )}
                         </p>
                       </div>

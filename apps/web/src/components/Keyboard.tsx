@@ -37,6 +37,7 @@ export function Keyboard({
   playOnPress,
   timbre = 'piano',
   interactive = true,
+  label,
 }: {
   from?: number;
   to?: number;
@@ -53,6 +54,8 @@ export function Keyboard({
   timbre?: Timbre;
   /** false: a picture to read (keys disabled, named only white, black or marked), so naming the marked key stays the question. */
   interactive?: boolean;
+  /** The keys' group name (default "Keyboard"), when a page has more than one. */
+  label?: string;
 }) {
   const { t } = useLingui();
   const style = getNotation();
@@ -69,6 +72,20 @@ export function Keyboard({
     const box = scroller.current;
     if (el && box) box.scrollLeft = el.offsetLeft + el.offsetWidth / 2 - box.clientWidth / 2;
   }, [into]);
+  // Keys cut off at an edge fade out there, so a keyboard wider than the screen shows it scrolls.
+  const [fadeLeft, setFadeLeft] = useState(false);
+  const [fadeRight, setFadeRight] = useState(false);
+  const edges = () => {
+    const box = scroller.current;
+    if (!box) return;
+    setFadeLeft(box.scrollLeft > 1);
+    setFadeRight(box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+  };
+  useEffect(() => {
+    edges();
+    window.addEventListener('resize', edges);
+    return () => window.removeEventListener('resize', edges);
+  }, []);
 
   const nameOf = (m: number) => (keyRef ? glyphs(noteName(m, keyRef, style)) : pitchName(m, style));
   const degreeOf = (m: number) => {
@@ -161,9 +178,19 @@ export function Keyboard({
   return (
     // isolate: the black keys' z-index stays inside, so keys never paint over (or catch taps meant for) the tab bar.
     // contain-inline-size: its width comes from the parent, never from the keys, so it scrolls instead of widening a grid.
-    <div ref={scroller} className="isolate w-full overflow-x-auto contain-inline-size">
+    <div
+      ref={scroller}
+      onScroll={edges}
+      data-fade={[fadeLeft && 'left', fadeRight && 'right'].filter(Boolean).join(' ') || undefined}
+      className="isolate w-full overflow-x-auto contain-inline-size"
+      style={
+        fadeLeft || fadeRight
+          ? { maskImage: `linear-gradient(to right, ${fadeLeft ? 'transparent' : '#000'}, #000 2.5rem, #000 calc(100% - 2.5rem), ${fadeRight ? 'transparent' : '#000'})` }
+          : undefined
+      }
+    >
       {/* Each white key at least 2.5rem (min-w-10): one octave fits a phone; two (C3–B4) scroll there, from the marked key. */}
-      <div role="group" aria-label={t`Keyboard`} className="relative flex h-32 sm:h-40" style={{ minWidth: `${whites.length * 2.5}rem` }}>
+      <div role="group" aria-label={label ?? t`Keyboard`} className="relative flex h-32 sm:h-40" style={{ minWidth: `${whites.length * 2.5}rem` }}>
         {midis.map((m) => key(m, BLACK.has(m % 12)))}
       </div>
     </div>
