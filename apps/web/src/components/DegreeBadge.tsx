@@ -5,9 +5,10 @@ import { useLingui } from '@lingui/react/macro';
 import { degreeLabel, type Degree, type Mode } from '@tonic/engine';
 import { octaveName } from '../lib/degree';
 
-const sizes = { sm: 'size-7 text-sm rounded-lg', md: 'size-10 text-lg rounded-xl', lg: 'size-16 text-3xl rounded-2xl' };
+// xs: 26 px on a phone (nine across an iPhone SE, dictation's feedback), 36 px from sm up.
+const sizes = { xs: 'size-[1.625rem] text-sm rounded-lg sm:size-9 sm:text-base sm:rounded-xl', sm: 'size-7 text-sm rounded-lg', md: 'size-10 text-lg rounded-xl', lg: 'size-16 text-3xl rounded-2xl' };
 // The octave dot's place [low, high] per size, clear of the number.
-const dots = { sm: ['bottom-px', 'top-px'], md: ['bottom-1', 'top-1'], lg: ['bottom-2', 'top-2'] };
+const dots = { xs: ['bottom-px', 'top-px'], sm: ['bottom-px', 'top-px'], md: ['bottom-1', 'top-1'], lg: ['bottom-2', 'top-2'] };
 
 /**
  * A scale degree: its fixed colour by number, always with the number and the mode's flat (colour is never the only signal).

@@ -388,7 +388,23 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
                 ) : (
                   <>
                     <X aria-hidden className="mr-2 inline size-6 align-[-0.2em] text-danger" strokeWidth={3} />
-                    {shown ? <Trans>Not quite: it was {said}</Trans> : <Trans>Not quite</Trans>}
+                    {q.kind === 'dictation' ? (
+                      // A phrase gets its own line, each note evenly spaced (a dotted one too), so a long one stays short.
+                      <>
+                        <Trans>Not quite: it was</Trans>
+                        <span className="mt-1 flex flex-wrap justify-center gap-x-[0.4em] text-base tabular-nums sm:text-xl">
+                          {shown.split(' ').map((note, i) => (
+                            <span key={i}>
+                              <Spoken text={note} />
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    ) : shown ? (
+                      <Trans>Not quite: it was {said}</Trans>
+                    ) : (
+                      <Trans>Not quite</Trans>
+                    )}
                   </>
                 )}
               </span>

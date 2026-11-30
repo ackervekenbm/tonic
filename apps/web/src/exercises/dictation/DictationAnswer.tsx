@@ -18,7 +18,7 @@ const pill = 'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 fo
 const SETTLE_MS = 400; // the second tap of a double tap on Check lands on a Play button
 // The sounding note grows while it sounds; never a black ring, which read as the slot still being selected.
 const grow = 'scale-115';
-const badge = (mode: Mode, d: Degree, size?: 'sm', octave = 0) => (
+const badge = (mode: Mode, d: Degree, size?: 'xs', octave = 0) => (
   // The slot says its note once, in its own words.
   <span aria-hidden>
     <DegreeBadge degree={Number(d) as Badge} size={size} mode={mode} octave={octave} />
@@ -139,17 +139,18 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
     const before = lined.slice(0, k).filter((x) => x.mine !== null).length, after = before + 1;
     const missed = before === 0 ? t`A note you missed, before note 1: ${itn}` : before === written.length ? t`A note you missed, after note ${before}: ${itn}` : t`A note you missed, between notes ${before} and ${after}: ${itn}`;
     const said = ok ? t`Note ${pos}: ${itn}, right` : d === null ? missed : it === null ? t`Note ${pos}: you wrote ${dn}, an extra note` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`;
+    // Compact, so 16 notes plus a missed one fit two rows on a phone (nine to a row on an iPhone SE); only a wrong note's column grows by its correction.
     return (
-      <div key={k} role="listitem" data-result={ok ? 'right' : d === null ? 'missed' : 'wrong'} data-playing={mine || undefined} className="flex h-24 w-11 flex-col items-center gap-1">
+      <div key={k} role="listitem" data-result={ok ? 'right' : d === null ? 'missed' : 'wrong'} data-playing={mine || undefined} className="flex w-[1.625rem] flex-col items-center gap-0.5 sm:w-9 sm:gap-1">
         {d === null ? (
-          <span className="size-10 rounded-xl border-2 border-dashed border-danger" />
+          <span className="size-[1.625rem] rounded-lg border-2 border-dashed border-danger sm:size-9 sm:rounded-xl" />
         ) : (
-          <span className={`rounded-xl ring-2 transition-transform duration-[var(--dur-fast)] ${ok ? 'ring-accent' : 'ring-danger'} ${mine ? grow : ''}`}>{badge(mode, d, undefined, ok ? octave : 0)}</span>
+          <span className={`rounded-lg ring-2 sm:rounded-xl transition-transform duration-[var(--dur-fast)] ${ok ? 'ring-accent' : 'ring-danger'} ${mine ? grow : ''}`}>{badge(mode, d, 'xs', ok ? octave : 0)}</span>
         )}
-        {ok ? <Check aria-hidden className="size-4 text-accent" strokeWidth={3} /> : <X aria-hidden className="size-4 text-danger" strokeWidth={3} />}
-        {!ok && it && <span data-playing={theirs || undefined} className={`rounded-lg transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'sm', octave)}</span>}
+        {ok ? <Check aria-hidden className="size-3 text-accent sm:size-4" strokeWidth={3} /> : <X aria-hidden className="size-3 text-danger sm:size-4" strokeWidth={3} />}
+        {!ok && it && <span data-playing={theirs || undefined} className={`rounded-lg sm:rounded-xl transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'xs', octave)}</span>}
         {it === null && (
-          <span aria-hidden className="text-xs text-muted">
+          <span aria-hidden className="text-[0.6875rem] leading-4 text-muted">
             {t`extra`}
           </span>
         )}
@@ -182,17 +183,25 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
 
   return (
     <div className="grid gap-3 sm:gap-4 [@media(max-height:600px)]:gap-2">
+      {/* The last note entered, while writing; after Check the result list says each note, so this stays empty. */}
       <p aria-live="polite" className="sr-only">
-        {said}
+        {feedback ? '' : said}
       </p>
-      {/* Groups of four, so long phrases wrap at bar-like places; one gap throughout, so a group's end doesn't read as a gap in the phrase. */}
-      <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap justify-center gap-x-2 gap-y-1.5 sm:gap-y-3">
-        {Array.from({ length: Math.ceil(items.length / 4) }, (_, g) => (
-          <div key={g} className="flex gap-2">
-            {items.slice(g * 4, g * 4 + 4)}
-          </div>
-        ))}
-      </div>
+      {feedback ? (
+        // After Check: one compact row across the full width, wrapping anywhere (a missed note shifts every group of four).
+        <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap items-start justify-center gap-x-1 gap-y-1.5 sm:gap-x-2 sm:gap-y-3">
+          {items}
+        </div>
+      ) : (
+        // Groups of four, so long phrases wrap at bar-like places; one gap throughout, so a group's end doesn't read as a gap in the phrase.
+        <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap justify-center gap-x-2 gap-y-1.5 sm:gap-y-3">
+          {Array.from({ length: Math.ceil(items.length / 4) }, (_, g) => (
+            <div key={g} className="flex gap-2">
+              {items.slice(g * 4, g * 4 + 4)}
+            </div>
+          ))}
+        </div>
+      )}
 
       {feedback ? (
         // Smaller on a phone so both fit one row (iPhone SE) and the feedback above, "Key: …" included, stays in view.
@@ -218,7 +227,8 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
         </div>
       )}
 
-      <div ref={box}>
+      {/* Disabled after Check, so on a phone it gives its room to the result: 16 notes, a missed one and the lines above. */}
+      <div ref={box} className={feedback ? 'max-sm:hidden' : undefined}>
         <AnswerPad choices={q.choices} onAnswer={enter} onReplay={onReplay} onTonic={onTonic} disabled={!answering} sound={q} near={active === null ? undefined : q.prompt[active]?.midi} />
       </div>
     </div>
