@@ -1,7 +1,5 @@
-<h1 align="center">Tonic</h1>
-
 <p align="center">
-  Ear training that teaches you to hear where "home" is in music.
+  <img src="docs/banner.png" width="860" alt="Tonic: learn to hear where home is in music, and every note from there">
 </p>
 
 <p align="center">
@@ -11,45 +9,58 @@
 </p>
 
 Every tune has a home note, the one that sounds finished. Tonic teaches you to
-hear it, and then to hear every other note by how far it sits from home, in any
-key. It starts with the basics: note names on the keyboard, higher or lower,
-half and whole steps. Then it finds home: practice plays a few chords to set
-the key, then a note, and asks which degree it was; the answer resolves back
-home, so your ear learns the pull, not a pitch. Then it turns to melody: you
-hear a phrase and write it down, degree by degree, and then to minor keys. Short lessons explain each
-idea with examples you can play before any question.
-
-It runs as one container on a home server, with Postgres, for a handful of
-invited people.
+hear it, and then every other note by how far it sits from home, in any key.
+Short lessons explain each idea with examples you can play, then practice
+trains your ear a few minutes a day.
 
 ## Highlights
 
-- ⌨️ **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
-- 🏠 **Then, hear home.** Finding home starts from the tonic and grows outwards: 1 vs 5, the home chord 1-3-5, humming degrees yourself, the major scale and keys, then all seven degrees, key signatures and the circle of fifths, notes in the bass, the chords I, IV and V, and tapping the beat.
-- 🎼 **Melody.** Write down phrases by ear, from four notes to sixteen, moving like real tunes (mostly steps, leaps that turn back, endings by step, 7 rising home, from the 5 below home to the 3 above the high one). Shorter phrases skip the hard tritone leap (4 to 7). The feedback lines your notes up with the phrase when that's fair, so one missed note only marks itself (a shifted guess still counts note by note), a dot under or over a note shows it was low or high, and the whole result fits a phone screen, sixteen notes and all; then find beat 1 and tap where phrases end.
-- 🌘 **Minor & modes.** Tell major from minor (after chords, then from a tune over a held note), hear 1, ♭3 and 5 and then all seven degrees in minor, hum them, hear minor's two 7s (the scale's ♭7 and the chords' raised 7), name minor keys from a signature (relative keys share it), hear relative and parallel keys side by side, write minor pentatonic phrases, with the blues ♭3, then meet the modes: Aeolian (natural minor, with its own i–♭VII–iv–i chords), Mixolydian (major with a ♭7, set by I–♭VII–IV–I) and Dorian (minor with a bright 6, set by i–♭VII–IV–i), each with its degrees and against its parent, and finally tell all four apart.
-- 🎸 **Chords & progressions.** Tell major, minor, diminished and augmented chords apart, hear the chords of a major key (I, ii, IV, V, vi; iii and vii° on the lesson's chart), name the four-chord loops of pop songs played by a band (Axis, Axis from vi, Doo-wop, Fifties with ii, Three-chord), hear how phrases end (authentic, plagal, half and deceptive cadences) and the chords borrowed from minor (♭VII, iv, ♭VI), then tap beat 1 over the band.
-- 🎵 **Real songs.** The full workflow for finding a real song's key (loop, drone, hum home, the mode, verify), hearing a key change played by a band (up a half step, up a whole step, to the relative minor or up a fourth), transcribing a chorus with a checklist, and when to trust your ear and when the analyser.
-- 🎤 **Hum it, then reveal.** Sing the note, hear the answer, grade yourself — or find it on the keyboard.
-- 📍 **Pitch anchors.** Remember one note (the tuning A, the low E string, middle C or your own song's first note) and name any key's home without an instrument.
-- 🎧 **Song lab.** Open a song you own (MP3, M4A, WAV or FLAC, up to 10 minutes and 50 MB) and its page opens: the audio stays on this device. See its waveform, play, pause (Space) and seek by dragging or with the arrow keys. Loop a phrase (Set A, Set B, or drag the handles; they snap to the beat), slow it to 85, 70 or 50% without changing the pitch, and hold a drone note under it to find home. **Find the key**: pick home and major or minor by ear first (Mixolydian and Dorian too, once you've reached Which mode? in Minor & modes; until then the analyser names a modal song by its major or minor too), then see the analyser's opinion ("Likely A minor; could be C major, its relative major: same notes, different home", or for A major "its parallel major: same home, different notes") and how the key moves through the song. Grade yourself, or mark a key you checked against sheet music as verified, and later answers are graded against it. Your song titles and verified keys sync between your devices; the audio never leaves the device it was opened on. A song opened on another device shows as saved in your account until you open its file here; "Remove from your account" on a song's page takes its title and verified key off the server. **Find notes**: once you've checked an answer for the key, tap degrees 1–7 over a looped, slowed phrase until each note matches, write the phrase down note by note, and play it back over the key's chords; in major, minor, Mixolydian or Dorian, with the lowered degrees shown as ♭3, ♭6 and ♭7; the notes stay with the song on this device.
-- 🎶 **Try it on your music.** Lessons in each course end with a task for the Song lab: find home in a song you know, find a phrase's notes one by one, tell whether your song is major, minor or a mode, which loop your chorus is, find a song's key from start to finish, or check the analyser against your ear.
-- 🥁 **Rhythm, lightly.** Tap the beat, find beat 1 (over clicks, then over a full band), hear where phrases end — calibrated to your device. Each result says whether your taps were right on time or a little early or late, and Practise again runs a practice take that doesn't count but says whether it would pass.
-- 🎹 **Piano, synth, organ and pluck.** Each skill starts on piano; once it's going well, synth, organ and pluck join the mix. Real piano samples, with a synth fallback while they load. Before your first question with sound on a device, a quick audio check plays a chord and asks if you heard it, with tips if not; silent questions (naming keys) don't wait for it.
-- ⏭️ **Test out.** Already know a course? Answer 20 questions from it; get 18 right and the whole course is marked done. If not, it shows which lessons it went wrong in.
-- 🎓 **Taught before tested.** Every lesson starts with a short explanation and a warm-up that is never scored. Leave a warm-up midway and it picks up where you left off; a finished warm-up isn't repeated, and once an earlier lesson has guided you through the same kind of question you can skip it.
-- 🔁 **Any key.** The key changes from question to question, so you listen to relationships, not pitches.
-- 📅 **A daily session.** Due reviews and the next lesson, mixed; a weekly goal instead of a streak.
-- 📈 **Progress you can read.** Learn folds each course (with how many lessons are done), marks the lesson up next and fills each ring as its skills near mastery (20 answers, 9 in 10 right, in four keys and two sounds; a pick between just two degrees counts half). After a session, each skill says how close it is to mastery, with a next step: the next lesson, Practise again or Review the lesson (the one to take first when under half the answers were right). Profile lists the skills you've practised by course, a practice calendar (up to 12 weeks) and weekly accuracy.
-- 🌗 **Your way.** Note names, System / Light / Dark appearance, your anchor note and **Calibrate taps** (tap along 12 clicks so rhythm lessons know your device's delay; also asked by the first rhythm lesson, and offered right in a rhythm question when your taps are steady but late), saved on this device, all on **Settings**, a page of its own linked from Profile.
-- 📱 **Made for the phone.** Full-screen practice that fits the screen, the answer buttons always in reach; keys 1–7, Space, T and R (reveal) on a keyboard, shown next to the buttons on a computer. In a warm-up, Enter or Space checks your pick; after an answer, Enter (or a click anywhere) moves on, and Esc leaves the practice as ✕ does. Lesson examples just say Play: the first tap turns the sound on.
-- 📴 **Works offline.** Install it to your home screen and practise without a network; your answers stay on the device and sync when you are back online. While offline, a small chip in the header says so and how many changes wait to sync.
-- 🔒 **Yours.** Invite-only accounts on your own server; practice syncs between your devices.
-- 🔑 **Passkeys.** Add one on Profile, then sign in with your fingerprint, face or device PIN; your password keeps working.
+- 🏠 **Hear home.** A few chords set the key, a note plays, you name its degree.
+- 📚 **Six courses.** From notes on the keyboard to finding the key of a real song.
+- 🎓 **Taught before tested.** A short lesson and an unscored warm-up before every new kind of question.
+- 🎼 **Melody by ear.** Write down phrases of four to sixteen notes.
+- 🎸 **Chords and loops.** Chord qualities, the chords of a key, pop loops played by a band, key changes.
+- 🎧 **Song lab.** Open a song you own to loop it, slow it down, and find its key and notes. The audio stays on your device.
+- 🥁 **Rhythm.** Tap the beat and beat 1, calibrated to your device.
+- 📈 **Progress as abilities.** Rings fill as skills are mastered, and reviews come back when they're due. No streaks.
+- ⏭️ **Test out.** Already know a course? Pass a 20-question test and skip it.
+- 📱 **Made for the phone.** Install it to your home screen, and practise offline; it syncs when you're back.
+- 🔑 **Passkeys.** Sign in with your fingerprint, face or device PIN.
+
+<details>
+<summary><strong>What the courses cover</strong></summary>
+
+1. **Notes & keyboard.** Note names, sharps and flats, higher or lower, half and whole steps.
+2. **Finding home.** 1 vs 5, the home chord, humming degrees, the major scale, all seven degrees, key signatures and
+   the circle of fifths, notes in the bass, I, IV and V, and tapping the beat.
+3. **Melody.** Phrase dictation from four notes to sixteen, beat 1, where phrases end, and pitch anchors: remember
+   one note and name any key's home without an instrument.
+4. **Minor & modes.** Major or minor, minor degrees, minor's two 7s, relative and parallel keys, minor pentatonic,
+   then Aeolian, Mixolydian and Dorian, and telling all four apart.
+5. **Chords & progressions.** Major, minor, diminished and augmented chords, the chords of a key, pop loops,
+   cadences, chords borrowed from minor, and beat 1 over a band.
+6. **Real songs.** Finding a song's key from start to finish, hearing key changes, transcribing a chorus, and when to
+   trust your ear or the analyser.
+
+Lessons end with a task to try in the Song lab on music you know.
+
+</details>
+
+<details>
+<summary><strong>Practice and settings</strong></summary>
+
+- **A daily session** mixes due reviews with the next lesson; a weekly goal replaces a streak.
+- **Any key, four sounds.** The key changes from question to question. Each skill starts on piano (real samples);
+  synth, organ and pluck join once it's going well.
+- **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself.
+- **Mastery** means 20 recent answers, 9 in 10 right, in four keys and two sounds.
+- **Profile** shows your skills by course, a practice calendar and weekly accuracy.
+- **Settings** (this device): note names, light or dark, your anchor note and tap calibration.
+- **Keyboard shortcuts** on a computer: 1–7 to answer, Space to replay, T for the tonic, Enter to go on, Esc to leave.
+
+</details>
 
 ## Running it
-
-Tonic is not published as a public image. To run it on this machine:
 
 ```bash
 pnpm install
@@ -60,8 +71,9 @@ DATABASE_URL=pglite://./.data BETTER_AUTH_SECRET=$(openssl rand -hex 32) \
   BASE_URL=http://localhost:8080 STATIC_DIR=apps/web/dist node apps/api/dist/server.js
 ```
 
-Open <http://localhost:8080> and sign in. `pglite://` keeps the database in a
-local folder; production uses `postgres://…`.
+Open <http://localhost:8080> and sign in. Accounts are invite-only: there is no
+sign-up page, so each user is created with the command above. `pglite://`
+keeps the database in a local folder; production uses `postgres://…`.
 
 <details>
 <summary><strong>Passkeys</strong></summary>
@@ -95,6 +107,10 @@ checks every change runs and the PR workflow.
 put audio files and a `labels.csv` (`file,tonic,mode`, e.g. `song1.mp3,A,minor`)
 in a folder and run `pnpm test:analyser:songs <folder>`. It prints each song's
 guess and MIREX score, and the mean per key profile.
+
+**Logo and banner:** the logo is `scripts/icon.svg` and this banner is
+`scripts/banner.html`; `node scripts/icons.mjs` renders them to the favicon, the
+app icons and `docs/banner.png`.
 
 </details>
 

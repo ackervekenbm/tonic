@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- The README banner, rendered to docs/banner.png by scripts/icons.mjs. -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Inter; src: url(../apps/web/public/fonts/inter-latin-wght.woff2) format('woff2'); font-weight: 100 900; }
+  body { margin: 0; background: transparent; font-family: Inter, sans-serif; }
+  .banner { width: 860px; height: 300px; box-sizing: border-box; border-radius: 24px; overflow: hidden; position: relative;
+    display: grid; grid-template-columns: 1fr 360px; align-items: center; padding: 0 48px; color: #f2f2f5;
+    background: radial-gradient(circle at 78% 30%, rgb(192 244 71 / .14), transparent 45%), linear-gradient(135deg, #1d2216, #0b0b0d 60%); }
+  .name { display: flex; align-items: center; gap: 18px; }
+  .name img { width: 76px; height: 76px; }
+  h1 { font-size: 64px; letter-spacing: -0.03em; margin: 0; font-weight: 700; }
+  p { font-size: 21px; line-height: 1.35; margin: 22px 0 0; color: #c9c9d0; max-width: 400px; }
+  p b { color: #c0f447; font-weight: 600; }
+  .keys { position: relative; display: flex; height: 168px; }
+  .key { flex: 1; margin: 0 2px; border-radius: 0 0 9px 9px; background: #f2f2f5; display: flex; align-items: end; justify-content: center; padding-bottom: 12px; }
+  .key span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 15px Inter, sans-serif; color: #0b0b0d; }
+  .key.home { background: #c0f447; box-shadow: 0 0 32px rgb(192 244 71 / .5); }
+  .key.home span { background: #0b0b0d; color: #c0f447; }
+  .black { position: absolute; top: 0; width: 30px; height: 100px; background: #0b0b0d; border-radius: 0 0 6px 6px; }
+</style>
+<div class="banner">
+  <div>
+    <div class="name"><img src="icon.svg" alt="" /><h1>Tonic</h1></div>
+    <p>Learn to hear where <b>home</b> is in music, and every note from there.</p>
+  </div>
+  <div class="keys" id="keys"></div>
+</div>
+<script>
+  const colours = ['#f1a6b0', '#f8bf6c', '#d6a20a', '#b5f8c2', '#01d9f3', '#8f9fff', '#c586b7'];
+  const keys = document.getElementById('keys');
+  keys.innerHTML =
+    colours.map((c, i) => `<div class="key${i ? '' : ' home'}"><span style="background:${i ? c : ''}">${i + 1}</span></div>`).join('') +
+    [1, 2, 4, 5, 6].map((n) => `<div class="black" style="left:calc(${n} * 100% / 7 - 15px)"></div>`).join('');
+</script>

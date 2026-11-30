@@ -1,8 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Tonic app icon: a bold T with the wordmark's accent dot ("home") on the dark background.
-       The mark stays inside the maskable safe zone (radius 205 around the centre). -->
-  <rect width="512" height="512" fill="#0b0b0d"/>
-  <rect x="156" y="150" width="200" height="48" rx="8" fill="#f2f2f5"/>
-  <rect x="232" y="150" width="48" height="212" rx="8" fill="#f2f2f5"/>
-  <circle cx="334" cy="334" r="30" fill="#c0f447"/>
+  <!-- Tonic logo: a tuning fork ringing, on a dark tile that warms toward a soft lime glow.
+       scripts/icons.mjs renders it to the favicon, app icons and README banner. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#23281a"/><stop offset="1" stop-color="#0b0b0d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".68" cy=".34" r=".42">
+      <stop offset="0" stop-color="#c0f447" stop-opacity=".22"/><stop offset="1" stop-color="#c0f447" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect class="tile" width="512" height="512" rx="112" fill="url(#tile)"/>
+  <rect class="tile" width="512" height="512" rx="112" fill="url(#glow)"/>
+  <g id="mark" fill="none" stroke-linecap="round">
+    <path d="M128 104v116a72 72 0 0 0 144 0V104M200 292V416" stroke="#f2f2f5" stroke-width="34"/>
+    <g stroke="#c0f447" stroke-width="18">
+      <path d="M324 140a36 36 0 0 1 0 72"/>
+      <path d="M340 106a70 70 0 0 1 0 140" opacity=".6"/>
+      <path d="M356 72a104 104 0 0 1 0 208" opacity=".3"/>
+    </g>
+  </g>
 </svg>
