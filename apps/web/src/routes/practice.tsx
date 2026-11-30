@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, noteName, reviewOf, type Degree, type Mastery, type Question } from '@tonic/engine';
+import { degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -18,6 +18,7 @@ import { audio } from '../lib/audio';
 import { getAnchor } from '../lib/anchor';
 import { useSession } from '../lib/auth';
 import { getNotation } from '../lib/notation';
+import { useTapOffset } from '../lib/tapOffset';
 import { stageTimbres, todayPlan, type PlanItem } from '../practice/plan';
 import {
   content,
@@ -62,8 +63,9 @@ const tap = (fn: () => void) => ({
   onClick: (e: MouseEvent) => e.detail === 0 && fn(),
 });
 
-const keyName = (q: Question) =>
-  q.key && q.tonicMidi !== null ? noteName(q.tonicMidi, q.key, getNotation()).replace(/#/g, '♯').replace(/(?<=.)b/g, '♭') : null;
+const nameIn = (key: Key, midi: number) => noteName(midi, key, getNotation()).replace(/#/g, '♯').replace(/(?<=.)b/g, '♭');
+// A tap-beat's key is only the melody's: timing is the question, so no key line.
+const keyName = (q: Question) => (q.key && q.tonicMidi !== null && q.kind !== 'tap-beat' ? nameIn(q.key, q.tonicMidi) : null);
 
 function PracticePage() {
   const { lessonId } = Route.useParams();
@@ -74,7 +76,7 @@ export function FullScreen({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-bg pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+1.25rem)] pb-[calc(var(--safe-bottom)+1.25rem)] pl-[calc(var(--safe-left)+1.25rem)]">
+        <div className="fixed inset-0 z-30 flex flex-col overflow-x-clip overflow-y-auto bg-bg pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+1.25rem)] pb-[calc(var(--safe-bottom)+1.25rem)] pl-[calc(var(--safe-left)+1.25rem)]">
           <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
             {children}
           </div>
@@ -268,6 +270,7 @@ export function PracticeRun({
 
 /** `coached`: the run has coach lines; `guided`: this question shows them. */
 function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; coached: boolean; guided: boolean }) {
+  const { t } = useLingui();
   const q = s.question;
   const feedback = s.phase === 'feedback';
   const answer = q.answer;
@@ -276,6 +279,10 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   const said = <Spoken text={s.correct === null && q.key ? degreeLabel(q.key, answer as Degree) : shown} />;
   const right = s.correct === true;
   const key = keyName(q);
+  // Modulation: both keys, the first one and the one the right move went to.
+  const move = q.kind === 'modulation' ? modulationTarget(q.key!, q.tonicMidi!, answer as ModulationMove) : null;
+  const to = move?.key;
+  const target = move && nameIn(move.key, move.tonicMidi);
   const coachLines = COACH[q.kind];
   const Answer = ANSWER_UI[q.kind];
   // Warm-up: hear a choice, then Check. Kinds without a preview sound commit on tap.
@@ -289,17 +296,22 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   const checkable = previews && s.phase === 'answering' && !!s.selected;
   // An anchor hum has nothing to replay until Reveal; only questions in a key have a home to play.
   const replayable = q.prompt.length > 0 && (q.context.length > 0 || s.revealed || q.kind !== 'hum');
-  const tonic = q.tonicMidi !== null;
+  // Tap-beat is about timing: home has no meaning there (nor over its calibration or a running take).
+  const tonic = q.tonicMidi !== null && q.kind !== 'tap-beat';
+  // Calibrating taps (no offset on this device yet): the guided line says so, not how the groove goes.
+  const calibrating = useTapOffset() === null && q.kind === 'tap-beat';
   // The player's keys, handled once here for every kind and captured first, so an answer UI's own copy doesn't also run:
   // Enter or Space checks a selected warm-up answer (over the answer buttons too), else Space replays (not over a focused
-  // control, which keeps Space for itself) and T plays home. Never while typing in a text field.
+  // control, which keeps Space for itself), T plays home and, in the feedback, Enter continues. Never while typing in a text field.
   const answers = useRef<HTMLDivElement>(null);
-  const latest = useRef({ check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: false, tonic });
-  latest.current = { check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: replayable && s.phase !== 'listening', tonic };
+  // Continue, unless the answer UI is busy in the feedback (a tap-beat practice take marks itself data-busy).
+  const next = () => !answers.current?.querySelector('[data-busy]') && s.next();
+  const latest = useRef({ check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: false, tonic, next, feedback });
+  latest.current = { check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: replayable && s.phase !== 'listening', tonic, next, feedback };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-      const { check, checkable, replay, playTonic, replayOn, tonic } = latest.current;
+      const { check, checkable, replay, playTonic, replayOn, tonic, next, feedback } = latest.current;
       const run = (fn: () => void) => {
         e.preventDefault();
         e.stopPropagation();
@@ -310,6 +322,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
         run(check);
       } else if (e.key === ' ' && replayOn && !isControl(e.target)) run(replay);
       else if (e.key.toLowerCase() === 't' && tonic) run(playTonic);
+      // "Press Enter to continue", wherever focus went (a feedback control that unmounted).
+      else if (e.key === 'Enter' && feedback && !isControl(e.target)) run(next);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -317,7 +331,9 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   // The guided first question: how a question works, said once.
   const coach =
     guided
-      ? s.phase === 'listening'
+      ? calibrating && s.phase === 'answering'
+        ? t`First, tap along to 12 clicks so the app can time your taps on this device. Then Start the groove.`
+        : s.phase === 'listening'
         ? coachLines.first(q, previews).listening
         : s.phase === 'answering'
           ? coachLines.first(q, previews).answering
@@ -327,7 +343,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     // Tap anywhere to continue. Checks the rendered phase, so the tap that answered doesn't also advance.
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
     // height and the two stay together in the middle, so the pad never moves between phases.
-    <div className="flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && s.next()}>
+    <div className="flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && next()}>
       <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
@@ -356,17 +372,18 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
           {s.phase === 'answering' && <Spoken text={coachLines.ask(q, s.revealed)} />}
           {feedback && (
             <span className="flex flex-col items-center gap-1">
-              <span className="flex items-center gap-2">
+              {/* Inline, so a wrapped heading keeps its icon next to the first words. */}
+              <span>
                 {s.correct === null ? (
                   q.key ? <Trans>It was degree {said}</Trans> : <Trans>It was your anchor</Trans>
                 ) : right ? (
                   <>
-                    <Check aria-hidden className="size-6 text-accent" strokeWidth={3} />
+                    <Check aria-hidden className="mr-2 inline size-6 align-[-0.2em] text-accent" strokeWidth={3} />
                     <Trans>Correct</Trans>
                   </>
                 ) : (
                   <>
-                    <X aria-hidden className="size-6 text-danger" strokeWidth={3} />
+                    <X aria-hidden className="mr-2 inline size-6 align-[-0.2em] text-danger" strokeWidth={3} />
                     {shown ? <Trans>Not quite: it was {said}</Trans> : <Trans>Not quite</Trans>}
                   </>
                 )}
@@ -376,7 +393,9 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
               </span>
               {key && (
                 <span className="text-sm font-normal text-muted sm:text-base">
-                  {q.key?.mode === 'minor' ? <Trans>Key: {key} minor</Trans> : q.key?.mode === 'mixolydian' ? <Trans>Key: {key} Mixolydian</Trans> : q.key?.mode === 'dorian' ? <Trans>Key: {key} Dorian</Trans> : <Trans>Key: {key} major</Trans>}
+                  {to ? (
+                    to.mode === 'minor' ? <Trans>From {key} major to {target} minor</Trans> : <Trans>From {key} major to {target} major</Trans>
+                  ) : q.key?.mode === 'minor' ? <Trans>Key: {key} minor</Trans> : q.key?.mode === 'mixolydian' ? <Trans>Key: {key} Mixolydian</Trans> : q.key?.mode === 'dorian' ? <Trans>Key: {key} Dorian</Trans> : <Trans>Key: {key} major</Trans>}
                 </span>
               )}
             </span>
@@ -415,6 +434,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
           lit={s.lit}
           onReveal={s.reveal}
           revealed={s.revealed}
+          warmup={warmup}
         />
       </div>
 
@@ -422,8 +442,14 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
       <div className={`mt-3 grid h-11 shrink-0 place-items-center ${feedback || previews ? '' : 'max-sm:hidden'}`}>
         {feedback ? (
           // Its own key: a fresh node, so autoFocus takes focus from the pick even when Check was this slot's button.
-          <button key="next" type="button" autoFocus onClick={s.next} className="text-sm font-medium text-muted">
-            <Trans>Tap anywhere to continue</Trans>
+          <button key="next" type="button" autoFocus onClick={next} className="text-sm font-medium text-muted">
+            {/* Said the way this pointer works: tap on touch, click or Enter with a mouse. */}
+            <span className="pointer-fine:hidden">
+              <Trans>Tap anywhere to continue</Trans>
+            </span>
+            <span className="hidden pointer-fine:inline">
+              <Trans>Click anywhere or press Enter to continue</Trans>
+            </span>
           </button>
         ) : (
           previews && (

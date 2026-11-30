@@ -60,10 +60,14 @@ export function Keyboard({
   const whites = midis.filter((m) => !BLACK.has(m % 12));
   const [focus, setFocus] = useState(from);
   const refs = useRef(new Map<number, HTMLButtonElement>());
-  // On a narrow screen the keyboard scrolls: bring the marked key into view. (jsdom has no scrollIntoView.)
+  const scroller = useRef<HTMLDivElement>(null);
+  // On a narrow screen the keyboard scrolls: centre the marked key in its own scroller. Never scrollIntoView, which
+  // also scrolls every scrollable ancestor (the player overlay went sideways).
   const into = scrollTo ?? marked;
   useEffect(() => {
-    if (into !== undefined) refs.current.get(into)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+    const el = into === undefined ? undefined : refs.current.get(into);
+    const box = scroller.current;
+    if (el && box) box.scrollLeft = el.offsetLeft + el.offsetWidth / 2 - box.clientWidth / 2;
   }, [into]);
 
   const nameOf = (m: number) => (keyRef ? glyphs(noteName(m, keyRef, style)) : pitchName(m, style));
@@ -73,6 +77,23 @@ export function Keyboard({
     const i = MODE_OFFSETS[keyRef.mode].indexOf((((m - tonicMidi) % 12) + 12) % 12);
     return i < 0 ? undefined : (String(i + 1) as Degree);
   };
+
+  // Where a key sits among the black-key groups, as a sighted learner finds it: its position, never its name.
+  const where = (m: number) =>
+    [
+      t`white, just left of the two black keys`,
+      t`the first of the two black keys`,
+      t`white, between the two black keys`,
+      t`the second of the two black keys`,
+      t`white, just right of the two black keys`,
+      t`white, just left of the three black keys`,
+      t`the first of the three black keys`,
+      t`white, between the first and second of the three black keys`,
+      t`the middle one of the three black keys`,
+      t`white, between the second and third of the three black keys`,
+      t`the last of the three black keys`,
+      t`white, just right of the three black keys`,
+    ][m % 12]!;
 
   const press = (m: number) => {
     if (playOnPress) audio.playNow(m, timbre);
@@ -102,7 +123,7 @@ export function Keyboard({
           else refs.current.delete(m);
         }}
         type="button"
-        aria-label={!interactive ? (marked === m ? t`Marked key` : black ? t`Black key` : t`White key`) : marked === m ? t`${label} (marked)` : label}
+        aria-label={!interactive ? (marked === m ? t`Marked key: ${where(m)}` : black ? t`Black key` : t`White key`) : marked === m ? t`${label} (marked)` : label}
         disabled={!interactive}
         aria-current={isLit || undefined}
         tabIndex={Math.min(Math.max(focus, from), to) === m ? 0 : -1}
@@ -139,7 +160,8 @@ export function Keyboard({
 
   return (
     // isolate: the black keys' z-index stays inside, so keys never paint over (or catch taps meant for) the tab bar.
-    <div className="isolate w-full overflow-x-auto">
+    // contain-inline-size: its width comes from the parent, never from the keys, so it scrolls instead of widening a grid.
+    <div ref={scroller} className="isolate w-full overflow-x-auto contain-inline-size">
       {/* Each white key at least 2.5rem (min-w-10): one octave fits a phone; two (C3–B4) scroll there, from the marked key. */}
       <div role="group" aria-label={t`Keyboard`} className="relative flex h-32 sm:h-40" style={{ minWidth: `${whites.length * 2.5}rem` }}>
         {midis.map((m) => key(m, BLACK.has(m % 12)))}

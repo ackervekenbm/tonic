@@ -10,7 +10,7 @@ const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.clo
 
 /**
  * Big answer buttons that commit on tap. Keys: 1–n answer, or a choice's own `key` letter; with two choices ←/→ too; Space replays (`replay`).
- * After answering, the right one is marked Correct and a wrong pick Your answer. With `selected` (warm-up preview) a tap
+ * After answering, the right one is marked Correct and a wrong pick Your answer (its fill dropped, its text full strength). With `selected` (warm-up preview) a tap
  * only selects, and the selected one is outlined.
  */
 export function Choices({
@@ -53,8 +53,8 @@ export function Choices({
   }, []);
 
   const feedback = phase === 'feedback';
-  // Three to a row on a phone leaves no room for the words: the icon says it there.
-  const narrow = choices.length === 3 ? 'hidden sm:inline' : '';
+  // Three to a row on a phone: the words go under the icon, smaller, rather than beside it.
+  const status = `flex items-center gap-1 text-sm ${choices.length === 3 ? 'max-sm:flex-col max-sm:gap-0 max-sm:text-xs' : ''}`;
   return (
     <div className={`grid gap-3 ${choices.length === 2 ? 'grid-cols-2' : choices.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
       {choices.map(({ id, label, key, name }, i) => {
@@ -73,32 +73,27 @@ export function Choices({
             // Keyboard activation only (detail 0); taps already answered on pointerdown.
             onClick={(e) => e.detail === 0 && press(id)}
             data-result={isCorrect ? 'right' : isWrong ? 'wrong' : undefined}
-            // Feedback: the right one gets the success outline, a wrong pick is dimmed, the rest fade further.
-            className={`relative flex min-h-18 flex-col items-center justify-center gap-1 rounded-3xl bg-raised px-2 py-2 text-2xl font-semibold transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 sm:min-h-24 ${
-              feedback && !isCorrect && !isWrong ? 'opacity-30' : isWrong ? 'opacity-50' : disabled && !feedback ? 'opacity-60' : ''
-            } ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : selected === id && !feedback ? 'ring-4 ring-fg' : 'ring-1 ring-line'}`}
+            // Feedback: the right one gets the success outline, a wrong pick loses its fill (its text stays readable), the
+            // rest fade.
+            className={`relative flex min-h-18 flex-col items-center justify-center gap-1 rounded-3xl px-2 py-2 text-2xl font-semibold transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 sm:min-h-24 ${
+              isWrong ? 'bg-transparent' : 'bg-raised'
+            } ${feedback && !isCorrect && !isWrong ? 'opacity-30' : disabled && !feedback ? 'opacity-60' : ''} ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : isWrong ? 'ring-2 ring-danger' : selected === id && !feedback ? 'ring-4 ring-fg' : 'ring-1 ring-line'}`}
             style={{ touchAction: 'manipulation' }}
           >
             {/* Its key, for a mouse and keyboard; drawn by CSS, so it stays out of the button's text. */}
             <span aria-hidden data-key={shortcut} className="absolute top-2 right-3 hidden text-xs font-medium text-muted after:content-[attr(data-key)] pointer-fine:block" />
             <span>{label}</span>
             {isCorrect && (
-              <span className="flex items-center gap-1 text-sm">
+              <span className={status}>
                 <Check aria-hidden className="size-4" strokeWidth={3} />
                 {/* The status already says Correct when it was the learner's pick. */}
-                {chosen !== id && (
-                  <span className={narrow}>
-                    <Trans>Correct</Trans>
-                  </span>
-                )}
+                {chosen !== id && <Trans>Correct</Trans>}
               </span>
             )}
             {isWrong && (
-              <span className="flex items-center gap-1 text-sm">
+              <span className={status}>
                 <X aria-hidden className="size-4" strokeWidth={3} />
-                <span className={narrow}>
-                  <Trans>Your answer</Trans>
-                </span>
+                <Trans>Your answer</Trans>
               </span>
             )}
           </button>

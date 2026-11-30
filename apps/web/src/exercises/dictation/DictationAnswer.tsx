@@ -16,7 +16,8 @@ type Playing = { row: 'yours' | 'phrase'; index: number } | null;
 const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 const pill = 'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
 const SETTLE_MS = 400; // the second tap of a double tap on Check lands on a Play button
-const ringing = 'ring-4 ring-fg ring-offset-2 ring-offset-bg';
+// The sounding note grows while it sounds; never a black ring, which read as the slot still being selected.
+const grow = 'scale-115';
 const badge = (mode: Mode, d: Degree, size?: 'sm') => (
   // The slot says its note once, in its own words.
   <span aria-hidden>
@@ -37,7 +38,7 @@ export function DictationAnswer(props: AnswerProps) {
 /**
  * One slot per note, filled by the degree pad (a tap plays the degree in the key). Tap a slot to rewrite it.
  * Keys: 1–7 enter, Backspace deletes, Enter checks, Space replays, T plays the tonic (the last two via AnswerPad).
- * After Check each slot shows ✓ or ✗, with Play yours and Play the phrase; the sounding note's slot is ringed.
+ * After Check each slot shows ✓ or ✗, with Play yours and Play the phrase; the sounding note's slot grows.
  */
 function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, lit }: AnswerProps) {
   const { t } = useLingui();
@@ -131,10 +132,10 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
       const mine = sounding?.index === i && (sounding.row === 'yours' || ok);
       const theirs = sounding?.index === i && sounding.row === 'phrase' && !ok;
       return (
-        <div key={i} role="listitem" data-result={ok ? 'right' : 'wrong'} data-playing={mine || undefined} className="flex h-24 flex-col items-center gap-1">
-          <span className={`rounded-xl ${mine ? ringing : `ring-2 ${ok ? 'ring-accent' : 'ring-danger'}`}`}>{badge(mode, d)}</span>
+        <div key={i} role="listitem" data-result={ok ? 'right' : 'wrong'} data-playing={mine || undefined} className="flex h-24 w-11 flex-col items-center gap-1">
+          <span className={`rounded-xl ring-2 transition-transform duration-[var(--dur-fast)] ${ok ? 'ring-accent' : 'ring-danger'} ${mine ? grow : ''}`}>{badge(mode, d)}</span>
           {ok ? <Check aria-hidden className="size-4 text-accent" strokeWidth={3} /> : <X aria-hidden className="size-4 text-danger" strokeWidth={3} />}
-          {!ok && <span data-playing={theirs || undefined} className={`rounded-lg ${theirs ? ringing : ''}`}>{badge(mode, it, 'sm')}</span>}
+          {!ok && <span data-playing={theirs || undefined} className={`rounded-lg transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'sm')}</span>}
           <span className="sr-only">{ok ? t`Note ${pos}: ${dn}, right` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`}</span>
         </div>
       );
@@ -148,7 +149,7 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
           aria-current={active === i || undefined}
           disabled={!answering}
           onClick={() => setRewrite(i)}
-          className={`grid size-10 place-items-center rounded-xl ${active === i ? 'ring-2 ring-fg ring-offset-2 ring-offset-bg' : ''} ${d ? '' : 'border-2 border-dashed border-line'}`}
+          className={`grid size-11 place-items-center rounded-xl ${active === i ? 'ring-2 ring-fg ring-offset-2 ring-offset-bg' : ''} ${d ? '' : 'border-2 border-dashed border-line'}`}
         >
           {d && badge(mode, d)}
         </button>
@@ -161,8 +162,8 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
-      {/* Groups of four, so long phrases wrap at bar-like places. */}
-      <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 sm:gap-y-3">
+      {/* Groups of four, so long phrases wrap at bar-like places; one gap throughout, so a group's end doesn't read as a gap in the phrase. */}
+      <div role="list" aria-label={t`Your phrase`} className="flex flex-wrap justify-center gap-x-2 gap-y-1.5 sm:gap-y-3">
         {Array.from({ length: Math.ceil(n / 4) }, (_, g) => (
           <div key={g} className="flex gap-2">
             {Array.from({ length: Math.min(4, n - g * 4) }, (_, j) => slot(g * 4 + j))}

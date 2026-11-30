@@ -63,6 +63,8 @@ describe('dictation answer', () => {
     const { onAnswer, onReplay, onTonic } = ui({}, short);
     const check = screen.getByRole('button', { name: 'Check' });
     expect(screen.getAllByRole('button', { name: /^Note \d: empty$/ })).toHaveLength(3);
+    // At least 44 px each (size-11), a comfortable target.
+    expect(screen.getAllByRole('button', { name: /^Note \d: empty$/ }).every((b) => b.className.includes('size-11'))).toBe(true);
     expect(screen.queryByRole('button', { name: 'Degree 4' })).toBeNull();
     fake.playNow.mockClear();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 3' }), { button: 0 });
@@ -180,6 +182,12 @@ describe('dictation in the player', () => {
     expect(slots[6]!.querySelector('[data-playing]')).toBeInTheDocument();
     expect(document.querySelectorAll('[data-playing]')).toHaveLength(1);
     // Still on the feedback: the tap did not continue.
+    expect(screen.getByRole('button', { name: 'Play the phrase' })).toBeInTheDocument();
+    // Enter on a focused feedback control is that control's: it doesn't continue.
+    const phrase = screen.getByRole('button', { name: 'Play the phrase' });
+    phrase.focus();
+    fireEvent.keyDown(phrase, { key: 'Enter' });
+    await act(async () => void vi.advanceTimersByTime(500));
     expect(screen.getByRole('button', { name: 'Play the phrase' })).toBeInTheDocument();
   });
 

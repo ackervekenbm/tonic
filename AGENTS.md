@@ -250,7 +250,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   next change). One song the server rejects doesn't stop the others or the
   pull; a PUT answered with our own title and key adopts the server's
   stamp (a clamped clock). Offline, pushes wait for the next open; a 401 fires `tonic:unauthorized`, which the shell signs out on.
-  `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys; at least 2.5rem a white key, so one octave fits a phone without scrolling; real piano colours, `--color-key-white`/`--color-key-black`, in both themes; its own stacking context, so keys never cover the tab bar; a lit white key is outlined below the black keys only). Lesson examples and keyboard figures need no sound pill: an example's Play unlocks audio and plays once the sounds are in (showing "Loading sounds…"; a later Play or leaving the page cancels it), and any tap on the page unlocks it (pointerdown and click). Only a tap-calibration page keeps its compact gate. The player handles Enter/Space (check), Space (Replay) and T (Play tonic) once in `Player`, ahead of the answer UIs' own keys. The player is a full-height column on a phone (only the prompt scrolls; Replay, the pad and Check stay in view) and a fixed-height prompt above the pad from `sm` up; feedback's badge shows the right degree, the right button gets the accent outline and a wrong pick is dimmed; in a warm-up Check turns primary once something is selected and Enter or Space checks; keys are shown next to the controls on a fine pointer.
+  `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys; at least 2.5rem a white key, so one octave fits a phone without scrolling; real piano colours, `--color-key-white`/`--color-key-black`, in both themes; its own stacking context, so keys never cover the tab bar; a lit white key is outlined below the black keys only; it centres the marked or `scrollTo` key by setting its own scroller's `scrollLeft`, never `scrollIntoView`, which also scrolled the player overlay, and `contain-inline-size` keeps its keys from widening a grid it sits in; read-only, the marked key is named by its place among the black keys, "Marked key: white, between the two black keys", never its letter). Lesson examples and keyboard figures need no sound pill: an example's Play unlocks audio and plays once the sounds are in (showing "Loading sounds…"; a later Play or leaving the page cancels it), and any tap on the page unlocks it (pointerdown and click). Only a tap-calibration page keeps its compact gate. The player handles Enter/Space (check), Space (Replay), T (Play tonic) and Enter in the feedback (continue) once in `Player`, ahead of the answer UIs' own keys; the continue line says "Tap anywhere to continue" on touch and "Click anywhere or press Enter to continue" on a fine pointer, and the feedback heading's icon is inline, so a wrapped heading keeps it by its first words. The player is a full-height column on a phone (only the prompt scrolls; Replay, the pad and Check stay in view) and a fixed-height prompt above the pad from `sm` up; feedback's badge shows the right degree, the right button gets the accent outline and a wrong pick loses its fill but keeps full-strength text ("✕ Your answer", under the icon when three buttons share a phone row), the rest fade; in a warm-up Check turns primary once something is selected and Enter or Space checks; keys are shown next to the controls on a fine pointer.
   Modes: a degree a mode lowers shows its flat (`degreeLabel`: ♭3, ♭6, ♭7) in
   its number's colour (`--degree-<n>`) and is said "flat 3" (`lib/degree.ts`
   `degreeName`, translated; `skillDegree` for `degree.3.minor`; the player renders its coach and feedback lines through `components/Spoken.tsx`, which hides the ♭ glyph from screen readers and says "flat 3"). `DegreeBadge`
@@ -288,7 +288,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   bars of the new key's I–IV–V7–I (its V with the ♭7 added, the new key's 4, so up a fourth is not heard as IV of the old key; `MODULATION_RANGE`; `modulationTarget`: +1, +2, +5 half steps major, or −3 minor, so i–iv–V–i), the
   same band, seed and length whatever the move, no melody, all in the prompt; the answer is the move, skills
   `modulation.<move>`, in test-outs; buttons Up a half step / Up a whole step / To the relative minor / Up a fourth,
-  keys 1–n, a warm-up tap plays that move; Play tonic plays the first home; feedback plays the first home then the
+  keys 1–n, a warm-up tap plays that move (its "Play" hint gone once answered, as in progression-id); Play tonic plays the first home; the
+  feedback names the move mid-sentence ("it was up a fourth") and both keys ("From C major to F major"); feedback plays the first home then the
   chosen move's new one, and when wrong the first home and the right new one), `key-signature` (name the major key of a
   signature; silent, theory; `mode: 'minor'` names the minor key, its
   explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
@@ -323,7 +324,13 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   pointerdown or Space on the audio clock; Replay starts over) and answers once
   with `"<hits>/<targets> x<extra> <median>ms"`, scored with the offset (count-in
   taps not scored); right at ≥ 80% hits, extra taps ≤ max(1, 15% of targets) and
-  |median| ≤ 60 ms; tap-to-continue waits 1 s after a take. Targets `beat`,
+  |median| ≤ 60 ms; tap-to-continue waits 1 s after a take. No Play tonic, coach line about home or key line: timing
+  is the question. While a device calibrates (`useTapOffset` null) the guided line is about calibrating, and the
+  calibration counts the clicks ("3 of 12"). The result says which way the taps lean ("right on time" within 20 ms,
+  "mostly a little early/late" up to 60, past that how many ms and which way to lean) and offers Practise again: a practice
+  take of the same groove, never answered, so a question keeps one logged answer (a scored question says so next to
+  the button; the warm-up's header already does), then shown as "Practice take: that would pass. …" or "…: not a pass
+  yet. …". While it runs it marks itself `data-busy` and the player ignores continue. Targets `beat`,
   `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
   skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
   device. Lesson `rhythm-beat` (with calibration) ends Finding home;

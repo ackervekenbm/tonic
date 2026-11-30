@@ -2,13 +2,13 @@
 // All rights reserved.
 
 import { Trans } from '@lingui/react/macro';
-import { beatGrid, scoreTake, type TapBeatQuestion } from '@tonic/engine';
+import { beatGrid, KIND_REGISTRY, scoreTake, type TapBeatQuestion } from '@tonic/engine';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { TapCalibration } from '../../components/TapCalibration';
 import { audio } from '../../lib/audio';
-import { getTapOffset } from '../../lib/tapOffset';
-import type { AnswerProps } from '../registry';
+import { useTapOffset } from '../../lib/tapOffset';
+import { COACH, type AnswerProps } from '../registry';
 
 const TAIL = 0.6; // s after the groove before scoring, so a late last tap still counts
 const BEATS = 4;
@@ -23,16 +23,20 @@ export function TapAnswer(props: AnswerProps) {
 /**
  * Calibrate first on a new device. Start plays the groove (bar 1 a count-in of clicks, its count shown); taps on the big
  * area or Space are collected on the audio clock, and after the groove the take is answered once, scored with the offset.
- * Replay starts the take over, taps cleared.
+ * Replay starts the take over, taps cleared. On the result, Practise again runs a practice take of the same groove: shown
+ * here (would it pass?), never answered, so the question keeps its one answer (the first take).
  */
-function Take({ q: question, phase, onAnswer }: AnswerProps) {
+function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
   const q = question as TapBeatQuestion;
-  const [offset, setOffset] = useState(getTapOffset);
+  const offset = useTapOffset();
+  // The last practice take's answer, after the result.
+  const [retake, setRetake] = useState<string | null>(null);
   // null: no take running; 0: started, before the first beat; then the beat heard last (1-based).
   const [beat, setBeat] = useState<number | null>(null);
   const taps = useRef<number[]>([]);
   const cleanup = useRef<() => void>(() => {});
   const tapButton = useRef<HTMLButtonElement>(null);
+  const again = useRef<HTMLButtonElement>(null);
   const answer = useRef(onAnswer);
   answer.current = onAnswer;
   const running = beat !== null;
@@ -43,13 +47,17 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
     cleanup.current();
     setBeat(null);
   }, [phase]);
+  // The focused control unmounts at each switch: the tap area while running, then Practise again after a practice take.
   useEffect(() => {
     if (running) tapButton.current?.focus();
-  }, [running]);
+    else if (retake) again.current?.focus();
+  }, [running, retake]);
 
   const start = () => {
-    if (phase !== 'answering' || offset === null) return;
+    const scored = phase === 'answering';
+    if ((!scored && phase !== 'feedback') || offset === null) return;
     cleanup.current();
+    setRetake(null);
     taps.current = [];
     const handle = audio.play(q.groove, q.timbre);
     // The light follows the audio clock, shifted to when the beat is heard; timers only wake it up.
@@ -63,7 +71,8 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
         const take = scoreTake(q, taps.current, handle.startsAt, offset);
         cleanup.current();
         setBeat(null);
-        answer.current(take);
+        if (scored) answer.current(take);
+        else setRetake(take);
       }, delay(end + TAIL + heard)),
     );
     const onKey = (e: KeyboardEvent) => {
@@ -91,14 +100,14 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
         <p className="font-medium">
           <Trans>First, calibrate your taps for this device.</Trans>
         </p>
-        <TapCalibration onDone={setOffset} />
+        <TapCalibration />
       </div>
     );
 
-  if (phase !== 'answering') return <div />;
+  if (phase === 'listening') return <div />;
   const countIn = !!beat && beat <= BEATS;
   const inBar = beat ? ((beat - 1) % BEATS) + 1 : 0;
-  return running ? (
+  const take = running ? (
     <div className="grid gap-4">
       <button
         ref={tapButton}
@@ -129,14 +138,43 @@ function Take({ q: question, phase, onAnswer }: AnswerProps) {
         </button>
       </div>
     </div>
-  ) : (
-    <div className="grid justify-items-center gap-3">
-      <p className="text-sm text-muted">
-        <Trans>Calibrated: about {offset} ms</Trans>
-      </p>
-      <button type="button" className="h-14 rounded-full bg-accent px-10 text-lg font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-ring" onClick={start}>
-        <Trans>Start</Trans>
-      </button>
-    </div>
+  ) : null;
+  if (phase === 'feedback') {
+    const said = retake && !running ? COACH['tap-beat'].explain(q, q.answer, retake) : null;
+    const passed = !!retake && !!KIND_REGISTRY['tap-beat'].grade(q, retake);
+    return (
+      // Taps here (a practice take, Practise again) never reach "tap anywhere to continue"; while one runs, nothing does.
+      <div className="grid justify-items-center gap-3" data-busy={running || undefined} onPointerDown={(e) => e.stopPropagation()}>
+        {take ?? (
+          <>
+            <button ref={again} type="button" className={pill} onClick={start}>
+              <RotateCcw aria-hidden className="size-4" />
+              <Trans>Practise again</Trans>
+            </button>
+            {/* The warm-up's header already says nothing counts. */}
+            {!warmup && (
+              <p className="text-center text-sm text-muted text-balance">
+                <Trans>Practice takes don't count: your first take is your answer.</Trans>
+              </p>
+            )}
+          </>
+        )}
+        <p aria-live="polite" className="text-center text-sm text-balance">
+          {said && (passed ? <Trans>Practice take: that would pass. {said}.</Trans> : <Trans>Practice take: not a pass yet. {said}.</Trans>)}
+        </p>
+      </div>
+    );
+  }
+  return (
+    take ?? (
+      <div className="grid justify-items-center gap-3">
+        <p className="text-sm text-muted">
+          <Trans>Calibrated: about {offset} ms</Trans>
+        </p>
+        <button type="button" className="h-14 rounded-full bg-accent px-10 text-lg font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-ring" onClick={start}>
+          <Trans>Start</Trans>
+        </button>
+      </div>
+    )
   );
 }

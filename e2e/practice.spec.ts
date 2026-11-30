@@ -29,7 +29,7 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
     await expect(page.getByText('Which note has the dot?')).toBeVisible();
     await page.keyboard.press('1');
     await page.waitForTimeout(450);
-    await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
+    await page.getByRole('button', { name: /anywhere.* to continue$/ }).click();
   }
   await page.getByRole('button', { name: 'Start' }).click();
 
@@ -38,7 +38,7 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
     // The first key answers; the rest are ignored.
     for (const k of '1234') await page.keyboard.press(k);
     await page.waitForTimeout(450); // the player ignores "continue" for 400 ms after an answer (double-tap guard)
-    await page.getByRole('button', { name: 'Tap anywhere to continue' }).click();
+    await page.getByRole('button', { name: /anywhere.* to continue$/ }).click();
   }
 
   // Today now offers the daily session.

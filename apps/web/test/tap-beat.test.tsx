@@ -163,18 +163,18 @@ describe('tap-beat answer', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
-  it('coach lines: what to tap, hits by target, late or early, no taps', () => {
+  it('coach lines: what to tap, hits by target and which way they lean, late or early, no taps', () => {
     const phrase = generate({ id: 'p', kind: 'tap-beat', params: { ...params, target: 'phrase-end' } }, 7);
     const down = generate({ id: 'd', kind: 'tap-beat', params: { ...params, target: 'downbeat' } }, 7);
     const c = COACH['tap-beat'];
     expect(c.ask(q, false)).toBe('Tap every beat');
     expect(c.ask(down, false)).toBe('Tap beat 1 of each bar');
-    expect(c.first(phrase, false).answering).toMatch(/^Tap Start: four clicks count you in \(1, 2, 3, 4\), then the groove plays\. .*once for each phrase.* Replay starts over; Play tonic plays home\.$/);
+    expect(c.first(phrase, false).answering).toMatch(/^Tap Start: four clicks count you in \(1, 2, 3, 4\), then the groove plays\. .*once for each phrase.* Replay starts over\.$/);
     expect(c.explain(q, q.answer, '0/16 x0 -ms')).toBe('No taps heard — tap the big area, or press Space');
-    expect(c.explain(q, q.answer, '16/16 x0 0ms')).toBe('16 of 16 beats');
+    expect(c.explain(q, q.answer, '16/16 x0 0ms')).toBe('16 of 16 beats, right on time');
     expect(c.explain(q, q.answer, '12/16 x4 10ms')).toBe('12 of 16 beats, 4 extra taps');
-    expect(c.explain(down, down.answer, '4/4 x0 5ms')).toBe('4 of 4 first beats');
-    expect(c.explain(phrase, phrase.answer, '1/2 x0 5ms')).toBe('1 of 2 phrase endings');
+    expect(c.explain(down, down.answer, '4/4 x0 -35ms')).toBe('4 of 4 first beats, mostly a little early');
+    expect(c.explain(phrase, phrase.answer, '1/2 x0 45ms')).toBe('1 of 2 phrase endings, mostly a little late');
     expect(c.explain(q, q.answer, '0/16 x6 -ms')).toBe('None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio');
     expect(c.explain(q, q.answer, '15/16 x0 90ms')).toBe('Your taps were about 90 ms late — try leaning in');
     expect(c.explain(q, q.answer, '15/16 x0 -75ms')).toBe('Your taps were about 75 ms early — try holding back');
@@ -204,7 +204,7 @@ async function open() {
 }
 
 describe('tap-beat in the player', () => {
-  it('the warm-up guides the first take and logs nothing; no player Replay, Play tonic plays home', async () => {
+  it('the warm-up guides the first take and logs nothing; no player Replay or Play tonic, and no key line', async () => {
     await open();
     expect(screen.getByText(/Warm-up/)).toBeInTheDocument();
     for (let i = 0; i < 5; i++) {
@@ -212,15 +212,14 @@ describe('tap-beat in the player', () => {
       if (i === 0) expect(screen.getByText(/^Tap Start: four clicks count you in/)).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('Tap every beat');
       expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull();
-      if (i === 0) {
-        fireEvent.pointerDown(screen.getByRole('button', { name: 'Play tonic' }), { button: 0 });
-        expect(fake.playNow).toHaveBeenCalledWith(q.tonicMidi, 'piano');
-      }
+      // Timing is the question: home means nothing here.
+      expect(screen.queryByRole('button', { name: 'Play tonic' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Start' }));
       tapAt(q.targets, 0, pointer);
       await act(async () => void vi.advanceTimersByTime((5 * 4 * 60 * 1000) / q.bpm + 610)); // just past the groove and its tail
       expect(screen.getByRole('status')).toHaveTextContent('Correct');
       expect(screen.getByRole('status')).toHaveTextContent('16 of 16 beats');
+      expect(screen.getByRole('status')).not.toHaveTextContent('Key:');
       // A late tap right after the take doesn't skip the result; after a second it continues.
       await act(async () => void vi.advanceTimersByTime(500));
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
@@ -230,5 +229,72 @@ describe('tap-beat in the player', () => {
     }
     expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
     expect(records).toHaveLength(0);
+  });
+});
+
+describe('tap-beat calibration and retakes in the player', () => {
+  it('an uncalibrated device: the guided line is about calibrating, with no Play tonic, and counts the clicks', async () => {
+    await open();
+    clearTapOffset();
+    await act(async () => void vi.advanceTimersByTime(50));
+    expect(screen.getByText(/^First, tap along to 12 clicks/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Tap Start/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play tonic' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    act(() => void vi.advanceTimersByTime((2 * 60 * 1000) / 90 + 10)); // the third click heard
+    expect(screen.getByText('3 of 12')).toBeInTheDocument();
+    tapAt([...Array(12).keys()].map((i) => (i * 60) / 90), 0, pointer);
+    await act(async () => void vi.advanceTimersByTime(10_000));
+    // Calibrated: the line moves on to the take.
+    expect(screen.getByText(/^Tap Start: four clicks count you in/)).toBeInTheDocument();
+  });
+
+  it('Practise again on the result runs a practice take: says whether it would pass, never logged, the question keeps its one answer', async () => {
+    await open();
+    // In the warm-up nothing counts, and the header already says so.
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
+    expect(screen.queryByText(/first take/)).toBeNull();
+    fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+    await act(async () => {});
+    // Past the rest of the warm-up to the scored questions.
+    for (let i = 1; i < 5; i++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      await act(async () => void vi.advanceTimersByTime(30_000));
+      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
+      await act(async () => {});
+    }
+    fireEvent.click(await screen.findByRole('button', { name: 'Start' })); // "Warm-up done": start the scored questions
+    await act(async () => void vi.advanceTimersByTime(50));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    tapAt(q.targets.slice(0, 4), 0, pointer);
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Not quite');
+    expect(records).toHaveLength(1);
+    // Said before the take runs, in a scored question.
+    expect(screen.getByText("Practice takes don't count: your first take is your answer.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Practise again' }));
+    tapAt(q.targets, 0, pointer);
+    // Mid-take, a stray tap outside the tap area or Enter doesn't skip the question.
+    await act(async () => void vi.advanceTimersByTime(3_000));
+    fireEvent.pointerDown(screen.getByRole('status'), { button: 0 });
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument();
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByText('Practice take: that would pass. 16 of 16 beats, right on time.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Practise again' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Not quite');
+    expect(records).toHaveLength(1);
+    expect((records[0] as { answer: string }).answer).toBe('4/16 x0 0ms');
+    // A take with no taps: not a pass, said as a sentence.
+    fireEvent.click(screen.getByRole('button', { name: 'Practise again' }));
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(screen.getByText('Practice take: not a pass yet. No taps heard — tap the big area, or press Space.')).toBeInTheDocument();
+    expect(records).toHaveLength(1);
+    // Enter on the page (not a control) continues.
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 });

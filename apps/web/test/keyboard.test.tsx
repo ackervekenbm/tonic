@@ -25,17 +25,28 @@ beforeEach(() => {
 });
 
 describe('Keyboard', () => {
-  it('scrolls the marked key into view, again when it moves', () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+  it('centres the marked key in its own scroller, again when it moves, and never scrolls an ancestor', () => {
+    const into = vi.fn();
+    Element.prototype.scrollIntoView = into;
+    // jsdom has no layout: each key 40 px wide at 40 px a step (keys render in pitch order from 48), the scroller 100 px.
+    const left = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+      return [...(this.parentElement?.children ?? [])].indexOf(this) * 40;
+    });
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(40);
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
     try {
       const { rerender } = render(ui({ marked: 61 }));
-      expect(scroll).toHaveBeenCalledWith({ inline: 'center', block: 'nearest' });
-      expect(scroll.mock.contexts[0]).toBe(screen.getByRole('button', { name: /\(marked\)/ }));
+      const scroller = screen.getByRole('group', { name: 'Keyboard' }).parentElement!;
+      expect(scroller.className).toContain('overflow-x-auto');
+      // Its width never comes from the keys, so it can't widen a grid it sits in (the hum keyboard pushed the player sideways).
+      expect(scroller.className).toContain('contain-inline-size');
+      expect(scroller.scrollLeft).toBe(13 * 40 + 20 - 50);
       rerender(ui({ marked: 64 }));
-      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(scroller.scrollLeft).toBe(16 * 40 + 20 - 50);
+      expect(into).not.toHaveBeenCalled();
     } finally {
       delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+      [left, width, client].forEach((s) => s.mockRestore());
     }
   });
 
