@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { counts, degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
+import { counts, degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, modulationNames, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -17,7 +17,7 @@ import { ANSWER_UI, COACH, SOUND } from '../exercises/registry';
 import { audio } from '../lib/audio';
 import { getAnchor } from '../lib/anchor';
 import { useSession } from '../lib/auth';
-import { getNotation } from '../lib/notation';
+import { spellName } from '../lib/notation';
 import { useTapOffset } from '../lib/tapOffset';
 import { stageTimbres, todayPlan, type PlanItem } from '../practice/plan';
 import {
@@ -63,7 +63,7 @@ const tap = (fn: () => void) => ({
   onClick: (e: MouseEvent) => e.detail === 0 && fn(),
 });
 
-const nameIn = (key: Key, midi: number) => noteName(midi, key, getNotation()).replace(/#/g, '♯').replace(/(?<=.)b/g, '♭');
+const nameIn = (key: Key, midi: number) => spellName(noteName(midi, key, 'letter'));
 // A tap-beat's key is only the melody's: timing is the question, so no key line.
 const keyName = (q: Question) => (q.key && q.tonicMidi !== null && q.kind !== 'tap-beat' ? nameIn(q.key, q.tonicMidi) : null);
 
@@ -285,7 +285,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   // Modulation: both keys, the first one and the one the right move went to.
   const move = q.kind === 'modulation' ? modulationTarget(q.key!, q.tonicMidi!, answer as ModulationMove) : null;
   const to = move?.key;
-  const target = move && nameIn(move.key, move.tonicMidi);
+  // Both keys by letter plus interval (F major up a whole step: G major), never past seven sharps or flats.
+  const [from, target] = move ? modulationNames(q.key!, answer as ModulationMove).map(spellName) : [];
   const coachLines = COACH[q.kind];
   const Answer = ANSWER_UI[q.kind];
   // Warm-up: hear a choice, then Check. Kinds without a preview sound commit on tap.
@@ -397,7 +398,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
               {key && (
                 <span className="text-sm font-normal text-muted sm:text-base">
                   {to ? (
-                    to.mode === 'minor' ? <Trans>From {key} major to {target} minor</Trans> : <Trans>From {key} major to {target} major</Trans>
+                    to.mode === 'minor' ? <Trans>From {from} major to {target} minor</Trans> : <Trans>From {from} major to {target} major</Trans>
                   ) : q.key?.mode === 'minor' ? <Trans>Key: {key} minor</Trans> : q.key?.mode === 'mixolydian' ? <Trans>Key: {key} Mixolydian</Trans> : q.key?.mode === 'dorian' ? <Trans>Key: {key} Dorian</Trans> : <Trans>Key: {key} major</Trans>}
                 </span>
               )}

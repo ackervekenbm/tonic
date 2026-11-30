@@ -8,7 +8,9 @@ import { modulationMaterial } from '../src/exercises/modulation';
 import { createAudioEngine } from '../src/audio/engine';
 import type { NoteEvent } from '../src/events';
 import type { Timbre } from '../src/exercises/degreeId';
-import { cadence } from '../src/theory';
+import { generate } from '../src/exercises/kinds';
+import type { TapBeatQuestion } from '../src/exercises/tapBeat';
+import { cadence, type PitchClass } from '../src/theory';
 
 // The native module needs libasound.so.2. In CI it must load (the test fails otherwise);
 // locally a missing library only skips this file.
@@ -161,14 +163,28 @@ describe.skipIf(loadError)(`engine render${loadError ? ` (skipped: node-web-audi
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(2);
   });
 
-  it.each(['piano', 'synth', 'organ', 'pluck'] as const)('a pop band on %s: chords within 6 dB of the drums, bass audible, the mix under the clipper knee', async (t) => {
+  const bands = (['pop', 'ballad'] as const).flatMap((style) => (['piano', 'synth', 'organ', 'pluck'] as const).map((t) => [style, t] as const));
+  it.each(bands)('a %s band on %s: chords within 6 dB of the drums, bass audible, the mix under the clipper knee', async (style, t) => {
     const melody = ['1', '3', '5', '3', '4', '6', '4', '6', '5', '2', '5', '2', '3', '2', '7', '1'] as const;
-    const events = arrangement({ key: { tonic: 0, mode: 'major' }, progression: ['I', 'V', 'vi', 'IV'], bpm: 100, bars: 4, style: 'pop', melody: [...melody], seed: 3, tonicMidi: 48, timbres: { bass: t, chords: t, melody: t } });
+    const events = arrangement({ key: { tonic: 0, mode: 'major' }, progression: ['I', 'V', 'vi', 'IV'], bpm: 100, bars: 4, style, melody: [...melody], seed: 3, tonicMidi: 48, timbres: { bass: t, chords: t, melody: t } });
     const part = (p: string) => renderReal(events.filter((e) => (p === 'drums' ? !!e.voice : e.part === p)), 'piano', 11);
     const [chords, bass, drums, full] = [dbfs(await part('chords')), dbfs(await part('bass')), dbfs(await part('drums')), await renderReal(events, 'piano', 11)];
     expect(drums - chords).toBeLessThan(6);
     expect(drums - bass).toBeLessThan(8);
     expect(peakOf(full)).toBeLessThan(0.8);
+  });
+
+  // The Aeolian close (minor-modes' band example, a ballad), as a learner hears it on piano, in its lowest and highest keys.
+  it.each([52, 63])('the ballad Aeolian close (♭VI–♭VII–i) from home %i: chords within 6 dB of the drums', async (home) => {
+    const events = arrangement({ key: { tonic: (home % 12) as PitchClass, mode: 'minor' }, progression: ['bVI', 'bVII', 'i', 'i'], bpm: 90, bars: 4, style: 'ballad', seed: 3, tonicMidi: home });
+    const part = (p: string) => renderReal(events.filter((e) => (p === 'drums' ? !!e.voice : e.part === p)), 'piano', 12);
+    expect(dbfs(await part('drums')) - dbfs(await part('chords'))).toBeLessThan(6);
+  });
+
+  it.each(['piano', 'pluck'] as const)('the tap-beat click groove on %s peaks under the clipper knee (kick and downbeat click meet on 1 and 3)', async (t) => {
+    const q = generate({ id: 'tap', kind: 'tap-beat', params: { target: 'beat', bpm: [80, 110], bars: 9, timbres: [t], register: [48, 76] } }, 0) as TapBeatQuestion;
+    const x = await renderReal(q.groove, q.timbre, Math.max(...q.groove.map((e) => e.time + e.duration)) + 1);
+    expect(peakOf(x)).toBeLessThan(0.8);
   });
 
   it('a drone is audible under 1, on C3 + G3', async () => {

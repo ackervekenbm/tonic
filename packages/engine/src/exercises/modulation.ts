@@ -4,7 +4,7 @@
 import { arrangement, loopBassHome, type Style } from '../arrangement';
 import type { NoteEvent } from '../events';
 import { createRng } from '../rng';
-import { KEYS, tonicMidiInRange, type Key, type PitchClass, type Roman } from '../theory';
+import { KEYS, KEY_SPELLING, MINOR_SPELLING, isKeySignature, spellOnLetter, tonicMidiInRange, type Key, type PitchClass, type Roman } from '../theory';
 import type { Timbre } from './degreeId';
 import type { BaseQuestion } from './kinds';
 
@@ -56,6 +56,24 @@ export function modulationMaterial(q: Pick<ModulationQuestion, 'key' | 'tonicMid
 }
 
 /** A random major key and tempo, then the band in that key and the answer's new one; the answer is the move. */
+// The letters each move climbs: a half or whole step one letter, the relative minor two down, a fourth three up.
+const LETTER_STEPS: Record<ModulationMove, number> = { 'up-half': 1, 'up-whole': 1, 'to-relative-minor': -2, 'up-fourth': 3 };
+/**
+ * Both keys of a move by name, the new one on the letter the interval reaches (F major up a whole step is G major; B
+ * major's relative minor G# minor). When that needs a key past seven sharps or flats (F# major up a whole step: G#
+ * major, 8 sharps), the first key takes its other name so both are real keys (Gb major to Ab major); when neither
+ * name works (Ab major up a half step: Bbb or G# major), each key keeps its usual name (Ab major to A major).
+ */
+export function modulationNames(from: Key, move: ModulationMove): [string, string] {
+  const to = modulationTarget(from, 0, move).key, mode = to.mode === 'minor' ? 'minor' : 'major';
+  const usual = KEY_SPELLING[from.tonic];
+  for (const start of [usual, spellOnLetter(usual, -1, from.tonic), spellOnLetter(usual, 1, from.tonic)]) {
+    const name = spellOnLetter(start, LETTER_STEPS[move], to.tonic);
+    if (isKeySignature(start, 'major') && isKeySignature(name, mode)) return [start, name];
+  }
+  return [usual, (mode === 'minor' ? MINOR_SPELLING : KEY_SPELLING)[to.tonic]];
+}
+
 export function generateModulation(templateId: string, params: ModulationParams, seed: number): ModulationQuestion {
   const rng = createRng(seed);
   const answer = rng.pick(params.moves);

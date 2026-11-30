@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import { KEY_SPELLING, MAJOR_KEYS, cadence, degreeToMidi, fifthsOrder, keyId, keyRelation, keySignature, noteName, tonicMidiInRange, triad, type Degree } from '../src/theory';
+import { KEY_SPELLING, MAJOR_KEYS, cadence, degreeToMidi, fifthsOrder, keyId, keyRelation, keySignature, noteName, stepNames, tonicMidiInRange, triad, type Degree } from '../src/theory';
 
 const C = { tonic: 0, mode: 'major' } as const;
 const Fs = { tonic: 6, mode: 'major' } as const;
@@ -89,5 +89,19 @@ describe('keyRelation', () => {
     expect(keyRelation(k(7, 'mixolydian'), k(0, 'major'))).toBeNull();
     expect(keyRelation(k(2, 'dorian'), k(2, 'minor'))).toBeNull();
     expect(keyRelation(k(9, 'major'), k(9, 'mixolydian'))).toBeNull();
+  });
+});
+
+describe('stepNames', () => {
+  it('a step on neighbouring letters, as Notes & keyboard teaches (G down to F#, never G to Gb)', () => {
+    expect(stepNames(67, 66)).toEqual(['G', 'F#']);
+    expect(stepNames(64, 63)).toEqual(['E', 'D#']);
+    expect(stepNames(64, 65)).toEqual(['E', 'F']);
+    expect(stepNames(64, 66)).toEqual(['E', 'F#']);
+    expect(stepNames(65, 63)).toEqual(['F', 'Eb']);
+    expect(stepNames(61, 63)).toEqual(['C#', 'D#']); // a black key: its sharp going up
+    expect(stepNames(61, 60)).toEqual(['Db', 'C']); // its flat going down
+    expect(stepNames(70, 72)).toEqual(['Bb', 'C']); // the plainer pair, not A# to B#
+    expect(stepNames(66, 64)).toEqual(['F#', 'E']); // not Gb to Fb
   });
 });

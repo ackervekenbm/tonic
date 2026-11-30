@@ -4,15 +4,14 @@
 import { i18n } from '@lingui/core';
 import { plural, select, t } from '@lingui/core/macro';
 import {
-  compare, DEFAULT_ANCHOR_MIDI, degreeLabel, noteOctave, phraseOf, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
+  compare, DEFAULT_ANCHOR_MIDI, stepNames, degreeLabel, noteOctave, phraseOf, MODE_OFFSETS, extraAllowed, parseTapAnswer, TAP_PASS, type TapBeatQuestion, degreeToMidi, fromAnchor, PC_NAMES, type TonicNameQuestion, promptTonic, resolution, romanLabel, triad, triadNotes,
   modeMaterial, type Mode, type ModeIdQuestion, progressionMaterial, type ProgressionIdQuestion, modulationMaterial, modulationTarget, type ModulationMove, type ModulationQuestion,
   type ChordIdQuestion, type Degree, type DegreeIdQuestion, type DictationQuestion, type KeySignatureQuestion, type Kind, type NoteEvent, type NoteNameQuestion, type Question, type Quality, type Roman, type TriadQualityQuestion,
 } from '@tonic/engine';
 import type { JSX } from 'react';
 import { keyLabel, relativeMajorLabel, signatureText } from '../components/CircleOfFifths';
-import { pitchName } from '../components/Keyboard';
 import { OCTAVE_MARK } from '../lib/degree';
-import { getNotation } from '../lib/notation';
+import { spellName } from '../lib/notation';
 import type { Phase } from '../practice/usePracticeSession';
 import { ChordAnswer } from './chord-id/ChordAnswer';
 import { CompareAnswer } from './compare/CompareAnswer';
@@ -102,11 +101,6 @@ const chord = (q: Question, r: Roman, time = 0): NoteEvent[] =>
 // Only 3, 6 and 7 can be flat in the modes taught (♭3, ♭6, ♭7); lines name them as the key shows them.
 const flats = (q: Question) => ({ three: degreeLabel(q.key!, '3'), six: degreeLabel(q.key!, '6'), seven: degreeLabel(q.key!, '7') });
 const span = (q: Question) => Math.abs(q.prompt[1]!.midi - q.prompt[0]!.midi);
-// One spelling for a black key: the sharp going up, the flat going down.
-const spelled = (midi: number, up: boolean) => {
-  const [sharp, flat] = pitchName(midi, getNotation()).split(' / ');
-  return (up ? sharp : flat) ?? sharp!;
-};
 
 // The degree a numeral stands on, in major terms (`ROMAN_ROOT`).
 const BUILT_ON: Record<Roman, string> = { I: '1', i: '1', ii: '2', iii: '3', IV: '4', iv: '4', V: '5', vi: '6', 'vii°': '7', bVII: '♭7', bVI: '♭6' };
@@ -279,7 +273,8 @@ export const COACH: Record<Kind, Coach> = {
     ask: () => t`Half step or whole step?`,
     explain: (q, answer) => {
       const [x, y] = q.prompt.map((e) => e.midi) as [number, number];
-      const a = spelled(x, y > x), b = spelled(y, y > x);
+      // On neighbouring letters, as Notes & keyboard teaches: G to F♯, never G to G♭.
+      const [a, b] = stepNames(x, y).map(spellName) as [string, string];
       return answer === 'half' ? t`${a} to ${b} is a half step: no key between them.` : t`${a} to ${b} is a whole step: one key between them.`;
     },
     name: (answer) => (answer === 'half' ? t`a half step` : t`a whole step`),

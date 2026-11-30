@@ -83,8 +83,36 @@ export function noteName(midi: number, key: Key, style: 'letter' | 'fixed-do'): 
   const inKey = names.find((n) => spellPc(n) === pc);
   // Out-of-scale notes: flats in flat keys, sharps otherwise.
   const name = inKey ?? ((scale.some((n) => n.includes('b')) ? FLATS : SHARPS)[pc] as string);
-  return style === 'letter' ? name : SYLLABLE[name[0]!]! + name.slice(1);
+  return inNotation(name, style);
 }
+
+/** A letter name ("F#") in the learner's notation: as is, or fixed-do ("fa#"). */
+export const inNotation = (name: string, style: 'letter' | 'fixed-do') => (style === 'letter' ? name : SYLLABLE[name[0]!]! + name.slice(1));
+
+const LETTERS = 'CDEFGAB';
+/** Pitch class `pc` spelled on the letter `steps` letters above `name`'s (below when negative): G, −1 and 6 give F#. */
+export function spellOnLetter(name: string, steps: number, pc: number): string {
+  const letter = LETTERS[(LETTERS.indexOf(name[0]!) + steps + 70) % 7]!;
+  const acc = ((((pc - SHARPS.indexOf(letter)) % 12) + 18) % 12) - 6;
+  return letter + (acc > 0 ? '#' : 'b').repeat(Math.abs(acc));
+}
+
+/**
+ * A half or whole step from `a` to `b` (MIDI) named on neighbouring letters, as Notes & keyboard teaches: G down to F#,
+ * E up to F, never G to Gb. A black key `a` takes the spelling that keeps the pair plainest (Bb up to C, not A# to B#),
+ * else its sharp going up and its flat going down.
+ */
+export function stepNames(a: number, b: number): [string, string] {
+  const up = b > a, pc = (m: number) => ((m % 12) + 12) % 12;
+  const starts = up ? [SHARPS[pc(a)]!, FLATS[pc(a)]!] : [FLATS[pc(a)]!, SHARPS[pc(a)]!];
+  const pairs = starts.map((x): [string, string] => [x, spellOnLetter(x, up ? 1 : -1, pc(b))]);
+  const accidentals = (p: string[]) => p.join('').replace(/[A-G]/g, '').length;
+  return pairs.reduce((best, p) => (accidentals(p) < accidentals(best) ? p : best));
+}
+
+/** Whether a key name is a real key signature (seven sharps or flats at most): G# major (8 sharps) isn't. */
+export const isKeySignature = (name: string, mode: 'major' | 'minor') =>
+  !/##|bb/.test(name) && Math.abs((mode === 'major' ? TonalKey.majorKey(name) : TonalKey.minorKey(name)).alteration) <= 7;
 
 function spellPc(n: string): number {
   const base = SHARPS.indexOf(n[0]!);

@@ -15,8 +15,8 @@ export type DictationParams = {
   length: [number, number]; degrees: Degree[]; start: 'tonic' | 'any'; maxLeap: number;
   register: [number, number]; timbres: Timbre[]; skill: MelodySkill; mode?: Mode;
 };
-// 4: endings mostly by step, leaps of a fourth or more stepping back, tendency tones seldom leaping away. 3: the voice-led cadence, phrases unchanged. 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
-export const DICTATION_GENERATOR_VERSION = 4;
+// 5: no tritone leaps below melody.long. 4: endings mostly by step, leaps of a fourth or more stepping back, tendency tones seldom leaping away. 3: the voice-led cadence, phrases unchanged. 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
+export const DICTATION_GENERATOR_VERSION = 5;
 export const NOTE_GAP = 0.5;
 export const NOTE_LENGTH = 0.45;
 /** A phrase after the cadence; `answer` is its degrees joined by `-` ("1-3-2-1"), whatever octave each sounds in. */
@@ -49,8 +49,12 @@ function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, s
   const leading = MODE_OFFSETS[params.mode ?? 'major'][6] === 11;
   const first = params.start === 'tonic' ? [0] : allowed.filter((p) => p < 7);
   // can[k]: positions from which the phrase can still reach its ending in exactly k moves.
+  // Below melody.long, no tritone leap (4 to 7 and back in major, 2 to ♭6 in minor): too hard to hear yet.
+  const offsets = MODE_OFFSETS[params.mode ?? 'major'];
+  const semis = (p: number) => offsets[((p % 7) + 7) % 7]! + 12 * Math.floor(p / 7);
+  const tritone = (a: number, b: number) => params.skill !== 'melody.long' && Math.abs(semis(a) - semis(b)) === 6;
   const reach = (repeats: boolean) => {
-    const moves = (from: number) => allowed.filter((p) => Math.abs(p - from) <= params.maxLeap && (repeats || p !== from));
+    const moves = (from: number) => allowed.filter((p) => Math.abs(p - from) <= params.maxLeap && (repeats || p !== from) && !tritone(from, p));
     const can: Set<number>[] = [new Set(allowed.filter((p) => end === null || degreeAt(p) === end))];
     for (let k = 1; k < n; k++) can.push(new Set(allowed.filter((p) => moves(p).some((q) => can[k - 1]!.has(q)))));
     return { moves, can };
@@ -143,6 +147,9 @@ export type Aligned = { mine: number; it: number | null } | { mine: null; it: nu
 /**
  * The answer lined up with the phrase in order, by the fewest wrong, missing and extra notes (edit distance), a wrong
  * note preferred to a missing plus an extra one: so one missed note doesn't put every later note out of place.
+ * Only when lining up pays: it must save at least one wrong note per note it calls missed or extra (a missed note plus
+ * the extra one that pads a full answer must save two), else the notes are compared place by place. So a shifted guess
+ * (1234567 for 4312345) isn't "5 of 7 right", nor 1-5-3-5-1 for 1-3-5-3-1 a missed and an extra note.
  */
 export function align(q: Pick<DictationQuestion, 'notes'>, answer: string): Aligned[] {
   const mine = answer.split('-'), its = q.notes, n = its.length, m = mine.length;
@@ -157,7 +164,10 @@ export function align(q: Pick<DictationQuestion, 'notes'>, answer: string): Alig
     else if (j && cost[i]![j] === cost[i]![j - 1]! + 1) out.push({ mine: --j, it: null });
     else out.push({ mine: null, it: --i });
   }
-  return out.reverse();
+  // By place: each written note against the phrase note at its place, the rest missed or extra.
+  const plain: Aligned[] = Array.from({ length: Math.max(n, m) }, (_, i) => (i < m ? { mine: i, it: i < n ? i : null } : { mine: null, it: i }));
+  const wrong = (as: Aligned[], indel: number) => as.reduce((e, a) => e + (a.mine === null || a.it === null ? indel : mine[a.mine] === its[a.it] ? 0 : 1), 0);
+  return wrong(out, 2) <= wrong(plain, 1) ? out.reverse() : plain;
 }
 
 /** Each written note of an answer ("1-3-2-1") right or wrong, lined up with the phrase (`align`), for feedback. */

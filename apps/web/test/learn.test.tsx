@@ -581,6 +581,20 @@ describe('lesson', () => {
     };
     expect(notesOf(1)).toEqual([0, -5, 0, 4, 0]); // 1, low 5, 1, 3, 1
     expect(notesOf(2)).toEqual([0, 7, 12, 16, 12]); // 1, 5, high 1, high 3, high 1
+    // Its badges in play order, repeats kept, with the octave dots.
+    const badges = (label: string) => [...screen.getByText(label).parentElement!.querySelectorAll('[role="img"]')].map((b) => b.getAttribute('aria-label'));
+    expect(badges('Below home: 1, low 5, 1, 3, 1')).toEqual(['Degree 1', 'Degree low 5', 'Degree 1', 'Degree 3', 'Degree 1']);
+    expect(badges('Past home: 1, 5, high 1, high 3, high 1')).toEqual(['Degree 1', 'Degree 5', 'Degree high 1', 'Degree high 3', 'Degree high 1']);
+  });
+
+  it('a phrase example lights its notes by place, so a repeated degree lights once at a time', () => {
+    vi.useFakeTimers();
+    const lit: (string | null)[] = [];
+    const timers = playExample({ phrase: ['1', '3', '5', '3', '1'] }, (d) => lit.push(d), 69);
+    vi.advanceTimersByTime(10_000);
+    expect(lit.filter(Boolean)).toEqual(['@0', '@1', '@2', '@3', '@4']);
+    timers.forEach(clearTimeout);
+    vi.useRealTimers();
   });
 
   it('"Try it on your music" ends a lesson with its task and a working link to the Song lab', async () => {

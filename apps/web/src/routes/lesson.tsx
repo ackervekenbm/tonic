@@ -50,11 +50,22 @@ function ExamplePage({ label, play, lit, onPlay, loading }: Example & { lit: str
         {loading ? <Trans>Loading sounds…</Trans> : <Trans>Play</Trans>}
       </button>
       <p className="min-w-0 text-sm text-muted sm:flex-1">{label}</p>
-      {play !== 'cadence' && ('degrees' in play || 'phrase' in play) && (
+      {play !== 'cadence' && 'degrees' in play && (
+        // Degrees rise, so each shows once, in order.
         <div className="flex flex-wrap gap-1.5">
-          {('degrees' in play ? [...new Set(play.degrees)] : [...new Set(play.phrase)].sort()).map((d) => (
+          {[...new Set(play.degrees)].map((d) => (
             <span key={d} className={dim(d)}>
               <DegreeBadge degree={Number(d) as 1} size="md" mode={play.mode} />
+            </span>
+          ))}
+        </div>
+      )}
+      {play !== 'cadence' && 'phrase' in play && (
+        // A phrase in play order, each note lit by its place, a dot under a low note and over a high one.
+        <div className="flex flex-wrap gap-1.5">
+          {play.phrase.map((d, i) => (
+            <span key={i} className={dim(`@${i}`)}>
+              <DegreeBadge degree={Number(d) as 1} size="md" mode={play.mode} octave={play.octaves?.[i] ?? 0} />
             </span>
           ))}
         </div>
@@ -174,7 +185,8 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     if (drone) events.push(shift({ midi: tonic - 12, time: 0, duration: end + 0.5 + degrees.length * STEP + 0.5, velocity: 0.5 }));
     if (anchored) events.push(shift({ midi: anchorMidi, time: end + 0.5 + degrees.length * STEP + 0.4, duration: 1.2, velocity: 0.8 }));
     for (const h of held) events.push(...h.midis.map((midi) => shift({ midi, time: h.time, duration: h.duration, velocity: 0.8 })));
-    melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, label: degrees[i]! }));
+    // A phrase lights its notes by place (`@<i>`), as degrees repeat; a rising line by degree.
+    melody.forEach((e, i) => lights.push({ time: e.time + offset, duration: e.duration, label: phrase ? `@${i}` : degrees[i]! }));
     held.forEach((h) => lights.push({ time: h.time + offset, duration: h.duration, label: h.label }));
     offset = Math.max(...events.map((e) => e.time + e.duration)) + 0.8;
   }

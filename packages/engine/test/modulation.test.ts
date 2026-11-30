@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  generate, KIND_REGISTRY, MODULATION_MOVES, modulationMaterial, modulationTarget, ROMAN_ROOT,
-  type ModulationParams, type ModulationQuestion,
+  generate, isKeySignature, KIND_REGISTRY, MODULATION_MOVES, modulationMaterial, modulationNames, modulationTarget, ROMAN_ROOT,
+  type ModulationMove, type ModulationParams, type ModulationQuestion, type PitchClass,
 } from '../src';
 
 const params = (p: Partial<ModulationParams> = {}): ModulationParams =>
@@ -99,5 +99,27 @@ describe('modulation', () => {
       const a = gen(params(), s), b = gen(params({ timbres: ['piano'] }), s);
       expect([b.answer, b.key, b.bpm]).toEqual([a.answer, a.key, a.bpm]);
     }
+  });
+});
+
+describe('modulation key names', () => {
+  const name = (tonic: PitchClass, move: ModulationMove) => modulationNames({ tonic, mode: 'major' }, move).join(' to ');
+  it('the new key on the letter the interval reaches', () => {
+    expect(name(5, 'up-whole')).toBe('F to G');
+    expect(name(11, 'to-relative-minor')).toBe('B to G#');
+    expect(name(1, 'to-relative-minor')).toBe('Db to Bb');
+    expect(name(6, 'up-fourth')).toBe('F# to B');
+    expect(name(4, 'up-half')).toBe('E to F');
+  });
+  it('never past seven sharps or flats: the first key takes its other name, else both keep their usual one', () => {
+    expect(name(6, 'up-whole')).toBe('Gb to Ab'); // not F# to G# (8 sharps), nor F# to Ab
+    expect(name(1, 'up-half')).toBe('C# to D'); // not Db to Ebb
+    expect(name(8, 'up-half')).toBe('Ab to A'); // Bbb and G# major are no keys
+    for (const tonic of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const)
+      for (const move of MODULATION_MOVES) {
+        const [a, b] = modulationNames({ tonic, mode: 'major' }, move);
+        expect(isKeySignature(a, 'major')).toBe(true);
+        expect(isKeySignature(b, move === 'to-relative-minor' ? 'minor' : 'major')).toBe(true);
+      }
   });
 });
