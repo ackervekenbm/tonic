@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
+import { counts, degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -502,6 +502,7 @@ function Summary({
   const userId = useSession().data?.user.id ?? '';
   const [status, setStatus] = useState<Status | null>(null);
   const [next, setNext] = useState<Next | null>(null);
+  const [crossed, setCrossed] = useState(false);
   useEffect(() => {
     let live = true;
     // IndexedDB runs transactions in order, so all() sees every attempt added during the session.
@@ -517,6 +518,9 @@ function Summary({
         return [skillId, { mastery, was: prev, newly: mastery.mastered && !prev.mastered, dueIn: mastery.mastered && dueDay !== null ? dueDay - today : null }] as const;
       });
       setStatus(Object.fromEntries(entries));
+      // A wrong pick here that counted as a miss for another skill (mastery's `counts`): worth one line of why.
+      const old = new Set(was.map((a) => a.id));
+      setCrossed(now.some((a) => !old.has(a.id) && a.correct === false && results.some(({ skillId }) => !a.skillIds.includes(skillId) && counts(a, skillId))));
       // The next step, from the log as it is now: Today's plan, or this lesson's place in the course.
       const seen = seenLessons(userId);
       const testedOut = testedOutCourses(now);
@@ -556,8 +560,8 @@ function Summary({
         ))}
       </ul>
       <p className="mt-4 text-sm text-muted">
-        {/* Why "counted so far" can run ahead of a skill's questions here (mastery's `counts`); only when choices were skills. */}
-        {results.filter((r) => r.total > 0).length > 1 && <Trans>A wrong pick also counts as a miss for the answer you picked.</Trans>}{' '}
+        {/* Why "counted so far" can run ahead of a skill's questions here. */}
+        {crossed && <Trans>A wrong pick also counts as a miss for the answer you picked.</Trans>}{' '}
         {again && againCount ? (
           <Trans>
             This session had {total} questions; Practise again asks {againCount}.

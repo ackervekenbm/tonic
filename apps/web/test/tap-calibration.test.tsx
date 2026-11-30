@@ -13,7 +13,9 @@ const fake = vi.hoisted(() => ({
   latency: 0,
   outputLatency: () => fake.latency,
   state: 'ready',
-  unlock: vi.fn(async () => {}),
+  resumesTo: 'ready',
+  getState: () => fake.state,
+  unlock: vi.fn(async (): Promise<void> => void (fake.state = fake.resumesTo)),
 }));
 vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => fake.state }));
 
@@ -60,6 +62,50 @@ describe('TapCalibration', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start' })));
     expect(fake.unlock).toHaveBeenCalled();
     expect(fake.play).toHaveBeenCalledWith(expect.any(Array), 'click');
+    fake.state = 'ready';
+  });
+
+  it('when unlock leaves the context interrupted, plays nothing and asks for Start again', async () => {
+    fake.state = 'locked';
+    fake.resumesTo = 'interrupted';
+    render(
+      <I18nProvider i18n={i18n}>
+        <TapCalibration />
+      </I18nProvider>,
+    );
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start' })));
+    expect(fake.play).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('Sound paused — tap Start again');
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
+    fake.state = 'ready';
+    fake.resumesTo = 'ready';
+  });
+
+  it('keeps Start tappable while sounds load, and stops a run whose sound pauses', async () => {
+    fake.state = 'locked';
+    let resolve = () => {};
+    fake.unlock.mockImplementationOnce(() => new Promise<void>((r) => (resolve = r)));
+    const { rerender } = render(
+      <I18nProvider i18n={i18n}>
+        <TapCalibration />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const loading = screen.getByRole('button', { name: 'Loading sounds…' });
+    expect(loading).toBeEnabled();
+    await act(async () => fireEvent.click(loading)); // a second unlock, which resumes
+    resolve();
+    expect(fake.play).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument();
+    fake.state = 'interrupted';
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <TapCalibration />
+      </I18nProvider>,
+    );
+    expect(fake.stop).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Tap' })).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Sound paused — tap Start again');
     fake.state = 'ready';
   });
 

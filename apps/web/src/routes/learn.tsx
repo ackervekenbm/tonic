@@ -85,18 +85,24 @@ function Learn() {
                   const answered = lesson.exercises.some((t) => answeredTemplates.has(t));
                   const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials >= MIN_TRIALS);
                   const pct = trials.length ? Math.round((trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length) * 100) : null;
-                  const progress = !answered && lesson.exercises.length
-                    ? 0
-                    : lesson.skills.length
-                    ? lesson.skills.reduce((n, s) => n + skillProgress(mastery.get(s)), 0) / lesson.skills.length
-                    : isLessonDone(lesson, mastery, seen, testedOut, practiced) ? 1 : 0;
+                  const done = isLessonDone(lesson, mastery, seen, testedOut, practiced);
+                  const progress = done
+                    ? 1
+                    : !answered || !lesson.skills.length
+                      ? 0
+                      : lesson.skills.reduce((n, s) => n + skillProgress(mastery.get(s)), 0) / lesson.skills.length;
                   const isNext = lesson.id === next;
                   return (
                     <li
                       key={lesson.id}
                       className={`relative flex items-center gap-4 rounded-2xl bg-surface p-4 transition-colors duration-[var(--dur-fast)] hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring ${isNext ? 'ring-2 ring-accent' : 'ring-1 ring-line'}`}
                     >
-                      <MasteryRing mastered={mastered} total={lesson.skills.length} progress={progress} />
+                      <MasteryRing
+                        mastered={mastered}
+                        total={lesson.skills.length}
+                        progress={progress}
+                        label={lesson.skills.length ? undefined : seen.has(lesson.id) ? t`Read` : t`Not read yet`}
+                      />
                       <div className="min-w-0 flex-1">
                         {isNext && (
                           <p className="text-xs font-semibold tracking-wide text-accent uppercase">
@@ -112,10 +118,10 @@ function Learn() {
                         <p className="text-sm text-muted tabular-nums">
                           {!lesson.exercises.length ? (
                             seen.has(lesson.id) ? <Trans>Read</Trans> : !skipped && <Trans>Not started</Trans>
-                          ) : lesson.skills.length && mastered === lesson.skills.length ? (
-                            <Trans>Mastered</Trans>
                           ) : !answered ? (
                             !skipped && <Trans>Not started</Trans>
+                          ) : done && lesson.skills.length && !skipped ? (
+                            <Trans>Mastered</Trans>
                           ) : pct === null ? (
                             <Trans>Practised</Trans>
                           ) : (

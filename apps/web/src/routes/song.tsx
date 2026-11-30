@@ -282,9 +282,9 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
           intro={
             <Intro id={NOTES_INTRO}>
               <Trans>Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down.</Trans>{' '}
-              {/* T is a key: on touch, 1 plays home. */}
+              {/* T is a key: on touch, 1 plays home (and writes a 1, like any degree). */}
               <span className="pointer-fine:hidden">
-                <Trans>Tap 1 to hear home.</Trans>
+                <Trans>Tap 1 to hear home; it's written down too, and Backspace removes it.</Trans>
               </span>
               <span className="hidden pointer-fine:inline">
                 <Trans>Press T to hear home.</Trans>

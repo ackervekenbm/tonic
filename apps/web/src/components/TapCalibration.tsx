@@ -24,7 +24,9 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
   const running = phase.at === 'running';
   const sound = useAudioState();
   const [waiting, setWaiting] = useState(false);
+  const [paused, setPaused] = useState(false);
   const gone = useRef(false);
+  const tries = useRef(0);
   useEffect(
     () => () => {
       gone.current = true;
@@ -75,19 +77,33 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
     setPhase({ at: 'running', beat: 0 });
   };
 
+  // Sound stopped mid-run (iOS interruption, a suspended context): the clicks went silent, so stop and say so.
+  useEffect(() => {
+    if (!running || sound === 'ready') return;
+    cleanup.current();
+    setPhase({ at: 'idle' });
+    setPaused(true);
+  }, [running, sound]);
+
   // Start is the tap that unlocks audio, so no sound pill: the clicks are scheduled only once the context runs, which
-  // keeps the click times on a running audio clock.
+  // keeps the click times on a running audio clock. unlock() may resolve with the context still interrupted, so the
+  // state is checked again; Start stays tappable while loading, since unlock() is safe to call again.
   const begin = () => {
-    if (sound === 'ready') return start();
+    setPaused(false);
+    const id = ++tries.current;
+    if (audio.getState() === 'ready') return start();
     setWaiting(true);
+    const settle = (ok: boolean) => {
+      if (gone.current || id !== tries.current) return;
+      setWaiting(false);
+      if (ok && audio.getState() === 'ready') start();
+      else setPaused(true);
+    };
     audio.unlock().then(
-      () => {
-        setWaiting(false);
-        if (!gone.current) start();
-      },
+      () => settle(true),
       (err: unknown) => {
-        setWaiting(false);
         console.error('audio unlock failed', err);
+        settle(false);
       },
     );
   };
@@ -121,6 +137,7 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
         </p>
       )}
       <p role="status" aria-live="polite">
+        {paused && <Trans>Sound paused — tap Start again</Trans>}
         {phase.at === 'done' &&
           (ms === null ? (
             <Trans>Let's try that again</Trans>
@@ -132,7 +149,7 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
       </p>
       {!running && (
         <div>
-          <button ref={again} type="button" disabled={waiting} aria-busy={waiting} className={`${btn} bg-accent text-on-accent disabled:opacity-60`} onClick={begin}>
+          <button ref={again} type="button" aria-busy={waiting} className={`${btn} bg-accent text-on-accent`} onClick={begin}>
             {waiting ? <Trans>Loading sounds…</Trans> : phase.at === 'done' ? <Trans>Try again</Trans> : <Trans>Start</Trans>}
           </button>
         </div>

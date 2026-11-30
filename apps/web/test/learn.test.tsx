@@ -373,6 +373,8 @@ describe('learn', () => {
     await open('/learn', testedOut);
     openAll();
     expect(screen.getByText('Done by test-out')).toBeInTheDocument();
+    const black = screen.getByRole('link', { name: 'Name the black keys' }).closest('li')!; // done by the test-out: a full ring
+    expect(Number(black.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(0);
     expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
     expect(screen.getAllByText('Not started')).toHaveLength(43); // only Finding home's, Melody's, Minor & modes', Chords & progressions' and Real songs' lessons
   });
@@ -382,6 +384,22 @@ describe('learn', () => {
     openAll();
     expect(screen.getByText(/^Practised/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '1 of 2 abilities mastered' })).toBeInTheDocument();
+  });
+
+  it('a lesson whose shared skills are all mastered elsewhere is "Not started" with an empty ring, never "Mastered"', async () => {
+    await open('/learn', [...mastered('degree.1.major'), ...mastered('degree.3.major'), ...mastered('degree.5.major')]);
+    openAll();
+    const card = screen.getByRole('link', { name: 'Hum it, then reveal' }).closest('li')!;
+    expect(card).toHaveTextContent('Not started');
+    expect(card).not.toHaveTextContent('Mastered');
+    expect(Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(2 * Math.PI * 26);
+  });
+
+  it('names a theory-only lesson\'s ring "Not read yet" until it is read', async () => {
+    await open('/learn');
+    openAll();
+    expect(screen.getAllByRole('img', { name: 'Not read yet' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('img', { name: /^0 of 0/ })).toBeNull();
   });
 
   it('says "Practised" after test-out answers alone, with the ring filled to match', async () => {

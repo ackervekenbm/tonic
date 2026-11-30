@@ -616,7 +616,7 @@ describe('song tools', () => {
     expect(screen.getByText(/^Loop a short phrase and slow it down\. Tap degrees until one matches each note, and write the phrase down\./)).toBeInTheDocument();
     // The home key named per pointer: T on a keyboard, 1 on touch (CSS shows one).
     expect(screen.getByText('Press T to hear home.')).toHaveClass('pointer-fine:inline');
-    expect(screen.getByText('Tap 1 to hear home.')).toHaveClass('pointer-fine:hidden');
+    expect(screen.getByText("Tap 1 to hear home; it's written down too, and Backspace removes it.")).toHaveClass('pointer-fine:hidden');
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 3' }), { button: 0 });
     // Backspace on a loop handle is the handle's; the written notes stay.

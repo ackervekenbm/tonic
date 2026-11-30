@@ -45,6 +45,23 @@ describe('Keyboard', () => {
     }
   });
 
+  it('updates the fade when the range changes', () => {
+    let wide = 400;
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const scrollW = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => wide);
+    try {
+      const { rerender } = render(ui({ from: 48, to: 71 }));
+      const scroller = screen.getByRole('group', { name: 'Keyboard' }).parentElement!;
+      expect(scroller).toHaveAttribute('data-fade', 'right');
+      wide = 100;
+      rerender(ui({ from: 60, to: 64 }));
+      expect(scroller).not.toHaveAttribute('data-fade');
+    } finally {
+      client.mockRestore();
+      scrollW.mockRestore();
+    }
+  });
+
   it('has no fade when every key fits', () => {
     render(ui());
     expect(screen.getByRole('group', { name: 'Keyboard' }).parentElement).not.toHaveAttribute('data-fade');

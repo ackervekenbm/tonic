@@ -24,8 +24,7 @@
 @font-face {
   font-family: 'Noto Music';
   font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
+  font-display: swap; /* no weight range: semibold text gets a synthesised bold ♭ */
   src: url('/fonts/noto-music-accidentals.woff2') format('woff2');
   size-adjust: 125%; /* drawn small for a staff; this matches Inter's cap height */
   unicode-range: U+266D-266F;

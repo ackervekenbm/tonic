@@ -83,9 +83,12 @@ export function Keyboard({
   };
   useEffect(() => {
     edges();
-    window.addEventListener('resize', edges);
-    return () => window.removeEventListener('resize', edges);
-  }, []);
+    const box = scroller.current;
+    if (typeof ResizeObserver === 'undefined' || !box) return;
+    const watch = new ResizeObserver(edges);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [from, to]);
 
   const nameOf = (m: number) => (keyRef ? glyphs(noteName(m, keyRef, style)) : pitchName(m, style));
   const degreeOf = (m: number) => {
