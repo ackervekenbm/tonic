@@ -91,7 +91,7 @@ describe('AnswerPad', () => {
     expect(calls[0]).toBe('playNow:63');
   });
 
-  it('feedback: the right degree gets the success outline, a wrong pick is dimmed, and Correct is said once', () => {
+  it('feedback: the right degree gets the success outline, a wrong pick stays full strength, and Correct is said once', () => {
     const pad = (chosen: Degree) =>
       render(
         <I18nProvider i18n={i18n}>
@@ -104,7 +104,7 @@ describe('AnswerPad', () => {
     expect(five.className).toContain('ring-accent');
     expect(five).toHaveTextContent('Correct');
     expect(one).toHaveAttribute('data-result', 'wrong');
-    expect(one.className).toContain('opacity-50');
+    expect(one.className).not.toMatch(/\bopacity-\d/); // dimmed, its label failed contrast
     expect(one.className).not.toContain('ring-4');
     expect(one).toHaveTextContent('Your answer');
     expect(screen.getByRole('button', { name: 'Degree 3' })).not.toHaveAttribute('data-result');

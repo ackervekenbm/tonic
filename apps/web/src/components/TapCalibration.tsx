@@ -67,6 +67,7 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
   };
 
   const beat = running ? phase.beat : 0;
+  const total = CALIBRATION.clicks;
   const ms = phase.at === 'done' ? phase.offset : null;
   return (
     <div className="grid gap-4">
@@ -81,8 +82,11 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
             <span key={beat} aria-hidden className={`size-6 rounded-full bg-line motion-reduce:hidden ${beat ? 'animate-beat' : ''}`} />
             <Trans>Tap</Trans>
           </button>
-          <p aria-hidden className="text-muted motion-safe:hidden">
-            {beat} / {CALIBRATION.clicks}
+          {/* How far along: "3 of 12" (the clicks heard). */}
+          <p aria-hidden className="text-center text-muted tabular-nums">
+            <Trans>
+              {beat} of {total}
+            </Trans>
           </p>
         </>
       ) : (

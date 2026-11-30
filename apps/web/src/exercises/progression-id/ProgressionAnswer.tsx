@@ -42,12 +42,13 @@ export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, sel
           {PROGRESSIONS[p.params.set][id]!.map((r, i) => (
             <span key={i}>
               {i > 0 && '–'}
-              <span className={lit === `${id}:${i}` ? 'rounded bg-accent px-0.5 text-bg' : undefined}>{romanLabel(r)}</span>
+              {/* The lit pill reaches past its numeral (px-1.5 -mx-1.5): a whole pill even round a narrow "I", and nothing shifts. */}
+              <span className={lit === `${id}:${i}` ? '-mx-1.5 rounded-md bg-accent px-1.5 text-bg' : undefined}>{romanLabel(r)}</span>
             </span>
           ))}
         </span>
         <span className="text-sm font-normal text-muted">{progressionName(id)}</span>
-        {onPreview && (
+        {onPreview && phase === 'answering' && (
           <span aria-hidden className="text-xs font-normal text-muted">
             <Trans>Play</Trans>
           </span>

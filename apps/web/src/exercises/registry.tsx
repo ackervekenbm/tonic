@@ -90,6 +90,7 @@ export const ANSWER_UI: Record<Kind, (props: AnswerProps) => JSX.Element> = {
 };
 
 const GAP = 0.5; // seconds between "yours" and the correct resolution
+const ON_TIME_MS = 20; // a tap-beat median this close to the beat reads "right on time"; past it, a little early or late
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 // After answering, hear the two notes again.
 const twoNotes: Sound = { feedback: (q) => q.prompt.map((e) => ({ ...e, time: e.time - q.prompt[0]!.time })), lit: (q) => q.answer };
@@ -455,12 +456,12 @@ export const COACH: Record<Kind, Coach> = {
       });
       return {
         listening: t`A groove plays after four clicks that count you in.`,
-        answering: t`Tap Start: four clicks count you in (1, 2, 3, 4), then the groove plays. ${what} Replay starts over; Play tonic plays home.`,
+        answering: t`Tap Start: four clicks count you in (1, 2, 3, 4), then the groove plays. ${what} Replay starts over.`,
       };
     },
     ask: (q) =>
       ({ beat: t`Tap every beat`, downbeat: t`Tap beat 1 of each bar`, 'phrase-end': t`Tap where each phrase ends` })[(q as TapBeatQuestion).params.target],
-    // `chosen` is the take ("14/16 x1 -35ms"); the late or early line uses its median.
+    // `chosen` is the take ("14/16 x1 -35ms"); the late or early line uses its median, and a pass says which way it leans.
     explain(q, _answer, chosen) {
       const a = parseTapAnswer(chosen ?? '');
       if (!a || a.hits + a.extra === 0) return t`No taps heard — tap the big area, or press Space`;
@@ -475,7 +476,11 @@ export const COACH: Record<Kind, Coach> = {
         downbeat: plural(n, { one: `${hits} of # first beat`, other: `${hits} of # first beats` }),
         other: plural(n, { one: `${hits} of # phrase ending`, other: `${hits} of # phrase endings` }),
       });
-      return extra > extraAllowed(n) ? `${count}, ${plural(extra, { one: '# extra tap', other: '# extra taps' })}` : count;
+      // Too many extra taps is the thing to fix then; otherwise which way the taps that landed lean.
+      if (extra > extraAllowed(n)) return `${count}, ${plural(extra, { one: '# extra tap', other: '# extra taps' })}`;
+      const m = a.medianMs;
+      const lean = m === null ? '' : Math.abs(m) <= ON_TIME_MS ? t`right on time` : m < 0 ? t`mostly a little early` : t`mostly a little late`;
+      return lean ? `${count}, ${lean}` : count;
     },
     name: () => '',
   },
@@ -558,6 +563,7 @@ export const COACH: Record<Kind, Coach> = {
         'to-relative-minor': t`To the relative minor: the new home is three half steps lower and sounds sad, with the same notes.`,
         'up-fourth': t`Up a fourth: the new home is five half steps higher, on the old 4; only one note changes, so it sounds smooth.`,
       })[answer as ModulationMove],
-    name: (answer) => moveName(answer as ModulationMove),
+    // Mid-sentence ("it was up a fourth"), so lower case.
+    name: (answer) => moveName(answer as ModulationMove).replace(/^./, (c) => c.toLocaleLowerCase()),
   },
 };

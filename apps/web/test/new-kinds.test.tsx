@@ -82,11 +82,13 @@ describe('note-name answer', () => {
     const q = names('naturals');
     const { onAnswer } = ui(q);
     if (q.kind !== 'note-name') throw new Error('kind');
-    expect(screen.getAllByRole('button', { name: 'Marked key' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Marked key: / })).toHaveLength(1);
     // The keyboard is a picture here: keys disabled, and no key names its pitch.
     const keys = within(screen.getByRole('group', { name: 'Keyboard' })).getAllByRole('button');
     expect(keys.every((k) => (k as HTMLButtonElement).disabled)).toBe(true);
-    expect(new Set(keys.map((k) => k.getAttribute('aria-label')))).toEqual(new Set(['White key', 'Black key', 'Marked key']));
+    expect(new Set(keys.map((k) => k.getAttribute('aria-label')!.replace(/:.*/, '')))).toEqual(new Set(['White key', 'Black key', 'Marked key']));
+    // The marked key says where it sits, never its name.
+    expect(screen.getByRole('button', { name: /^Marked key: / }).getAttribute('aria-label')).not.toMatch(/\b[A-G]\b/);
     const choices = screen.getAllByRole('button').filter((b) => !b.closest('[role=group]'));
     expect(choices.map((b) => b.textContent)).toEqual(q.choices);
     fireEvent.pointerDown(choices[2]!, { button: 0 });
@@ -412,7 +414,7 @@ describe('modulation answer', () => {
     expect(COACH.modulation.first(q, true).answering).toContain('Play tonic plays the first home');
     expect(COACH.modulation.ask(q, false)).toBe('How did home move?');
     expect(COACH.modulation.explain(q, 'to-relative-minor')).toBe('To the relative minor: the new home is three half steps lower and sounds sad, with the same notes.');
-    expect(COACH.modulation.name!('up-whole', q)).toBe('Up a whole step');
+    expect(COACH.modulation.name!('up-whole', q)).toBe('up a whole step'); // mid-sentence: "it was up a whole step"
     for (const m of ['up-half', 'up-whole', 'up-fourth']) expect(COACH.modulation.explain(q, m)).toMatch(/half steps? higher|next key up/);
   });
 });

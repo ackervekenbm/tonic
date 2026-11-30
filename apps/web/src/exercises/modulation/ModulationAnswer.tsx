@@ -19,7 +19,7 @@ export function ModulationAnswer({ q, phase, onAnswer, onPreview, onReplay, sele
     label: (
       <span className="flex flex-col items-center gap-1 text-xl">
         {moveName(id)}
-        {onPreview && (
+        {onPreview && phase === 'answering' && (
           <span aria-hidden className="text-xs font-normal text-muted">
             <Trans>Play</Trans>
           </span>

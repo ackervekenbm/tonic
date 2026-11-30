@@ -100,9 +100,10 @@ export function AnswerPad({
             onClick={(e) => e.detail === 0 && press(d)}
             data-lit={lit === d || undefined}
             data-result={isCorrect ? 'right' : isWrong ? 'wrong' : undefined}
-            // Feedback: the right one gets the success outline, a wrong pick is dimmed, the rest fade further.
+            // Feedback: the right one gets the success outline, a wrong pick stays full strength (its label says so, and
+            // dimmed it failed contrast), the rest fade.
             className={`relative flex ${compact ? 'h-16' : 'h-16 sm:h-32 [@media(max-height:600px)]:h-14'} flex-col items-center justify-center gap-1 rounded-3xl text-on-degree transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 data-[lit]:scale-105 ${
-              dim ? 'opacity-30' : isWrong ? 'opacity-50' : disabled && correct === undefined ? 'opacity-60' : ''
+              dim ? 'opacity-30' : disabled && correct === undefined ? 'opacity-60' : ''
             } ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : selects && selected === d && correct === undefined ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
             style={{ backgroundColor: `var(--degree-${d})`, touchAction: 'manipulation' }}
           >

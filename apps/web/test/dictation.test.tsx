@@ -63,6 +63,8 @@ describe('dictation answer', () => {
     const { onAnswer, onReplay, onTonic } = ui({}, short);
     const check = screen.getByRole('button', { name: 'Check' });
     expect(screen.getAllByRole('button', { name: /^Note \d: empty$/ })).toHaveLength(3);
+    // At least 44 px each (size-11), a comfortable target.
+    expect(screen.getAllByRole('button', { name: /^Note \d: empty$/ }).every((b) => b.className.includes('size-11'))).toBe(true);
     expect(screen.queryByRole('button', { name: 'Degree 4' })).toBeNull();
     fake.playNow.mockClear();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 3' }), { button: 0 });

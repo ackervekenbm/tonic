@@ -63,6 +63,9 @@ beforeAll(() => {
   content.skills.push({ id: 'mode.major-minor', title: 'Tell major from minor', mastery: 'ear' });
   content.templates.push({ id: 'modes-t', kind: 'mode-id', params: { modes: ['major', 'minor'], material: 'cadence', register: [48, 76], timbres: ['piano'] }, questionCount: 3 });
   content.lessons.push({ id: 'modes-lesson', title: 'Modes lesson', pages: [], exercises: ['modes-t'], skills: ['mode.major-minor'] });
+  for (const m of ['up-whole', 'to-relative-minor']) content.skills.push({ id: `modulation.${m}`, title: m, mastery: 'ear' });
+  content.templates.push({ id: 'mod-t', kind: 'modulation', params: { moves: ['up-whole', 'to-relative-minor'], bpm: [90, 90], style: 'pop', timbres: ['piano'] }, questionCount: 3 } as never);
+  content.lessons.push({ id: 'mod-lesson', title: 'Modulation lesson', pages: [], exercises: ['mod-t'], skills: ['modulation.up-whole', 'modulation.to-relative-minor'] });
   content.lessons.push({ id: 'chords-lesson', title: 'Chords lesson', pages: [], exercises: ['chords-t'], skills: ['chord.i.major', 'chord.iv.major', 'chord.v.major'] });
 });
 
@@ -132,7 +135,7 @@ describe('a new exercise kind in the player', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Which note has the dot?');
       expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Play tonic' })).toBeNull();
-      expect(screen.getAllByRole('button', { name: 'Marked key' })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: /^Marked key: / })).toHaveLength(1);
       fireEvent.keyDown(window, { key: '1' });
       expect(screen.getByRole('status')).toHaveTextContent(/That key is [A-G]\./);
       await act(async () => void vi.advanceTimersByTime(400));
@@ -187,5 +190,29 @@ describe('a new exercise kind in the player', () => {
     }
     expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
     expect(records).toHaveLength(0);
+  });
+
+  it('modulation feedback names both keys and the move mid-sentence; a wrong pick keeps full-strength text', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fake.play.mockClear();
+    await open(true, 'mod-lesson');
+    await act(async () => void vi.advanceTimersByTime(60_000));
+    const prompt = JSON.stringify(fake.play.mock.calls[0]![0]);
+    const relative = screen.getByRole('button', { name: 'To the relative minor' });
+    const whole = screen.getByRole('button', { name: 'Up a whole step' });
+    // A warm-up tap previews its move: the one that sounds like the question is right, so pick the other.
+    fireEvent.pointerDown(relative, { button: 0 });
+    const wrong = JSON.stringify(fake.play.mock.calls.at(-1)![0]) === prompt ? whole : relative;
+    fireEvent.pointerDown(wrong, { button: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(/Not quite: it was (up a whole step|to the relative minor)/);
+    expect(status).toHaveTextContent(/From [A-G][♯♭]? major to [A-G][♯♭]? (major|minor)/);
+    expect(status).not.toHaveTextContent('Key:');
+    expect(wrong).toHaveAttribute('data-result', 'wrong');
+    expect(wrong.className).not.toMatch(/\bopacity-\d/);
+    expect(wrong).toHaveTextContent('Your answer');
+    // The warm-up's "Play" hint leaves the cards once answered.
+    expect(relative).not.toHaveTextContent('Play');
   });
 });

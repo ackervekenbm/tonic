@@ -285,7 +285,7 @@ describe('practice screen', () => {
         // Checked, not replayed: no new call carries the cadence again.
         expect(fake.play.mock.calls.slice(before).some(([es]) => es.length >= 16)).toBe(false);
         // Continue mounts fresh and takes focus from the (now aria-disabled) pick.
-        expect(screen.getByRole('button', { name: 'Tap anywhere to continue' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: /^Tap anywhere to continue/ })).toHaveFocus();
       } else fireEvent.click(check);
       expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
       await settle();
