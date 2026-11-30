@@ -88,7 +88,8 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
   const was = (await major.boundingBox())!;
   await page.mouse.move(was.x + was.width / 2, was.y + was.height / 2);
   await page.mouse.down();
-  expect((await major.boundingBox())!.y).toBe(was.y); // nothing mounted above it mid-press
+  // nothing mounted above it mid-press (an intro would move it 150+ px; the press scales it a little)
+  expect(Math.abs((await major.boundingBox())!.y - was.y)).toBeLessThan(10);
   await page.mouse.up();
   await expect(major).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(1); // still the loop's intro, no flash
