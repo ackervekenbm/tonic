@@ -30,10 +30,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   counts half, in the window and in accuracy, so 1 vs 5 alone needs 40 answers and a skill later asked among seven
   isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-12-07) keep full weight), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
-  one chord a bar through `triad`, bass roots placed from home's bass (`loopBassHome`, MIDI 43–54) at their nearest −7…+4
-  half steps (`BASS_SPAN`: IV, V, ♭VI, vi, ♭VII and vii° below, ii and iii above, so ♭VI–♭VII–i climbs and IV–V steps up
-  in every key, roots in 36–58; no loop's bass leaps more than a sixth; `bassMidi` overrides home's bass, as modulation's
-  new key moves it from the old by the change, so its bass reaches 33–59), close-voiced chords, kick/snare/hat, an optional melody a beat
+  one chord a bar through `triad`, bass roots placed from home's bass (`loopBassHome`: the highest home at or below both
+  home − 12 and MIDI 54, so 40–51 for homes in 52–75) at their nearest −7…+4 half steps (`BASS_SPAN`: IV, V, ♭VI, vi,
+  ♭VII and vii° below, ii and iii above, so ♭VI–♭VII–i climbs and IV–V steps up in every key; roots 33–55, every one
+  under the chords; no loop's bass leaps more than a sixth; `bassMidi` overrides home's bass, as modulation's new key
+  moves it from the old by the change, so its bass reaches 30–56), close-voiced chords, kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
   velocities and a last-bar pickup; levels set so the chords sit about 4 dB under the drums; the render test, on the real piano samples, holds chords
   within 6 dB of the drums and a full mix under the 0.8 clipper knee) and the Web Audio
@@ -333,7 +334,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   and 3, a click on every beat and a melody in two-bar phrases ending on 1 or 5
   in a random key, and in a phrase's second bar only its last note is 1 or 5; one `play()` mixes them, percussion by a per-event `voice`.
   `groove: 'arrangement'` (none or `'click'`: the above, unchanged, `test/fixtures/tap-beat-v2.json`, v1's questions) keeps the count-in
-  and plays the engine's pop I–V–vi–IV `arrangement()` in the key from bar 2 instead (no melody, so not with
+  and plays the engine's pop I–V–vi–IV `arrangement()` in the key (home in 52–75) from bar 2 instead (no melody, so not with
   `phrase-end`; 60–140 bpm), the same targets, skill `rhythm.<target>-band`.
   Its context and prompt are empty: `tap-beat/TapAnswer.tsx` owns the take
   (calibration first when the device has no tap offset, then Start; taps by

@@ -22,19 +22,23 @@ const BEATS = 4;
 // Levels picked so the chords sit within about 4 dB of the drums (harmony is the answer in several exercises) and a
 // full mix peaks under the limiter's 0.8 knee; the render test holds both.
 const VEL = { kick: 0.55, snare: 0.45, hat: 0.75, bass: 0.75, chords: 0.4, melody: 0.55 } as const;
-const HIT = 0.05;
+const HIT = 0.05; // percussion ignores duration; kept short so nothing runs past the last bar
 /**
- * The bass roots around home's (`loopBassHome`, MIDI 43–54): each at its nearest place −7…+4 half steps from it, so IV,
- * V, ♭VI, vi, ♭VII and vii° sit below home and ii and iii above, in every key: ♭VI–♭VII–i climbs to home and IV–V
- * steps up, never wrapping. Roots stay in C2–A♯3 (36–58).
+ * The bass roots around home's (`loopBassHome`): each at its nearest place −7…+4 half steps from it, so IV, V, ♭VI, vi,
+ * ♭VII and vii° sit below home and ii and iii above, in every key: ♭VI–♭VII–i climbs to home and IV–V steps up, never
+ * wrapping.
  */
 export const BASS_SPAN = [-7, 4] as const;
-export const LOOP_BASS_HOME = [43, 54] as const;
-export const loopBassHome = (tonicMidi: number) => LOOP_BASS_HOME[0] + ((((tonicMidi - LOOP_BASS_HOME[0]) % 12) + 12) % 12);
+/**
+ * Home's bass: the highest home at or below both an octave under home (`tonicMidi − 12`) and MIDI 54. Every root (+4 at
+ * most) then sounds at or below `tonicMidi − 8`, under the chords (folded down to `tonicMidi − 5`); for homes in 52–75,
+ * home's bass is 40–51 and the roots 33–55.
+ */
+export const loopBassHome = (tonicMidi: number) => tonicMidi - 12 * Math.max(1, Math.ceil((tonicMidi - 54) / 12));
 const bassRoot = (root: number, tonicMidi: number, home: number) => {
   const up = (((root - tonicMidi) % 12) + 12) % 12;
   return home + (up > BASS_SPAN[1] ? up - 12 : up);
-}; // percussion ignores duration; kept short so nothing runs past the last bar
+};
 
 /**
  * A full-band loop: one chord a bar (the progression repeated or cut to `bars`), bass on the root placed from home (`BASS_SPAN`), the chord

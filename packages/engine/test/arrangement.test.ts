@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { arrangement, BASS_SPAN, loopBassHome, type ArrangementOptions } from '../src/arrangement';
-import { KEYS, MODE_LOOPS, PROGRESSIONS, tonicMidiInRange, type Key, type Roman } from '../src';
+import { generate, KEYS, MODULATION_MOVES, MODE_LOOPS, type ModulationQuestion, PROGRESSIONS, tonicMidiInRange, type Key, type Roman } from '../src';
 
 const C = { tonic: 0, mode: 'major' } as const;
 const base: ArrangementOptions = { key: C, progression: ['I', 'IV', 'V', 'I'], bpm: 120, bars: 4, style: 'pop', seed: 7, tonicMidi: 60 };
@@ -64,12 +64,12 @@ describe('arrangement', () => {
     arrangement({ ...base, key, progression, bars: progression.length, style: 'ballad', tonicMidi: tonicMidiInRange(key, 52, 75) }).filter((e) => e.part === 'bass').map((e) => e.midi);
   const loops = [...Object.values(PROGRESSIONS).flatMap((set) => Object.values(set)), ...Object.values(MODE_LOOPS), ['bVI', 'bVII', 'i', 'i'] as Roman[]];
 
-  it('home\'s bass in 43–54, every root −7…+4 half steps from it (36–58), IV–V a step up: ♭VI–♭VII–i climbs to home in all 12 keys', () => {
+  it('home\'s bass in 40–51 for homes in 52–75, every root −7…+4 half steps from it, IV–V a step up: ♭VI–♭VII–i climbs to home in all 12 keys', () => {
     for (const mode of ['major', 'minor'] as const)
       for (const key of KEYS[mode]) {
         const home = loopBassHome(tonicMidiInRange(key, 52, 75));
-        expect(home).toBeGreaterThanOrEqual(43);
-        expect(home).toBeLessThanOrEqual(54);
+        expect(home).toBeGreaterThanOrEqual(40);
+        expect(home).toBeLessThanOrEqual(51);
         const climb = roots(key, mode === 'minor' ? ['bVI', 'bVII', 'i'] : ['I', 'bVI', 'bVII', 'I']);
         expect(climb.slice(-3)).toEqual([home - 4, home - 2, home]);
         expect(roots(key, ['I', 'V', 'vi', 'IV', 'ii'])).toEqual([home, home - 5, home - 3, home - 7, home + 2]);
@@ -88,5 +88,27 @@ describe('arrangement', () => {
         const rs = roots(key, loop);
         for (let i = 1; i < rs.length; i++) expect(Math.abs(rs[i]! - rs[i - 1]!)).toBeLessThanOrEqual(9);
       }
+  });
+
+  it('every bass note sounds below the lowest chord note playing with it, in every key, for each caller\'s home range', () => {
+    // Progression-id, modulation, tap-beat's band and lesson loops: 52–75; mode-id's band: its register, 48–76 in tests.
+    for (const [lo, hi] of [[52, 75], [48, 76]] as const)
+      for (const key of [...KEYS.major, ...KEYS.minor])
+        for (const loop of loops) {
+          const es = arrangement({ ...base, key, progression: loop, bars: loop.length, tonicMidi: tonicMidiInRange(key, lo, hi) });
+          for (const b of es.filter((e) => e.part === 'bass')) {
+            const under = es.filter((e) => e.part === 'chords' && e.time < b.time + b.duration - 1e-9 && e.time + e.duration > b.time + 1e-9);
+            expect(under.length).toBeGreaterThan(0);
+            expect(b.midi).toBeLessThan(Math.min(...under.map((e) => e.midi)));
+          }
+        }
+    // Modulation: the new key's bass moves with the change, so it stays under the new chords too.
+    for (let seed = 0; seed < 200; seed++) {
+      const q = generate({ id: 'm', kind: 'modulation', params: { moves: [...MODULATION_MOVES], bpm: [90, 90], style: 'ballad', timbres: ['piano'] } }, seed) as ModulationQuestion;
+      for (const b of q.prompt.filter((e) => e.part === 'bass')) {
+        const under = q.prompt.filter((e) => e.part === 'chords' && e.time < b.time + b.duration - 1e-9 && e.time + e.duration > b.time + 1e-9);
+        expect(b.midi).toBeLessThan(Math.min(...under.map((e) => e.midi)));
+      }
+    }
   });
 });

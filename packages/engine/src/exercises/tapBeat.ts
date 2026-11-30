@@ -56,7 +56,8 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
   const timbre = rng.pick(params.timbres);
   const key = rng.pick(MAJOR_KEYS);
   const bpm = rng.int(params.bpm[0], params.bpm[1]);
-  const tonicMidi = tonicMidiInRange(key, params.register[0], params.register[1]);
+  // The band's home in E3–D♯4 (52–75), as the other band exercises, so its bass sits under its chords.
+  const tonicMidi = params.groove === 'arrangement' ? tonicMidiInRange(key, 52, 75) : tonicMidiInRange(key, params.register[0], params.register[1]);
   const beats = beatGrid(bpm, params.bars, BEATS);
   const beat = 60 / bpm;
   const groove: NoteEvent[] = beats.map((time, i) => ({ midi: 0, time, duration: 0.03, velocity: i % BEATS ? 0.5 : 0.8, voice: 'click' }));
