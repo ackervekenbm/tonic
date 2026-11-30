@@ -125,7 +125,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   C major's I ii iii IV V vi vii° with their qualities, each a button that plays it, listed in its caption.
   Ids are lower-case slugs, numerals too (`chord.iv.major`, `home-i-iv-v`).
 - `apps/api` — Hono server: Better Auth (email + password, **sign-up
-  disabled**; users come from `src/cli.ts create-user`; the passkey plugin
+  disabled**; users come from `src/cli.ts create-user` (locally `pnpm user:add`, with `pnpm start` and
+  `pnpm user:password` in `scripts/local.mjs`: PGlite in `.data/db`, the auth secret made once in `.data/secret`); the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
   and only a signed-in user can add one), Drizzle on Postgres
   or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
