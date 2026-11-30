@@ -15,7 +15,8 @@ export type TapTarget = 'beat' | 'downbeat' | 'phrase-end';
  * engine's pop I–V–vi–IV band loop after the count-in instead of the kick, clicks and melody (no melody, so no phrase ends).
  */
 export type TapBeatParams = { target: TapTarget; bpm: [number, number]; bars: number; register: [number, number]; timbres: Timbre[]; groove?: 'click' | 'arrangement' };
-// 2: the band groove's bass placed from home (arrangement `BASS_SPAN`); the click groove unchanged.
+// 2: the band groove's bass placed from home (arrangement `BASS_SPAN`); the click groove unchanged (its kick and
+// downbeat clicks later trimmed, a level only, so no bump: the same notes, times and targets).
 export const TAP_BEAT_GENERATOR_VERSION = 2;
 /** `rhythm.<target>`; over the band its own skill (`rhythm.downbeat-band`), so it never shares mastery with the click groove's. */
 export const tapSkill = (p: Pick<TapBeatParams, 'target' | 'groove'>) => `rhythm.${p.target}${p.groove === 'arrangement' ? '-band' : ''}`;
@@ -60,7 +61,9 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
   const tonicMidi = params.groove === 'arrangement' ? tonicMidiInRange(key, 52, 75) : tonicMidiInRange(key, params.register[0], params.register[1]);
   const beats = beatGrid(bpm, params.bars, BEATS);
   const beat = 60 / bpm;
-  const groove: NoteEvent[] = beats.map((time, i) => ({ midi: 0, time, duration: 0.03, velocity: i % BEATS ? 0.5 : 0.8, voice: 'click' }));
+  // Kick and downbeat click are trimmed so, where they meet on 1 and 3, the groove peaks under the limiter's 0.8 knee; the
+  // other clicks sit 4 dB under beat 1's, its main cue (the kick, on 1 and 3, is faint on a phone).
+  const groove: NoteEvent[] = beats.map((time, i) => ({ midi: 0, time, duration: 0.03, velocity: i % BEATS ? 0.375 : 0.6, voice: 'click' }));
   const ends: number[] = [];
   if (params.groove === 'arrangement') {
     // The count-in's clicks, then the band from bar 2.
@@ -68,7 +71,7 @@ export function generateTapBeat(templateId: string, params: TapBeatParams, seed:
     const band = arrangement({ key, progression: ['I', 'V', 'vi', 'IV'], bpm, bars: params.bars - 1, style: 'pop', seed, tonicMidi, timbres: { chords: timbre } });
     groove.push(...band.map((e) => ({ ...e, time: e.time + BEATS * beat })));
   } else {
-    beats.forEach((time, i) => i >= BEATS && i % 2 === 0 && groove.push({ midi: 0, time, duration: 0.12, velocity: 0.9, voice: 'kick' }));
+    beats.forEach((time, i) => i >= BEATS && i % 2 === 0 && groove.push({ midi: 0, time, duration: 0.12, velocity: 0.55, voice: 'kick' }));
     for (let bar = 1; bar + PHRASE_BARS <= params.bars; bar += PHRASE_BARS) {
       const n = rng.pick([5, 7]); // the last note on beat 1 or 3 of the second bar
       const start = bar * BEATS;

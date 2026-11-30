@@ -103,13 +103,29 @@ describe('dictation', () => {
     expect(rate({ ...shapes[3]!, length: [5, 5], maxLeap: 3 })).toBeLessThan(0.05);
   });
 
+  it('v5: no tritone leap below melody.long (4 and 7 in major, 2 and ♭6 in minor); melody.long keeps them', () => {
+    const tritones = (p: DictationParams) => {
+      let n = 0;
+      for (let seed = 0; seed < 1000; seed++) {
+        const q = gen(p, seed);
+        for (let i = 1; i < q.prompt.length; i++) if (Math.abs(q.prompt[i]!.midi - q.prompt[i - 1]!.midi) === 6) n++;
+      }
+      return n;
+    };
+    const all7: DictationParams = { ...shapes[2]!, length: [6, 8], maxLeap: 4, skill: 'melody.medium' };
+    expect(tritones(all7)).toBe(0);
+    expect(tritones({ ...all7, length: [4, 4], skill: 'melody.short' })).toBe(0);
+    expect(tritones({ ...all7, mode: 'minor' })).toBe(0);
+    expect(tritones({ ...all7, length: [9, 12], skill: 'melody.long' })).toBeGreaterThan(0);
+  });
+
   it('throws when no phrase fits the degrees (no 1 to end a short phrase on)', () => {
     expect(() => gen({ ...shapes[0]!, length: [3, 3], degrees: ['2', '3'], start: 'any' }, 1)).toThrow(/no phrase of 3 notes/);
   });
 
-  it('the stored v4 output (test/fixtures/dictation-v4.json): the logged seed reproduces the phrase', () => {
-    const stored = JSON.parse(readFileSync(new URL('./fixtures/dictation-v4.json', import.meta.url), 'utf8')) as { id: string; params: DictationParams; questions: unknown[] }[];
-    expect(DICTATION_GENERATOR_VERSION).toBe(4);
+  it('the stored v5 output (test/fixtures/dictation-v5.json): the logged seed reproduces the phrase', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/dictation-v5.json', import.meta.url), 'utf8')) as { id: string; params: DictationParams; questions: unknown[] }[];
+    expect(DICTATION_GENERATOR_VERSION).toBe(5);
     expect(stored.length).toBeGreaterThan(0);
     for (const t of stored) expect(t.questions.map((_, seed) => pin(generate({ id: t.id, kind: 'dictation', params: t.params }, seed) as DictationQuestion))).toEqual(t.questions);
   });
@@ -149,19 +165,36 @@ describe('dictation', () => {
   });
 
   it('compare lines the answer up first: one missed or extra note marks only itself', () => {
-    const q = { notes: ['1', '2', '3', '4', '5', '1'] as DictationQuestion['notes'] };
-    expect(compare(q, '1-2-3-4-5-1')).toEqual([true, true, true, true, true, true]);
-    expect(compare(q, '1-2-7-4-5-1')).toEqual([true, true, false, true, true, true]); // a wrong note stays in place
-    // Note 2 missed and an extra 1 at the end: the slots after it are still right (by position, four would be wrong).
-    expect(compare(q, '1-3-4-5-1-1')).toEqual([true, true, true, true, false, true]);
-    expect(align(q, '1-3-4-5-1-1')).toEqual([
-      { mine: 0, it: 0 }, { mine: null, it: 1 }, { mine: 1, it: 2 }, { mine: 2, it: 3 }, { mine: 3, it: 4 }, { mine: 4, it: null }, { mine: 5, it: 5 },
+    const q = { notes: ['1', '2', '3', '4', '5', '6', '1'] as DictationQuestion['notes'] };
+    expect(compare(q, '1-2-3-4-5-6-1')).toEqual([true, true, true, true, true, true, true]);
+    expect(compare(q, '1-2-7-4-5-6-1')).toEqual([true, true, false, true, true, true, true]); // a wrong note stays in place
+    // Note 2 missed and an extra 1 at the end: the slots after it are still right (by position, five would be wrong).
+    expect(compare(q, '1-3-4-5-6-1-1')).toEqual([true, true, true, true, true, false, true]);
+    expect(align(q, '1-3-4-5-6-1-1')).toEqual([
+      { mine: 0, it: 0 }, { mine: null, it: 1 }, { mine: 1, it: 2 }, { mine: 2, it: 3 }, { mine: 3, it: 4 }, { mine: 4, it: 5 }, { mine: 5, it: null }, { mine: 6, it: 6 },
     ]);
+    // A tie (one note fewer: four wrong by place, a missed and an extra note lined up) goes by place.
+    expect(compare({ notes: ['1', '2', '3', '4', '5', '1'] }, '1-3-4-5-1-1')).toEqual([true, false, false, false, false, true]);
     // Other lengths: a missing note, an extra one.
-    expect(compare(q, '1-2-4-5-1')).toEqual([true, true, true, true, true]);
-    expect(align(q, '1-2-4-5-1').filter((a) => a.mine === null)).toEqual([{ mine: null, it: 2 }]);
-    expect(compare(q, '1-2-3-3-4-5-1').filter((ok) => !ok)).toHaveLength(1); // one of the two 3s is extra
-    expect(KIND_REGISTRY.dictation.grade({ ...gen(shapes[2]!, 1), notes: q.notes, answer: '1-2-3-4-5-1' } as DictationQuestion, '1-3-4-5-1-1')).toBe(false);
+    expect(compare(q, '1-2-4-5-6-1')).toEqual([true, true, true, true, true, true]);
+    expect(align(q, '1-2-4-5-6-1').filter((a) => a.mine === null)).toEqual([{ mine: null, it: 2 }]);
+    expect(compare(q, '1-2-3-3-4-5-6-1').filter((ok) => !ok)).toHaveLength(1); // one of the two 3s is extra
+    expect(KIND_REGISTRY.dictation.grade({ ...gen(shapes[2]!, 1), notes: q.notes, answer: '1-2-3-4-5-6-1' } as DictationQuestion, '1-3-4-5-6-1-1')).toBe(false);
+  });
+
+  it('lines up only when it pays: a shifted guess or a swap is compared place by place', () => {
+    const notes = (s: string) => ({ notes: s.split('-') as DictationQuestion['notes'] });
+    // A scale for 4312345: lined up it would be 5 of 7 (two missed, two extra); no note is right in its place.
+    expect(compare(notes('4-3-1-2-3-4-5'), '1-2-3-4-5-6-7')).toEqual(Array(7).fill(false));
+    expect(align(notes('4-3-1-2-3-4-5'), '1-2-3-4-5-6-7').every((a) => a.mine === a.it)).toBe(true);
+    // 3 and 5 swapped: wrong in their places (2, 3 and 4), not a missed and an extra note that saves one.
+    expect(compare(notes('1-3-5-3-1'), '1-5-3-5-1')).toEqual([true, false, false, false, true]);
+    expect(align(notes('1-3-5-3-1'), '1-5-3-5-1').some((a) => a.mine === null || a.it === null)).toBe(false);
+    // A dropped note padded at the end of a long phrase still lines up: only the pad is wrong.
+    expect(compare(notes('5-4-3-2-4-3-7-1'), '5-3-2-4-3-7-1-2')).toEqual([true, true, true, true, true, true, true, false]);
+    expect(align(notes('5-4-3-2-4-3-7-1'), '5-3-2-4-3-7-1-2').filter((a) => a.mine === null)).toEqual([{ mine: null, it: 1 }]);
+    // An added note pushing the last one out, likewise.
+    expect(compare(notes('1-2-3-4-5-6-7-1'), '1-5-2-3-4-5-6-7')).toEqual([true, false, true, true, true, true, true, true]);
   });
 
   it('short phrases keep their variety: four notes end by step more often than in v3, but not mostly 2-1 or 7-1', () => {

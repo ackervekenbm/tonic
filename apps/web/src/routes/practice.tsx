@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
-import { counts, degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
+import { counts, degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, modulationNames, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -17,7 +17,7 @@ import { ANSWER_UI, COACH, SOUND } from '../exercises/registry';
 import { audio } from '../lib/audio';
 import { getAnchor } from '../lib/anchor';
 import { useSession } from '../lib/auth';
-import { getNotation } from '../lib/notation';
+import { spellName } from '../lib/notation';
 import { useTapOffset } from '../lib/tapOffset';
 import { stageTimbres, todayPlan, type PlanItem } from '../practice/plan';
 import {
@@ -63,7 +63,7 @@ const tap = (fn: () => void) => ({
   onClick: (e: MouseEvent) => e.detail === 0 && fn(),
 });
 
-const nameIn = (key: Key, midi: number) => noteName(midi, key, getNotation()).replace(/#/g, '♯').replace(/(?<=.)b/g, '♭');
+const nameIn = (key: Key, midi: number) => spellName(noteName(midi, key, 'letter'));
 // A tap-beat's key is only the melody's: timing is the question, so no key line.
 const keyName = (q: Question) => (q.key && q.tonicMidi !== null && q.kind !== 'tap-beat' ? nameIn(q.key, q.tonicMidi) : null);
 
@@ -285,7 +285,8 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   // Modulation: both keys, the first one and the one the right move went to.
   const move = q.kind === 'modulation' ? modulationTarget(q.key!, q.tonicMidi!, answer as ModulationMove) : null;
   const to = move?.key;
-  const target = move && nameIn(move.key, move.tonicMidi);
+  // Both keys by letter plus interval (F major up a whole step: G major), never past seven sharps or flats.
+  const [from, target] = move ? modulationNames(q.key!, answer as ModulationMove).map(spellName) : [];
   const coachLines = COACH[q.kind];
   const Answer = ANSWER_UI[q.kind];
   // Warm-up: hear a choice, then Check. Kinds without a preview sound commit on tap.
@@ -345,9 +346,10 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   return (
     // Tap anywhere to continue. Checks the rendered phase, so the tap that answered doesn't also advance.
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
-    // height and the two stay together in the middle, so the pad never moves between phases.
+    // height and the two stay together in the middle, so the pad never moves between phases; a short screen (a phone on
+    // its side) keeps the phone's column.
     <div className="flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && next()}>
-      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5">
+      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
           <m.div
@@ -387,7 +389,23 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
                 ) : (
                   <>
                     <X aria-hidden className="mr-2 inline size-6 align-[-0.2em] text-danger" strokeWidth={3} />
-                    {shown ? <Trans>Not quite: it was {said}</Trans> : <Trans>Not quite</Trans>}
+                    {q.kind === 'dictation' ? (
+                      // A phrase gets its own line, each note evenly spaced (a dotted one too), so a long one stays short.
+                      <>
+                        <Trans>Not quite: it was</Trans>
+                        <span className="mt-1 flex flex-wrap justify-center gap-x-[0.4em] text-base tabular-nums sm:text-xl">
+                          {shown.split(' ').map((note, i) => (
+                            <span key={i}>
+                              <Spoken text={note} />
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    ) : shown ? (
+                      <Trans>Not quite: it was {said}</Trans>
+                    ) : (
+                      <Trans>Not quite</Trans>
+                    )}
                   </>
                 )}
               </span>
@@ -397,7 +415,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
               {key && (
                 <span className="text-sm font-normal text-muted sm:text-base">
                   {to ? (
-                    to.mode === 'minor' ? <Trans>From {key} major to {target} minor</Trans> : <Trans>From {key} major to {target} major</Trans>
+                    to.mode === 'minor' ? <Trans>From {from} major to {target} minor</Trans> : <Trans>From {from} major to {target} major</Trans>
                   ) : q.key?.mode === 'minor' ? <Trans>Key: {key} minor</Trans> : q.key?.mode === 'mixolydian' ? <Trans>Key: {key} Mixolydian</Trans> : q.key?.mode === 'dorian' ? <Trans>Key: {key} Dorian</Trans> : <Trans>Key: {key} major</Trans>}
                 </span>
               )}

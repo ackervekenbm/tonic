@@ -58,13 +58,16 @@ describe('compare and step-size answers', () => {
     expect(onAnswer).not.toHaveBeenCalled();
   });
 
-  it('step-size names black keys with one spelling: sharps going up, flats going down', () => {
+  it('step-size names a step on neighbouring letters (G to F♯, never G to G♭); a black key by its sharp going up, its flat going down', () => {
     const at = (a: number, b: number) => ({ ...step, prompt: [{ ...step.prompt[0]!, midi: a }, { ...step.prompt[1]!, midi: b }] });
     expect(COACH['step-size'].explain(at(61, 63), 'whole')).toBe('C♯ to D♯ is a whole step: one key between them.');
     expect(COACH['step-size'].explain(at(63, 61), 'whole')).toBe('E♭ to D♭ is a whole step: one key between them.');
     expect(COACH['step-size'].explain(at(64, 65), 'half')).toBe('E to F is a half step: no key between them.');
+    expect(COACH['step-size'].explain(at(67, 66), 'half')).toBe('G to F♯ is a half step: no key between them.');
+    expect(COACH['step-size'].explain(at(64, 63), 'half')).toBe('E to D♯ is a half step: no key between them.');
+    expect(COACH['step-size'].explain(at(70, 72), 'whole')).toBe('B♭ to C is a whole step: one key between them.');
     setNotation('fixed-do');
-    expect(COACH['step-size'].explain(at(66, 64), 'whole')).toBe('sol♭ to mi is a whole step: one key between them.');
+    expect(COACH['step-size'].explain(at(66, 64), 'whole')).toBe('fa♯ to mi is a whole step: one key between them.');
   });
 
   it('feedback replays the two notes from 0 and explains the interval', () => {

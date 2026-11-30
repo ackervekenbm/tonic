@@ -16,7 +16,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   near home, the bass on the roots): I–IV–V–I, i–iv–V–i, Mixolydian I–♭VII–IV–I, Dorian i–♭VII–IV–i (not i–IV–♭VII, the
   relative major's ii–V–I), generator versions bumped to the voice-led cadence (degree-id, hum, chord-id, tonic-name, mode-id 2, dictation 3, then 4 for its phrase rules; progression-id 2 for its range, and with modulation 2, mode-id 3 and
   tap-beat 2 for the band bass placed from home; fixtures
-  `degree-id-v2.json`, `dictation-v4.json`, `progression-id-v2.json`, `tap-beat-v2.json`); degree-id, hum and dictation take an optional
+  `degree-id-v2.json`, `dictation-v5.json`, `progression-id-v2.json`, `tap-beat-v2.json`); degree-id, hum and dictation take an optional
   `mode`, none meaning major, skills `degree.<d>.<mode>`; chord numerals `ROMANS` = I ii iii IV V vi vii° bVII iv bVI i,
   each an absolute shape (`ROMAN_ROOT` semitones above home in major terms, `ROMAN_QUALITY`) whatever the mode, except
   I, IV and V, which `triad` builds from the mode's scale (minor's i, iv and harmonic V); `romanLabel(r, mode?)` shows
@@ -34,10 +34,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   home − 12 and MIDI 54, so 40–51 for homes in 52–75) at their nearest −7…+4 half steps (`BASS_SPAN`: IV, V, ♭VI, vi,
   ♭VII and vii° below, ii and iii above, so ♭VI–♭VII–i climbs and IV–V steps up in every key; roots 33–55, every one
   under the chords; no loop's bass leaps more than a sixth; `bassMidi` overrides home's bass, as modulation's new key
-  moves it from the old by the change, so its bass reaches 30–56), close-voiced chords, kick/snare/hat, an optional melody a beat
+  moves it from the old by the change, so its bass reaches 30–56), close-voiced chords (pop on every beat, ballad struck on 1 and 3 so a piano or pluck chord doesn't fade under the drums), kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
-  velocities and a last-bar pickup; levels set so the chords sit about 4 dB under the drums; the render test, on the real piano samples, holds chords
-  within 6 dB of the drums and a full mix under the 0.8 clipper knee) and the Web Audio
+  velocities and a last-bar pickup; levels set so the chords sit about 3–5 dB under the drums; the render test, on the real piano samples, holds chords
+  within 6 dB of the drums and a full mix under the 0.8 clipper knee, pop and ballad on every timbre from homes 52, 57 and 63 and the Aeolian-close ballad example, and the tap-beat click groove under the knee) and the Web Audio
   engine (`audio/`: piano samples with a synth fallback, iOS-safe unlock; `LEVEL` sets each timbre's peak so a cadence
   measures the same RMS (about −25 dBFS) on piano, synth, organ and pluck, within 2 dB in the render test; `'click'`, `'kick'`, `'snare'` (bandpassed noise plus a 180 Hz body) and `'hat'` (high-passed noise) are percussion voices for `play()`, not content timbres; `play` uses an event's `voice`, else its `timbre`, else the call's, so one call mixes parts; every `play`/`playNow` voice goes through one limiter per context (a `DynamicsCompressor` at −3 dB, ratio 20, its makeup gain trimmed off, then a soft clipper linear to 0.8 and under 0.95), while the drone and `attachMedia` keep their own path; `audioTimeAt(event.timeStamp)` puts a tap on the audio clock via `getOutputTimestamp`, falling back to `currentTime` when it is zero or over 1 s off; `outputLatency()` shifts visuals to when a sound is heard).
   `analyser/` is the in-house key analyser (pure TS, no DOM or Web Audio types,
@@ -64,7 +64,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   examples play `'cadence'`, `{ degrees }` (after a cadence, always rising),
   `{ phrase }` (a melody after a cadence in the order given, in the octave above
   home unless `octaves` (−1, 0 or 1 per note) moves a note, as dictation's low 5 or high 1; a content test holds every
-  lesson whose dictation crosses home to an example that does, its caption saying "low 5", "high 1"), `{ chords }` or `{ notes }` (fixed pitches);
+  lesson whose dictation crosses home to an example that does, its caption saying "low 5", "high 1"; its badges show the notes in play order with those dots, each lit by its place,
+  while a `degrees` example shows each degree once), `{ chords }` or `{ notes }` (fixed pitches);
   `degrees` and `phrase` take `tonic` (0–11) to play that one key instead of
   `keys` random ones (parallel and relative keys side by side); a `phrase` with
   `drone: true` plays over a held low home instead of a cadence (`natural: true`: after Aeolian's cadence, as on `degrees`), and `notes`
@@ -280,7 +281,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   7 aren't among the choices; `voice: 'bass'` plays the note from a bass home in MIDI 40–51 (`bassHome`), between the
   cadence's bass and its chords, under the
   cadence, skills `bass.<d>.major`), `compare` (higher/lower), `step-size`
-  (half/whole), `note-name` (name the marked key; silent, theory), `chord-id`
+  (half/whole; feedback names the step on neighbouring letters, `stepNames`: G to F♯, never G to G♭), `note-name` (name the marked key; silent, theory), `chord-id`
   (one chord of `chords`, any `ROMANS`, after the cadence of the optional `mode`; skills
   `chord.<numeral>.<mode>` from `chordSkill`: lower case, a flat as b, ° dropped (`chord.bvii.major`, `chord.vii.major`
   for vii°), and i/iv `-minor` where the mode's own I/IV is major (`chord.iv-minor.major`), so minor's I and i are one
@@ -302,7 +303,10 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   same band, seed and length whatever the move, no melody, all in the prompt; the answer is the move, skills
   `modulation.<move>`, in test-outs; buttons Up a half step / Up a whole step / To the relative minor / Up a fourth,
   keys 1–n, a warm-up tap plays that move (its "Play" hint gone once answered, as in progression-id); Play tonic plays the first home; the
-  feedback names the move mid-sentence ("it was up a fourth") and both keys ("From C major to F major"); feedback plays the first home then the
+  feedback names the move mid-sentence ("it was up a fourth") and both keys ("From C major to F major", `modulationNames`: the new key on the letter
+  the interval reaches, F major up a whole step G major, B up a whole step C♯ major, up to seven sharps or flats; past that the first key
+  takes its other name, F♯ up a whole step is "G♭ major to A♭ major"; a half step keeps to six at most, else each key keeps its usual
+  name, B♭ to B, D♭ to D); feedback plays the first home then the
   chosen move's new one, and when wrong the first home and the right new one), `key-signature` (name the major key of a
   signature; silent, theory; `mode: 'minor'` names the minor key, its
   explanation naming the relative major) and `hum` (self-graded: hum the asked degree, then
@@ -310,18 +314,21 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   logged as `correct: null` + `selfGrade`, weighing 0.5 in mastery; skills
   `degree.<d>.major`) and `dictation` (write a 3–16 note phrase heard after the
   cadence by degree, in slots filled from the degree pad; the answer is the
-  degrees joined by `-` whatever octave each sounds in, right only when all match; `align()` lines the answer up with the phrase by edit distance (a wrong note
-  before a missing plus an extra one), so `compare()` marks each written note and one missed note marks only itself; the
-  feedback shows a missed note as an empty slot of its own, and the phrase's low and high notes (`noteOctave`) with a dot
+  degrees joined by `-` whatever octave each sounds in, right only when all match; `align()` lines the answer up with the phrase by edit distance with a missed or extra note costing two wrong
+  notes (a tie goes to the place-by-place compare), so `compare()` marks each written note and one missed note padded at the end of a
+  long phrase marks only itself, while a shifted guess is compared place by place (1234567 for 4312345 is 0 of 7, not 5); the
+  feedback shows a missed note as an empty slot of its own (after Check the slots go compact, 26 px on a phone in one
+  full-width wrapping row, so 16 notes plus a missed one fit two rows on an iPhone SE; a phone or a short screen (a phone on its side) hides the disabled pad then, and
+  the heading puts "it was" and the phrase, a span per note, on its own line), and the phrase's low and high notes (`noteOctave`) with a dot
   under or over the badge (`DegreeBadge` `octave`; your right notes too; never your own entries while answering) and in
   "it was …" (`OCTAVE_MARK`, read "low 5", "high 1" by `Spoken`); `phraseOf` plays a written answer with each degree in the octave nearest the phrase note it lines up with, and the pad previews a degree in the octave nearest the note at the slot being filled (`AnswerPad` `near`);
-  generator v4 (`test/fixtures/dictation-v4.json`; v2 and v3 had the same walk without the last three rules below) is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
+  generator v5 (`test/fixtures/dictation-v5.json`; v4 allowed tritone leaps everywhere; v2 and v3 had the same walk without the last three rules below) is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
   (`PHRASE_RANGE`), steps about 65% of moves in long templates and 40–58% in short ones, few repeats (none in templates of up to 5 notes, unless nothing else fits), leaps
   leaning to 1/3/5, 7 to the high 1 (a leading tone only, not minor's ♭7) and 4 to 3, seldom straight back to the
   note before last (so few A-B-A-B rocks; a tendency may still resolve once after a neighbour, 1-7-1), never one note
   throughout, a set of three degrees or fewer heard whole when the phrase has room; the last note mostly by step (in the
   template's own scale, so 6 to 1 in pentatonic; a phrase leaping to it is drawn again 75% of the time, 40% up to 5 notes, which keep their variety), a leap of a
-  fourth or more mostly stepping back, and a tendency tone seldom leaping away from its lean (4 up to the high 1); phrases up to 5 notes end on 1,
+  fourth or more mostly stepping back, and a tendency tone seldom leaping away from its lean (4 up to the high 1), and below `melody.long` no tritone leap (4 and 7 in major, 2 and ♭6 in minor); phrases up to 5 notes end on 1,
   longer ones on 1 (60%) or else 3 or 5; `maxLeap` counts scale steps, so 7 to the high 1 is one; the template picks
   its skill, `melody.short|medium|long|pentatonic` (short 4–5 notes), and the schema checks its length band and that
   every degree is within `maxLeap` of the next) and `tonic-name` (name home's letter after a
@@ -331,7 +338,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   which ask `testOutTemplates` in `src/progress/testOut.ts`; `mel-anchors` is
   Melody's last lesson so it blocks nothing) and `tap-beat` (`exercises/tapBeat.ts`:
   a seeded groove of `bars` bars, bar 1 a count-in of clicks, then a kick on 1
-  and 3, a click on every beat and a melody in two-bar phrases ending on 1 or 5
+  and 3 (kick 0.55, beat 1's click 0.6 and the others 0.375, about 4 dB under it as beat 1's cue, so the groove peaks under the 0.8 knee; a level, unbumped), a click on every beat and a melody in two-bar phrases ending on 1 or 5
   in a random key, and in a phrase's second bar only its last note is 1 or 5; one `play()` mixes them, percussion by a per-event `voice`.
   `groove: 'arrangement'` (none or `'click'`: the above, unchanged, `test/fixtures/tap-beat-v2.json`, v1's questions) keeps the count-in
   and plays the engine's pop I–V–vi–IV `arrangement()` in the key (home in 52–75) from bar 2 instead (no melody, so not with
@@ -354,7 +361,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `rhythm-downbeat` and `rhythm-phrase-ends` (9 bars: 8 scored) come before `mel-anchors`; `chords-rhythm` taps beat 1 over the band) and `mode-id`
   (`exercises/modeId.ts`: is it major or minor, or another of `modes`; a random tonic and mode, `material:
   'cadence'` plays that mode's cadence then its home chord held, `'phrase'` a 5–8 note line from 1 to 1, moving at most two scale steps (6 and 7 may sit below home), holding 3
-  (and 7 with Mixolydian, 6 with Dorian in `modes`) over a low drone on home, `'arrangement'` a 4-bar pop loop of
+  (and 7 with Mixolydian, 6 with Dorian in `modes`) over a low drone on home, `'arrangement'` (home in 52–75, as the other band material) a 4-bar pop loop of
   the mode's own move, I–IV–V–I (minor i–iv–V–i), Mixolydian I–♭VII–IV–I, Dorian i–IV–i–IV, all with the same timing, Mixolydian with its own melody 1-3-5-3 4-♭7-4-2 6-4-1-4 3-2-♭7-1 (`triad`'s qualities, chords and melody on the question's timbre, the melody 1-3-5-3 4-6-4-6
   5-2-5-2 3-2-7-1; not in content yet), all of it in the prompt so it always
   plays; the answer is the mode, buttons Major/Minor/Mixolydian/Dorian on M/N/X/D; skill `mode.major-minor` for
@@ -377,8 +384,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with
   `mastery: 'theory'` never fall due for review; a lesson without skills is
   done once seen.
-- `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`)
-  and offline practice through the service worker (`offline.spec.ts`).
+- `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`),
+  offline practice through the service worker (`offline.spec.ts`) and dictation feedback with a missed and an extra
+  note fitting 390×664 and 320×568 with nothing scrolled (`dictation-layout.spec.ts`, its own user; the page's
+  `crypto.getRandomValues` for one Uint32 cycles through seeds whose dict-12-16 phrase has 16 notes and lines up, so the
+  worst case, 17 results, every run; it reads the phrase from the piano samples the page starts).
 
 ## Build, lint, verify
 

@@ -14,7 +14,7 @@ import type { BaseQuestion } from './kinds';
  * `arrangement`: a 4-bar pop loop in the mode (`MODE_LOOPS`) with a melody on 1-3-5, 6 and 7.
  */
 export type ModeIdParams = { modes: Mode[]; material: 'cadence' | 'phrase' | 'arrangement'; register: [number, number]; timbres: Timbre[] };
-// 3: the band loop's bass placed from home. 2: the voice-led cadence (1: root-position block chords); otherwise unchanged.
+// 3: the band loop's bass placed from home (and its home from 52–75, unbumped: no content template plays a band yet). 2: the voice-led cadence (1: root-position block chords); otherwise unchanged.
 export const MODE_ID_GENERATOR_VERSION = 3;
 export const MODE_ORDER: Mode[] = ['major', 'minor', 'mixolydian', 'dorian'];
 const isPair = (modes: Mode[], a: Mode, b: Mode) => modes.length === 2 && modes.includes(a) && modes.includes(b);
@@ -87,7 +87,8 @@ export function generateModeId(templateId: string, params: ModeIdParams, seed: n
   const answer = rng.pick(params.modes);
   const key = rng.pick(KEYS[answer]);
   const timbre = rng.pick(params.timbres); // one draw, so a piano-staged question keeps its material
-  const tonicMidi = tonicMidiInRange(key, params.register[0], params.register[1]);
+  // The band, as progression-id and the band tap-beat: home in E3–D♯4, so no bass down to F1 nor chords in G2–B2.
+  const tonicMidi = params.material === 'arrangement' ? tonicMidiInRange(key, 52, 75) : tonicMidiInRange(key, params.register[0], params.register[1]);
   const phrase = params.material === 'phrase' ? makePhrase(rng, params.modes) : null;
   return {
     kind: 'mode-id', templateId, generatorVersion: MODE_ID_GENERATOR_VERSION, seed, params,

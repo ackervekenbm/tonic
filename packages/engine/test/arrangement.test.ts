@@ -39,6 +39,8 @@ describe('arrangement', () => {
     expect(notes(2)).toEqual([56, 59, 64]); // E G# B
     const pop = arrangement(base).filter((e) => e.part === 'chords');
     expect(pop).toHaveLength(4 * 4 * 3); // every beat
+    // The ballad strikes it on 1 and 3, so a piano or pluck chord doesn't fade under the drums.
+    expect([...new Set(arrangement({ ...base, style: 'ballad' }).filter((e) => e.part === 'chords').map((e) => e.time / 0.5 % 4))]).toEqual([0, 2]);
     expect(pop.every((e) => e.timbre === 'piano')).toBe(true);
   });
 

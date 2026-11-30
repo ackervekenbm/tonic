@@ -66,7 +66,9 @@ describe('mode-id', () => {
     const bar = 4 * (60 / 90);
     const third = { major: 4, minor: 3, mixolydian: 4, dorian: 3 } as const;
     for (const s of seeds.slice(0, 40)) {
-      const q = gen(params, s);
+      const q = gen({ ...params, register: [48, 60] }, s);
+      expect(q.tonicMidi).toBeGreaterThanOrEqual(52); // the band's home range, whatever the template's register
+      expect(q.tonicMidi).toBeLessThanOrEqual(75);
       const end = Math.max(...q.prompt.map((e) => e.time + e.duration));
       expect(end).toBeGreaterThan(3 * bar);
       expect(end).toBeLessThanOrEqual(4 * bar + 1e-9);

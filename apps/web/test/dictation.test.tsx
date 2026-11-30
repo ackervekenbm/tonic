@@ -187,6 +187,12 @@ describe('dictation in the player', () => {
     expect(slots[6]).toHaveAttribute('data-result', 'wrong');
     expect(slots[6]).toHaveTextContent(`Note 7: you wrote ${wrong[6]}, it was ${q.notes[6]}`);
     expect(screen.getByRole('status')).toHaveTextContent('15 of 16 notes right.');
+    // The last note entered isn't left in the live region: the result list says each note now.
+    expect(screen.queryByText(/^Note 16 of 16/)).toBeNull();
+    // The heading puts the phrase on its own line, a span per note (so dotted ones space evenly).
+    expect(screen.getByRole('status')).toHaveTextContent(/^Not quite: it was/);
+    // On a phone the disabled pad gives its room to the result.
+    expect(screen.getByRole('button', { name: 'Degree 1' }).closest('.max-sm\\:hidden')).not.toBeNull();
     await act(async () => {});
     expect(records.slice(1)).toEqual([expect.objectContaining({ templateId: 'dict-t', correct: false, answer: wrong.join('-') })]);
     // The second tap of a double tap on Check: ignored.

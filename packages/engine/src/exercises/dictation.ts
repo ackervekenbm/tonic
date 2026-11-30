@@ -15,8 +15,8 @@ export type DictationParams = {
   length: [number, number]; degrees: Degree[]; start: 'tonic' | 'any'; maxLeap: number;
   register: [number, number]; timbres: Timbre[]; skill: MelodySkill; mode?: Mode;
 };
-// 4: endings mostly by step, leaps of a fourth or more stepping back, tendency tones seldom leaping away. 3: the voice-led cadence, phrases unchanged. 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
-export const DICTATION_GENERATOR_VERSION = 4;
+// 5: no tritone leaps below melody.long. 4: endings mostly by step, leaps of a fourth or more stepping back, tendency tones seldom leaping away. 3: the voice-led cadence, phrases unchanged. 2: a weighted walk from the 5 below home to the 3 above the high 1 (1: a uniform walk in the octave above home).
+export const DICTATION_GENERATOR_VERSION = 5;
 export const NOTE_GAP = 0.5;
 export const NOTE_LENGTH = 0.45;
 /** A phrase after the cadence; `answer` is its degrees joined by `-` ("1-3-2-1"), whatever octave each sounds in. */
@@ -49,8 +49,12 @@ function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, s
   const leading = MODE_OFFSETS[params.mode ?? 'major'][6] === 11;
   const first = params.start === 'tonic' ? [0] : allowed.filter((p) => p < 7);
   // can[k]: positions from which the phrase can still reach its ending in exactly k moves.
+  // Below melody.long, no tritone leap (4 to 7 and back in major, 2 to ♭6 in minor): too hard to hear yet.
+  const offsets = MODE_OFFSETS[params.mode ?? 'major'];
+  const semis = (p: number) => offsets[((p % 7) + 7) % 7]! + 12 * Math.floor(p / 7);
+  const tritone = (a: number, b: number) => params.skill !== 'melody.long' && Math.abs(semis(a) - semis(b)) === 6;
   const reach = (repeats: boolean) => {
-    const moves = (from: number) => allowed.filter((p) => Math.abs(p - from) <= params.maxLeap && (repeats || p !== from));
+    const moves = (from: number) => allowed.filter((p) => Math.abs(p - from) <= params.maxLeap && (repeats || p !== from) && !tritone(from, p));
     const can: Set<number>[] = [new Set(allowed.filter((p) => end === null || degreeAt(p) === end))];
     for (let k = 1; k < n; k++) can.push(new Set(allowed.filter((p) => moves(p).some((q) => can[k - 1]!.has(q)))));
     return { moves, can };
@@ -141,20 +145,25 @@ export const phraseOf = (q: Pick<DictationQuestion, 'key' | 'tonicMidi' | 'promp
 export type Aligned = { mine: number; it: number | null } | { mine: null; it: number };
 
 /**
- * The answer lined up with the phrase in order, by the fewest wrong, missing and extra notes (edit distance), a wrong
- * note preferred to a missing plus an extra one: so one missed note doesn't put every later note out of place.
+ * The answer lined up with the phrase in order, by the fewest wrong notes, where a missed or an extra note costs two
+ * (edit distance with insert and delete at 2): lining up must save a wrong note for each note it calls missed or extra,
+ * so one missed note padded at the end of a long phrase lines up (only it and the pad are marked), while a shifted guess
+ * (1234567 for 4312345) isn't "5 of 7 right", nor 1-5-3-5-1 for 1-3-5-3-1 a missed and an extra note. A tie goes to
+ * comparing place by place.
  */
 export function align(q: Pick<DictationQuestion, 'notes'>, answer: string): Aligned[] {
   const mine = answer.split('-'), its = q.notes, n = its.length, m = mine.length;
+  // In hundredths: a wrong note 100, a missed or extra one 201, so a tie with wrong notes goes to them (by place).
+  const WRONG = 100, GAP = 201;
+  const sub = (i: number, j: number) => (its[i - 1] === mine[j - 1] ? 0 : WRONG);
   // cost[i][j]: the first i phrase notes against the first j written ones.
-  const cost = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  const cost = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i + j) * GAP * Number(!i || !j)));
   for (let i = 1; i <= n; i++)
-    for (let j = 1; j <= m; j++)
-      cost[i]![j] = Math.min(cost[i - 1]![j - 1]! + (its[i - 1] === mine[j - 1] ? 0 : 1), cost[i - 1]![j]! + 1, cost[i]![j - 1]! + 1);
+    for (let j = 1; j <= m; j++) cost[i]![j] = Math.min(cost[i - 1]![j - 1]! + sub(i, j), cost[i - 1]![j]! + GAP, cost[i]![j - 1]! + GAP);
   const out: Aligned[] = [];
   for (let i = n, j = m; i || j; ) {
-    if (i && j && cost[i]![j] === cost[i - 1]![j - 1]! + (its[i - 1] === mine[j - 1] ? 0 : 1)) out.push({ mine: --j, it: --i });
-    else if (j && cost[i]![j] === cost[i]![j - 1]! + 1) out.push({ mine: --j, it: null });
+    if (i && j && cost[i]![j] === cost[i - 1]![j - 1]! + sub(i, j)) out.push({ mine: --j, it: --i });
+    else if (j && cost[i]![j] === cost[i]![j - 1]! + GAP) out.push({ mine: --j, it: null });
     else out.push({ mine: null, it: --i });
   }
   return out.reverse();

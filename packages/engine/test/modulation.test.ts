@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  generate, KIND_REGISTRY, MODULATION_MOVES, modulationMaterial, modulationTarget, ROMAN_ROOT,
-  type ModulationParams, type ModulationQuestion,
+  generate, keyAccidentals, KIND_REGISTRY, MODULATION_MOVES, modulationMaterial, modulationNames, modulationTarget, ROMAN_ROOT,
+  type ModulationMove, type ModulationParams, type ModulationQuestion, type PitchClass,
 } from '../src';
 
 const params = (p: Partial<ModulationParams> = {}): ModulationParams =>
@@ -99,5 +99,35 @@ describe('modulation', () => {
       const a = gen(params(), s), b = gen(params({ timbres: ['piano'] }), s);
       expect([b.answer, b.key, b.bpm]).toEqual([a.answer, a.key, a.bpm]);
     }
+  });
+});
+
+describe('modulation key names', () => {
+  const name = (tonic: PitchClass, move: ModulationMove) => modulationNames({ tonic, mode: 'major' }, move).join(' to ');
+  it('the new key on the letter the interval reaches', () => {
+    expect(name(5, 'up-whole')).toBe('F to G');
+    expect(name(11, 'to-relative-minor')).toBe('B to G#');
+    expect(name(1, 'to-relative-minor')).toBe('Db to Bb');
+    expect(name(6, 'up-fourth')).toBe('F# to B');
+    expect(name(4, 'up-half')).toBe('E to F');
+  });
+  it('a half step keeps to keys the course shows (six at most), else each key keeps its usual name', () => {
+    expect(name(1, 'up-half')).toBe('Db to D'); // not Db to Ebb, nor C# (7 sharps) to D
+    expect(name(10, 'up-half')).toBe('Bb to B'); // not Bb to Cb (7 flats)
+    expect(name(8, 'up-half')).toBe('Ab to A'); // Bbb and G# major are no keys
+  });
+  it('other moves always move the letter by their interval, up to seven sharps or flats; past that the first key takes its other name', () => {
+    expect(name(11, 'up-whole')).toBe('B to C#'); // not B to Db, which skips a letter
+    expect(name(6, 'up-whole')).toBe('Gb to Ab'); // not F# to G# (8 sharps), nor F# to Ab
+    const letters = 'CDEFGAB';
+    const steps: Record<ModulationMove, number> = { 'up-half': 1, 'up-whole': 1, 'to-relative-minor': -2, 'up-fourth': 3 };
+    for (const tonic of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const)
+      for (const move of MODULATION_MOVES) {
+        const [a, b] = modulationNames({ tonic, mode: 'major' }, move);
+        const most = move === 'up-half' ? 6 : 7;
+        expect(keyAccidentals(a, 'major')).toBeLessThanOrEqual(most);
+        expect(keyAccidentals(b, move === 'to-relative-minor' ? 'minor' : 'major')).toBeLessThanOrEqual(most);
+        if (move !== 'up-half') expect((letters.indexOf(b[0]!) - letters.indexOf(a[0]!) + 7) % 7).toBe((steps[move] + 7) % 7);
+      }
   });
 });
