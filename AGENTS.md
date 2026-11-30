@@ -169,6 +169,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   skill has under 10 trials or is under 80%, otherwise any of the template's
   timbres (before mastery, which needs two). A skill that drops under 80% goes
   back to piano.
+  The logo (a ringing tuning fork) is `scripts/icon.svg`; `node scripts/icons.mjs` renders it to
+  `public/favicon.svg` (also the `Wordmark`'s mark), the PWA icons and `icons/apple-touch-icon.png`, and
+  `scripts/banner.html` to the README's `docs/banner.png`; the outputs are committed.
   An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
   the service worker precaches the app shell, caches `/samples/` on first play
   and never caches `/api`. `src/lib/persist.ts` asks once per device for

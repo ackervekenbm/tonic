@@ -15,7 +15,7 @@ import { TabBar } from './TabBar';
 export function Wordmark() {
   return (
     <span className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-      <span aria-hidden className="size-2.5 rounded-full bg-accent" />
+      <img src="/favicon.svg" alt="" className="size-7" />
       Tonic
     </span>
   );
