@@ -35,6 +35,7 @@ export const PROGRESSIONS: Record<ProgressionSet, Record<string, Roman[]>> = {
 
 /** `choices`: ids from `PROGRESSIONS[set]`; `bpm`: [min, max], drawn per question; all in major. */
 export type ProgressionIdParams = { set: ProgressionSet; choices: string[]; bpm: [number, number]; style: Style; timbres: Timbre[] };
+// 2: home in 52–75, the bass placed from home (arrangement `BASS_SPAN`).
 export const PROGRESSION_ID_GENERATOR_VERSION = 2;
 export const progressionSkill = (set: ProgressionSet, id: string) => `${set === 'cadences' ? 'cadence' : 'progression'}.${id}`;
 /** Loops play twice, cadences and borrowed progressions once. */

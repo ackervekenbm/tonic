@@ -67,8 +67,8 @@ describe('tap-beat groove', () => {
     expect(KIND_REGISTRY['tap-beat'].testOut).toBe(false);
   });
 
-  it('the click groove is unchanged: the stored v1 questions regenerate, with or without `groove: \'click\'`', () => {
-    const stored = JSON.parse(readFileSync(new URL('./fixtures/tap-beat-v1.json', import.meta.url), 'utf8')) as TapBeatQuestion[];
+  it('the click groove is unchanged: the stored v1 questions, now v2 (only the band changed), regenerate, with or without `groove: \'click\'`', () => {
+    const stored = JSON.parse(readFileSync(new URL('./fixtures/tap-beat-v2.json', import.meta.url), 'utf8')) as TapBeatQuestion[];
     for (const q of stored) {
       expect(generate({ id: q.templateId, kind: 'tap-beat', params: q.params }, q.seed)).toEqual(q);
       expect({ ...tap(q.params.target, q.seed, { ...q.params, groove: 'click' }), params: 0, templateId: 0 }).toEqual({ ...q, params: 0, templateId: 0 });

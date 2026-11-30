@@ -164,6 +164,22 @@ describe('dictation', () => {
     expect(KIND_REGISTRY.dictation.grade({ ...gen(shapes[2]!, 1), notes: q.notes, answer: '1-2-3-4-5-1' } as DictationQuestion, '1-3-4-5-1-1')).toBe(false);
   });
 
+  it('short phrases keep their variety: four notes end by step more often than in v3, but not mostly 2-1 or 7-1', () => {
+    const p: DictationParams = { length: [4, 4], degrees: ['1', '2', '3', '4', '5', '6', '7'], start: 'any', maxLeap: 4, register: [48, 76], timbres: ['piano'], skill: 'melody.short' };
+    const N = 1000;
+    let formula = 0;
+    const phrases = new Map<string, number>();
+    for (let seed = 0; seed < N; seed++) {
+      const q = gen(p, seed);
+      if (['2-1', '7-1'].includes(q.notes.slice(-2).join('-'))) formula++;
+      phrases.set(q.answer, (phrases.get(q.answer) ?? 0) + 1);
+    }
+    expect(formula / N).toBeGreaterThan(0.38); // v3: about 34%
+    expect(formula / N).toBeLessThan(0.6);
+    expect(Math.max(...phrases.values()) / N).toBeLessThan(0.12);
+    expect(phrases.size).toBeGreaterThan(120); // of about 170 over 3,000 seeds
+  });
+
   it('v4 shape: the last note mostly by step, leaps of a fourth or more mostly step back, 4 seldom leaps to the high 1', () => {
     const p: DictationParams = { length: [9, 12], degrees: ['1', '2', '3', '4', '5', '6', '7'], start: 'any', maxLeap: 4, register: [48, 76], timbres: ['piano'], skill: 'melody.long' };
     let byStep = 0, leaps = 0, back = 0, fours = 0, fourUp = 0;

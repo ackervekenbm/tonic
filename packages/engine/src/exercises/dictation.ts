@@ -35,6 +35,7 @@ const STABLE: Degree[] = ['1', '3', '5'];
 // Tendency tones and the step they lean to: 7 up to 1 (only as a leading tone, a half step under home), 4 down to 3.
 const TENDS: Partial<Record<Degree, 1 | -1>> = { '7': 1, '4': -1 };
 const MAX_TRIES = 50;
+const SHORT_REDRAW = 0.4;
 
 /** One weighted walk over scale positions, or null when it breaks a phrase rule (the caller draws again). */
 function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, strict: boolean): number[] | null {
@@ -75,7 +76,8 @@ function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, s
         : d === 0 ? 0.2 : d === 1 ? 3 : STABLE.includes(degreeAt(p)) ? 1.2 : 0.4; // leaps lean to 1, 3 and 5
       if (lean && d > 1 && Math.sign(p - prev) !== lean) w *= 0.3; // a tendency tone seldom leaps away (4 up to the high 1)
       if (leapt && !resolves) w *= p === allowed[allowed.indexOf(prev) - leapt] ? 2 : 0.6; // a step back, in the template's own scale
-      if (i === n - 2 && !nearEnd.has(p)) w *= can[0]!.has(p) ? 0.05 : 0.3; // toward a step to the ending, not onto it
+      // Long phrases lean toward a step to the ending, not onto it; short ones keep their variety (only the redraw below).
+      if (i === n - 2 && n > ENDS_HOME_UP_TO && !nearEnd.has(p)) w *= can[0]!.has(p) ? 0.05 : 0.3;
       // Seldom straight back (no 5-6-5-6), but a tendency may resolve once after a neighbour note (1-7-1), never rocking.
       return p === out[i - 2] && (!resolves || prev === out[i - 3]) ? w / 4 : w;
     });
@@ -84,8 +86,9 @@ function walk(rng: Rng, params: DictationParams, choices: Degree[], n: number, s
   }
   const degrees = new Set(out.map(degreeAt));
   if (!strict) return out;
-  // Most endings come by step: a phrase that leaps to its last note is often drawn again.
-  if (n > 1 && !nearEnd.has(out.at(-2)!) && rng.next() < 0.75) return null;
+  // Most endings come by step: a phrase that leaps to its last note is often drawn again (less often when short, so
+  // four- and five-note phrases don't all end 2-1 or 7-1).
+  if (n > 1 && !nearEnd.has(out.at(-2)!) && rng.next() < (n > ENDS_HOME_UP_TO ? 0.75 : SHORT_REDRAW)) return null;
   if (degrees.size === 1) return null;
   // A small set (three degrees or fewer, as 1, 3 and 5) is heard whole whenever the phrase has room.
   if (choices.length <= 3 && n > choices.length && degrees.size < choices.length) return null;

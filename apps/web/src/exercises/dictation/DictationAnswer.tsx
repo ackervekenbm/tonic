@@ -135,7 +135,10 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
     // Your note rings when yours plays, and when the phrase plays it if it was right; the phrase's own badge otherwise.
     const mine = !!sounding && ((sounding.row === 'yours' && sounding.index === a.mine) || (ok && sounding.row === 'phrase' && sounding.index === a.it));
     const theirs = !ok && sounding?.row === 'phrase' && sounding.index === a.it;
-    const said = ok ? t`Note ${pos}: ${itn}, right` : d === null ? t`A note you missed: ${itn}` : it === null ? t`Note ${pos}: you wrote ${dn}, an extra note` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`;
+    // A missed note's place among yours: how many of your notes come before it.
+    const before = lined.slice(0, k).filter((x) => x.mine !== null).length, after = before + 1;
+    const missed = before === 0 ? t`A note you missed, before note 1: ${itn}` : before === written.length ? t`A note you missed, after note ${before}: ${itn}` : t`A note you missed, between notes ${before} and ${after}: ${itn}`;
+    const said = ok ? t`Note ${pos}: ${itn}, right` : d === null ? missed : it === null ? t`Note ${pos}: you wrote ${dn}, an extra note` : t`Note ${pos}: you wrote ${dn}, it was ${itn}`;
     return (
       <div key={k} role="listitem" data-result={ok ? 'right' : d === null ? 'missed' : 'wrong'} data-playing={mine || undefined} className="flex h-24 w-11 flex-col items-center gap-1">
         {d === null ? (
@@ -145,6 +148,11 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
         )}
         {ok ? <Check aria-hidden className="size-4 text-accent" strokeWidth={3} /> : <X aria-hidden className="size-4 text-danger" strokeWidth={3} />}
         {!ok && it && <span data-playing={theirs || undefined} className={`rounded-lg transition-transform duration-[var(--dur-fast)] ${theirs ? grow : ''}`}>{badge(mode, it, 'sm', octave)}</span>}
+        {it === null && (
+          <span aria-hidden className="text-xs text-muted">
+            {t`extra`}
+          </span>
+        )}
         <span className="sr-only">{said}</span>
       </div>
     );

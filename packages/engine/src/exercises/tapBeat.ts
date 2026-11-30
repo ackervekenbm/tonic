@@ -15,7 +15,8 @@ export type TapTarget = 'beat' | 'downbeat' | 'phrase-end';
  * engine's pop I–V–vi–IV band loop after the count-in instead of the kick, clicks and melody (no melody, so no phrase ends).
  */
 export type TapBeatParams = { target: TapTarget; bpm: [number, number]; bars: number; register: [number, number]; timbres: Timbre[]; groove?: 'click' | 'arrangement' };
-export const TAP_BEAT_GENERATOR_VERSION = 1;
+// 2: the band groove's bass placed from home (arrangement `BASS_SPAN`); the click groove unchanged.
+export const TAP_BEAT_GENERATOR_VERSION = 2;
 /** `rhythm.<target>`; over the band its own skill (`rhythm.downbeat-band`), so it never shares mastery with the click groove's. */
 export const tapSkill = (p: Pick<TapBeatParams, 'target' | 'groove'>) => `rhythm.${p.target}${p.groove === 'arrangement' ? '-band' : ''}`;
 /**

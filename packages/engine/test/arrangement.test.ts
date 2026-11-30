@@ -2,7 +2,8 @@
 // All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import { arrangement, type ArrangementOptions } from '../src/arrangement';
+import { arrangement, BASS_SPAN, type ArrangementOptions } from '../src/arrangement';
+import { bassHome, KEYS, MODE_LOOPS, PROGRESSIONS, tonicMidiInRange, type Key, type Roman } from '../src';
 
 const C = { tonic: 0, mode: 'major' } as const;
 const base: ArrangementOptions = { key: C, progression: ['I', 'IV', 'V', 'I'], bpm: 120, bars: 4, style: 'pop', seed: 7, tonicMidi: 60 };
@@ -21,13 +22,13 @@ describe('arrangement', () => {
     expect(seeds.size).toBeGreaterThan(1); // the seed varies the hats
   });
 
-  it('the bass plays roots in octave 2: on 1 and the "and" of 2 (pop), on 1 (ballad)', () => {
+  it('the bass plays roots around home\'s bass: on 1 and the "and" of 2 (pop), on 1 (ballad)', () => {
     const bass = arrangement(base).filter((e) => e.part === 'bass');
-    expect(bass.map((e) => e.midi)).toEqual([36, 36, 41, 41, 43, 43, 36, 36]); // C C F F G G C C
+    expect(bass.map((e) => e.midi)).toEqual([48, 48, 53, 53, 43, 43, 48, 48]); // C3, F above, G below
     expect(bass.slice(0, 2).map((e) => e.time)).toEqual([0, at(1.5)]);
     expect(bass.every((e) => e.timbre === 'piano')).toBe(true);
     const ballad = arrangement({ ...base, style: 'ballad', key: { tonic: 9, mode: 'minor' }, tonicMidi: 57 }).filter((e) => e.part === 'bass');
-    expect(ballad.map((e) => [e.midi, e.time])).toEqual([[45, 0], [38, at(4)], [40, at(8)], [45, at(12)]]); // A D E A
+    expect(ballad.map((e) => [e.midi, e.time])).toEqual([[45, 0], [50, at(4)], [40, at(8)], [45, at(12)]]); // A2, D above, E below
   });
 
   it('chords in close voicing around home, from triad(): minor iv and a major V', () => {
@@ -53,8 +54,41 @@ describe('arrangement', () => {
 
   it('a progression longer than bars is cut; shorter repeats; part timbres can be chosen', () => {
     const roots = (o: Partial<ArrangementOptions>) => arrangement({ ...base, style: 'ballad', ...o }).filter((e) => e.part === 'bass').map((e) => e.midi);
-    expect(roots({ bars: 2 })).toEqual([36, 41]);
-    expect(roots({ progression: ['I', 'V'], bars: 3 })).toEqual([36, 43, 36]);
+    expect(roots({ bars: 2 })).toEqual([48, 53]);
+    expect(roots({ progression: ['I', 'V'], bars: 3 })).toEqual([48, 43, 48]);
     expect(arrangement({ ...base, timbres: { bass: 'organ' } }).find((e) => e.part === 'bass')!.timbre).toBe('organ');
+  });
+
+  // The roots a loop's bass plays, one a bar, in a key with home at its usual exercise height.
+  const roots = (key: Key, progression: Roman[]) =>
+    arrangement({ ...base, key, progression, bars: progression.length, style: 'ballad', tonicMidi: tonicMidiInRange(key, 52, 75) }).filter((e) => e.part === 'bass').map((e) => e.midi);
+  const loops = [...Object.values(PROGRESSIONS).flatMap((set) => Object.values(set)), ...Object.values(MODE_LOOPS), ['bVI', 'bVII', 'i', 'i'] as Roman[]];
+
+  it('home\'s bass in 40–51, every root −6…+5 half steps from it: ♭VI–♭VII–i climbs to home in all 12 keys', () => {
+    for (const mode of ['major', 'minor'] as const)
+      for (const key of KEYS[mode]) {
+        const home = bassHome(tonicMidiInRange(key, 52, 75));
+        expect(home).toBeGreaterThanOrEqual(40);
+        expect(home).toBeLessThanOrEqual(51);
+        const climb = roots(key, mode === 'minor' ? ['bVI', 'bVII', 'i'] : ['I', 'bVI', 'bVII', 'I']);
+        expect(climb.slice(-3)).toEqual([home - 4, home - 2, home]);
+        expect(roots(key, ['I', 'V', 'vi', 'IV', 'ii'])).toEqual([home, home - 5, home - 3, home + 5, home + 2]);
+        for (const loop of loops)
+          for (const r of roots(key, loop)) {
+            expect(r - home).toBeGreaterThanOrEqual(BASS_SPAN[0]);
+            expect(r - home).toBeLessThanOrEqual(BASS_SPAN[1]);
+          }
+      }
+  });
+
+  it('no loop\'s bass leaps more than a sixth, but IV (or iv) to V, a seventh, as IV sits above home and V below', () => {
+    for (const key of [...KEYS.major, ...KEYS.minor])
+      for (const loop of loops) {
+        const rs = roots(key, loop);
+        for (let i = 1; i < rs.length; i++) {
+          const pair = [loop[i - 1], loop[i]].sort().join('');
+          expect(Math.abs(rs[i]! - rs[i - 1]!)).toBeLessThanOrEqual(pair === 'IVV' || pair === 'Viv' ? 10 : 9);
+        }
+      }
   });
 });

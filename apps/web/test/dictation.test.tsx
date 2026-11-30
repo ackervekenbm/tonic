@@ -124,8 +124,9 @@ describe('dictation answer', () => {
     expect(items.map((x) => x.dataset.result).filter((r) => r !== 'right')).toEqual(['missed', 'wrong']);
     expect(items[2]).toHaveAttribute('data-result', 'missed');
     const low = (i: number) => (noteOctave(q, i) < 0 ? `low ${q.notes[i]}` : noteOctave(q, i) > 0 ? `high ${q.notes[i]}` : q.notes[i]);
-    expect(items[2]).toHaveTextContent(`A note you missed: ${low(2)}`);
+    expect(items[2]).toHaveTextContent(`A note you missed, between notes 2 and 3: ${low(2)}`);
     expect(items[16]).toHaveTextContent(`Note 16: you wrote ${mine[15]}, an extra note`);
+    expect(within(items[16]!).getByText('extra')).toBeInTheDocument(); // a visible cue too
     // Right notes are said with the phrase's octave, and badged with it.
     const at = q.notes.findIndex((_, i) => i > 2 && noteOctave(q, i) !== 0);
     expect(items[at]).toHaveTextContent(`Note ${at}: ${low(at)}, right`);

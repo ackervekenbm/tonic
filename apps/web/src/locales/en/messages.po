@@ -401,9 +401,21 @@ msgstr "A low note holds home while a short tune plays over it."
 msgid "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 msgstr "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 
+#: src/exercises/dictation/DictationAnswer.tsx:140
+msgid "A note you missed, after note {before}: {itn}"
+msgstr "A note you missed, after note {before}: {itn}"
+
+#: src/exercises/dictation/DictationAnswer.tsx:140
+msgid "A note you missed, before note 1: {itn}"
+msgstr "A note you missed, before note 1: {itn}"
+
+#: src/exercises/dictation/DictationAnswer.tsx:140
+msgid "A note you missed, between notes {before} and {after}: {itn}"
+msgstr "A note you missed, between notes {before} and {after}: {itn}"
+
 #: src/exercises/dictation/DictationAnswer.tsx:138
-msgid "A note you missed: {itn}"
-msgstr "A note you missed: {itn}"
+#~ msgid "A note you missed: {itn}"
+#~ msgstr "A note you missed: {itn}"
 
 #: src/exercises/registry.tsx:270
 msgid "A small step."
@@ -538,7 +550,7 @@ msgstr "Back to Learn"
 msgid "Back to Today"
 msgstr "Back to Today"
 
-#: src/exercises/dictation/DictationAnswer.tsx:205
+#: src/exercises/dictation/DictationAnswer.tsx:213
 #: src/songs/FindNotes.tsx:191
 msgid "Backspace"
 msgstr "Backspace"
@@ -585,7 +597,7 @@ msgstr "Can't reach Tonic right now."
 msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
 
-#: src/exercises/dictation/DictationAnswer.tsx:208
+#: src/exercises/dictation/DictationAnswer.tsx:216
 #: src/routes/practice.tsx:469
 #: src/songs/FindKey.tsx:165
 msgid "Check"
@@ -720,7 +732,7 @@ msgstr "Deceptive: V goes to vi instead of home."
 #~ msgstr "Degree {degree}"
 
 #: src/components/AnswerPad.tsx:95
-#: src/components/DegreeBadge.tsx:21
+#: src/components/DegreeBadge.tsx:23
 msgid "Degree {name}"
 msgstr "Degree {name}"
 
@@ -854,6 +866,10 @@ msgstr "Email"
 #: src/routes/practice.tsx:204
 msgid "End practice"
 msgstr "End practice"
+
+#: src/exercises/dictation/DictationAnswer.tsx:153
+msgid "extra"
+msgstr "extra"
 
 #: src/exercises/progression-id/ProgressionAnswer.tsx:13
 msgid "Fifties with ii"
@@ -1557,15 +1573,15 @@ msgstr "Note {pos} of {n}: {name}"
 #~ msgid "Note {pos}: {dn}, right"
 #~ msgstr "Note {pos}: {dn}, right"
 
-#: src/exercises/dictation/DictationAnswer.tsx:161
+#: src/exercises/dictation/DictationAnswer.tsx:169
 msgid "Note {pos}: {dn}, tap to change"
 msgstr "Note {pos}: {dn}, tap to change"
 
-#: src/exercises/dictation/DictationAnswer.tsx:138
+#: src/exercises/dictation/DictationAnswer.tsx:141
 msgid "Note {pos}: {itn}, right"
 msgstr "Note {pos}: {itn}, right"
 
-#: src/exercises/dictation/DictationAnswer.tsx:161
+#: src/exercises/dictation/DictationAnswer.tsx:169
 msgid "Note {pos}: empty"
 msgstr "Note {pos}: empty"
 
@@ -1573,11 +1589,11 @@ msgstr "Note {pos}: empty"
 #~ msgid "Note {pos}: you wrote {d}, it was {it}"
 #~ msgstr "Note {pos}: you wrote {d}, it was {it}"
 
-#: src/exercises/dictation/DictationAnswer.tsx:138
+#: src/exercises/dictation/DictationAnswer.tsx:141
 msgid "Note {pos}: you wrote {dn}, an extra note"
 msgstr "Note {pos}: you wrote {dn}, an extra note"
 
-#: src/exercises/dictation/DictationAnswer.tsx:138
+#: src/exercises/dictation/DictationAnswer.tsx:141
 msgid "Note {pos}: you wrote {dn}, it was {itn}"
 msgstr "Note {pos}: you wrote {dn}, it was {itn}"
 
@@ -1692,7 +1708,7 @@ msgstr "Play chord {n}: {root} {quality}"
 msgid "Play my notes"
 msgstr "Play my notes"
 
-#: src/exercises/dictation/DictationAnswer.tsx:198
+#: src/exercises/dictation/DictationAnswer.tsx:206
 msgid "Play the phrase"
 msgstr "Play the phrase"
 
@@ -1708,7 +1724,7 @@ msgstr "Play tonic"
 msgid "Play your anchor"
 msgstr "Play your anchor"
 
-#: src/exercises/dictation/DictationAnswer.tsx:194
+#: src/exercises/dictation/DictationAnswer.tsx:202
 msgid "Play yours"
 msgstr "Play yours"
 
@@ -2601,7 +2617,7 @@ msgstr "Your answer"
 msgid "Your notes"
 msgstr "Your notes"
 
-#: src/exercises/dictation/DictationAnswer.tsx:181
+#: src/exercises/dictation/DictationAnswer.tsx:189
 msgid "Your phrase"
 msgstr "Your phrase"
 

@@ -14,8 +14,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   spelling minor by `MINOR_SPELLING` and the modes by their parent major,
   `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode, voice-led (common tones held, upper voices
   near home, the bass on the roots): I–IV–V–I, i–iv–V–i, Mixolydian I–♭VII–IV–I, Dorian i–♭VII–IV–i (not i–IV–♭VII, the
-  relative major's ii–V–I), generator versions bumped to the voice-led cadence (degree-id, hum, chord-id, tonic-name, mode-id 2, dictation 3, then 4 for its phrase rules; progression-id 2 for its range; fixtures
-  `degree-id-v2.json`, `dictation-v4.json`); degree-id, hum and dictation take an optional
+  relative major's ii–V–I), generator versions bumped to the voice-led cadence (degree-id, hum, chord-id, tonic-name, mode-id 2, dictation 3, then 4 for its phrase rules; progression-id 2 for its range, and with modulation 2, mode-id 3 and
+  tap-beat 2 for the band bass placed from home; fixtures
+  `degree-id-v2.json`, `dictation-v4.json`, `progression-id-v2.json`, `tap-beat-v2.json`); degree-id, hum and dictation take an optional
   `mode`, none meaning major, skills `degree.<d>.<mode>`; chord numerals `ROMANS` = I ii iii IV V vi vii° bVII iv bVI i,
   each an absolute shape (`ROMAN_ROOT` semitones above home in major terms, `ROMAN_QUALITY`) whatever the mode, except
   I, IV and V, which `triad` builds from the mode's scale (minor's i, iv and harmonic V); `romanLabel(r, mode?)` shows
@@ -29,7 +30,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   counts half, in the window and in accuracy, so 1 vs 5 alone needs 40 answers and a skill later asked among seven
   isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-12-07) keep full weight), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
-  one chord a bar through `triad`, bass roots in octave 2, close-voiced chords, kick/snare/hat, an optional melody a beat
+  one chord a bar through `triad`, bass roots placed from home's bass (`bassHome`, MIDI 40–51) at their nearest −6…+5
+  half steps (`BASS_SPAN`: V, ♭VII, ♭VI and vi below, ii, iii and IV above, so ♭VI–♭VII–i climbs in every key; no loop's
+  bass leaps more than a sixth but IV to V, a seventh; `bassMidi` overrides home's bass, as modulation's new key moves it from the old), close-voiced chords, kick/snare/hat, an optional melody a beat
   each; events carry `part` and `timbre` (piano unless `timbres` says otherwise) or a drum `voice`; the seed only varies hat
   velocities and a last-bar pickup; levels set so the chords sit about 4 dB under the drums; the render test, on the real piano samples, holds chords
   within 6 dB of the drums and a full mix under the 0.8 clipper knee) and the Web Audio
@@ -311,11 +314,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   under or over the badge (`DegreeBadge` `octave`; your right notes too; never your own entries while answering) and in
   "it was …" (`OCTAVE_MARK`, read "low 5", "high 1" by `Spoken`); `phraseOf` plays a written answer with each degree in the octave nearest the phrase note it lines up with, and the pad previews a degree in the octave nearest the note at the slot being filled (`AnswerPad` `near`);
   generator v4 (`test/fixtures/dictation-v4.json`; v2 and v3 had the same walk without the last three rules below) is a weighted walk over scale positions from the 5 below home to the 3 above the high 1
-  (`PHRASE_RANGE`), about 60% steps, few repeats (none in templates of up to 5 notes, unless nothing else fits), leaps
+  (`PHRASE_RANGE`), steps about 65% of moves in long templates and 40–58% in short ones, few repeats (none in templates of up to 5 notes, unless nothing else fits), leaps
   leaning to 1/3/5, 7 to the high 1 (a leading tone only, not minor's ♭7) and 4 to 3, seldom straight back to the
   note before last (so few A-B-A-B rocks; a tendency may still resolve once after a neighbour, 1-7-1), never one note
   throughout, a set of three degrees or fewer heard whole when the phrase has room; the last note mostly by step (in the
-  template's own scale, so 6 to 1 in pentatonic; a phrase leaping to it is drawn again 75% of the time), a leap of a
+  template's own scale, so 6 to 1 in pentatonic; a phrase leaping to it is drawn again 75% of the time, 40% up to 5 notes, which keep their variety), a leap of a
   fourth or more mostly stepping back, and a tendency tone seldom leaping away from its lean (4 up to the high 1); phrases up to 5 notes end on 1,
   longer ones on 1 (60%) or else 3 or 5; `maxLeap` counts scale steps, so 7 to the high 1 is one; the template picks
   its skill, `melody.short|medium|long|pentatonic` (short 4–5 notes), and the schema checks its length band and that
@@ -328,7 +331,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   a seeded groove of `bars` bars, bar 1 a count-in of clicks, then a kick on 1
   and 3, a click on every beat and a melody in two-bar phrases ending on 1 or 5
   in a random key, and in a phrase's second bar only its last note is 1 or 5; one `play()` mixes them, percussion by a per-event `voice`.
-  `groove: 'arrangement'` (none or `'click'`: the above, unchanged, `test/fixtures/tap-beat-v1.json`) keeps the count-in
+  `groove: 'arrangement'` (none or `'click'`: the above, unchanged, `test/fixtures/tap-beat-v2.json`, v1's questions) keeps the count-in
   and plays the engine's pop I–V–vi–IV `arrangement()` in the key from bar 2 instead (no melody, so not with
   `phrase-end`; 60–140 bpm), the same targets, skill `rhythm.<target>-band`.
   Its context and prompt are empty: `tap-beat/TapAnswer.tsx` owns the take
