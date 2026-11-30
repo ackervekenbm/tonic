@@ -97,7 +97,10 @@ export function TapCalibration({ onDone }: { onDone?: (offsetMs: number) => void
       if (gone.current || id !== tries.current) return;
       setWaiting(false);
       if (ok && audio.getState() === 'ready') start();
-      else setPaused(true);
+      else {
+        setPhase({ at: 'idle' }); // one message: the paused one replaces a last result
+        setPaused(true);
+      }
     };
     audio.unlock().then(
       () => settle(true),

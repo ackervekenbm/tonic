@@ -81,6 +81,19 @@ describe('TapCalibration', () => {
     fake.resumesTo = 'ready';
   });
 
+  it('Try again with sound still paused shows only the paused message, not the last result', async () => {
+    show(); // a run with no taps ends "Let's try that again"
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(screen.getByRole('status')).toHaveTextContent("Let's try that again");
+    fake.state = 'interrupted';
+    fake.resumesTo = 'interrupted';
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
+    expect(screen.getByRole('status')).toHaveTextContent(/^Sound paused — tap Start again$/);
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+    fake.state = 'ready';
+    fake.resumesTo = 'ready';
+  });
+
   it('keeps Start tappable while sounds load, and stops a run whose sound pauses', async () => {
     fake.state = 'locked';
     let resolve = () => {};
