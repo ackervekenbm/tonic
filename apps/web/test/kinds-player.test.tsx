@@ -10,7 +10,7 @@ const fake = vi.hoisted(() => ({
   getState: () => 'ready',
   subscribe: () => () => {},
   unlock: async () => {},
-  currentTime: () => 0,
+  currentTime: () => 0, outputLatency: () => 0,
   play: vi.fn((es: NoteEvent[]) => ({ startsAt: 0, endsAt: Math.max(...es.map((e) => e.time + e.duration)), stop() {} })),
   playNow() {},
   stopAll() {},

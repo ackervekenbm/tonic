@@ -9,7 +9,7 @@ import { MasteryRing } from '../components/MasteryRing';
 import { useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
 import { seenLessons } from '../progress/seen';
-import { courseTemplates, isLessonDone, testedOutCourses } from '../progress/testOut';
+import { isLessonDone, testedOutCourses, testOutTemplates } from '../progress/testOut';
 import { isMastered, nextLessonId, skillProgress, useMastery } from '../progress/useMastery';
 import { useTitle } from '../lib/title';
 
@@ -40,7 +40,7 @@ function Learn() {
         const done = lessons.filter((l) => isLessonDone(l, mastery, seen, testedOut, practiced)).length;
         const open = toggled[course.id] ?? (next !== null && course.lessons.includes(next));
         // Worth offering while some lesson is still to do and the course has questions to ask.
-        const canTestOut = loaded && !skipped && courseTemplates(course.id).length > 0 && done < lessons.length;
+        const canTestOut = loaded && !skipped && testOutTemplates(course.id).length > 0 && done < lessons.length;
         const panel = `course-${course.id}`;
         return (
           <section key={course.id} className="mt-6">

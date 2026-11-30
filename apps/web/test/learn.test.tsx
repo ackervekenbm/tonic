@@ -10,7 +10,7 @@ const stopAll = vi.hoisted(() => vi.fn());
 const play = vi.hoisted(() => vi.fn<(es: { velocity: number }[]) => unknown>(() => ({ startsAt: 0, endsAt: 1, stop() {} })));
 const sound = vi.hoisted(() => ({ state: 'ready', unlock: vi.fn(async () => {}) }));
 vi.mock('../src/lib/audio', () => ({
-  audio: { play, currentTime: () => 0, stopAll, unlock: sound.unlock },
+  audio: { play, currentTime: () => 0, outputLatency: () => 0, stopAll, unlock: sound.unlock },
   useAudioState: () => sound.state,
 }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));

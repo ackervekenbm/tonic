@@ -43,6 +43,10 @@ describe('calibrateOffset', () => {
     expect(calibrateOffset(clicks.map((t) => t + 0.45), clicks)).toBeNull();
     expect(calibrateOffset(clicks.slice(4).map((t) => t + 0.02), clicks)).toBe(20);
   });
+  it('a double tap in one click\'s span: the tap nearest the click counts', () => {
+    const doubled = clicks.flatMap((t) => [t + 0.03, t + 0.2]);
+    expect(calibrateOffset(doubled, clicks)).toBe(30);
+  });
   it('fewer than 6 matched taps asks again', () => {
     expect(calibrateOffset(clicks.slice(4, 9).map((t) => t + 0.18), clicks)).toBeNull();
     expect(calibrateOffset([], clicks)).toBeNull();

@@ -10,7 +10,7 @@ const fake = vi.hoisted(() => ({
   getState: () => 'ready',
   subscribe: () => () => {},
   unlock: async () => {},
-  currentTime: () => 0,
+  currentTime: () => 0, outputLatency: () => 0,
   play: vi.fn((es: NoteEvent[]) => ({ startsAt: 0, endsAt: Math.max(...es.map((e) => e.time + e.duration)), stop() {} })),
   playNow() {},
   stopAll() {},
@@ -30,7 +30,7 @@ import { generate, generateDegreeId, type DegreeIdParams } from '@tonic/engine';
 import { COACH, SOUND } from '../src/exercises/registry';
 import { content } from '../src/practice/usePracticeSession';
 import { _resetSeen } from '../src/progress/seen';
-import { guide, Route as Practice } from '../src/routes/practice';
+import { guide, guidedHere, Route as Practice } from '../src/routes/practice';
 import { Route as Session } from '../src/routes/session';
 
 // A lesson already practised (one earlier attempt), or only read (seen), or neither.
@@ -490,6 +490,15 @@ describe('practice screen', () => {
     }
     expect(new Set(['prog-loops-3', 'prog-cadences', 'prog-borrowed'].map(guide)).size).toBe(3);
     expect(guide('name-naturals')).toBe(guide('name-accidentals'));
+  });
+
+  it('a guided line already said in the run isn\'t said again by another template', () => {
+    const at = (templateId: string, earlierTemplates: string[], firstOfTemplate = true) =>
+      guidedHere({ question: { templateId } as never, earlierTemplates, firstOfTemplate });
+    expect(guide('hum-1-3-5')).toBe(guide('hum-all-major'));
+    expect(at('hum-all-major', ['hum-1-3-5'])).toBe(false);
+    expect(at('hum-all-major', ['deg-all-major'])).toBe(true);
+    expect(at('hum-all-major', [], false)).toBe(false);
   });
 
   it('the bass warm-up keeps its guided first question even after melody degrees: no skip', async () => {

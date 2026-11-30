@@ -45,10 +45,21 @@ export const CALIBRATION = { bpm: 90, clicks: 12, scoreFrom: 4, minHits: 6, earl
 
 /** The tap offset in whole ms from taps along the calibration clicks (scored from the 5th), or null to try again. */
 export function calibrateOffset(tapsSec: number[], clicksSec: number[]): number | null {
-  // scoreTaps' window is symmetric: centre it on the asymmetric one, then shift the error back.
-  const centre = (CALIBRATION.late - CALIBRATION.early) / 2;
-  const half = (CALIBRATION.late + CALIBRATION.early) / 2;
-  const { hits, medianErrorMs } = scoreTaps(tapsSec, clicksSec.slice(CALIBRATION.scoreFrom), centre, half);
-  if (hits < CALIBRATION.minHits || medianErrorMs === null) return null;
-  return Math.round(Math.min(CALIBRATION.clamp[1], Math.max(CALIBRATION.clamp[0], medianErrorMs + centre)));
+  // Each click takes the unused tap nearest it inside [click - early, click + late], so of a double tap the one nearer the click counts.
+  const used = new Set<number>();
+  const errors: number[] = [];
+  for (const click of clicksSec.slice(CALIBRATION.scoreFrom)) {
+    let best = -1;
+    tapsSec.forEach((tap, i) => {
+      const ms = (tap - click) * 1000;
+      if (used.has(i) || ms < -CALIBRATION.early || ms > CALIBRATION.late) return;
+      if (best < 0 || Math.abs(ms) < Math.abs(tapsSec[best]! - click) * 1000) best = i;
+    });
+    if (best < 0) continue;
+    used.add(best);
+    errors.push((tapsSec[best]! - click) * 1000);
+  }
+  const m = median(errors);
+  if (errors.length < CALIBRATION.minHits || m === null) return null;
+  return Math.round(Math.min(CALIBRATION.clamp[1], Math.max(CALIBRATION.clamp[0], m)));
 }

@@ -339,6 +339,17 @@ describe('content', () => {
     expect(contentSchema.safeParse(bad).success).toBe(false);
   });
 
+  it('rejects a lesson naming a skill or template that does not exist', async () => {
+    const { contentSchema } = await import('../src/schema');
+    for (const field of ['skills', 'exercises'] as const) {
+      const bad = structuredClone(c);
+      bad.lessons[0]![field].push('no-such-id');
+      const r = contentSchema.safeParse(bad);
+      expect(r.success).toBe(false);
+      expect(r.error?.issues[0]?.message).toMatch(/^unknown (skill|template) no-such-id$/);
+    }
+  });
+
   it('takes an optional mode on degree-id, hum and dictation, and only the four modes', async () => {
     const { contentSchema } = await import('../src/schema');
     for (const kind of ['degree-id', 'hum', 'dictation'] as const) {

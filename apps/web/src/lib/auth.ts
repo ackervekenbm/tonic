@@ -69,13 +69,15 @@ const setPending = (on: boolean) => {
 /** A fresh sign-in supersedes a sign-out still owed to the server. */
 export const clearSignOutPending = () => setPending(false);
 
-let retrying = false; // one attempt at a time, however many components are mounted
+let retrying: Promise<void> | null = null; // one attempt at a time, however many components are mounted
+
+/** Resolves once no retried sign-out is in flight: its response clears the session cookie, so a sign-in must wait for it. */
+export const signOutSettled = () => retrying ?? Promise.resolve();
 
 /** The cookie is still valid on the server: finish the sign-out before trusting any session. Never loops. */
 function retrySignOut(refetch: () => unknown) {
   if (retrying || !signOutPending() || !navigator.onLine) return;
-  retrying = true;
-  void authClient
+  retrying = authClient
     .signOut()
     .then(
       (r) => {
@@ -85,7 +87,7 @@ function retrySignOut(refetch: () => unknown) {
       },
       () => {},
     )
-    .finally(() => (retrying = false));
+    .finally(() => (retrying = null));
 }
 
 /** Sign out here and on the server. If the server can't be reached, remember it and retry on the next online mount or `online` event. */

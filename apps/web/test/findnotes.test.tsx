@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const playNow = vi.hoisted(() => vi.fn());
 const play = vi.hoisted(() => vi.fn<(es: { midi: number; time: number }[], timbre: string) => unknown>(() => ({ startsAt: 0, endsAt: 1, stop() {} })));
-vi.mock('../src/lib/audio', () => ({ audio: { playNow, play, currentTime: () => 0 }, useAudioState: () => 'ready' }));
+vi.mock('../src/lib/audio', () => ({ audio: { playNow, play, currentTime: () => 0, outputLatency: () => 0 }, useAudioState: () => 'ready' }));
 const log = vi.hoisted(() => ({ attempts: [] as AttemptRecord[], all: async () => log.attempts, subscribe: () => () => {} }));
 vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log }));
 

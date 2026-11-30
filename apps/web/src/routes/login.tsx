@@ -6,7 +6,7 @@ import { createLazyRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Wordmark } from '../components/Shell';
-import { authClient, clearSignOutPending, passkeyCancelled, useSession } from '../lib/auth';
+import { authClient, clearSignOutPending, passkeyCancelled, signOutSettled, useSession } from '../lib/auth';
 import { useTitle } from '../lib/title';
 
 const field =
@@ -23,6 +23,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true);
     setError(null);
     try {
+      await signOutSettled();
       const res = await authClient.signIn.email({ email: String(form.get('email')), password: String(form.get('password')) });
       if (!res.error) {
         clearSignOutPending();
@@ -40,6 +41,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true);
     setError(null);
     try {
+      await signOutSettled();
       const res = await authClient.signIn.passkey();
       if (!res.error) {
         clearSignOutPending();
