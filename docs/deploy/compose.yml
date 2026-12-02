@@ -9,7 +9,6 @@ services:
       DATABASE_URL: postgres://tonic:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Environment}@db:5432/tonic
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in Environment}
       BASE_URL: https://tonic.ackervekenbm.duckdns.org
-    mem_limit: 256m
     depends_on:
       db:
         condition: service_healthy
@@ -30,7 +29,6 @@ services:
       POSTGRES_USER: tonic
       POSTGRES_DB: tonic
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Environment}
-    mem_limit: 512m
     volumes:
       - CHANGE_TO_COMPOSE_DATA_PATH/tonic/db:/var/lib/postgresql/data
     healthcheck:
@@ -50,7 +48,6 @@ services:
       PGUSER: tonic
       PGDATABASE: tonic
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Environment}
-    mem_limit: 128m
     depends_on:
       db:
         condition: service_healthy
