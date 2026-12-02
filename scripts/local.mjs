@@ -2,7 +2,7 @@
 // All rights reserved.
 
 // Runs the built app on this machine: `pnpm start`, `pnpm user:add <email> <name>` and
-// `pnpm user:password <email>`. The database lives in .data/db and the sign-in key in .data/secret,
+// `pnpm user:password <email>` (both print a one-time link to set the password). The database lives in .data/db and the sign-in key in .data/secret,
 // made once so a restart keeps everyone signed in. Any variable already set in the environment wins.
 import { spawn } from 'node:child_process';
 import console from 'node:console';

@@ -3,14 +3,15 @@
 
 import { count, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { createUser, resetPassword } from '../src/auth.js';
-import { passkey, user } from '../src/db/schema.js';
+import { createUser, passwordToken, resetPassword } from '../src/auth.js';
+import { passkey, user, verification } from '../src/db/schema.js';
 import { makeTestApp, TEST_PASSWORD } from './helpers.js';
 
+let ip = 0;
 const signInReq = (app: Awaited<ReturnType<typeof makeTestApp>>['app'], email: string, password: string) =>
   app.request('/api/auth/sign-in/email', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.2.0.${++ip}` }, // rate-limit memory is shared across test apps
     body: JSON.stringify({ email, password }),
   });
 
@@ -53,6 +54,58 @@ describe('auth', () => {
     const { auth, db } = await makeTestApp();
     await expect(createUser(auth, { email: 'a@test.local', name: 'a', password: 'short' })).rejects.toThrow(/at least 12/);
     expect((await db.select({ n: count() }).from(user))[0]!.n).toBe(0);
+  });
+});
+
+describe('password links', () => {
+  const setPassword = (app: Awaited<ReturnType<typeof makeTestApp>>['app'], token: string, newPassword: string) =>
+    app.request('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token, newPassword }),
+    });
+
+  it('a link sets the password once, and lasts 7 days', async () => {
+    const { app, auth, db } = await makeTestApp();
+    const u = await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    const token = await passwordToken(auth, u.id);
+    const [row] = await db.select().from(verification);
+    const days = (row!.expiresAt.getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(6.99);
+    expect(days).toBeLessThanOrEqual(7);
+    expect((await setPassword(app, token, 'short')).status).toBe(400);
+    expect((await setPassword(app, token, 'my own password')).status).toBe(200);
+    expect((await signInReq(app, 'a@test.local', 'my own password')).status).toBe(200);
+    expect((await setPassword(app, token, 'someone else now')).status).toBe(400);
+  });
+
+  it('a newer link replaces the older one', async () => {
+    const { app, auth } = await makeTestApp();
+    const u = await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    const old = await passwordToken(auth, u.id);
+    const token = await passwordToken(auth, u.id);
+    expect((await setPassword(app, old, 'my own password')).status).toBe(400);
+    expect((await setPassword(app, token, 'my own password')).status).toBe(200);
+  });
+
+  it('only the link sets a password: asking for a reset by email stays off', async () => {
+    const { app } = await makeTestApp();
+    const res = await app.request('/api/auth/request-password-reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'a@test.local' }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('a signed-in user changes their password with the current one', async () => {
+    const { app, signIn } = await makeTestApp();
+    const headers = await signIn('a@test.local');
+    const change = (currentPassword: string) =>
+      app.request('/api/auth/change-password', { method: 'POST', headers, body: JSON.stringify({ currentPassword, newPassword: 'a changed password', revokeOtherSessions: true }) });
+    expect((await change('not my password!')).status).toBe(400);
+    expect((await change(TEST_PASSWORD)).status).toBe(200);
+    expect((await signInReq(app, 'a@test.local', 'a changed password')).status).toBe(200);
   });
 });
 

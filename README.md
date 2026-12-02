@@ -25,7 +25,7 @@ trains your ear a few minutes a day.
 - 📈 **Progress as abilities.** Rings fill as skills are mastered, and reviews come back when they're due. No streaks.
 - ⏭️ **Test out.** Already know a course? Pass a 20-question test and skip it.
 - 📱 **Made for the phone.** Install it to your home screen, and practise offline; it syncs when you're back.
-- 🔑 **Passkeys.** Sign in with your fingerprint, face or device PIN.
+- 🔑 **Your own password, or a passkey.** An invite link lets you pick your password; passkeys sign in with your fingerprint, face or device PIN.
 
 <details>
 <summary><strong>What the courses cover</strong></summary>
@@ -66,13 +66,17 @@ You need [Node 22](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
 
 ```bash
 pnpm install && pnpm build
-pnpm user:add you@example.com "Your Name"   # asks for a password (12+ characters)
-pnpm start                                   # then open http://localhost:8080
+pnpm user:add you@example.com "Your Name"   # prints a link to set the password
+pnpm start                                   # then open that link
 ```
 
 There is no sign-up page: everyone who uses Tonic gets an account this way.
-`pnpm user:password you@example.com` sets a new password. Everything is kept in
-the `.data` folder; production runs on Postgres instead (see Deployment below).
+The link works once, for 7 days, and the person picks their own password
+(12+ characters), so whoever creates the account never knows it. Forgot it?
+`pnpm user:password you@example.com` signs that account out everywhere, removes
+its passkeys and prints a new link. To change it, open **Profile → Account**.
+Everything is kept in the `.data` folder; production runs on Postgres instead
+(see Deployment below).
 
 <details>
 <summary><strong>Passkeys</strong></summary>

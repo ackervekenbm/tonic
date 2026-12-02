@@ -19,7 +19,12 @@ Tonic runs on a home server for a handful of invited people, behind Caddy with H
 Keep that in mind when judging impact:
 
 - **Closed registration.** Accounts are created only with the server CLI
-  (`create-user`); there is no sign-up route. `reset-password` also signs out every device and removes the account's passkeys. Sign-in is rate limited per IP.
+  (`create-user`); there is no sign-up route. The CLI never takes a password: it gives the account a random one
+  nobody knows and prints a one-time link (Better Auth's reset token, 32 random bytes, 7 days, only the user's newest
+  link works) to `/set-password`, where the person picks their own. Asking for a reset by email stays off.
+  `reset-password` replaces the password with a random one at once, signs out every device, removes the account's
+  passkeys and prints a new link. **Profile → Account → Change password** needs the current password and signs out
+  the other devices. Sign-in is rate limited per IP, Change password to 5 tries a minute.
 - **Passkeys.** WebAuthn through Better Auth's passkey plugin; the relying-party
   ID is the host of `BASE_URL`. Sign-up stays disabled: a passkey can only be
   added to an existing account by someone already signed in to it (with a

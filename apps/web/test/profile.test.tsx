@@ -9,11 +9,12 @@ import type { AttemptRecord } from '@tonic/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const log = vi.hoisted(() => ({ attempts: [] as unknown[], aside: 0, all: async () => log.attempts, setAsideCount: async () => log.aside, subscribe: () => () => {} }));
-const pk = vi.hoisted(() => ({ listUserPasskeys: vi.fn(), addPasskey: vi.fn(), deletePasskey: vi.fn(), signOut: vi.fn(), navigate: vi.fn() }));
+const pk = vi.hoisted(() => ({ listUserPasskeys: vi.fn(), addPasskey: vi.fn(), deletePasskey: vi.fn(), changePassword: vi.fn(), signOut: vi.fn(), navigate: vi.fn() }));
 vi.mock('../src/lib/auth', async (orig) => ({
   ...(await orig<object>()),
   authClient: {
     passkey: { listUserPasskeys: pk.listUserPasskeys, addPasskey: pk.addPasskey, deletePasskey: pk.deletePasskey },
+    changePassword: pk.changePassword,
   },
   signOut: pk.signOut,
   useSession: () => ({ data: { user: { id: 'u1', email: 'a@b.c' } } }),
@@ -164,6 +165,33 @@ describe('profile theme', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'System' }));
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(getTheme()).toBe('system');
+  });
+});
+
+describe('profile change password', () => {
+  const change = async (current: string, next: string) => {
+    await userEvent.type(await screen.findByLabelText('Current password'), current);
+    await userEvent.type(screen.getByLabelText('New password'), next);
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+  };
+
+  it('changes the password, signs out other devices and clears the form', async () => {
+    pk.changePassword.mockResolvedValue({ data: {}, error: null });
+    await show([]);
+    expect(screen.getByLabelText('New password')).toHaveAttribute('autocomplete', 'new-password');
+    expect(screen.getByLabelText('New password')).toHaveAttribute('minlength', '12');
+    await change('my old password', 'my new password!');
+    expect(pk.changePassword).toHaveBeenCalledWith({ currentPassword: 'my old password', newPassword: 'my new password!', revokeOtherSessions: true });
+    expect(await screen.findByText('Password changed. Your other devices are signed out.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Current password')).toHaveValue('');
+  });
+
+  it('says when the current password is wrong', async () => {
+    pk.changePassword.mockResolvedValue({ data: null, error: { status: 400, code: 'INVALID_PASSWORD' } });
+    await show([]);
+    await change('not my password', 'my new password!');
+    expect(await screen.findByText('Your current password is incorrect.')).toBeInTheDocument();
+    expect(screen.getByLabelText('New password')).toHaveValue('my new password!');
   });
 });
 
