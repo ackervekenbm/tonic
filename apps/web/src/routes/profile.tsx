@@ -6,11 +6,12 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLazyRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight, Settings } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { MasteryRing } from '../components/MasteryRing';
 import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession } from '../lib/auth';
 import { useAttemptLog } from '../components/Shell';
+import { field } from './login';
 import { Section } from './settings';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
@@ -178,6 +179,77 @@ function Progress() {
   );
 }
 
+function ChangePassword() {
+  const { t } = useLingui();
+  const hint = useId();
+  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    setBusy(true);
+    setStatus(null);
+    try {
+      const res = await authClient.changePassword({
+        currentPassword: String(data.get('current')),
+        newPassword: String(data.get('new')),
+        revokeOtherSessions: true,
+      });
+      if (!res.error) {
+        form.reset();
+        return setStatus(t`Password changed. Your other devices are signed out.`);
+      }
+      const { code, status } = res.error as { code?: string; status: number };
+      setStatus(
+        code === 'INVALID_PASSWORD'
+          ? t`Your current password is incorrect.`
+          : code === 'PASSWORD_TOO_SHORT'
+            ? t`Use at least 12 characters.`
+            : status === 429
+              ? t`Too many attempts. Wait a minute and try again.`
+              : t`Couldn't change your password. Try again.`,
+      );
+    } catch {
+      setStatus(t`Can't reach Tonic right now. Check your connection and try again.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mb-8 grid max-w-sm gap-4">
+      <h3 className="font-medium">
+        <Trans>Password</Trans>
+      </h3>
+      <label className="grid gap-2 text-sm font-medium">
+        <Trans>Current password</Trans>
+        <input name="current" type="password" autoComplete="current-password" required className={field} />
+      </label>
+      <div className="grid gap-2 text-sm">
+        <label className="grid gap-2 font-medium">
+          <Trans>New password</Trans>
+          <input name="new" type="password" autoComplete="new-password" minLength={12} required aria-describedby={hint} className={field} />
+        </label>
+        <p id={hint} className="text-muted">
+          <Trans>At least 12 characters.</Trans>
+        </p>
+      </div>
+      <button
+        type="submit"
+        disabled={busy}
+        className="h-12 justify-self-start rounded-full px-6 font-medium ring-1 ring-line transition-colors duration-[var(--dur-fast)] hover:bg-raised disabled:opacity-50"
+      >
+        <Trans>Change password</Trans>
+      </button>
+      <p role="status" className="text-sm">
+        {status}
+      </p>
+    </form>
+  );
+}
+
 type PasskeyRow = { id: string; name?: string | null; createdAt: string | Date };
 
 function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
@@ -338,6 +410,7 @@ function Profile() {
         <Progress />
       </Section>
       <Section title={<Trans>Account</Trans>}>
+        <ChangePassword />
         <Passkeys signOut={signOut} />
         <SetAside />
       </Section>

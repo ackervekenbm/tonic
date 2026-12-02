@@ -23,6 +23,11 @@ const rootRoute = createRootRoute({ component: Outlet });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login' }).lazy(() =>
   import('./routes/login').then((m) => m.Route),
 );
+const setPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/set-password',
+  validateSearch: (search: Record<string, unknown>) => ({ token: typeof search.token === 'string' ? search.token : '' }),
+}).lazy(() => import('./routes/setpassword').then((m) => m.Route));
 const appRoute = createRoute({ getParentRoute: () => rootRoute, id: '_app', component: Shell });
 const child = { getParentRoute: () => appRoute };
 const todayRoute = createRoute({ ...child, path: '/' }).lazy(() => import('./routes/today').then((m) => m.Route));
@@ -47,6 +52,7 @@ const devRoutes = import.meta.env.DEV
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  setPasswordRoute,
   ...devRoutes,
   appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, sessionRoute, testOutRoute, songLabRoute, songRoute, profileRoute, settingsRoute]),
 ]);

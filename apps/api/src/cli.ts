@@ -2,39 +2,9 @@
 // All rights reserved.
 
 import { parseArgs } from 'node:util';
-import { createAuth, createUser, resetPassword } from './auth.js';
+import { createAuth, createUser, LINK_DAYS, passwordToken, resetPassword, unknownPassword } from './auth.js';
 import { createDb } from './db/client.js';
 import { migrate } from './db/migrate.js';
-
-async function readPassword(): Promise<string> {
-  if (process.env.TONIC_PASSWORD) return process.env.TONIC_PASSWORD;
-  const stdin = process.stdin;
-  if (!stdin.isTTY) {
-    let data = '';
-    for await (const chunk of stdin) data += chunk;
-    return data.replace(/\r?\n$/, '');
-  }
-  process.stderr.write('Password: ');
-  stdin.setRawMode(true);
-  stdin.resume();
-  stdin.setEncoding('utf8');
-  return new Promise((resolve) => {
-    let pw = '';
-    stdin.on('data', (ch: string) => {
-      for (const c of ch) {
-        if (c === '\r' || c === '\n' || c === '\u0004') {
-          stdin.setRawMode(false);
-          stdin.pause();
-          process.stderr.write('\n');
-          return resolve(pw);
-        }
-        if (c === '\u0003') process.exit(130);
-        if (c === '\u007f' || c === '\b') pw = pw.slice(0, -1);
-        else pw += c;
-      }
-    });
-  });
-}
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
@@ -47,17 +17,19 @@ async function main() {
   const { db, close } = createDb(process.env.DATABASE_URL);
   try {
     await migrate(db);
-    const auth = createAuth(db, {
-      baseURL: process.env.BASE_URL ?? 'http://localhost:8080',
-      secret: process.env.BETTER_AUTH_SECRET ?? 'cli-only-secret-not-used-for-hashing-0000',
-    });
-    const password = await readPassword();
-    if (cmd === 'create-user') {
-      const { id } = await createUser(auth, { email: values.email, name: values.name!, password });
-      console.log(`created user ${values.email} (${id})`);
-    } else {
-      await resetPassword(auth, values.email, password);
-      console.log(`password reset for ${values.email}`);
+    const baseURL = process.env.BASE_URL ?? 'http://localhost:8080';
+    const auth = createAuth(db, { baseURL, secret: process.env.BETTER_AUTH_SECRET ?? 'cli-only-secret-not-used-for-hashing-0000' });
+    // TONIC_PASSWORD is for tests and scripts; otherwise nobody knows the password until the person sets theirs.
+    const password = process.env.TONIC_PASSWORD ?? unknownPassword();
+    const { id } =
+      cmd === 'create-user'
+        ? await createUser(auth, { email: values.email, name: values.name!, password })
+        : await resetPassword(auth, values.email, password);
+    console.log(cmd === 'create-user' ? `created user ${values.email} (${id})` : `password reset for ${values.email}: signed out everywhere, passkeys removed`);
+    if (!process.env.TONIC_PASSWORD) {
+      const link = new URL('/set-password', baseURL);
+      link.searchParams.set('token', await passwordToken(auth, id));
+      console.log(`Send them this link to set their password (it works once, for ${LINK_DAYS} days):\n${link.href}`);
     }
   } finally {
     await close();
