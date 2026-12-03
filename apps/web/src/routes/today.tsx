@@ -17,10 +17,10 @@ import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 import { useTitle } from '../lib/title';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
-/** The part of the day on the device's clock: morning 5–12 h, afternoon 12–18 h, evening otherwise. */
-export const greeting = (now: Date): 'morning' | 'afternoon' | 'evening' => {
+/** The part of the day on the device's clock: night 0–5 h, morning 5–12 h, afternoon 12–18 h, evening 18–24 h. */
+export const greeting = (now: Date): 'night' | 'morning' | 'afternoon' | 'evening' => {
   const h = now.getHours();
-  return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening';
+  return h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
 };
 
 const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
@@ -36,8 +36,8 @@ function Today() {
   const name = user?.name?.trim().split(/\s+/)[0] ?? '';
   const part = greeting(new Date());
   const hello = name
-    ? { morning: t`Good morning, ${name}.`, afternoon: t`Good afternoon, ${name}.`, evening: t`Good evening, ${name}.` }[part]
-    : { morning: t`Good morning.`, afternoon: t`Good afternoon.`, evening: t`Good evening.` }[part];
+    ? { night: t`Up late, ${name}?`, morning: t`Good morning, ${name}.`, afternoon: t`Good afternoon, ${name}.`, evening: t`Good evening, ${name}.` }[part]
+    : { night: t`Up late?`, morning: t`Good morning.`, afternoon: t`Good afternoon.`, evening: t`Good evening.` }[part];
   const seenSet = seenLessons(userId);
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
   const lessonId = nextLessonId(mastery, seenSet, testedOut, practiced);

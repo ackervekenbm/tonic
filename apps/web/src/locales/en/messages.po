@@ -2509,6 +2509,14 @@ msgstr "Up a whole step: the new home is two half steps higher, a bigger lift."
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 
+#: src/routes/today.tsx:39
+msgid "Up late, {name}?"
+msgstr "Up late, {name}?"
+
+#: src/routes/today.tsx:40
+msgid "Up late?"
+msgstr "Up late?"
+
 #: src/routes/learn.tsx:111
 msgid "Up next"
 msgstr "Up next"

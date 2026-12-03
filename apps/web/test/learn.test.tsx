@@ -89,13 +89,13 @@ describe('today', () => {
 
   it('greets by first name for the time of day', async () => {
     const at = (h: number) => new Date(2026, 11, 3, h, 30);
-    expect([4, 5, 11, 12, 17, 18, 23].map((h) => greeting(at(h)))).toEqual(['evening', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening']);
+    expect([0, 4, 5, 11, 12, 17, 18, 23].map((h) => greeting(at(h)))).toEqual(['night', 'night', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening']);
     await open('/');
-    expect(screen.getByText(/^Good (morning|afternoon|evening), Bram\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^(Good (morning|afternoon|evening), Bram\.|Up late, Bram\?)$/)).toBeInTheDocument();
     cleanup();
     user.name = '';
     await open('/');
-    expect(screen.getByText(/^Good (morning|afternoon|evening)\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^(Good (morning|afternoon|evening)\.|Up late\?)$/)).toBeInTheDocument();
     user.name = 'Bram Van Den Ackerveken';
   });
 
