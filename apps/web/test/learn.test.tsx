@@ -13,7 +13,8 @@ vi.mock('../src/lib/audio', () => ({
   audio: { play, currentTime: () => 0, outputLatency: () => 0, stopAll, unlock: sound.unlock },
   useAudioState: () => sound.state,
 }));
-vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
+const user = vi.hoisted(() => ({ id: 'u1', name: 'Bram Van Den Ackerveken' }));
+vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user } }) }));
 const sync = vi.hoisted(() => ({ pulled: true }));
 vi.mock('../src/components/Shell', () => ({
   useAttemptLog: () => log, // stable identity, like the real one
@@ -25,7 +26,7 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 import { i18n } from '../src/i18n';
 import { Route as Learn } from '../src/routes/learn';
 import { Route as Lesson, playExample } from '../src/routes/lesson';
-import { Route as Today } from '../src/routes/today';
+import { greeting, Route as Today } from '../src/routes/today';
 import { _resetSeen, markSeen } from '../src/progress/seen';
 import { courseTemplates } from '../src/progress/testOut';
 import { content } from '../src/practice/usePracticeSession';
@@ -84,6 +85,18 @@ describe('today', () => {
   beforeEach(() => {
     localStorage.clear();
     _resetSeen();
+  });
+
+  it('greets by first name for the time of day', async () => {
+    const at = (h: number) => new Date(2026, 11, 3, h, 30);
+    expect([4, 5, 11, 12, 17, 18, 23].map((h) => greeting(at(h)))).toEqual(['evening', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening']);
+    await open('/');
+    expect(screen.getByText(/^Good (morning|afternoon|evening), Bram\.$/)).toBeInTheDocument();
+    cleanup();
+    user.name = '';
+    await open('/');
+    expect(screen.getByText(/^Good (morning|afternoon|evening)\.$/)).toBeInTheDocument();
+    user.name = 'Bram Van Den Ackerveken';
   });
 
   it('welcomes a new learner: what Tonic teaches, how a lesson goes, one way into the first lesson', async () => {

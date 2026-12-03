@@ -17,6 +17,12 @@ import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
 import { useTitle } from '../lib/title';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+/** The part of the day on the device's clock: morning 5–12 h, afternoon 12–18 h, evening otherwise. */
+export const greeting = (now: Date): 'morning' | 'afternoon' | 'evening' => {
+  const h = now.getHours();
+  return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening';
+};
+
 const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
 
 function Today() {
@@ -25,7 +31,13 @@ function Today() {
   const { i18n, t } = useLingui();
   useTitle(t`Today`);
   const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
-  const userId = useSession().data?.user.id ?? '';
+  const user = useSession().data?.user;
+  const userId = user?.id ?? '';
+  const name = user?.name?.trim().split(/\s+/)[0] ?? '';
+  const part = greeting(new Date());
+  const hello = name
+    ? { morning: t`Good morning, ${name}.`, afternoon: t`Good afternoon, ${name}.`, evening: t`Good evening, ${name}.` }[part]
+    : { morning: t`Good morning.`, afternoon: t`Good afternoon.`, evening: t`Good evening.` }[part];
   const seenSet = seenLessons(userId);
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
   const lessonId = nextLessonId(mastery, seenSet, testedOut, practiced);
@@ -77,9 +89,7 @@ function Today() {
     .filter((l, i, ls) => ls.findIndex((m) => m.skills === l.skills) === i && (l.degrees || l.abilities));
   return (
     <section className="pt-6 lg:pt-0">
-      <p className="text-sm font-medium tracking-wide text-muted uppercase">
-        <Trans>Today</Trans>
-      </p>
+      <p className="text-lg text-muted">{hello}</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance lg:text-5xl">
         {welcome ? <Trans>Welcome to Tonic.</Trans> : <Trans>Ready when you are.</Trans>}
       </h1>
