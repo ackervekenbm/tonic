@@ -43,7 +43,7 @@ for (const [name, viewport] of [['iPhone 13', { width: 390, height: 664 }], ['iP
       await page.getByLabel('Email').fill(LAYOUT_USER.email);
       await page.getByLabel('Password').fill(LAYOUT_USER.password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^(Welcome to Tonic|Ready when you are)\.$/ })).toBeVisible();
       await page.goto('/learn/mel-long'); // dict-12-16, seeded to 16 notes
       await page.getByRole('link', { name: 'Start practice' }).last().click();
       // The sound gate, unless the browser lets audio start, then "Did you hear a chord?" (once per device).

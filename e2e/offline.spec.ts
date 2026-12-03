@@ -23,10 +23,10 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await page.getByLabel('Email').fill(OFFLINE_USER.email);
   await page.getByLabel('Password').fill(OFFLINE_USER.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeVisible();
 
   // The lesson flow once online: warm-up, then the scored questions.
-  await page.getByRole('link', { name: 'Start practice' }).first().click();
+  await page.getByRole('link', { name: 'Start the first lesson' }).click();
   await page.waitForURL(/\/learn\//);
   await page.getByRole('link', { name: 'Start practice' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();

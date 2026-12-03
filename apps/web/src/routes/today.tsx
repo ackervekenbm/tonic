@@ -40,6 +40,8 @@ function Today() {
   const done = week.filter(Boolean).length;
   const goal = getWeeklyGoal(userId);
   const askGoal = attempts.length > 0 && !hasWeeklyGoal(userId);
+  // Until the first answer is logged: what Tonic teaches and how a lesson goes, and one way in. Nothing to count yet.
+  const welcome = loaded && attempts.length === 0;
   const nextSkill = findLesson(lessonId)?.skills.find((s) => !isMastered(mastery, s));
   const nextDegree = nextSkill && skillDegree(nextSkill);
   const nextTitle = nextSkill && titleOf(nextSkill);
@@ -79,19 +81,33 @@ function Today() {
         <Trans>Today</Trans>
       </p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance lg:text-5xl">
-        <Trans>Ready when you are.</Trans>
+        {welcome ? <Trans>Welcome to Tonic.</Trans> : <Trans>Ready when you are.</Trans>}
       </h1>
+      {welcome && (
+        <div className="mt-4 grid max-w-prose gap-3 text-lg text-muted">
+          <p>
+            <Trans>
+              Tonic trains your ear to hear home, the note a key settles on, and every other note by where it sits from home, in any key. You start
+              with the notes and the keyboard.
+            </Trans>
+          </p>
+          <p>
+            <Trans>Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice.</Trans>
+          </p>
+          {target && <p className="mt-6 font-medium text-fg">{t`First lesson: ${target.title}`}</p>}
+        </div>
+      )}
       {loaded &&
         (plan.items.length > 0 ? (
-          <Link to="/session" className={btn}>
-            <Trans>Start practice</Trans>
+          <Link to="/session" className={welcome ? btn.replace('mt-10', 'mt-3') : btn}>
+            {welcome ? <Trans>Continue the first lesson</Trans> : <Trans>Start practice</Trans>}
           </Link>
         ) : (
-          <Link to={seen ? '/practice/$lessonId' : '/learn/$lessonId'} params={{ lessonId: target?.id ?? lessonId }} className={btn}>
-            <Trans>Start practice</Trans>
+          <Link to={seen ? '/practice/$lessonId' : '/learn/$lessonId'} params={{ lessonId: target?.id ?? lessonId }} className={welcome ? btn.replace('mt-10', 'mt-3') : btn}>
+            {!welcome ? <Trans>Start practice</Trans> : seen ? <Trans>Continue the first lesson</Trans> : <Trans>Start the first lesson</Trans>}
           </Link>
         ))}
-      {loaded && plan.items.length > 0 && newLesson && (
+      {loaded && !welcome && plan.items.length > 0 && newLesson && (
         <p className="mt-2">
           <Link to="/learn/$lessonId" params={{ lessonId: newLesson.id }} className="inline-flex min-h-11 items-center text-muted underline">
             <Trans>Next lesson: {newLesson.title}</Trans>
@@ -127,7 +143,7 @@ function Today() {
           </div>
         </div>
       )}
-      {loaded && (
+      {loaded && !welcome && (
         <div className="mt-10">
           <p className="font-medium">
             {/* No target until one is chosen. */}
@@ -143,7 +159,7 @@ function Today() {
           </div>
         </div>
       )}
-      {loaded && nextSkill && (
+      {loaded && !welcome && nextSkill && (
         <p className="mt-6 text-muted">
           {nextDegree ? <Trans>Next: master degree {nextDegree} — {nextTrials} of 20 answers</Trans> : <Trans>Next: {nextTitle} — {nextTrials} of 20 answers</Trans>}
         </p>
