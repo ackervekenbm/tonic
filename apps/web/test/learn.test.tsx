@@ -26,7 +26,7 @@ import { i18n } from '../src/i18n';
 import { Route as Learn } from '../src/routes/learn';
 import { Route as Lesson, playExample } from '../src/routes/lesson';
 import { Route as Today } from '../src/routes/today';
-import { _resetSeen } from '../src/progress/seen';
+import { _resetSeen, markSeen } from '../src/progress/seen';
 import { courseTemplates } from '../src/progress/testOut';
 import { content } from '../src/practice/usePracticeSession';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
@@ -86,11 +86,31 @@ describe('today', () => {
     _resetSeen();
   });
 
-  it('with no attempts leads into the first lesson and shows no capability', async () => {
+  it('welcomes a new learner: what Tonic teaches, how a lesson goes, one way into the first lesson', async () => {
     await open('/');
-    // One start label everywhere; an unread lesson starts on its page.
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/learn/nk-keyboard');
+    expect(screen.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeInTheDocument();
+    expect(screen.getByText(/a warm-up that doesn't count/)).toBeInTheDocument();
+    // An unread lesson starts on its page, named on the button.
+    expect(screen.getByText('First lesson: Name the white keys')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start the first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
+    expect(screen.queryByRole('link', { name: 'Start practice' })).toBeNull();
+    // Nothing to count yet: no week, no "0 of 20 answers", no capability.
+    expect(screen.queryByText(/this week/)).toBeNull();
+    expect(screen.queryByText(/of 20 answers/)).toBeNull();
     expect(screen.queryByText(/You can hear/)).toBeNull();
+  });
+
+  it('a new learner who opened the first lesson continues it', async () => {
+    markSeen('u1', 'nk-keyboard');
+    await open('/');
+    expect(screen.getByRole('link', { name: 'Continue the first lesson' })).toHaveAttribute('href', '/practice/nk-keyboard');
+  });
+
+  it('after the first answer, Today is the usual one', async () => {
+    await open('/', mastered('notes.naturals', 1, 'name-naturals'));
+    expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start practice' })).toBeInTheDocument();
+    expect(screen.queryByText(/Welcome/)).toBeNull();
   });
 
   it('a learner with only Finding home attempts is offered to test out of Notes & keyboard; a new user is not', async () => {
@@ -110,14 +130,8 @@ describe('today', () => {
     expect(screen.getByRole('link', { name: 'Name the white keys' })).toHaveAttribute('href', '/learn/nk-keyboard');
   });
 
-  it('goes to practice once the lesson is seen', async () => {
-    localStorage.setItem('tonic.seen.u1', '["nk-keyboard"]');
-    await open('/');
-    expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/practice/nk-keyboard');
-  });
-
   it('labels the week\'s dots with day initials', async () => {
-    await open('/');
+    await open('/', mastered('notes.naturals', 1, 'name-naturals')); // one answer, long ago
     expect(screen.getByRole('img', { name: /^Practised 0 of 7 days this week$/ })).toHaveTextContent('MTWTFSS');
   });
 
@@ -151,8 +165,8 @@ describe('today names skills that are not degrees by their titles', () => {
   });
 
   it('the next skill to master: "Name the white keys", not a degree', async () => {
-    await open('/');
-    expect(screen.getByText(/^Next: Name the white keys — 0 of 20 answers/)).toBeInTheDocument();
+    await open('/', mastered('notes.naturals', 1, 'name-naturals'));
+    expect(screen.getByText(/^Next: Name the white keys — 1 of 20 answers/)).toBeInTheDocument();
   });
 
   it('a mastered mode.major-minor lesson reads "You can tell major from minor."; minor key signatures read as a skill too', async () => {

@@ -13,7 +13,7 @@ test('a Finding home warm-up question: cadence, preview on the pad, Enter checks
   await page.getByLabel('Email').fill(DEGREE_USER.email);
   await page.getByLabel('Password').fill(DEGREE_USER.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Welcome to Tonic|Ready when you are)\.$/ })).toBeVisible();
   await page.goto('/learn/home-1-vs-5');
   await page.getByRole('link', { name: 'Start practice' }).last().click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();

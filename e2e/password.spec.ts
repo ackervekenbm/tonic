@@ -26,7 +26,7 @@ test('an invite link sets the password once; Profile changes it', async ({ page 
   await expect(page).toHaveURL(/\/login$/);
 
   await signIn(page, 'my very own password');
-  await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Welcome to Tonic|Ready when you are)\.$/ })).toBeVisible();
   await page.goto('/profile');
   await page.getByLabel('Current password').fill('my very own password');
   await page.getByLabel('New password').fill('a changed password!');
@@ -35,7 +35,7 @@ test('an invite link sets the password once; Profile changes it', async ({ page 
   await page.getByRole('button', { name: 'Sign out' }).first().click();
 
   await signIn(page, 'a changed password!');
-  await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Welcome to Tonic|Ready when you are)\.$/ })).toBeVisible();
 
   // The link worked once.
   await page.goto(link);

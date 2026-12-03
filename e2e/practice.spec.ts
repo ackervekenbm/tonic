@@ -33,14 +33,16 @@ async function login(page: import('@playwright/test').Page) {
   await page.getByLabel('Email').fill(USER.email);
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ready when you are.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Welcome to Tonic|Ready when you are)\.$/ })).toBeVisible();
 }
 
 test('practice, sync and re-login keep progress', async ({ page }) => {
   test.setTimeout(90_000); // five warm-up questions plus three scored ones, then the Song lab
   await login(page);
-  await page.getByRole('link', { name: 'Start practice' }).first().click();
-  await page.waitForURL(/\/learn\//);
+  // A new learner is welcomed, with one way into the first lesson's page.
+  await expect(page.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Start the first lesson' }).click();
+  await page.waitForURL(/\/learn\/nk-keyboard$/);
   await page.getByRole('link', { name: 'Start practice' }).click();
   await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
   // Naming keys is silent: no sound gate or audio check before it.
