@@ -16,7 +16,7 @@ export function TabBar() {
   return (
     <nav
       aria-label={t`Main`}
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg pb-[var(--safe-bottom)] lg:static lg:w-60 lg:border-t-0 lg:border-r lg:bg-transparent lg:p-4"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg pb-[var(--safe-bottom)] lg:static lg:w-60 lg:border-t-0 lg:bg-transparent lg:p-4"
     >
       <ul className="mx-auto flex h-[var(--tabbar-h)] max-w-md items-stretch lg:h-auto lg:max-w-none lg:flex-col lg:gap-1">
         {tabs.map(({ to, label, icon: Icon }) => (
