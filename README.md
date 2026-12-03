@@ -49,6 +49,7 @@ Lessons end with a task to try in the Song lab on music you know.
 <details>
 <summary><strong>Practice and settings</strong></summary>
 
+- **Today greets you by name** for the time of day ("Good morning, Bram.", or "Up late, Bram?" after midnight).
 - **A welcome on your first visit** says what Tonic teaches and how a lesson goes, with one button into the first lesson.
 - **A daily session** mixes due reviews with the next lesson; a weekly goal replaces a streak.
 - **Any key, four sounds.** The key changes from question to question. Each skill starts on piano (real samples);

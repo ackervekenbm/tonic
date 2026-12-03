@@ -80,7 +80,7 @@ msgstr "{correct} of {total} right this session"
 msgid "{days, plural, one {Practised on # day in the last {weeks} weeks.} other {Practised on # days in the last {weeks} weeks.}}"
 msgstr "{days, plural, one {Practised on # day in the last {weeks} weeks.} other {Practised on # days in the last {weeks} weeks.}}"
 
-#: src/routes/today.tsx:150
+#: src/routes/today.tsx:160
 msgid "{done, plural, one {Practised # day this week} other {Practised # days this week}}"
 msgstr "{done, plural, one {Practised # day this week} other {Practised # days this week}}"
 
@@ -89,7 +89,7 @@ msgstr "{done, plural, one {Practised # day this week} other {Practised # days t
 msgid "{done} of {0} done"
 msgstr "{done} of {0} done"
 
-#: src/routes/today.tsx:150
+#: src/routes/today.tsx:160
 msgid "{done} of {goal} days this week"
 msgstr "{done} of {goal} days this week"
 
@@ -463,7 +463,7 @@ msgstr "All {n} notes right: you heard every step from home."
 msgid "All songs"
 msgstr "All songs"
 
-#: src/routes/today.tsx:120
+#: src/routes/today.tsx:130
 msgid "Already know {skipTitle}? Test out"
 msgstr "Already know {skipTitle}? Test out"
 
@@ -674,8 +674,8 @@ msgstr "Compare with the drone: does your home feel like rest?"
 #~ msgid "Continue"
 #~ msgstr "Continue"
 
-#: src/routes/today.tsx:103
-#: src/routes/today.tsx:107
+#: src/routes/today.tsx:113
+#: src/routes/today.tsx:117
 msgid "Continue the first lesson"
 msgstr "Continue the first lesson"
 
@@ -898,7 +898,7 @@ msgstr "Drone volume"
 msgid "E, the low E string"
 msgstr "E, the low E string"
 
-#: src/routes/today.tsx:95
+#: src/routes/today.tsx:105
 msgid "Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice."
 msgstr "Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice."
 
@@ -959,7 +959,7 @@ msgid "Finding the beat…"
 msgstr "Finding the beat…"
 
 #. placeholder {0}: target.title
-#: src/routes/today.tsx:97
+#: src/routes/today.tsx:107
 msgid "First lesson: {0}"
 msgstr "First lesson: {0}"
 
@@ -1021,6 +1021,30 @@ msgstr "Go to Find the key"
 #: src/routes/testout.tsx:99
 msgid "Go to the first lesson"
 msgstr "Go to the first lesson"
+
+#: src/routes/today.tsx:39
+msgid "Good afternoon, {name}."
+msgstr "Good afternoon, {name}."
+
+#: src/routes/today.tsx:40
+msgid "Good afternoon."
+msgstr "Good afternoon."
+
+#: src/routes/today.tsx:39
+msgid "Good evening, {name}."
+msgstr "Good evening, {name}."
+
+#: src/routes/today.tsx:40
+msgid "Good evening."
+msgstr "Good evening."
+
+#: src/routes/today.tsx:39
+msgid "Good morning, {name}."
+msgstr "Good morning, {name}."
+
+#: src/routes/today.tsx:40
+msgid "Good morning."
+msgstr "Good morning."
 
 #: src/routes/song.tsx:51
 msgid "Got it"
@@ -1120,7 +1144,7 @@ msgstr "How did home move?"
 msgid "How did you do?"
 msgstr "How did you do?"
 
-#: src/routes/today.tsx:127
+#: src/routes/today.tsx:137
 msgid "How many days a week do you want to practise?"
 msgstr "How many days a week do you want to practise?"
 
@@ -1525,7 +1549,7 @@ msgstr "New skill mastered!"
 #. placeholder {0}: newLesson.title
 #. placeholder {0}: nextLesson.title
 #: src/routes/practice.tsx:658
-#: src/routes/today.tsx:113
+#: src/routes/today.tsx:123
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
 
@@ -1533,11 +1557,11 @@ msgstr "Next lesson: {0}"
 msgid "Next review in {dueIn} days"
 msgstr "Next review in {dueIn} days"
 
-#: src/routes/today.tsx:164
+#: src/routes/today.tsx:174
 msgid "Next: {nextTitle} — {nextTrials} of 20 answers"
 msgstr "Next: {nextTitle} — {nextTrials} of 20 answers"
 
-#: src/routes/today.tsx:164
+#: src/routes/today.tsx:174
 msgid "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 
@@ -1863,7 +1887,7 @@ msgstr "Practised"
 msgid "Practised · {pct}% right recently"
 msgstr "Practised · {pct}% right recently"
 
-#: src/routes/today.tsx:152
+#: src/routes/today.tsx:162
 msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
@@ -1892,7 +1916,7 @@ msgstr "Read"
 msgid "Reading the song…"
 msgstr "Reading the song…"
 
-#: src/routes/today.tsx:84
+#: src/routes/today.tsx:94
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
@@ -2099,12 +2123,12 @@ msgstr "Start"
 #~ msgstr "Start lesson"
 
 #: src/routes/lesson.tsx:371
-#: src/routes/today.tsx:103
-#: src/routes/today.tsx:107
+#: src/routes/today.tsx:113
+#: src/routes/today.tsx:117
 msgid "Start practice"
 msgstr "Start practice"
 
-#: src/routes/today.tsx:107
+#: src/routes/today.tsx:117
 msgid "Start the first lesson"
 msgstr "Start the first lesson"
 
@@ -2405,8 +2429,7 @@ msgid "To the relative minor: the new home is three half steps lower and sounds 
 msgstr "To the relative minor: the new home is three half steps lower and sounds sad, with the same notes."
 
 #: src/components/TabBar.tsx:12
-#: src/routes/today.tsx:26
-#: src/routes/today.tsx:81
+#: src/routes/today.tsx:32
 msgid "Today"
 msgstr "Today"
 
@@ -2414,7 +2437,7 @@ msgstr "Today"
 msgid "Today's practice"
 msgstr "Today's practice"
 
-#: src/routes/today.tsx:89
+#: src/routes/today.tsx:99
 msgid "Tonic trains your ear to hear home, the note a key settles on, and every other note by where it sits from home, in any key. You start with the notes and the keyboard."
 msgstr "Tonic trains your ear to hear home, the note a key settles on, and every other note by where it sits from home, in any key. You start with the notes and the keyboard."
 
@@ -2485,6 +2508,14 @@ msgstr "Up a whole step: the new home is two half steps higher, a bigger lift."
 #: src/routes/practice.tsx:708
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
+
+#: src/routes/today.tsx:39
+msgid "Up late, {name}?"
+msgstr "Up late, {name}?"
+
+#: src/routes/today.tsx:40
+msgid "Up late?"
+msgstr "Up late?"
 
 #: src/routes/learn.tsx:111
 msgid "Up next"
@@ -2580,7 +2611,7 @@ msgstr "We couldn't find that lesson."
 msgid "Week of {0}"
 msgstr "Week of {0}"
 
-#: src/routes/today.tsx:84
+#: src/routes/today.tsx:94
 msgid "Welcome to Tonic."
 msgstr "Welcome to Tonic."
 
@@ -2709,39 +2740,39 @@ msgid "Yes, I hear it now"
 msgstr "Yes, I hear it now"
 
 #. placeholder {0}: l.abilities
-#: src/routes/today.tsx:172
+#: src/routes/today.tsx:182
 msgid "You can {0}."
 msgstr "You can {0}."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:180
+#: src/routes/today.tsx:190
 msgid "You can hear degrees {0} in any key."
 msgstr "You can hear degrees {0} in any key."
 
 #. placeholder {0}: l.degrees
 #. placeholder {1}: l.abilities
-#: src/routes/today.tsx:178
+#: src/routes/today.tsx:188
 msgid "You can hear degrees {0} in Dorian, and {1}."
 msgstr "You can hear degrees {0} in Dorian, and {1}."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:178
+#: src/routes/today.tsx:188
 msgid "You can hear degrees {0} in Dorian."
 msgstr "You can hear degrees {0} in Dorian."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:174
+#: src/routes/today.tsx:184
 msgid "You can hear degrees {0} in minor keys."
 msgstr "You can hear degrees {0} in minor keys."
 
 #. placeholder {0}: l.degrees
 #. placeholder {1}: l.abilities
-#: src/routes/today.tsx:176
+#: src/routes/today.tsx:186
 msgid "You can hear degrees {0} in Mixolydian, and {1}."
 msgstr "You can hear degrees {0} in Mixolydian, and {1}."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:176
+#: src/routes/today.tsx:186
 msgid "You can hear degrees {0} in Mixolydian."
 msgstr "You can hear degrees {0} in Mixolydian."
 
