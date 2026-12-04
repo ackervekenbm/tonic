@@ -22,7 +22,7 @@
     "@tonic/shared": "workspace:*",
     "better-auth": "1.7.29",
     "idb": "8.0.4",
-    "lucide-react": "1.83.0",
+    "lucide-react": "1.85.0",
     "motion": "14.14.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
