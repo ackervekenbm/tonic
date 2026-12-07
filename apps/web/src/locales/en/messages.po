@@ -7,2872 +7,2840 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/components/Shell.tsx:153
+#: src/components/Shell.tsx
 msgid "· {n} to sync"
 msgstr "· {n} to sync"
 
 #. placeholder {0}: span(q)
-#: src/exercises/registry.tsx:130
+#: src/exercises/registry.tsx
 #~ msgid "{0, plural, one {The second note was # half step higher.} other {The second note was # half steps higher.}}"
 #~ msgstr "{0, plural, one {The second note was # half step higher.} other {The second note was # half steps higher.}}"
 
 #. placeholder {0}: span(q)
-#: src/exercises/registry.tsx:131
+#: src/exercises/registry.tsx
 #~ msgid "{0, plural, one {The second note was # half step lower.} other {The second note was # half steps lower.}}"
 #~ msgstr "{0, plural, one {The second note was # half step lower.} other {The second note was # half steps lower.}}"
 
 #. placeholder {0}: (q as TapBeatQuestion).params.target
-#: src/exercises/registry.tsx:473
+#: src/exercises/registry.tsx
 msgid "{0, select, beat {{n, plural, one {{hits} of # beat} other {{hits} of # beats}}} downbeat {{n, plural, one {{hits} of # first beat} other {{hits} of # first beats}}} other {{n, plural, one {{hits} of # phrase ending} other {{hits} of # phrase endings}}}}"
 msgstr "{0, select, beat {{n, plural, one {{hits} of # beat} other {{hits} of # beats}}} downbeat {{n, plural, one {{hits} of # first beat} other {{hits} of # first beats}}} other {{n, plural, one {{hits} of # phrase ending} other {{hits} of # phrase endings}}}}"
 
 #. placeholder {0}: signatureText(q as KeySignatureQuestion)
 #. placeholder {1}: keyLabel(answer)
-#: src/exercises/registry.tsx:262
+#: src/exercises/registry.tsx
 #~ msgid "{0} is {1} major."
 #~ msgstr "{0} is {1} major."
 
 #. placeholder {0}: keyLabel(answer)
 #. placeholder {0}: keyLabel(id)
-#: src/exercises/key-signature/KeySignatureAnswer.tsx:29
-#: src/exercises/registry.tsx:367
+#: src/exercises/key-signature/KeySignatureAnswer.tsx
+#: src/exercises/registry.tsx
 msgid "{0} major"
 msgstr "{0} major"
 
 #. placeholder {0}: keyLabel(answer, 'minor')
 #. placeholder {0}: keyLabel(id, 'minor')
-#: src/exercises/key-signature/KeySignatureAnswer.tsx:29
-#: src/exercises/registry.tsx:367
+#: src/exercises/key-signature/KeySignatureAnswer.tsx
+#: src/exercises/registry.tsx
 msgid "{0} minor"
 msgstr "{0} minor"
 
 #. placeholder {0}: ns.length
-#: src/songs/FindNotes.tsx:98
+#: src/songs/FindNotes.tsx
 msgid "{0} notes"
 msgstr "{0} notes"
 
 #. placeholder {0}: Math.round(m.accuracy * 100)
-#: src/routes/profile.tsx:138
+#: src/routes/profile.tsx
 msgid "{0}% right recently"
 msgstr "{0}% right recently"
 
-#: src/exercises/registry.tsx:278
+#: src/exercises/registry.tsx
 msgid "{a} to {b} is a half step: no key between them."
 msgstr "{a} to {b} is a half step: no key between them."
 
-#: src/exercises/registry.tsx:278
+#: src/exercises/registry.tsx
 msgid "{a} to {b} is a whole step: one key between them."
 msgstr "{a} to {b} is a whole step: one key between them."
 
-#: src/components/TapCalibration.tsx:133
+#: src/components/TapCalibration.tsx
 msgid "{beat} of {total}"
 msgstr "{beat} of {total}"
 
-#: src/routes/practice.tsx:447
+#: src/routes/practice.tsx
 #~ msgid "{correct} of {total} correct this session"
 #~ msgstr "{correct} of {total} correct this session"
 
-#: src/routes/practice.tsx:695
+#: src/routes/practice.tsx
 msgid "{correct} of {total} right this session"
 msgstr "{correct} of {total} right this session"
 
-#: src/components/PracticeCalendar.tsx:69
+#: src/components/PracticeCalendar.tsx
 msgid "{days, plural, one {Practised on # day in the last {weeks} weeks.} other {Practised on # days in the last {weeks} weeks.}}"
 msgstr "{days, plural, one {Practised on # day in the last {weeks} weeks.} other {Practised on # days in the last {weeks} weeks.}}"
 
-#: src/routes/today.tsx:160
+#: src/routes/today.tsx
 msgid "{done, plural, one {Practised # day this week} other {Practised # days this week}}"
 msgstr "{done, plural, one {Practised # day this week} other {Practised # days this week}}"
 
 #. placeholder {0}: lessons.length
-#: src/routes/learn.tsx:58
+#: src/routes/learn.tsx
 msgid "{done} of {0} done"
 msgstr "{done} of {0} done"
 
-#: src/routes/today.tsx:160
+#: src/routes/today.tsx
 msgid "{done} of {goal} days this week"
 msgstr "{done} of {goal} days this week"
 
 #. placeholder {0}: lesson.skills.length
-#: src/routes/learn.tsx:69
+#: src/routes/learn.tsx
 #~ msgid "{done}/{0} skills mastered"
 #~ msgstr "{done}/{0} skills mastered"
 
 #. placeholder {0}: lesson.skills.length
-#: src/routes/learn.tsx:73
+#: src/routes/learn.tsx
 #~ msgid "{done}/{0} skills mastered · {pct}% right recently"
 #~ msgstr "{done}/{0} skills mastered · {pct}% right recently"
 
-#: src/exercises/registry.tsx:479
+#: src/exercises/registry.tsx
 msgid "{extra, plural, one {# extra tap} other {# extra taps}}"
 msgstr "{extra, plural, one {# extra tap} other {# extra taps}}"
 
-#: src/components/CircleOfFifths.tsx:25
+#: src/components/CircleOfFifths.tsx
 msgid "{flats, plural, one {# flat} other {# flats}}"
 msgstr "{flats, plural, one {# flat} other {# flats}}"
 
-#: src/exercises/registry.tsx:295
+#: src/exercises/registry.tsx
 msgid "{label} (built on {on})"
 msgstr "{label} (built on {on})"
 
-#: src/exercises/registry.tsx:295
+#: src/exercises/registry.tsx
 msgid "{label} (built on home)"
 msgstr "{label} (built on home)"
 
-#: src/components/Keyboard.tsx:150
+#: src/components/Keyboard.tsx
 msgid "{label} (marked)"
 msgstr "{label} (marked)"
 
-#: src/exercises/registry.tsx:319
+#: src/exercises/registry.tsx
 msgid "{label} is built on ♭6: a major chord a half step above 5."
 msgstr "{label} is built on ♭6: a major chord a half step above 5."
 
-#: src/exercises/registry.tsx:318
+#: src/exercises/registry.tsx
 msgid "{label} is built on ♭7, a whole step below home: a major chord."
 msgstr "{label} is built on ♭7, a whole step below home: a major chord."
 
-#: src/exercises/registry.tsx:309
-#: src/exercises/registry.tsx:310
+#: src/exercises/registry.tsx
 msgid "{label} is built on 1: hear home in the bass."
 msgstr "{label} is built on 1: hear home in the bass."
 
-#: src/exercises/registry.tsx:311
+#: src/exercises/registry.tsx
 msgid "{label} is built on 2: a minor chord a step above home."
 msgstr "{label} is built on 2: a minor chord a step above home."
 
-#: src/exercises/registry.tsx:312
+#: src/exercises/registry.tsx
 msgid "{label} is built on 3: a minor chord that shares two notes with I."
 msgstr "{label} is built on 3: a minor chord that shares two notes with I."
 
-#: src/exercises/registry.tsx:314
+#: src/exercises/registry.tsx
 msgid "{label} is built on 4 with a ♭6 in it: the minor four."
 msgstr "{label} is built on 4 with a ♭6 in it: the minor four."
 
-#: src/exercises/registry.tsx:313
+#: src/exercises/registry.tsx
 msgid "{label} is built on 4: hear its root in the bass."
 msgstr "{label} is built on 4: hear its root in the bass."
 
-#: src/exercises/registry.tsx:315
+#: src/exercises/registry.tsx
 msgid "{label} is built on 5: hear its root in the bass."
 msgstr "{label} is built on 5: hear its root in the bass."
 
-#: src/exercises/registry.tsx:316
+#: src/exercises/registry.tsx
 msgid "{label} is built on 6: a minor chord, the relative minor's home."
 msgstr "{label} is built on 6: a minor chord, the relative minor's home."
 
-#: src/exercises/registry.tsx:317
+#: src/exercises/registry.tsx
 msgid "{label} is built on 7: a diminished chord, tense, leaning home."
 msgstr "{label} is built on 7: a diminished chord, tense, leaning home."
 
-#: src/routes/profile.tsx:83
+#: src/routes/profile.tsx
 msgid "{mastered} mastered"
 msgstr "{mastered} mastered"
 
-#: src/components/MasteryRing.tsx:13
+#: src/components/MasteryRing.tsx
 msgid "{mastered} of {total} abilities mastered"
 msgstr "{mastered} of {total} abilities mastered"
 
-#: src/components/MasteryRing.tsx:13
+#: src/components/MasteryRing.tsx
 #~ msgid "{mastered} of {total} skills mastered"
 #~ msgstr "{mastered} of {total} skills mastered"
 
 #. placeholder {0}: lesson.skills.length
-#: src/routes/learn.tsx:114
+#: src/routes/learn.tsx
 #~ msgid "{mastered}/{0} skills mastered"
 #~ msgstr "{mastered}/{0} skills mastered"
 
 #. placeholder {0}: lesson.skills.length
-#: src/routes/learn.tsx:118
+#: src/routes/learn.tsx
 #~ msgid "{mastered}/{0} skills mastered · {pct}% right recently"
 #~ msgstr "{mastered}/{0} skills mastered · {pct}% right recently"
 
-#: src/exercises/registry.tsx:422
+#: src/exercises/registry.tsx
 msgid "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
 msgstr "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
 
-#: src/routes/profile.tsx:366
+#: src/routes/profile.tsx
 msgid "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn't be uploaded}}"
 msgstr "{n, plural, one {# answer couldn't be uploaded} other {# answers couldn't be uploaded}}"
 
-#: src/components/PracticeCalendar.tsx:28
+#: src/components/PracticeCalendar.tsx
 msgid "{n, plural, one {# answer} other {# answers}}"
 msgstr "{n, plural, one {# answer} other {# answers}}"
 
-#: src/routes/testout.tsx:87
-#: src/routes/testout.tsx:91
+#: src/routes/testout.tsx
 msgid "{n, plural, one {# wrong} other {# wrong}}"
 msgstr "{n, plural, one {# wrong} other {# wrong}}"
 
-#: src/components/Keyboard.tsx:90
+#: src/components/Keyboard.tsx
 #~ msgid "{name}, degree {d}"
 #~ msgstr "{name}, degree {d}"
 
-#: src/components/Keyboard.tsx:140
+#: src/components/Keyboard.tsx
 msgid "{name}, degree {spoken}"
 msgstr "{name}, degree {spoken}"
 
-#: src/components/Waveform.tsx:111
+#: src/components/Waveform.tsx
 msgid "{now} of {total}"
 msgstr "{now} of {total}"
 
-#: src/routes/profile.tsx:130
+#: src/routes/profile.tsx
 #~ msgid "{offset} ms"
 #~ msgstr "{offset} ms"
 
-#: src/routes/practice.tsx:597
+#: src/routes/practice.tsx
 #~ msgid "{pct}% right over {trials} answers. Mastery takes 20 answers at 90% right."
 #~ msgstr "{pct}% right over {trials} answers. Mastery takes 20 answers at 90% right."
 
-#: src/routes/practice.tsx:599
+#: src/routes/practice.tsx
 #~ msgid "{pct}% right over your last 20 answers. Mastery takes 90%."
 #~ msgstr "{pct}% right over your last 20 answers. Mastery takes 90%."
 
-#: src/routes/practice.tsx:601
+#: src/routes/practice.tsx
 #~ msgid "{pct}% right. To master it, answer it in more than one key and sound."
 #~ msgstr "{pct}% right. To master it, answer it in more than one key and sound."
 
-#: src/routes/testout.tsx:71
+#: src/routes/testout.tsx
 msgid "{right} of {total}: not quite. The lessons are waiting."
 msgstr "{right} of {total}: not quite. The lessons are waiting."
 
-#: src/exercises/registry.tsx:249
+#: src/exercises/registry.tsx
 msgid "{seven} leans straight up into home."
 msgstr "{seven} leans straight up into home."
 
-#: src/exercises/registry.tsx:249
+#: src/exercises/registry.tsx
 msgid "{seven} steps up a whole step to home."
 msgstr "{seven} steps up a whole step to home."
 
-#: src/components/CircleOfFifths.tsx:25
+#: src/components/CircleOfFifths.tsx
 msgid "{sharps, plural, one {# sharp} other {# sharps}}"
 msgstr "{sharps, plural, one {# sharp} other {# sharps}}"
 
 #. placeholder {0}: keyLabel(answer)
-#: src/exercises/registry.tsx:360
+#: src/exercises/registry.tsx
 msgid "{sig} is {0} major."
 msgstr "{sig} is {0} major."
 
 #. placeholder {0}: keyLabel('F#')
-#: src/exercises/registry.tsx:364
+#: src/exercises/registry.tsx
 msgid "{sig}: {key} minor, the relative minor of {relative} major, the same keys as {0} major on the circle."
 msgstr "{sig}: {key} minor, the relative minor of {relative} major, the same keys as {0} major on the circle."
 
-#: src/exercises/registry.tsx:365
+#: src/exercises/registry.tsx
 msgid "{sig}: {key} minor, the relative minor of {relative} major."
 msgstr "{sig}: {key} minor, the relative minor of {relative} major."
 
-#: src/exercises/registry.tsx:248
+#: src/exercises/registry.tsx
 msgid "{six} climbs through {seven} up to home."
 msgstr "{six} climbs through {seven} up to home."
 
-#: src/exercises/registry.tsx:451
+#: src/exercises/registry.tsx
 msgid "{target, select, beat {Tap the big area, or press Space, on every beat until it stops: stay with the clicks.} downbeat {Tap the big area, or press Space, only on beat 1 of each bar, once every four beats.} other {Tap the big area, or press Space, once for each phrase, just as its last note starts.}}"
 msgstr "{target, select, beat {Tap the big area, or press Space, on every beat until it stops: stay with the clicks.} downbeat {Tap the big area, or press Space, only on beat 1 of each bar, once every four beats.} other {Tap the big area, or press Space, once for each phrase, just as its last note starts.}}"
 
-#: src/exercises/registry.tsx:244
+#: src/exercises/registry.tsx
 msgid "{three} walks down through 2 to home."
 msgstr "{three} walks down through 2 to home."
 
-#: src/routes/testout.tsx:113
+#: src/routes/testout.tsx
 msgid "{title} is already done."
 msgstr "{title} is already done."
 
-#: src/routes/practice.tsx:595
+#: src/routes/practice.tsx
 #~ msgid "{trials} of 20 answers so far. Mastery takes 20 answers at 90% right."
 #~ msgstr "{trials} of 20 answers so far. Mastery takes 20 answers at 90% right."
 
-#: src/exercises/registry.tsx:242
+#: src/exercises/registry.tsx
 msgid "1 is home: nothing left to resolve."
 msgstr "1 is home: nothing left to resolve."
 
-#: src/songs/FindNotes.tsx:98
+#: src/songs/FindNotes.tsx
 msgid "1 note"
 msgstr "1 note"
 
-#: src/components/PracticeCalendar.tsx:29
+#: src/components/PracticeCalendar.tsx
 msgid "1–9 answers"
 msgstr "1–9 answers"
 
-#: src/components/PracticeCalendar.tsx:29
+#: src/components/PracticeCalendar.tsx
 msgid "10–19 answers"
 msgstr "10–19 answers"
 
-#: src/exercises/registry.tsx:243
+#: src/exercises/registry.tsx
 msgid "2 steps down to 1: hear it settle."
 msgstr "2 steps down to 1: hear it settle."
 
-#: src/components/PracticeCalendar.tsx:29
+#: src/components/PracticeCalendar.tsx
 msgid "20 or more answers"
 msgstr "20 or more answers"
 
-#: src/exercises/registry.tsx:174
+#: src/exercises/registry.tsx
 #~ msgid "3 walks down through 2 to home."
 #~ msgstr "3 walks down through 2 to home."
 
-#: src/exercises/registry.tsx:245
+#: src/exercises/registry.tsx
 msgid "4 walks down through {three} and 2 to home."
 msgstr "4 walks down through {three} and 2 to home."
 
-#: src/exercises/registry.tsx:175
+#: src/exercises/registry.tsx
 #~ msgid "4 walks down through 3 and 2 to home."
 #~ msgstr "4 walks down through 3 and 2 to home."
 
-#: src/exercises/registry.tsx:247
+#: src/exercises/registry.tsx
 msgid "5 climbs through {six} and {seven} up to home: hear how it pulls there."
 msgstr "5 climbs through {six} and {seven} up to home: hear how it pulls there."
 
-#: src/exercises/registry.tsx:247
+#: src/exercises/registry.tsx
 msgid "5 climbs through {six} and {seven} up to home."
 msgstr "5 climbs through {six} and {seven} up to home."
 
-#: src/exercises/registry.tsx:176
+#: src/exercises/registry.tsx
 #~ msgid "5 climbs through 6 and 7 up to home: hear how it pulls there."
 #~ msgstr "5 climbs through 6 and 7 up to home: hear how it pulls there."
 
-#: src/exercises/registry.tsx:240
+#: src/exercises/registry.tsx
 msgid "5 falls straight down to home: open, then settled."
 msgstr "5 falls straight down to home: open, then settled."
 
-#: src/exercises/registry.tsx:177
+#: src/exercises/registry.tsx
 #~ msgid "6 climbs through 7 up to home."
 #~ msgstr "6 climbs through 7 up to home."
 
-#: src/exercises/registry.tsx:178
+#: src/exercises/registry.tsx
 #~ msgid "7 leans straight up into home."
 #~ msgstr "7 leans straight up into home."
 
-#: src/exercises/registry.tsx:521
+#: src/exercises/registry.tsx
 msgid "A band plays a chord loop, twice. No cadence first: the chords set the key themselves."
 msgstr "A band plays a chord loop, twice. No cadence first: the chords set the key themselves."
 
-#: src/exercises/registry.tsx:493
+#: src/exercises/registry.tsx
 msgid "A band plays a short loop: drums, bass, chords and a tune."
 msgstr "A band plays a short loop: drums, bass, chords and a tune."
 
-#: src/exercises/registry.tsx:523
+#: src/exercises/registry.tsx
 msgid "A band plays four chords, one borrowed from minor. No cadence first: the chords set the key themselves."
 msgstr "A band plays four chords, one borrowed from minor. No cadence first: the chords set the key themselves."
 
-#: src/exercises/registry.tsx:522
+#: src/exercises/registry.tsx
 msgid "A band plays I and IV, then an ending. No cadence first: the chords set the key themselves."
 msgstr "A band plays I and IV, then an ending. No cadence first: the chords set the key themselves."
 
-#: src/exercises/registry.tsx:551
+#: src/exercises/registry.tsx
 msgid "A band plays in one key, then moves to another."
 msgstr "A band plays in one key, then moves to another."
 
-#: src/exercises/registry.tsx:542
+#: src/exercises/registry.tsx
 #~ msgid "A band plays in one key, then moves to another. How did home move?"
 #~ msgstr "A band plays in one key, then moves to another. How did home move?"
 
-#: src/exercises/registry.tsx:264
+#: src/exercises/registry.tsx
 msgid "A big jump."
 msgstr "A big jump."
 
-#: src/exercises/registry.tsx:457
+#: src/exercises/registry.tsx
 msgid "A groove plays after four clicks that count you in."
 msgstr "A groove plays after four clicks that count you in."
 
-#: src/exercises/registry.tsx:280
+#: src/exercises/registry.tsx
 msgid "a half step"
 msgstr "a half step"
 
-#: src/exercises/registry.tsx:271
+#: src/exercises/registry.tsx
 msgid "A half step is the very next key; a whole step skips one key. Replay plays both notes again."
 msgstr "A half step is the very next key; a whole step skips one key. Replay plays both notes again."
 
-#: src/exercises/registry.tsx:268
+#: src/exercises/registry.tsx
 #~ msgid "A half step is the very next key; a whole step skips one key. Which was it? Replay plays both notes again."
 #~ msgstr "A half step is the very next key; a whole step skips one key. Which was it? Replay plays both notes again."
 
-#: src/exercises/registry.tsx:353
+#: src/exercises/registry.tsx
 msgid "A key signature: the sharps or flats a major key uses."
 msgstr "A key signature: the sharps or flats a major key uses."
 
-#: src/exercises/registry.tsx:349
+#: src/exercises/registry.tsx
 msgid "A key signature: the sharps or flats a minor key shares with its relative major."
 msgstr "A key signature: the sharps or flats a minor key shares with its relative major."
 
-#: src/exercises/registry.tsx:491
+#: src/exercises/registry.tsx
 msgid "A low note holds home while a short tune plays over it."
 msgstr "A low note holds home while a short tune plays over it."
 
-#: src/routes/lesson.tsx:314
+#: src/routes/lesson.tsx
 msgid "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 msgstr "A minor, from A3 up to A4: whole, half, whole, whole, half, whole, whole (W H W W H W W). The same white keys as C major, its relative major."
 
-#: src/exercises/dictation/DictationAnswer.tsx:140
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "A note you missed, after note {before}: {itn}"
 msgstr "A note you missed, after note {before}: {itn}"
 
-#: src/exercises/dictation/DictationAnswer.tsx:140
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "A note you missed, before note 1: {itn}"
 msgstr "A note you missed, before note 1: {itn}"
 
-#: src/exercises/dictation/DictationAnswer.tsx:140
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "A note you missed, between notes {before} and {after}: {itn}"
 msgstr "A note you missed, between notes {before} and {after}: {itn}"
 
-#: src/exercises/dictation/DictationAnswer.tsx:138
+#: src/exercises/dictation/DictationAnswer.tsx
 #~ msgid "A note you missed: {itn}"
 #~ msgstr "A note you missed: {itn}"
 
-#: src/exercises/registry.tsx:264
+#: src/exercises/registry.tsx
 msgid "A small step."
 msgstr "A small step."
 
-#: src/exercises/registry.tsx:280
+#: src/exercises/registry.tsx
 msgid "a whole step"
 msgstr "a whole step"
 
-#: src/routes/practice.tsx:642
+#: src/routes/practice.tsx
 msgid "A wrong pick also counts as a miss for the answer you picked."
 msgstr "A wrong pick also counts as a miss for the answer you picked."
 
-#: src/components/AnchorPicker.tsx:27
+#: src/components/AnchorPicker.tsx
 msgid "A, the tuning note"
 msgstr "A, the tuning note"
 
-#: src/routes/profile.tsx:412
+#: src/routes/profile.tsx
 msgid "Account"
 msgstr "Account"
 
-#: src/routes/profile.tsx:334
+#: src/routes/profile.tsx
 msgid "Add a passkey"
 msgstr "Add a passkey"
 
 #. placeholder {0}: date.format(new Date(p.createdAt))
-#: src/routes/profile.tsx:302
+#: src/routes/profile.tsx
 msgid "Added {0}"
 msgstr "Added {0}"
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:15
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Aeolian climb"
 msgstr "Aeolian climb"
 
-#: src/exercises/registry.tsx:545
+#: src/exercises/registry.tsx
 msgid "Aeolian climb: ♭VI then ♭VII climb back up to home."
 msgstr "Aeolian climb: ♭VI then ♭VII climb back up to home."
 
-#: src/exercises/registry.tsx:421
+#: src/exercises/registry.tsx
 msgid "All {n} notes right: you heard every step from home."
 msgstr "All {n} notes right: you heard every step from home."
 
-#: src/routes/song.tsx:169
-#: src/routes/song.tsx:355
+#: src/routes/song.tsx
 msgid "All songs"
 msgstr "All songs"
 
-#: src/routes/today.tsx:130
+#: src/routes/today.tsx
 msgid "Already know {skipTitle}? Skip ahead"
 msgstr "Already know {skipTitle}? Skip ahead"
 
-#: src/routes/today.tsx:130
+#: src/routes/today.tsx
 #~ msgid "Already know {skipTitle}? Test out"
 #~ msgstr "Already know {skipTitle}? Test out"
 
-#: src/routes/testout.tsx:128
+#: src/routes/testout.tsx
 msgid "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 msgstr "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 
-#: src/routes/lesson.tsx:343
+#: src/routes/lesson.tsx
 msgid "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
 msgstr "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
 
-#: src/routes/practice.tsx:606
+#: src/routes/practice.tsx
 #~ msgid "Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far."
 #~ msgstr "Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far."
 
-#: src/routes/practice.tsx:747
+#: src/routes/practice.tsx
 msgid "Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far."
 msgstr "Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far."
 
-#: src/routes/practice.tsx:749
+#: src/routes/practice.tsx
 msgid "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
 msgstr "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
 
-#: src/routes/profile.tsx:163
+#: src/routes/profile.tsx
 msgid "Answers right, by week"
 msgstr "Answers right, by week"
 
-#: src/routes/settings.tsx:75
+#: src/routes/settings.tsx
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/routes/profile.tsx:236
-#: src/routes/setpassword.tsx:67
+#: src/routes/profile.tsx
+#: src/routes/setpassword.tsx
 msgid "At least 12 characters."
 msgstr "At least 12 characters."
 
-#: src/routes/settings.tsx:108
+#: src/routes/settings.tsx
 msgid "Audio"
 msgstr "Audio"
 
-#: src/components/DiatonicChords.tsx:17
-#: src/exercises/registry.tsx:107
+#: src/components/DiatonicChords.tsx
+#: src/exercises/registry.tsx
 msgid "augmented"
 msgstr "augmented"
 
-#: src/exercises/triad-quality/QualityAnswer.tsx:14
+#: src/exercises/triad-quality/QualityAnswer.tsx
 msgid "Augmented"
 msgstr "Augmented"
 
-#: src/exercises/registry.tsx:341
+#: src/exercises/registry.tsx
 msgid "Augmented: major with the top note a half step higher, unsettled."
 msgstr "Augmented: major with the top note a half step higher, unsettled."
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:14
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Authentic"
 msgstr "Authentic"
 
-#: src/exercises/registry.tsx:539
+#: src/exercises/registry.tsx
 msgid "Authentic: V goes home to I, the strongest ending."
 msgstr "Authentic: V goes home to I, the strongest ending."
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:13
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Axis"
 msgstr "Axis"
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:13
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Axis from vi"
 msgstr "Axis from vi"
 
-#: src/exercises/registry.tsx:535
+#: src/exercises/registry.tsx
 msgid "Axis from vi: it starts on vi, the minor chord, not on home."
 msgstr "Axis from vi: it starts on vi, the minor chord, not on home."
 
-#: src/exercises/registry.tsx:534
+#: src/exercises/registry.tsx
 msgid "Axis: home first, and V goes to vi."
 msgstr "Axis: home first, and V goes to vi."
 
-#: src/routes/lesson.tsx:276
-#: src/routes/practice.tsx:99
-#: src/routes/practice.tsx:669
-#: src/routes/testout.tsx:38
-#: src/routes/testout.tsx:65
-#: src/routes/testout.tsx:116
+#: src/routes/lesson.tsx
+#: src/routes/practice.tsx
+#: src/routes/testout.tsx
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
-#: src/routes/practice.tsx:669
+#: src/routes/practice.tsx
 msgid "Back to Today"
 msgstr "Back to Today"
 
-#: src/exercises/dictation/DictationAnswer.tsx:222
-#: src/songs/FindNotes.tsx:191
+#: src/exercises/dictation/DictationAnswer.tsx
+#: src/songs/FindNotes.tsx
 msgid "Backspace"
 msgstr "Backspace"
 
-#: src/components/Keyboard.tsx:150
+#: src/components/Keyboard.tsx
 msgid "Black key"
 msgstr "Black key"
 
-#: src/routes/lesson.tsx:162
+#: src/routes/lesson.tsx
 #~ msgid "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 #~ msgstr "C major, from C up to the next C: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
-#: src/routes/lesson.tsx:307
+#: src/routes/lesson.tsx
 msgid "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 msgstr "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
 
-#: src/components/AnchorPicker.tsx:27
+#: src/components/AnchorPicker.tsx
 msgid "C, middle C"
 msgstr "C, middle C"
 
-#: src/routes/settings.tsx:118
+#: src/routes/settings.tsx
 msgid "Calibrate taps"
 msgstr "Calibrate taps"
 
-#: src/components/AudioCheck.tsx:50
+#: src/components/AudioCheck.tsx
 #~ msgid "Calibrate taps — needed for rhythm lessons, 20 seconds"
 #~ msgstr "Calibrate taps — needed for rhythm lessons, 20 seconds"
 
-#: src/exercises/registry.tsx:340
+#: src/exercises/registry.tsx
 #~ msgid "Calibrate taps in Profile → Audio for fairer timing"
 #~ msgstr "Calibrate taps in Profile → Audio for fairer timing"
 
-#: src/exercises/tap-beat/TapAnswer.tsx:178
-#: src/routes/lesson.tsx:212
-#: src/routes/settings.tsx:111
+#: src/exercises/tap-beat/TapAnswer.tsx
+#: src/routes/lesson.tsx
+#: src/routes/settings.tsx
 msgid "Calibrated for this device"
 msgstr "Calibrated for this device"
 
 #. placeholder {0}: -ms
-#: src/components/TapCalibration.tsx:149
+#: src/components/TapCalibration.tsx
 msgid "Calibrated for this device: your taps land about {0} ms before the click."
 msgstr "Calibrated for this device: your taps land about {0} ms before the click."
 
-#: src/components/TapCalibration.tsx:151
+#: src/components/TapCalibration.tsx
 msgid "Calibrated for this device: your taps land about {ms} ms after the click."
 msgstr "Calibrated for this device: your taps land about {ms} ms after the click."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:172
-#: src/routes/lesson.tsx:207
+#: src/exercises/tap-beat/TapAnswer.tsx
+#: src/routes/lesson.tsx
 #~ msgid "Calibrated: about {offset} ms"
 #~ msgstr "Calibrated: about {offset} ms"
 
-#: src/components/Shell.tsx:48
+#: src/components/Shell.tsx
 msgid "Can't reach Tonic right now."
 msgstr "Can't reach Tonic right now."
 
-#: src/routes/login.tsx:34
-#: src/routes/login.tsx:52
-#: src/routes/profile.tsx:215
-#: src/routes/setpassword.tsx:40
+#: src/routes/login.tsx
+#: src/routes/profile.tsx
+#: src/routes/setpassword.tsx
 msgid "Can't reach Tonic right now. Check your connection and try again."
 msgstr "Can't reach Tonic right now. Check your connection and try again."
 
-#: src/routes/profile.tsx:244
+#: src/routes/profile.tsx
 msgid "Change password"
 msgstr "Change password"
 
-#: src/exercises/dictation/DictationAnswer.tsx:225
-#: src/routes/practice.tsx:539
-#: src/songs/FindKey.tsx:168
+#: src/exercises/dictation/DictationAnswer.tsx
+#: src/routes/practice.tsx
+#: src/songs/FindKey.tsx
 msgid "Check"
 msgstr "Check"
 
-#: src/components/DiatonicChords.tsx:24
+#: src/components/DiatonicChords.tsx
 msgid "chord {n}, {root} {quality}"
 msgstr "chord {n}, {root} {quality}"
 
-#: src/components/CircleOfFifths.tsx:35
+#: src/components/CircleOfFifths.tsx
 msgid "Circle of fifths. {summary}."
 msgstr "Circle of fifths. {summary}."
 
-#: src/songs/FindNotes.tsx:194
+#: src/songs/FindNotes.tsx
 msgid "Clear"
 msgstr "Clear"
 
-#: src/routes/song.tsx:222
+#: src/routes/song.tsx
 msgid "Clear loop"
 msgstr "Clear loop"
 
-#: src/songs/FindKey.tsx:220
+#: src/songs/FindKey.tsx
 msgid "Clear verified key"
 msgstr "Clear verified key"
 
-#: src/routes/practice.tsx:524
+#: src/routes/practice.tsx
 msgid "Click anywhere or press Enter to continue"
 msgstr "Click anywhere or press Enter to continue"
 
-#: src/exercises/hum/HumAnswer.tsx:43
-#: src/songs/FindKey.tsx:194
+#: src/exercises/hum/HumAnswer.tsx
+#: src/songs/FindKey.tsx
 msgid "Close"
 msgstr "Close"
 
-#: src/routes/songlab.tsx:15
+#: src/routes/songlab.tsx
 #~ msgid "Coming in a later update"
 #~ msgstr "Coming in a later update"
 
-#: src/exercises/registry.tsx:257
+#: src/exercises/registry.tsx
 msgid "Compare the second note with the first and tap Higher or Lower. Replay plays both notes again."
 msgstr "Compare the second note with the first and tap Higher or Lower. Replay plays both notes again."
 
-#: src/songs/FindKey.tsx:187
+#: src/songs/FindKey.tsx
 msgid "Compare with the drone: does your home feel like rest?"
 msgstr "Compare with the drone: does your home feel like rest?"
 
-#: src/components/AudioCheck.tsx:55
+#: src/components/AudioCheck.tsx
 #~ msgid "Continue"
 #~ msgstr "Continue"
 
-#: src/routes/today.tsx:113
-#: src/routes/today.tsx:117
+#: src/routes/today.tsx
 msgid "Continue the first lesson"
 msgstr "Continue the first lesson"
 
-#: src/components/AnswerPad.tsx:117
-#: src/exercises/Choices.tsx:90
-#: src/routes/practice.tsx:438
+#: src/components/AnswerPad.tsx
+#: src/exercises/Choices.tsx
+#: src/routes/practice.tsx
 msgid "Correct"
 msgstr "Correct"
 
-#: src/routes/profile.tsx:279
+#: src/routes/profile.tsx
 msgid "Couldn't add the passkey. Try again."
 msgstr "Couldn't add the passkey. Try again."
 
-#: src/routes/profile.tsx:212
+#: src/routes/profile.tsx
 msgid "Couldn't change your password. Try again."
 msgstr "Couldn't change your password. Try again."
 
-#: src/routes/songlab.tsx:67
+#: src/routes/songlab.tsx
 msgid "Couldn't delete this song. Try again."
 msgstr "Couldn't delete this song. Try again."
 
-#: src/routes/song.tsx:234
+#: src/routes/song.tsx
 msgid "Couldn't find the beat this time. Loops won't snap."
 msgstr "Couldn't find the beat this time. Loops won't snap."
 
-#: src/songs/FindKey.tsx:273
+#: src/songs/FindKey.tsx
 msgid "Couldn't find the key this time. Trust your ear here."
 msgstr "Couldn't find the key this time. Trust your ear here."
 
-#: src/routes/profile.tsx:324
+#: src/routes/profile.tsx
 msgid "Couldn't load your passkeys."
 msgstr "Couldn't load your passkeys."
 
-#: src/components/Shell.tsx:94
+#: src/components/Shell.tsx
 msgid "Couldn't open your practice data on this device."
 msgstr "Couldn't open your practice data on this device."
 
-#: src/routes/songlab.tsx:68
+#: src/routes/songlab.tsx
 msgid "Couldn't reach Tonic to forget this song. Try again when you're online."
 msgstr "Couldn't reach Tonic to forget this song. Try again when you're online."
 
-#: src/routes/song.tsx:316
+#: src/routes/song.tsx
 msgid "Couldn't reach Tonic to remove this song from your account. Try again when you're online."
 msgstr "Couldn't reach Tonic to remove this song from your account. Try again when you're online."
 
-#: src/routes/song.tsx:204
-#: src/routes/songlab.tsx:65
+#: src/routes/song.tsx
+#: src/routes/songlab.tsx
 msgid "Couldn't read this file. Try an MP3, M4A, WAV or FLAC."
 msgstr "Couldn't read this file. Try an MP3, M4A, WAV or FLAC."
 
-#: src/routes/profile.tsx:286
+#: src/routes/profile.tsx
 msgid "Couldn't remove the passkey. Try again."
 msgstr "Couldn't remove the passkey. Try again."
 
-#: src/songs/FindKey.tsx:204
+#: src/songs/FindKey.tsx
 msgid "Couldn't save this answer on this device."
 msgstr "Couldn't save this answer on this device."
 
-#: src/routes/setpassword.tsx:37
+#: src/routes/setpassword.tsx
 msgid "Couldn't set your password. Try again."
 msgstr "Couldn't set your password. Try again."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:134
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Count-in"
 msgstr "Count-in"
 
-#: src/routes/profile.tsx:417
+#: src/routes/profile.tsx
 msgid "Credits"
 msgstr "Credits"
 
-#: src/routes/profile.tsx:33
+#: src/routes/profile.tsx
 msgid "Credits could not be loaded."
 msgstr "Credits could not be loaded."
 
-#: src/routes/profile.tsx:227
+#: src/routes/profile.tsx
 msgid "Current password"
 msgstr "Current password"
 
-#: src/routes/settings.tsx:70
+#: src/routes/settings.tsx
 msgid "Dark"
 msgstr "Dark"
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:14
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Deceptive"
 msgstr "Deceptive"
 
-#: src/exercises/registry.tsx:542
+#: src/exercises/registry.tsx
 msgid "Deceptive: V goes to vi instead of home."
 msgstr "Deceptive: V goes to vi instead of home."
 
-#: src/components/AnswerPad.tsx:90
+#: src/components/AnswerPad.tsx
 #~ msgid "Degree {d}"
 #~ msgstr "Degree {d}"
 
-#: src/components/DegreeBadge.tsx:11
+#: src/components/DegreeBadge.tsx
 #~ msgid "Degree {degree}"
 #~ msgstr "Degree {degree}"
 
-#: src/components/AnswerPad.tsx:95
-#: src/components/DegreeBadge.tsx:24
+#: src/components/AnswerPad.tsx
+#: src/components/DegreeBadge.tsx
 msgid "Degree {name}"
 msgstr "Degree {name}"
 
-#: src/exercises/registry.tsx:404
+#: src/exercises/registry.tsx
 msgid "Degree {seven} sits a whole step below the next home up: next time, hum down from the high 1."
 msgstr "Degree {seven} sits a whole step below the next home up: next time, hum down from the high 1."
 
-#: src/exercises/registry.tsx:402
+#: src/exercises/registry.tsx
 msgid "Degree {six} sits a step above 5: next time, hum up from 1 through 5."
 msgstr "Degree {six} sits a step above 5: next time, hum up from 1 through 5."
 
-#: src/exercises/registry.tsx:399
+#: src/exercises/registry.tsx
 msgid "Degree {three} sits a third above home: next time, hum up from 1."
 msgstr "Degree {three} sits a third above home: next time, hum up from 1."
 
-#: src/exercises/registry.tsx:397
+#: src/exercises/registry.tsx
 msgid "Degree 1 is home itself: next time, hum the note the chords came to rest on."
 msgstr "Degree 1 is home itself: next time, hum the note the chords came to rest on."
 
-#: src/exercises/registry.tsx:398
+#: src/exercises/registry.tsx
 msgid "Degree 2 sits one step above home: next time, hum up from 1."
 msgstr "Degree 2 sits one step above home: next time, hum up from 1."
 
-#: src/exercises/registry.tsx:272
+#: src/exercises/registry.tsx
 #~ msgid "Degree 3 sits a third above home: next time, hum up from 1."
 #~ msgstr "Degree 3 sits a third above home: next time, hum up from 1."
 
-#: src/exercises/registry.tsx:400
+#: src/exercises/registry.tsx
 msgid "Degree 4 sits a fourth above home: next time, hum up from 1."
 msgstr "Degree 4 sits a fourth above home: next time, hum up from 1."
 
-#: src/exercises/registry.tsx:401
+#: src/exercises/registry.tsx
 msgid "Degree 5 sits a fifth above home: next time, hum up from 1."
 msgstr "Degree 5 sits a fifth above home: next time, hum up from 1."
 
-#: src/exercises/registry.tsx:275
+#: src/exercises/registry.tsx
 #~ msgid "Degree 6 sits a step above 5: next time, hum up from 1 through 5."
 #~ msgstr "Degree 6 sits a step above 5: next time, hum up from 1 through 5."
 
-#: src/exercises/registry.tsx:404
+#: src/exercises/registry.tsx
 msgid "Degree 7 sits a half step below the next home up: next time, hum down from the high 1."
 msgstr "Degree 7 sits a half step below the next home up: next time, hum down from the high 1."
 
-#: src/songs/FindNotes.tsx:162
+#: src/songs/FindNotes.tsx
 msgid "Degrees in {name}, from your last answer."
 msgstr "Degrees in {name}, from your last answer."
 
-#: src/songs/FindNotes.tsx:162
+#: src/songs/FindNotes.tsx
 msgid "Degrees in {name}, the key you verified."
 msgstr "Degrees in {name}, the key you verified."
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:187
+#: src/routes/songlab.tsx
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:101
+#: src/routes/songlab.tsx
 msgid "Delete {0} from this device?"
 msgstr "Delete {0} from this device?"
 
-#: src/components/AudioCheck.tsx:41
+#: src/components/AudioCheck.tsx
 msgid "Did you hear a chord?"
 msgstr "Did you hear a chord?"
 
-#: src/components/DiatonicChords.tsx:17
-#: src/exercises/registry.tsx:107
+#: src/components/DiatonicChords.tsx
+#: src/exercises/registry.tsx
 msgid "diminished"
 msgstr "diminished"
 
-#: src/exercises/triad-quality/QualityAnswer.tsx:14
+#: src/exercises/triad-quality/QualityAnswer.tsx
 msgid "Diminished"
 msgstr "Diminished"
 
-#: src/exercises/registry.tsx:340
+#: src/exercises/registry.tsx
 msgid "Diminished: minor with the top note a half step lower too, tense."
 msgstr "Diminished: minor with the top note a half step lower too, tense."
 
-#: src/routes/learn.tsx:70
+#: src/routes/learn.tsx
 #~ msgid "Done by test-out"
 #~ msgstr "Done by test-out"
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:13
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Doo-wop"
 msgstr "Doo-wop"
 
-#: src/exercises/registry.tsx:512
+#: src/exercises/registry.tsx
 #~ msgid "Doo-wop: home goes to vi, and V comes last."
 #~ msgstr "Doo-wop: home goes to vi, and V comes last."
 
-#: src/exercises/registry.tsx:536
+#: src/exercises/registry.tsx
 msgid "Doo-wop: vi goes to IV, a major chord, then V."
 msgstr "Doo-wop: vi goes to IV, a major chord, then V."
 
-#: src/exercises/mode-id/ModeAnswer.tsx:14
-#: src/exercises/registry.tsx:110
-#: src/songs/FindKey.tsx:29
-#: src/songs/FindKey.tsx:124
+#: src/exercises/mode-id/ModeAnswer.tsx
+#: src/exercises/registry.tsx
+#: src/songs/FindKey.tsx
 msgid "Dorian"
 msgstr "Dorian"
 
-#: src/exercises/registry.tsx:511
+#: src/exercises/registry.tsx
 msgid "Dorian is minor with a bright 6."
 msgstr "Dorian is minor with a bright 6."
 
-#: src/components/DronePicker.tsx:51
-#: src/routes/song.tsx:263
+#: src/components/DronePicker.tsx
+#: src/routes/song.tsx
 msgid "Drone"
 msgstr "Drone"
 
-#: src/components/DronePicker.tsx:76
+#: src/components/DronePicker.tsx
 msgid "Drone note"
 msgstr "Drone note"
 
-#: src/components/DronePicker.tsx:60
+#: src/components/DronePicker.tsx
 msgid "Drone volume"
 msgstr "Drone volume"
 
-#: src/components/AnchorPicker.tsx:27
+#: src/components/AnchorPicker.tsx
 msgid "E, the low E string"
 msgstr "E, the low E string"
 
-#: src/routes/today.tsx:105
+#: src/routes/today.tsx
 msgid "Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice."
 msgstr "Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice."
 
-#: src/components/PracticeCalendar.tsx:45
+#: src/components/PracticeCalendar.tsx
 #~ msgid "Each square is a day, oldest week first."
 #~ msgstr "Each square is a day, oldest week first."
 
-#: src/routes/login.tsx:61
+#: src/routes/login.tsx
 msgid "Email"
 msgstr "Email"
 
-#: src/routes/practice.tsx:243
+#: src/routes/practice.tsx
 msgid "End practice"
 msgstr "End practice"
 
-#: src/exercises/dictation/DictationAnswer.tsx:154
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "extra"
 msgstr "extra"
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:13
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Fifties with ii"
 msgstr "Fifties with ii"
 
-#: src/exercises/registry.tsx:537
+#: src/exercises/registry.tsx
 msgid "Fifties with ii: vi goes to ii, a minor chord, then V."
 msgstr "Fifties with ii: vi goes to ii, a minor chord, then V."
 
-#: src/routes/song.tsx:275
+#: src/routes/song.tsx
 msgid "Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks."
 msgstr "Find home by ear first: play the song, try notes with the drone, then pick home. Then see what the analyser thinks."
 
-#: src/routes/song.tsx:281
+#: src/routes/song.tsx
 msgid "Find notes"
 msgstr "Find notes"
 
-#: src/songs/FindNotes.tsx:117
+#: src/songs/FindNotes.tsx
 #~ msgid "Find notes works with major keys for now; minor keys come with Course 4."
 #~ msgstr "Find notes works with major keys for now; minor keys come with Course 4."
 
-#: src/routes/song.tsx:272
+#: src/routes/song.tsx
 msgid "Find the key"
 msgstr "Find the key"
 
-#: src/songs/FindNotes.tsx:88
+#: src/songs/FindNotes.tsx
 #~ msgid "Find the key first"
 #~ msgstr "Find the key first"
 
-#: src/songs/FindNotes.tsx:120
+#: src/songs/FindNotes.tsx
 msgid "Find the key first: the degrees are counted from home."
 msgstr "Find the key first: the degrees are counted from home."
 
-#: src/components/AnchorPicker.tsx:75
+#: src/components/AnchorPicker.tsx
 msgid "Find your song's first note on the keyboard: tap keys until one matches it."
 msgstr "Find your song's first note on the keyboard: tap keys until one matches it."
 
-#: src/routes/song.tsx:232
+#: src/routes/song.tsx
 msgid "Finding the beat…"
 msgstr "Finding the beat…"
 
 #. placeholder {0}: target.title
-#: src/routes/today.tsx:107
+#: src/routes/today.tsx
 msgid "First lesson: {0}"
 msgstr "First lesson: {0}"
 
-#: src/exercises/tap-beat/TapAnswer.tsx:110
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "First, calibrate your taps for this device."
 msgstr "First, calibrate your taps for this device."
 
-#: src/routes/practice.tsx:384
+#: src/routes/practice.tsx
 msgid "First, tap along to 12 clicks so the app can time your taps on this device. Then Start the groove."
 msgstr "First, tap along to 12 clicks so the app can time your taps on this device. Then Start the groove."
 
-#: src/routes/settings.tsx:28
+#: src/routes/settings.tsx
 msgid "Fixed do"
 msgstr "Fixed do"
 
 #. placeholder {0}: label.slice(1)
-#: src/exercises/progression-id/ProgressionAnswer.tsx:23
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "flat {0}"
 msgstr "flat {0}"
 
-#: src/components/Spoken.tsx:17
-#: src/lib/degree.ts:8
+#: src/components/Spoken.tsx
+#: src/lib/degree.ts
 msgid "flat {d}"
 msgstr "flat {d}"
 
-#: src/components/AudioCheck.tsx:31
+#: src/components/AudioCheck.tsx
 #~ msgid "Flip the silent switch off — or use headphones."
 #~ msgstr "Flip the silent switch off — or use headphones."
 
-#: src/routes/songlab.tsx:218
+#: src/routes/songlab.tsx
 msgid "Forget this song"
 msgstr "Forget this song"
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:216
+#: src/routes/songlab.tsx
 msgid "Forget this song: {0}"
 msgstr "Forget this song: {0}"
 
-#: src/routes/practice.tsx:469
+#: src/routes/practice.tsx
 msgid "From {from} major to {target} major"
 msgstr "From {from} major to {target} major"
 
-#: src/routes/practice.tsx:469
+#: src/routes/practice.tsx
 msgid "From {from} major to {target} minor"
 msgstr "From {from} major to {target} minor"
 
-#: src/routes/practice.tsx:400
+#: src/routes/practice.tsx
 #~ msgid "From {key} major to {target} major"
 #~ msgstr "From {key} major to {target} major"
 
-#: src/routes/practice.tsx:400
+#: src/routes/practice.tsx
 #~ msgid "From {key} major to {target} minor"
 #~ msgstr "From {key} major to {target} minor"
 
-#: src/songs/FindNotes.tsx:123
+#: src/songs/FindNotes.tsx
 msgid "Go to Find the key"
 msgstr "Go to Find the key"
 
-#: src/routes/testout.tsx:99
+#: src/routes/testout.tsx
 msgid "Go to the first lesson"
 msgstr "Go to the first lesson"
 
-#: src/routes/today.tsx:39
+#: src/routes/today.tsx
 msgid "Good afternoon, {name}."
 msgstr "Good afternoon, {name}."
 
-#: src/routes/today.tsx:40
+#: src/routes/today.tsx
 msgid "Good afternoon."
 msgstr "Good afternoon."
 
-#: src/routes/today.tsx:39
+#: src/routes/today.tsx
 msgid "Good evening, {name}."
 msgstr "Good evening, {name}."
 
-#: src/routes/today.tsx:40
+#: src/routes/today.tsx
 msgid "Good evening."
 msgstr "Good evening."
 
-#: src/routes/today.tsx:39
+#: src/routes/today.tsx
 msgid "Good morning, {name}."
 msgstr "Good morning, {name}."
 
-#: src/routes/today.tsx:40
+#: src/routes/today.tsx
 msgid "Good morning."
 msgstr "Good morning."
 
-#: src/routes/song.tsx:51
+#: src/routes/song.tsx
 msgid "Got it"
 msgstr "Got it"
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:14
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Half"
 msgstr "Half"
 
-#: src/exercises/step-size/StepSizeAnswer.tsx:12
+#: src/exercises/step-size/StepSizeAnswer.tsx
 msgid "Half step"
 msgstr "Half step"
 
-#: src/exercises/registry.tsx:273
+#: src/exercises/registry.tsx
 msgid "Half step or whole step?"
 msgstr "Half step or whole step?"
 
-#: src/exercises/registry.tsx:541
+#: src/exercises/registry.tsx
 msgid "Half: it stops on V, still waiting to go home."
 msgstr "Half: it stops on V, still waiting to go home."
 
-#: src/components/AudioCheck.tsx:49
+#: src/components/AudioCheck.tsx
 msgid "Headphones help you hear small differences."
 msgstr "Headphones help you hear small differences."
 
-#: src/routes/login.tsx:110
+#: src/routes/login.tsx
 msgid "Hear every note for what it is."
 msgstr "Hear every note for what it is."
 
-#: src/components/Spoken.tsx:25
-#: src/lib/degree.ts:16
+#: src/components/Spoken.tsx
+#: src/lib/degree.ts
 msgid "high {name}"
 msgstr "high {name}"
 
-#: src/exercises/registry.tsx:266
+#: src/exercises/registry.tsx
 msgid "higher"
 msgstr "higher"
 
-#: src/exercises/compare/CompareAnswer.tsx:12
+#: src/exercises/compare/CompareAnswer.tsx
 msgid "Higher"
 msgstr "Higher"
 
-#: src/routes/song.tsx:266
+#: src/routes/song.tsx
 msgid "Hold a note under the song. When it sounds like home, at rest, you've found the tonic."
 msgstr "Hold a note under the song. When it sounds like home, at rest, you've found the tonic."
 
-#: src/songs/FindKey.tsx:137
+#: src/songs/FindKey.tsx
 msgid "Home"
 msgstr "Home"
 
-#: src/exercises/registry.tsx:219
+#: src/exercises/registry.tsx
 msgid "home (1)"
 msgstr "home (1)"
 
 #. placeholder {0}: verified.mode === 'major' ? t`major` : t`minor`
-#: src/songs/FindKey.tsx:254
+#: src/songs/FindKey.tsx
 msgid "Home is right; the mode is {0}."
 msgstr "Home is right; the mode is {0}."
 
-#: src/songs/FindKey.tsx:252
+#: src/songs/FindKey.tsx
 msgid "Home is right; the mode is Dorian: minor with a bright 6."
 msgstr "Home is right; the mode is Dorian: minor with a bright 6."
 
-#: src/songs/FindKey.tsx:250
+#: src/songs/FindKey.tsx
 msgid "Home is right; the mode is Mixolydian: major with a ♭7."
 msgstr "Home is right; the mode is Mixolydian: major with a ♭7."
 
-#: src/songs/FindKey.tsx:213
+#: src/songs/FindKey.tsx
 #~ msgid "Home is right. This song is in {name}: like major with a lowered 7. Modes come in Course 4."
 #~ msgstr "Home is right. This song is in {name}: like major with a lowered 7. Modes come in Course 4."
 
-#: src/songs/FindKey.tsx:215
+#: src/songs/FindKey.tsx
 #~ msgid "Home is right. This song is in {name}: like minor with a raised 6. Modes come in Course 4."
 #~ msgstr "Home is right. This song is in {name}: like minor with a raised 6. Modes come in Course 4."
 
-#: src/exercises/registry.tsx:440
+#: src/exercises/registry.tsx
 msgid "Home was {home}: {dir, select, above {{n, plural, =1 {one half step above} =2 {two half steps above} =3 {three half steps above} =4 {four half steps above} =5 {five half steps above} =6 {six half steps above} other {# half steps above}}} below {{n, plural, =1 {one half step below} =2 {two half steps below} =3 {three half steps below} =4 {four half steps below} =5 {five half steps below} other {# half steps below}}} other {your anchor itself}}{dir, select, same {} other { {anchor}}}."
 msgstr "Home was {home}: {dir, select, above {{n, plural, =1 {one half step above} =2 {two half steps above} =3 {three half steps above} =4 {four half steps above} =5 {five half steps above} =6 {six half steps above} other {# half steps above}}} below {{n, plural, =1 {one half step below} =2 {two half steps below} =3 {three half steps below} =4 {four half steps below} =5 {five half steps below} other {# half steps below}}} other {your anchor itself}}{dir, select, same {} other { {anchor}}}."
 
-#: src/exercises/registry.tsx:262
+#: src/exercises/registry.tsx
 #~ msgid "How close were you to degree {d}?"
 #~ msgstr "How close were you to degree {d}?"
 
-#: src/exercises/registry.tsx:387
+#: src/exercises/registry.tsx
 msgid "How close were you to degree {label}?"
 msgstr "How close were you to degree {label}?"
 
-#: src/exercises/registry.tsx:384
+#: src/exercises/registry.tsx
 msgid "How close were you to your anchor?"
 msgstr "How close were you to your anchor?"
 
-#: src/exercises/registry.tsx:556
+#: src/exercises/registry.tsx
 msgid "How did home move?"
 msgstr "How did home move?"
 
-#: src/songs/FindKey.tsx:189
+#: src/songs/FindKey.tsx
 msgid "How did you do?"
 msgstr "How did you do?"
 
-#: src/routes/today.tsx:137
+#: src/routes/today.tsx
 msgid "How many days a week do you want to practise?"
 msgstr "How many days a week do you want to practise?"
 
-#: src/exercises/registry.tsx:262
+#: src/exercises/registry.tsx
 #~ msgid "Hum degree {d}, then reveal"
 #~ msgstr "Hum degree {d}, then reveal"
 
-#: src/exercises/registry.tsx:387
+#: src/exercises/registry.tsx
 msgid "Hum degree {label}, then reveal"
 msgstr "Hum degree {label}, then reveal"
 
-#: src/exercises/registry.tsx:374
+#: src/exercises/registry.tsx
 msgid "Hum the degree, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap where you think it is. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 msgstr "Hum the degree, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap where you think it is. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 
-#: src/exercises/registry.tsx:544
+#: src/exercises/registry.tsx
 #~ msgid "Hum the first home, then find the new one: how did it move? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays the first home."
 #~ msgstr "Hum the first home, then find the new one: how did it move? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays the first home."
 
-#: src/exercises/registry.tsx:545
+#: src/exercises/registry.tsx
 #~ msgid "Hum the first home, then find the new one: how did it move? Tap your answer. Replay plays it all again; Play tonic plays the first home."
 #~ msgstr "Hum the first home, then find the new one: how did it move? Tap your answer. Replay plays it all again; Play tonic plays the first home."
 
-#: src/exercises/registry.tsx:553
+#: src/exercises/registry.tsx
 msgid "Hum the first home, then find the new one. Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays the first home."
 msgstr "Hum the first home, then find the new one. Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays the first home."
 
-#: src/exercises/registry.tsx:554
+#: src/exercises/registry.tsx
 msgid "Hum the first home, then find the new one. Tap your answer. Replay plays it all again; Play tonic plays the first home."
 msgstr "Hum the first home, then find the new one. Tap your answer. Replay plays it all again; Play tonic plays the first home."
 
-#: src/exercises/registry.tsx:430
+#: src/exercises/registry.tsx
 msgid "Hum your anchor and compare it with home: how many half steps apart are they? Tap home's letter on the keyboard; the keys stay silent until you answer. Replay plays it all again; Play tonic plays home."
 msgstr "Hum your anchor and compare it with home: how many half steps apart are they? Tap home's letter on the keyboard; the keys stay silent until you answer. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:384
+#: src/exercises/registry.tsx
 msgid "Hum your anchor note ({name})"
 msgstr "Hum your anchor note ({name})"
 
-#: src/exercises/registry.tsx:378
+#: src/exercises/registry.tsx
 msgid "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 msgstr "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 
-#: src/routes/practice.tsx:702
+#: src/routes/practice.tsx
 msgid "Hummed {hummed}: {nailed} nailed, {close} close"
 msgstr "Hummed {hummed}: {nailed} nailed, {close} close"
 
-#: src/exercises/registry.tsx:241
+#: src/exercises/registry.tsx
 #~ msgid "I (built on home)"
 #~ msgstr "I (built on home)"
 
-#: src/exercises/registry.tsx:253
+#: src/exercises/registry.tsx
 #~ msgid "I is built on 1: hear home in the bass."
 #~ msgstr "I is built on 1: hear home in the bass."
 
-#: src/exercises/registry.tsx:230
+#: src/exercises/registry.tsx
 #~ msgid "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
 #~ msgstr "Is it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:231
+#: src/exercises/registry.tsx
 #~ msgid "Is it {options}? Tap your answer. Replay plays it all again; Play tonic plays home."
 #~ msgstr "Is it {options}? Tap your answer. Replay plays it all again; Play tonic plays home."
 
-#: src/routes/lesson.tsx:262
+#: src/routes/lesson.tsx
 #~ msgid "Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too."
 #~ msgstr "Is your song major or minor? Open it in the Song lab, find home with the drone, then listen for the third. Find the key asks you too."
 
-#: src/routes/lesson.tsx:347
+#: src/routes/lesson.tsx
 msgid "Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too."
 msgstr "Is your song major, minor or a mode? Open it in the Song lab, find home with the drone, then listen for the third, and for the 7 or the 6. Find the key asks you too."
 
-#: src/routes/practice.tsx:253
+#: src/routes/practice.tsx
 #~ msgid "It was degree {answer}"
 #~ msgstr "It was degree {answer}"
 
-#: src/routes/practice.tsx:434
+#: src/routes/practice.tsx
 msgid "It was degree {said}"
 msgstr "It was degree {said}"
 
-#: src/routes/practice.tsx:434
+#: src/routes/practice.tsx
 msgid "It was your anchor"
 msgstr "It was your anchor"
 
-#: src/exercises/registry.tsx:241
+#: src/exercises/registry.tsx
 #~ msgid "IV (built on 4)"
 #~ msgstr "IV (built on 4)"
 
-#: src/exercises/registry.tsx:254
+#: src/exercises/registry.tsx
 #~ msgid "IV is built on 4: hear its root in the bass."
 #~ msgstr "IV is built on 4: hear its root in the bass."
 
-#: src/routes/songlab.tsx:180
-#: src/routes/songlab.tsx:205
+#: src/routes/songlab.tsx
 msgid "Key verified"
 msgstr "Key verified"
 
-#: src/routes/practice.tsx:470
+#: src/routes/practice.tsx
 msgid "Key: {key} Dorian"
 msgstr "Key: {key} Dorian"
 
-#: src/routes/practice.tsx:470
+#: src/routes/practice.tsx
 msgid "Key: {key} major"
 msgstr "Key: {key} major"
 
-#: src/routes/practice.tsx:470
+#: src/routes/practice.tsx
 msgid "Key: {key} minor"
 msgstr "Key: {key} minor"
 
-#: src/routes/practice.tsx:470
+#: src/routes/practice.tsx
 msgid "Key: {key} Mixolydian"
 msgstr "Key: {key} Mixolydian"
 
-#: src/components/Keyboard.tsx:225
+#: src/components/Keyboard.tsx
 msgid "Keyboard"
 msgstr "Keyboard"
 
-#: src/components/TabBar.tsx:13
-#: src/routes/learn.tsx:22
-#: src/routes/learn.tsx:35
-#: src/routes/lesson.tsx:286
+#: src/components/TabBar.tsx
+#: src/routes/learn.tsx
+#: src/routes/lesson.tsx
 msgid "Learn"
 msgstr "Learn"
 
-#: src/routes/today.tsx:87
+#: src/routes/today.tsx
 #~ msgid "Learn the next lesson"
 #~ msgstr "Learn the next lesson"
 
-#: src/routes/learn.tsx:13
+#: src/routes/learn.tsx
 #~ msgid "Lesson"
 #~ msgstr "Lesson"
 
-#: src/components/TapCalibration.tsx:147
+#: src/components/TapCalibration.tsx
 msgid "Let's try that again"
 msgstr "Let's try that again"
 
-#: src/routes/settings.tsx:27
+#: src/routes/settings.tsx
 msgid "Letters"
 msgstr "Letters"
 
-#: src/routes/settings.tsx:69
+#: src/routes/settings.tsx
 msgid "Light"
 msgstr "Light"
 
-#: src/songs/FindKey.tsx:300
+#: src/songs/FindKey.tsx
 msgid "Likely {likely}"
 msgstr "Likely {likely}"
 
 #. placeholder {0}: keyName(second)
-#: src/songs/FindKey.tsx:261
+#: src/songs/FindKey.tsx
 #~ msgid "Likely {likely}; could be {0}"
 #~ msgstr "Likely {likely}; could be {0}"
 
-#: src/songs/FindKey.tsx:295
+#: src/songs/FindKey.tsx
 msgid "Likely {likely}; could be {other}"
 msgstr "Likely {likely}; could be {other}"
 
-#: src/songs/FindKey.tsx:291
+#: src/songs/FindKey.tsx
 msgid "Likely {likely}; could be {other}, its parallel major: same home, different notes."
 msgstr "Likely {likely}; could be {other}, its parallel major: same home, different notes."
 
-#: src/songs/FindKey.tsx:293
+#: src/songs/FindKey.tsx
 msgid "Likely {likely}; could be {other}, its parallel minor: same home, different notes."
 msgstr "Likely {likely}; could be {other}, its parallel minor: same home, different notes."
 
-#: src/songs/FindKey.tsx:287
+#: src/songs/FindKey.tsx
 msgid "Likely {likely}; could be {other}, its relative major: same notes, different home."
 msgstr "Likely {likely}; could be {other}, its relative major: same notes, different home."
 
-#: src/songs/FindKey.tsx:289
+#: src/songs/FindKey.tsx
 msgid "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 msgstr "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 
-#: src/routes/practice.tsx:419
+#: src/routes/practice.tsx
 msgid "Listen…"
 msgstr "Listen…"
 
-#: src/songs/FindKey.tsx:314
+#: src/songs/FindKey.tsx
 msgid "Listening"
 msgstr "Listening"
 
-#: src/components/AnchorPicker.tsx:92
-#: src/components/SoundGate.tsx:55
-#: src/components/TapCalibration.tsx:157
-#: src/routes/lesson.tsx:51
+#: src/components/AnchorPicker.tsx
+#: src/components/SoundGate.tsx
+#: src/components/TapCalibration.tsx
+#: src/routes/lesson.tsx
 msgid "Loading sounds…"
 msgstr "Loading sounds…"
 
-#: src/routes/song.tsx:212
+#: src/routes/song.tsx
 msgid "Loop"
 msgstr "Loop"
 
-#: src/routes/song.tsx:208
+#: src/routes/song.tsx
 msgid "Loop a phrase and slow it down to hear each note. The pitch stays the same."
 msgstr "Loop a phrase and slow it down to hear each note. The pitch stays the same."
 
-#: src/routes/song.tsx:294
+#: src/routes/song.tsx
 msgid "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down."
 msgstr "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down."
 
-#: src/routes/song.tsx:284
+#: src/routes/song.tsx
 #~ msgid "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home."
 #~ msgstr "Loop a short phrase and slow it down. Tap degrees until one matches each note, and write the phrase down. Press T to hear home."
 
-#: src/routes/lesson.tsx:349
+#: src/routes/lesson.tsx
 msgid "Loop a short phrase, slow it down, and find its notes one by one."
 msgstr "Loop a short phrase, slow it down, and find its notes one by one."
 
-#: src/components/Waveform.tsx:69
+#: src/components/Waveform.tsx
 msgid "Loop end"
 msgstr "Loop end"
 
-#: src/components/Waveform.tsx:69
+#: src/components/Waveform.tsx
 msgid "Loop start"
 msgstr "Loop start"
 
-#: src/routes/lesson.tsx:345
+#: src/routes/lesson.tsx
 msgid "Loop your chorus and listen to the bass: which loop is it?"
 msgstr "Loop your chorus and listen to the bass: which loop is it?"
 
-#: src/components/Spoken.tsx:25
-#: src/lib/degree.ts:16
+#: src/components/Spoken.tsx
+#: src/lib/degree.ts
 msgid "low {name}"
 msgstr "low {name}"
 
-#: src/exercises/registry.tsx:266
+#: src/exercises/registry.tsx
 msgid "lower"
 msgstr "lower"
 
-#: src/exercises/compare/CompareAnswer.tsx:13
+#: src/exercises/compare/CompareAnswer.tsx
 msgid "Lower"
 msgstr "Lower"
 
-#: src/components/TabBar.tsx:18
+#: src/components/TabBar.tsx
 msgid "Main"
 msgstr "Main"
 
-#: src/components/DiatonicChords.tsx:17
-#: src/exercises/registry.tsx:107
-#: src/exercises/registry.tsx:110
-#: src/songs/FindKey.tsx:29
-#: src/songs/FindKey.tsx:254
+#: src/components/DiatonicChords.tsx
+#: src/exercises/registry.tsx
+#: src/songs/FindKey.tsx
 msgid "major"
 msgstr "major"
 
-#: src/exercises/mode-id/ModeAnswer.tsx:14
-#: src/exercises/triad-quality/QualityAnswer.tsx:14
-#: src/songs/FindKey.tsx:122
+#: src/exercises/mode-id/ModeAnswer.tsx
+#: src/exercises/triad-quality/QualityAnswer.tsx
+#: src/songs/FindKey.tsx
 msgid "Major"
 msgstr "Major"
 
-#: src/exercises/registry.tsx:508
+#: src/exercises/registry.tsx
 msgid "Major has a bright 3: hear how the third sits higher."
 msgstr "Major has a bright 3: hear how the third sits higher."
 
-#: src/songs/FindKey.tsx:149
+#: src/songs/FindKey.tsx
 msgid "Major or minor?"
 msgstr "Major or minor?"
 
-#: src/exercises/registry.tsx:338
+#: src/exercises/registry.tsx
 msgid "Major: bright and settled, the middle note a big third above the root."
 msgstr "Major: bright and settled, the middle note a big third above the root."
 
 #. placeholder {0}: keyName({ tonic: checked.tonic, mode: checked.mode })
-#: src/songs/FindKey.tsx:211
+#: src/songs/FindKey.tsx
 msgid "Mark {0} as verified"
 msgstr "Mark {0} as verified"
 
-#: src/components/Keyboard.tsx:105
+#: src/components/Keyboard.tsx
 #~ msgid "Marked key"
 #~ msgstr "Marked key"
 
 #. placeholder {0}: where(m)
-#: src/components/Keyboard.tsx:150
+#: src/components/Keyboard.tsx
 msgid "Marked key: {0}"
 msgstr "Marked key: {0}"
 
-#: src/routes/learn.tsx:128
-#: src/routes/practice.tsx:729
-#: src/routes/profile.tsx:144
+#: src/routes/learn.tsx
+#: src/routes/practice.tsx
+#: src/routes/profile.tsx
 msgid "Mastered"
 msgstr "Mastered"
 
-#: src/routes/practice.tsx:486
+#: src/routes/practice.tsx
 #~ msgid "Mastery {pct}% of last {trials}"
 #~ msgstr "Mastery {pct}% of last {trials}"
 
-#: src/components/DiatonicChords.tsx:17
-#: src/exercises/registry.tsx:107
-#: src/exercises/registry.tsx:110
-#: src/songs/FindKey.tsx:29
-#: src/songs/FindKey.tsx:254
+#: src/components/DiatonicChords.tsx
+#: src/exercises/registry.tsx
+#: src/songs/FindKey.tsx
 msgid "minor"
 msgstr "minor"
 
-#: src/exercises/mode-id/ModeAnswer.tsx:14
-#: src/exercises/triad-quality/QualityAnswer.tsx:14
-#: src/songs/FindKey.tsx:123
+#: src/exercises/mode-id/ModeAnswer.tsx
+#: src/exercises/triad-quality/QualityAnswer.tsx
+#: src/songs/FindKey.tsx
 msgid "Minor"
 msgstr "Minor"
 
-#: src/exercises/registry.tsx:509
+#: src/exercises/registry.tsx
 msgid "Minor has a ♭3: hear how the third sits lower."
 msgstr "Minor has a ♭3: hear how the third sits lower."
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:15
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Minor iv"
 msgstr "Minor iv"
 
-#: src/exercises/registry.tsx:544
+#: src/exercises/registry.tsx
 msgid "Minor iv: IV turns minor before home, a darker pull."
 msgstr "Minor iv: IV turns minor before home, a darker pull."
 
-#: src/exercises/registry.tsx:339
+#: src/exercises/registry.tsx
 msgid "Minor: the middle note is a half step lower than major."
 msgstr "Minor: the middle note is a half step lower than major."
 
-#: src/exercises/hum/HumAnswer.tsx:44
-#: src/songs/FindKey.tsx:197
+#: src/exercises/hum/HumAnswer.tsx
+#: src/songs/FindKey.tsx
 msgid "Missed"
 msgstr "Missed"
 
-#: src/exercises/mode-id/ModeAnswer.tsx:14
-#: src/exercises/registry.tsx:110
-#: src/songs/FindKey.tsx:29
-#: src/songs/FindKey.tsx:124
+#: src/exercises/mode-id/ModeAnswer.tsx
+#: src/exercises/registry.tsx
+#: src/songs/FindKey.tsx
 msgid "Mixolydian"
 msgstr "Mixolydian"
 
-#: src/exercises/registry.tsx:510
+#: src/exercises/registry.tsx
 msgid "Mixolydian is major with a ♭7."
 msgstr "Mixolydian is major with a ♭7."
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:15
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Mixolydian vamp"
 msgstr "Mixolydian vamp"
 
-#: src/exercises/registry.tsx:543
+#: src/exercises/registry.tsx
 msgid "Mixolydian vamp: ♭VII, a whole step below home, comes right after I."
 msgstr "Mixolydian vamp: ♭VII, a whole step below home, comes right after I."
 
-#: src/exercises/registry.tsx:481
+#: src/exercises/registry.tsx
 msgid "mostly a little early"
 msgstr "mostly a little early"
 
-#: src/exercises/registry.tsx:481
+#: src/exercises/registry.tsx
 msgid "mostly a little late"
 msgstr "mostly a little late"
 
-#: src/routes/songlab.tsx:155
+#: src/routes/songlab.tsx
 msgid "MP3, M4A, WAV or FLAC, up to 50 MB and 10 minutes."
 msgstr "MP3, M4A, WAV or FLAC, up to 50 MB and 10 minutes."
 
-#: src/components/AnchorPicker.tsx:47
+#: src/components/AnchorPicker.tsx
 msgid "My own song's first note"
 msgstr "My own song's first note"
 
-#: src/exercises/hum/HumAnswer.tsx:42
-#: src/songs/FindKey.tsx:191
+#: src/exercises/hum/HumAnswer.tsx
+#: src/songs/FindKey.tsx
 msgid "Nailed it"
 msgstr "Nailed it"
 
-#: src/exercises/registry.tsx:269
+#: src/exercises/registry.tsx
 #~ msgid "Nailed it: that was degree {answer}."
 #~ msgstr "Nailed it: that was degree {answer}."
 
-#: src/exercises/registry.tsx:396
+#: src/exercises/registry.tsx
 msgid "Nailed it: that was degree {label}."
 msgstr "Nailed it: that was degree {label}."
 
-#: src/exercises/registry.tsx:392
+#: src/exercises/registry.tsx
 msgid "Nailed it: that was your anchor, {name}."
 msgstr "Nailed it: that was your anchor, {name}."
 
-#: src/routes/practice.tsx:758
+#: src/routes/practice.tsx
 msgid "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
 msgstr "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
 
-#: src/routes/practice.tsx:756
+#: src/routes/practice.tsx
 msgid "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
 msgstr "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
 
-#: src/routes/practice.tsx:610
+#: src/routes/practice.tsx
 #~ msgid "Nearly there: answer it in another key and sound to master it."
 #~ msgstr "Nearly there: answer it in another key and sound to master it."
 
-#: src/routes/practice.tsx:612
+#: src/routes/practice.tsx
 #~ msgid "Nearly there: answer it in another key to master it."
 #~ msgstr "Nearly there: answer it in another key to master it."
 
-#: src/routes/practice.tsx:760
+#: src/routes/practice.tsx
 msgid "Nearly there: answer it in another sound to master it."
 msgstr "Nearly there: answer it in another sound to master it."
 
-#: src/routes/profile.tsx:232
-#: src/routes/setpassword.tsx:63
+#: src/routes/profile.tsx
+#: src/routes/setpassword.tsx
 msgid "New password"
 msgstr "New password"
 
-#: src/routes/practice.tsx:631
+#: src/routes/practice.tsx
 msgid "New skill mastered!"
 msgstr "New skill mastered!"
 
 #. placeholder {0}: newLesson.title
 #. placeholder {0}: nextLesson.title
-#: src/routes/practice.tsx:658
-#: src/routes/today.tsx:123
+#: src/routes/practice.tsx
+#: src/routes/today.tsx
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
 
-#: src/routes/practice.tsx:716
+#: src/routes/practice.tsx
 msgid "Next review in {dueIn} days"
 msgstr "Next review in {dueIn} days"
 
-#: src/routes/today.tsx:174
+#: src/routes/today.tsx
 msgid "Next: {nextTitle} — {nextTrials} of 20 answers"
 msgstr "Next: {nextTitle} — {nextTrials} of 20 answers"
 
-#: src/routes/today.tsx:174
+#: src/routes/today.tsx
 msgid "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
 
-#: src/components/PracticeCalendar.tsx:28
-#: src/components/PracticeCalendar.tsx:29
+#: src/components/PracticeCalendar.tsx
 msgid "no answers"
 msgstr "no answers"
 
-#: src/songs/FindKey.tsx:284
+#: src/songs/FindKey.tsx
 msgid "No clear key: trust your ear here"
 msgstr "No clear key: trust your ear here"
 
-#: src/songs/FindNotes.tsx:169
+#: src/songs/FindNotes.tsx
 msgid "No notes yet."
 msgstr "No notes yet."
 
-#: src/components/CircleOfFifths.tsx:25
+#: src/components/CircleOfFifths.tsx
 msgid "No sharps or flats"
 msgstr "No sharps or flats"
 
-#: src/routes/song.tsx:236
+#: src/routes/song.tsx
 msgid "No steady beat found, so the loop isn't snapped."
 msgstr "No steady beat found, so the loop isn't snapped."
 
-#: src/exercises/registry.tsx:466
+#: src/exercises/registry.tsx
 msgid "No taps heard — tap the big area, or press Space"
 msgstr "No taps heard — tap the big area, or press Space"
 
-#: src/components/AudioCheck.tsx:58
+#: src/components/AudioCheck.tsx
 msgid "No, nothing"
 msgstr "No, nothing"
 
-#: src/exercises/registry.tsx:467
+#: src/exercises/registry.tsx
 msgid "None of your taps landed near the beat"
 msgstr "None of your taps landed near the beat"
 
-#: src/exercises/registry.tsx:467
+#: src/exercises/registry.tsx
 #~ msgid "None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio"
 #~ msgstr "None of your taps landed near the beat — try recalibrating in Profile → Settings → Audio"
 
-#: src/routes/profile.tsx:130
+#: src/routes/profile.tsx
 #~ msgid "Not calibrated yet"
 #~ msgstr "Not calibrated yet"
 
-#: src/routes/songlab.tsx:66
+#: src/routes/songlab.tsx
 msgid "Not enough space on this device for this song."
 msgstr "Not enough space on this device for this song."
 
-#: src/routes/lesson.tsx:226
-#: src/routes/practice.tsx:74
-#: src/routes/song.tsx:348
-#: src/routes/testout.tsx:27
+#: src/routes/lesson.tsx
+#: src/routes/practice.tsx
+#: src/routes/song.tsx
+#: src/routes/testout.tsx
 msgid "Not found"
 msgstr "Not found"
 
-#: src/routes/testout.tsx:134
+#: src/routes/testout.tsx
 msgid "Not now"
 msgstr "Not now"
 
-#: src/routes/practice.tsx:458
+#: src/routes/practice.tsx
 msgid "Not quite"
 msgstr "Not quite"
 
-#: src/routes/practice.tsx:446
+#: src/routes/practice.tsx
 msgid "Not quite: it was"
 msgstr "Not quite: it was"
 
-#: src/routes/practice.tsx:235
+#: src/routes/practice.tsx
 #~ msgid "Not quite: it was {answer}"
 #~ msgstr "Not quite: it was {answer}"
 
-#: src/routes/practice.tsx:456
+#: src/routes/practice.tsx
 msgid "Not quite: it was {said}"
 msgstr "Not quite: it was {said}"
 
-#: src/routes/practice.tsx:262
+#: src/routes/practice.tsx
 #~ msgid "Not quite: it was {shown}"
 #~ msgstr "Not quite: it was {shown}"
 
-#: src/songs/FindKey.tsx:248
+#: src/songs/FindKey.tsx
 msgid "Not quite: this song is in {name}."
 msgstr "Not quite: this song is in {name}."
 
-#: src/routes/learn.tsx:107
+#: src/routes/learn.tsx
 msgid "Not read yet"
 msgstr "Not read yet"
 
-#: src/routes/learn.tsx:123
-#: src/routes/learn.tsx:125
+#: src/routes/learn.tsx
 msgid "Not started"
 msgstr "Not started"
 
-#: src/songs/FindKey.tsx:125
+#: src/songs/FindKey.tsx
 msgid "Not sure"
 msgstr "Not sure"
 
-#: src/exercises/dictation/DictationAnswer.tsx:65
+#: src/exercises/dictation/DictationAnswer.tsx
 #~ msgid "Note {pos} of {n}: {d}"
 #~ msgstr "Note {pos} of {n}: {d}"
 
-#: src/exercises/dictation/DictationAnswer.tsx:72
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Note {pos} of {n}: {name}"
 msgstr "Note {pos} of {n}: {name}"
 
-#: src/exercises/dictation/DictationAnswer.tsx:134
+#: src/exercises/dictation/DictationAnswer.tsx
 #~ msgid "Note {pos}: {d}, right"
 #~ msgstr "Note {pos}: {d}, right"
 
-#: src/exercises/dictation/DictationAnswer.tsx:142
+#: src/exercises/dictation/DictationAnswer.tsx
 #~ msgid "Note {pos}: {d}, tap to change"
 #~ msgstr "Note {pos}: {d}, tap to change"
 
-#: src/exercises/dictation/DictationAnswer.tsx:139
+#: src/exercises/dictation/DictationAnswer.tsx
 #~ msgid "Note {pos}: {dn}, right"
 #~ msgstr "Note {pos}: {dn}, right"
 
-#: src/exercises/dictation/DictationAnswer.tsx:170
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Note {pos}: {dn}, tap to change"
 msgstr "Note {pos}: {dn}, tap to change"
 
-#: src/exercises/dictation/DictationAnswer.tsx:141
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Note {pos}: {itn}, right"
 msgstr "Note {pos}: {itn}, right"
 
-#: src/exercises/dictation/DictationAnswer.tsx:170
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Note {pos}: empty"
 msgstr "Note {pos}: empty"
 
-#: src/exercises/dictation/DictationAnswer.tsx:134
+#: src/exercises/dictation/DictationAnswer.tsx
 #~ msgid "Note {pos}: you wrote {d}, it was {it}"
 #~ msgstr "Note {pos}: you wrote {d}, it was {it}"
 
-#: src/exercises/dictation/DictationAnswer.tsx:141
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Note {pos}: you wrote {dn}, an extra note"
 msgstr "Note {pos}: you wrote {dn}, an extra note"
 
-#: src/exercises/dictation/DictationAnswer.tsx:141
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Note {pos}: you wrote {dn}, it was {itn}"
 msgstr "Note {pos}: you wrote {dn}, it was {itn}"
 
-#: src/routes/settings.tsx:33
+#: src/routes/settings.tsx
 msgid "Note names"
 msgstr "Note names"
 
-#: src/routes/profile.tsx:404
+#: src/routes/profile.tsx
 msgid "Note names, appearance, your anchor note and tap calibration"
 msgstr "Note names, appearance, your anchor note and tap calibration"
 
-#: src/exercises/registry.tsx:377
+#: src/exercises/registry.tsx
 msgid "Nothing plays: hum your anchor note from memory."
 msgstr "Nothing plays: hum your anchor note from memory."
 
-#: src/components/Shell.tsx:176
+#: src/components/Shell.tsx
 msgid "Offline"
 msgstr "Offline"
 
-#: src/components/Shell.tsx:154
+#: src/components/Shell.tsx
 #~ msgid "Offline · {n} to sync"
 #~ msgstr "Offline · {n} to sync"
 
-#: src/routes/settings.tsx:140
+#: src/routes/settings.tsx
 msgid "On this device"
 msgstr "On this device"
 
-#: src/exercises/registry.tsx:328
+#: src/exercises/registry.tsx
 msgid "One chord plays, note by note, then all together."
 msgstr "One chord plays, note by note, then all together."
 
-#: src/exercises/registry.tsx:284
+#: src/exercises/registry.tsx
 msgid "One key on the keyboard has a dot."
 msgstr "One key on the keyboard has a dot."
 
-#: src/songs/FindKey.tsx:214
+#: src/songs/FindKey.tsx
 msgid "Only once you've checked it against a source you trust, like sheet music."
 msgstr "Only once you've checked it against a source you trust, like sheet music."
 
-#: src/routes/songlab.tsx:140
+#: src/routes/songlab.tsx
 msgid "Open a song"
 msgstr "Open a song"
 
-#: src/routes/lesson.tsx:353
+#: src/routes/lesson.tsx
 msgid "Open a song file you have: it stays on this device."
 msgstr "Open a song file you have: it stays on this device."
 
-#: src/routes/lesson.tsx:339
+#: src/routes/lesson.tsx
 msgid "Open a song you know in the Song lab, loop the chorus, and find home with the drone."
 msgstr "Open a song you know in the Song lab, loop the chorus, and find home with the drone."
 
-#: src/routes/songlab.tsx:134
+#: src/routes/songlab.tsx
 msgid "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 msgstr "Open a song you own. The audio stays on this device: only its title and a verified key sync to your other devices."
 
-#: src/routes/lesson.tsx:356
+#: src/routes/lesson.tsx
 msgid "Open the Song lab"
 msgstr "Open the Song lab"
 
-#: src/routes/learn.tsx:130
+#: src/routes/learn.tsx
 msgid "Passed · come back another day to master it"
 msgstr "Passed · come back another day to master it"
 
-#: src/routes/testout.tsx:62
+#: src/routes/testout.tsx
 msgid "Passed: {title} is done"
 msgstr "Passed: {title} is done"
 
-#: src/routes/practice.tsx:752
+#: src/routes/practice.tsx
 msgid "Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far."
 msgstr "Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far."
 
-#: src/routes/profile.tsx:301
+#: src/routes/profile.tsx
 msgid "Passkey"
 msgstr "Passkey"
 
-#: src/routes/profile.tsx:279
+#: src/routes/profile.tsx
 msgid "Passkey not added."
 msgstr "Passkey not added."
 
-#: src/routes/profile.tsx:293
+#: src/routes/profile.tsx
 msgid "Passkeys"
 msgstr "Passkeys"
 
-#: src/routes/login.tsx:65
-#: src/routes/profile.tsx:224
+#: src/routes/login.tsx
+#: src/routes/profile.tsx
 msgid "Password"
 msgstr "Password"
 
-#: src/routes/profile.tsx:202
+#: src/routes/profile.tsx
 msgid "Password changed. Your other devices are signed out."
 msgstr "Password changed. Your other devices are signed out."
 
-#: src/routes/song.tsx:196
+#: src/routes/song.tsx
 msgid "Pause"
 msgstr "Pause"
 
-#: src/songs/FindNotes.tsx:187
+#: src/songs/FindNotes.tsx
 msgid "Pause the song"
 msgstr "Pause the song"
 
-#: src/routes/lesson.tsx:341
+#: src/routes/lesson.tsx
 msgid "Pick a song you know well. Loop its chorus, find home with the drone and hum it, listen for the mode, then answer Find the key and Check."
 msgstr "Pick a song you know well. Loop its chorus, find home with the drone and hum it, listen for the mode, then answer Find the key and Check."
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:14
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Plagal"
 msgstr "Plagal"
 
-#: src/exercises/registry.tsx:540
+#: src/exercises/registry.tsx
 msgid "Plagal: IV goes straight home to I, the soft \"amen\" ending."
 msgstr "Plagal: IV goes straight home to I, the soft \"amen\" ending."
 
-#: src/exercises/modulation/ModulationAnswer.tsx:24
-#: src/exercises/progression-id/ProgressionAnswer.tsx:54
-#: src/routes/lesson.tsx:51
-#: src/routes/song.tsx:196
+#: src/exercises/modulation/ModulationAnswer.tsx
+#: src/exercises/progression-id/ProgressionAnswer.tsx
+#: src/routes/lesson.tsx
+#: src/routes/song.tsx
 msgid "Play"
 msgstr "Play"
 
-#: src/components/DiatonicChords.tsx:28
+#: src/components/DiatonicChords.tsx
 #~ msgid "Play {label}: {root} {quality}"
 #~ msgstr "Play {label}: {root} {quality}"
 
-#: src/components/AudioCheck.tsx:62
+#: src/components/AudioCheck.tsx
 msgid "Play again"
 msgstr "Play again"
 
-#: src/components/DiatonicChords.tsx:33
+#: src/components/DiatonicChords.tsx
 msgid "Play chord {n}: {root} {quality}"
 msgstr "Play chord {n}: {root} {quality}"
 
-#: src/songs/FindNotes.tsx:198
+#: src/songs/FindNotes.tsx
 msgid "Play my notes"
 msgstr "Play my notes"
 
-#: src/exercises/dictation/DictationAnswer.tsx:215
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Play the phrase"
 msgstr "Play the phrase"
 
-#: src/songs/FindNotes.tsx:187
+#: src/songs/FindNotes.tsx
 msgid "Play the song"
 msgstr "Play the song"
 
-#: src/routes/practice.tsx:489
+#: src/routes/practice.tsx
 msgid "Play tonic"
 msgstr "Play tonic"
 
-#: src/components/AnchorPicker.tsx:92
+#: src/components/AnchorPicker.tsx
 msgid "Play your anchor"
 msgstr "Play your anchor"
 
-#: src/exercises/dictation/DictationAnswer.tsx:211
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Play yours"
 msgstr "Play yours"
 
-#: src/exercises/registry.tsx:422
+#: src/exercises/registry.tsx
 msgid "Play yours, then the phrase, to hear where they part."
 msgstr "Play yours, then the phrase, to hear where they part."
 
-#: src/routes/learn.tsx:88
+#: src/routes/learn.tsx
 #~ msgid "Practice"
 #~ msgstr "Practice"
 
-#: src/routes/profile.tsx:156
+#: src/routes/profile.tsx
 msgid "Practice days"
 msgstr "Practice days"
 
-#: src/exercises/tap-beat/TapAnswer.tsx:151
+#: src/exercises/tap-beat/TapAnswer.tsx
 #~ msgid "Practice take: {said}. Only your first take counts."
 #~ msgstr "Practice take: {said}. Only your first take counts."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:206
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Practice take: not a pass yet. {said}."
 msgstr "Practice take: not a pass yet. {said}."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:206
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Practice take: that would pass. {said}."
 msgstr "Practice take: that would pass. {said}."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:200
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Practice takes don't count: your first take is your answer."
 msgstr "Practice takes don't count: your first take is your answer."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:195
-#: src/routes/practice.tsx:663
+#: src/exercises/tap-beat/TapAnswer.tsx
+#: src/routes/practice.tsx
 msgid "Practise again"
 msgstr "Practise again"
 
-#: src/routes/learn.tsx:133
+#: src/routes/learn.tsx
 msgid "Practised"
 msgstr "Practised"
 
-#: src/routes/learn.tsx:135
+#: src/routes/learn.tsx
 msgid "Practised · {pct}% right recently"
 msgstr "Practised · {pct}% right recently"
 
-#: src/routes/today.tsx:162
+#: src/routes/today.tsx
 msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
-#: src/routes/song.tsx:300
+#: src/routes/song.tsx
 msgid "Press T to hear home."
 msgstr "Press T to hear home."
 
-#: src/components/Shell.tsx:182
-#: src/routes/profile.tsx:371
-#: src/routes/profile.tsx:381
-#: src/routes/settings.tsx:135
+#: src/components/Shell.tsx
+#: src/routes/profile.tsx
+#: src/routes/settings.tsx
 msgid "Profile"
 msgstr "Profile"
 
-#: src/routes/practice.tsx:248
-#: src/routes/profile.tsx:409
+#: src/routes/practice.tsx
+#: src/routes/profile.tsx
 msgid "Progress"
 msgstr "Progress"
 
-#: src/routes/learn.tsx:107
-#: src/routes/learn.tsx:123
+#: src/routes/learn.tsx
 msgid "Read"
 msgstr "Read"
 
-#: src/routes/songlab.tsx:158
+#: src/routes/songlab.tsx
 msgid "Reading the song…"
 msgstr "Reading the song…"
 
-#: src/routes/today.tsx:94
+#: src/routes/today.tsx
 msgid "Ready when you are."
 msgstr "Ready when you are."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:173
-#: src/exercises/tap-beat/TapAnswer.tsx:180
-#: src/routes/lesson.tsx:215
-#: src/routes/settings.tsx:118
+#: src/exercises/tap-beat/TapAnswer.tsx
+#: src/routes/lesson.tsx
+#: src/routes/settings.tsx
 msgid "Recalibrate"
 msgstr "Recalibrate"
 
-#: src/routes/profile.tsx:315
+#: src/routes/profile.tsx
 msgid "Remove"
 msgstr "Remove"
 
 #. placeholder {0}: saved.current
-#: src/routes/song.tsx:149
+#: src/routes/song.tsx
 msgid "Remove {0}'s title and verified key from your account, and the file from this device? Devices that have the file keep their own copy."
 msgstr "Remove {0}'s title and verified key from your account, and the file from this device? Devices that have the file keep their own copy."
 
 #. placeholder {0}: song.title
-#: src/routes/songlab.tsx:116
+#: src/routes/songlab.tsx
 msgid "Remove {0}'s title and verified key from your account? Devices that have the file keep their own copy."
 msgstr "Remove {0}'s title and verified key from your account? Devices that have the file keep their own copy."
 
-#: src/routes/profile.tsx:311
+#: src/routes/profile.tsx
 msgid "Remove {name}, {added}"
 msgstr "Remove {name}, {added}"
 
-#: src/routes/song.tsx:309
+#: src/routes/song.tsx
 msgid "Remove from your account"
 msgstr "Remove from your account"
 
-#: src/routes/profile.tsx:283
+#: src/routes/profile.tsx
 msgid "Remove this passkey? You can still sign in with your password."
 msgstr "Remove this passkey? You can still sign in with your password."
 
-#: src/routes/song.tsx:312
+#: src/routes/song.tsx
 msgid "Removes its title and verified key from your account, and the file from this device. Devices that have the file keep their own copy."
 msgstr "Removes its title and verified key from your account, and the file from this device. Devices that have the file keep their own copy."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:146
-#: src/routes/practice.tsx:482
+#: src/exercises/tap-beat/TapAnswer.tsx
+#: src/routes/practice.tsx
 msgid "Replay"
 msgstr "Replay"
 
-#: src/exercises/hum/HumAnswer.tsx:70
+#: src/exercises/hum/HumAnswer.tsx
 msgid "Reveal"
 msgstr "Reveal"
 
-#: src/routes/practice.tsx:716
+#: src/routes/practice.tsx
 msgid "Review due today"
 msgstr "Review due today"
 
-#: src/routes/practice.tsx:716
+#: src/routes/practice.tsx
 msgid "Review due tomorrow"
 msgstr "Review due tomorrow"
 
-#: src/routes/practice.tsx:625
+#: src/routes/practice.tsx
 msgid "Review the lesson"
 msgstr "Review the lesson"
 
-#: src/exercises/registry.tsx:481
+#: src/exercises/registry.tsx
 msgid "right on time"
 msgstr "right on time"
 
-#: src/songs/FindKey.tsx:246
+#: src/songs/FindKey.tsx
 msgid "Right: that's home."
 msgstr "Right: that's home."
 
-#: src/routes/songlab.tsx:197
+#: src/routes/songlab.tsx
 msgid "Saved in your account"
 msgstr "Saved in your account"
 
-#: src/routes/songlab.tsx:210
+#: src/routes/songlab.tsx
 msgid "Saved in your account: open the file here to use it"
 msgstr "Saved in your account: open the file here to use it"
 
-#: src/routes/settings.tsx:58
+#: src/routes/settings.tsx
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
-#: src/routes/practice.tsx:631
+#: src/routes/practice.tsx
 msgid "Session complete"
 msgstr "Session complete"
 
-#: src/routes/song.tsx:216
+#: src/routes/song.tsx
 msgid "Set A"
 msgstr "Set A"
 
-#: src/routes/song.tsx:219
+#: src/routes/song.tsx
 msgid "Set B"
 msgstr "Set B"
 
-#: src/routes/setpassword.tsx:74
+#: src/routes/setpassword.tsx
 msgid "Set password"
 msgstr "Set password"
 
-#: src/routes/setpassword.tsx:84
-#: src/routes/setpassword.tsx:91
+#: src/routes/setpassword.tsx
 msgid "Set your password"
 msgstr "Set your password"
 
-#: src/routes/setpassword.tsx:74
+#: src/routes/setpassword.tsx
 msgid "Setting password…"
 msgstr "Setting password…"
 
-#: src/routes/profile.tsx:401
-#: src/routes/settings.tsx:129
-#: src/routes/settings.tsx:138
+#: src/routes/profile.tsx
+#: src/routes/settings.tsx
 msgid "Settings"
 msgstr "Settings"
 
-#: src/routes/login.tsx:76
-#: src/routes/login.tsx:96
-#: src/routes/setpassword.tsx:55
+#: src/routes/login.tsx
+#: src/routes/setpassword.tsx
 msgid "Sign in"
 msgstr "Sign in"
 
-#: src/routes/login.tsx:113
+#: src/routes/login.tsx
 msgid "Sign in to pick up where you left off. Accounts are created by invitation."
 msgstr "Sign in to pick up where you left off. Accounts are created by invitation."
 
-#: src/routes/login.tsx:85
+#: src/routes/login.tsx
 msgid "Sign in with a passkey"
 msgstr "Sign in with a passkey"
 
-#: src/routes/profile.tsx:296
+#: src/routes/profile.tsx
 msgid "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
 msgstr "Sign in with your fingerprint, face or device PIN instead of your password. Your password keeps working."
 
-#: src/routes/profile.tsx:346
-#: src/routes/profile.tsx:390
+#: src/routes/profile.tsx
 msgid "Sign out"
 msgstr "Sign out"
 
-#: src/routes/login.tsx:76
+#: src/routes/login.tsx
 msgid "Signing in…"
 msgstr "Signing in…"
 
-#: src/routes/learn.tsx:80
+#: src/routes/learn.tsx
 msgid "Skip ahead"
 msgstr "Skip ahead"
 
 #. placeholder {0}: course.title
-#: src/routes/learn.tsx:77
-#: src/routes/testout.tsx:27
+#: src/routes/learn.tsx
+#: src/routes/testout.tsx
 msgid "Skip ahead: {0}"
 msgstr "Skip ahead: {0}"
 
-#: src/routes/testout.tsx:125
+#: src/routes/testout.tsx
 msgid "Skip ahead: {title}"
 msgstr "Skip ahead: {title}"
 
-#: src/components/AudioCheck.tsx:55
+#: src/components/AudioCheck.tsx
 #~ msgid "Skip for now"
 #~ msgstr "Skip for now"
 
-#: src/components/Shell.tsx:161
+#: src/components/Shell.tsx
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/routes/practice.tsx:272
+#: src/routes/practice.tsx
 msgid "Skip warm-up"
 msgstr "Skip warm-up"
 
-#: src/routes/learn.tsx:70
+#: src/routes/learn.tsx
 msgid "Skipped ahead"
 msgstr "Skipped ahead"
 
-#: src/routes/song.tsx:228
+#: src/routes/song.tsx
 msgid "Snap to beats"
 msgstr "Snap to beats"
 
-#: src/routes/practice.tsx:278
+#: src/routes/practice.tsx
 msgid "Some answers couldn't be saved on this device and won't count towards mastery."
 msgstr "Some answers couldn't be saved on this device and won't count towards mastery."
 
-#: src/songs/FindKey.tsx:147
+#: src/songs/FindKey.tsx
 #~ msgid "Some songs use other modes, like Mixolydian or Dorian. They come in Course 4."
 #~ msgstr "Some songs use other modes, like Mixolydian or Dorian. They come in Course 4."
 
-#: src/songs/FindKey.tsx:162
+#: src/songs/FindKey.tsx
 msgid "Some songs use other modes, like Mixolydian or Dorian. They come later, in {MODES_COURSE}."
 msgstr "Some songs use other modes, like Mixolydian or Dorian. They come later, in {MODES_COURSE}."
 
-#: src/router.tsx:12
+#: src/router.tsx
 msgid "Something went wrong on this screen."
 msgstr "Something went wrong on this screen."
 
-#: src/components/AnchorPicker.tsx:79
+#: src/components/AnchorPicker.tsx
 msgid "Song"
 msgstr "Song"
 
-#: src/components/TabBar.tsx:14
-#: src/routes/profile.tsx:116
-#: src/routes/songlab.tsx:23
-#: src/routes/songlab.tsx:131
+#: src/components/TabBar.tsx
+#: src/routes/profile.tsx
+#: src/routes/songlab.tsx
 msgid "Song lab"
 msgstr "Song lab"
 
-#: src/components/TapCalibration.tsx:144
+#: src/components/TapCalibration.tsx
 msgid "Sound paused — tap Start again"
 msgstr "Sound paused — tap Start again"
 
-#: src/components/SoundGate.tsx:53
+#: src/components/SoundGate.tsx
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
 
-#: src/routes/song.tsx:242
+#: src/routes/song.tsx
 msgid "Speed"
 msgstr "Speed"
 
-#: src/components/TapCalibration.tsx:157
-#: src/exercises/tap-beat/TapAnswer.tsx:217
-#: src/routes/practice.tsx:287
-#: src/routes/testout.tsx:143
+#: src/components/TapCalibration.tsx
+#: src/exercises/tap-beat/TapAnswer.tsx
+#: src/routes/practice.tsx
+#: src/routes/testout.tsx
 msgid "Start"
 msgstr "Start"
 
-#: src/routes/today.tsx:88
+#: src/routes/today.tsx
 #~ msgid "Start lesson"
 #~ msgstr "Start lesson"
 
-#: src/routes/lesson.tsx:372
-#: src/routes/today.tsx:113
-#: src/routes/today.tsx:117
+#: src/routes/lesson.tsx
+#: src/routes/today.tsx
 msgid "Start practice"
 msgstr "Start practice"
 
-#: src/routes/today.tsx:117
+#: src/routes/today.tsx
 msgid "Start the first lesson"
 msgstr "Start the first lesson"
 
 #. placeholder {0}: wrong[0]!.lesson.title
-#: src/routes/testout.tsx:99
+#: src/routes/testout.tsx
 msgid "Start with {0}"
 msgstr "Start with {0}"
 
-#: src/routes/today.tsx:87
+#: src/routes/today.tsx
 #~ msgid "Start your first lesson"
 #~ msgstr "Start your first lesson"
 
-#: src/songs/FindKey.tsx:267
+#: src/songs/FindKey.tsx
 msgid "Still listening to the song…"
 msgstr "Still listening to the song…"
 
-#: src/routes/settings.tsx:68
+#: src/routes/settings.tsx
 msgid "System"
 msgstr "System"
 
-#: src/components/TapCalibration.tsx:129
-#: src/exercises/tap-beat/TapAnswer.tsx:128
+#: src/components/TapCalibration.tsx
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Tap"
 msgstr "Tap"
 
-#: src/exercises/registry.tsx:330
+#: src/exercises/registry.tsx
 msgid "Tap {options} to hear it, then Check. Replay plays it again."
 msgstr "Tap {options} to hear it, then Check. Replay plays it again."
 
-#: src/exercises/registry.tsx:231
-#: src/exercises/registry.tsx:301
+#: src/exercises/registry.tsx
 msgid "Tap {options} to hear it, then Check. Replay plays it all again; Play tonic plays home."
 msgstr "Tap {options} to hear it, then Check. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:331
+#: src/exercises/registry.tsx
 msgid "Tap {options}. Replay plays it again."
 msgstr "Tap {options}. Replay plays it again."
 
-#: src/exercises/registry.tsx:232
-#: src/exercises/registry.tsx:302
-#: src/exercises/registry.tsx:495
+#: src/exercises/registry.tsx
 msgid "Tap {options}. Replay plays it all again; Play tonic plays home."
 msgstr "Tap {options}. Replay plays it all again; Play tonic plays home."
 
-#: src/routes/song.tsx:297
+#: src/routes/song.tsx
 msgid "Tap 1 to hear home; it's written down too, and Backspace removes it."
 msgstr "Tap 1 to hear home; it's written down too, and Backspace removes it."
 
-#: src/routes/song.tsx:287
+#: src/routes/song.tsx
 #~ msgid "Tap 1 to hear home."
 #~ msgstr "Tap 1 to hear home."
 
-#: src/exercises/registry.tsx:526
+#: src/exercises/registry.tsx
 msgid "Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home."
 msgstr "Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home."
 
-#: src/components/TapCalibration.tsx:140
+#: src/components/TapCalibration.tsx
 msgid "Tap along to the click you hear, 12 times — on the tap area or with Space."
 msgstr "Tap along to the click you hear, 12 times — on the tap area or with Space."
 
-#: src/components/TapCalibration.tsx:80
+#: src/components/TapCalibration.tsx
 #~ msgid "Tap along with 12 clicks — on the tap area or with Space."
 #~ msgstr "Tap along with 12 clicks — on the tap area or with Space."
 
-#: src/routes/practice.tsx:521
+#: src/routes/practice.tsx
 msgid "Tap anywhere to continue"
 msgstr "Tap anywhere to continue"
 
-#: src/exercises/registry.tsx:462
+#: src/exercises/registry.tsx
 msgid "Tap beat 1 of each bar"
 msgstr "Tap beat 1 of each bar"
 
-#: src/exercises/registry.tsx:462
+#: src/exercises/registry.tsx
 msgid "Tap every beat"
 msgstr "Tap every beat"
 
-#: src/exercises/registry.tsx:458
+#: src/exercises/registry.tsx
 #~ msgid "Tap Start: four clicks count you in (1, 2, 3, 4), then the groove plays. {what} Replay starts over; Play tonic plays home."
 #~ msgstr "Tap Start: four clicks count you in (1, 2, 3, 4), then the groove plays. {what} Replay starts over; Play tonic plays home."
 
-#: src/exercises/registry.tsx:458
+#: src/exercises/registry.tsx
 msgid "Tap Start: four clicks count you in (1, 2, 3, 4), then the groove plays. {what} Replay starts over."
 msgstr "Tap Start: four clicks count you in (1, 2, 3, 4), then the groove plays. {what} Replay starts over."
 
-#: src/exercises/registry.tsx:354
+#: src/exercises/registry.tsx
 msgid "Tap the major key that has these sharps or flats."
 msgstr "Tap the major key that has these sharps or flats."
 
-#: src/exercises/registry.tsx:350
+#: src/exercises/registry.tsx
 msgid "Tap the minor key that has these sharps or flats."
 msgstr "Tap the minor key that has these sharps or flats."
 
-#: src/exercises/registry.tsx:285
+#: src/exercises/registry.tsx
 msgid "Tap the name of the key with the dot; then you hear it."
 msgstr "Tap the name of the key with the dot; then you hear it."
 
-#: src/components/SoundGate.tsx:57
+#: src/components/SoundGate.tsx
 msgid "Tap to enable sound"
 msgstr "Tap to enable sound"
 
-#: src/exercises/registry.tsx:462
+#: src/exercises/registry.tsx
 msgid "Tap where each phrase ends"
 msgstr "Tap where each phrase ends"
 
-#: src/exercises/registry.tsx:527
+#: src/exercises/registry.tsx
 msgid "Tap your answer. Replay plays it all again; Play tonic plays home."
 msgstr "Tap your answer. Replay plays it all again; Play tonic plays home."
 
-#: src/routes/settings.tsx:111
+#: src/routes/settings.tsx
 msgid "Taps not calibrated yet"
 msgstr "Taps not calibrated yet"
 
-#: src/routes/learn.tsx:80
+#: src/routes/learn.tsx
 #~ msgid "Test out"
 #~ msgstr "Test out"
 
 #. placeholder {0}: course.title
-#: src/routes/learn.tsx:77
-#: src/routes/testout.tsx:27
+#: src/routes/learn.tsx
+#: src/routes/testout.tsx
 #~ msgid "Test out: {0}"
 #~ msgstr "Test out: {0}"
 
-#: src/routes/login.tsx:32
+#: src/routes/login.tsx
 msgid "That email or password is incorrect."
 msgstr "That email or password is incorrect."
 
 #. placeholder {0}: displayNoteName(answer)
-#: src/exercises/registry.tsx:288
+#: src/exercises/registry.tsx
 msgid "That key is {0}."
 msgstr "That key is {0}."
 
-#: src/routes/login.tsx:50
+#: src/routes/login.tsx
 msgid "That passkey didn't work. Use your password instead."
 msgstr "That passkey didn't work. Use your password instead."
 
-#: src/songs/FindNotes.tsx:181
+#: src/songs/FindNotes.tsx
 msgid "That's 16 notes, the most a phrase can hold here."
 msgstr "That's 16 notes, the most a phrase can hold here."
 
-#: src/components/DiatonicChords.tsx:46
+#: src/components/DiatonicChords.tsx
 msgid "The chords of C major, one on each degree of the scale: {list}. Capital numerals are major, small ones minor, ° diminished."
 msgstr "The chords of C major, one on each degree of the scale: {list}. Capital numerals are major, small ones minor, ° diminished."
 
-#: src/components/DiatonicChords.tsx:48
+#: src/components/DiatonicChords.tsx
 msgid "The chords of C major, one on each degree of the scale: {spoken}."
 msgstr "The chords of C major, one on each degree of the scale: {spoken}."
 
-#: src/exercises/registry.tsx:223
+#: src/exercises/registry.tsx
 msgid "the fifth (5)"
 msgstr "the fifth (5)"
 
-#: src/components/Keyboard.tsx:114
+#: src/components/Keyboard.tsx
 msgid "the first of the three black keys"
 msgstr "the first of the three black keys"
 
-#: src/components/Keyboard.tsx:109
+#: src/components/Keyboard.tsx
 msgid "the first of the two black keys"
 msgstr "the first of the two black keys"
 
-#: src/exercises/registry.tsx:222
+#: src/exercises/registry.tsx
 msgid "the fourth (4)"
 msgstr "the fourth (4)"
 
-#: src/components/Keyboard.tsx:118
+#: src/components/Keyboard.tsx
 msgid "the last of the three black keys"
 msgstr "the last of the three black keys"
 
-#: src/components/Keyboard.tsx:116
+#: src/components/Keyboard.tsx
 msgid "the middle one of the three black keys"
 msgstr "the middle one of the three black keys"
 
-#: src/exercises/registry.tsx:220
+#: src/exercises/registry.tsx
 msgid "the second (2)"
 msgstr "the second (2)"
 
-#: src/exercises/registry.tsx:262
+#: src/exercises/registry.tsx
 msgid "The second note was higher."
 msgstr "The second note was higher."
 
-#: src/exercises/registry.tsx:262
+#: src/exercises/registry.tsx
 msgid "The second note was lower."
 msgstr "The second note was lower."
 
-#: src/components/Keyboard.tsx:111
+#: src/components/Keyboard.tsx
 msgid "the second of the two black keys"
 msgstr "the second of the two black keys"
 
-#: src/exercises/registry.tsx:225
+#: src/exercises/registry.tsx
 msgid "the seventh ({seven})"
 msgstr "the seventh ({seven})"
 
-#: src/exercises/registry.tsx:158
+#: src/exercises/registry.tsx
 #~ msgid "the seventh (7)"
 #~ msgstr "the seventh (7)"
 
-#: src/exercises/registry.tsx:224
+#: src/exercises/registry.tsx
 msgid "the sixth ({six})"
 msgstr "the sixth ({six})"
 
-#: src/exercises/registry.tsx:157
+#: src/exercises/registry.tsx
 #~ msgid "the sixth (6)"
 #~ msgstr "the sixth (6)"
 
-#: src/exercises/registry.tsx:221
+#: src/exercises/registry.tsx
 msgid "the third ({three})"
 msgstr "the third ({three})"
 
-#: src/exercises/registry.tsx:154
+#: src/exercises/registry.tsx
 #~ msgid "the third (3)"
 #~ msgstr "the third (3)"
 
-#: src/exercises/registry.tsx:494
+#: src/exercises/registry.tsx
 msgid "These chords set a key, then its home chord rings on."
 msgstr "These chords set a key, then its home chord rings on."
 
-#: src/exercises/registry.tsx:429
+#: src/exercises/registry.tsx
 msgid "These chords set a key. Then home plays once."
 msgstr "These chords set a key. Then home plays once."
 
-#: src/exercises/registry.tsx:410
+#: src/exercises/registry.tsx
 msgid "These chords set the key. Then a short phrase plays, note by note."
 msgstr "These chords set the key. Then a short phrase plays, note by note."
 
-#: src/exercises/registry.tsx:373
+#: src/exercises/registry.tsx
 msgid "These chords set the key. Then nothing plays: it's your turn."
 msgstr "These chords set the key. Then nothing plays: it's your turn."
 
-#: src/exercises/registry.tsx:299
+#: src/exercises/registry.tsx
 msgid "These chords set the key. Then one chord plays."
 msgstr "These chords set the key. Then one chord plays."
 
-#: src/exercises/registry.tsx:229
+#: src/exercises/registry.tsx
 msgid "These chords set the key. Then one low note plays, in the bass."
 msgstr "These chords set the key. Then one low note plays, in the bass."
 
-#: src/exercises/registry.tsx:229
+#: src/exercises/registry.tsx
 msgid "These chords set the key. Then one note plays."
 msgstr "These chords set the key. Then one note plays."
 
-#: src/exercises/registry.tsx:244
+#: src/exercises/registry.tsx
 #~ msgid "These chords set the key. Then one of them plays again."
 #~ msgstr "These chords set the key. Then one of them plays again."
 
-#: src/routes/profile.tsx:338
+#: src/routes/profile.tsx
 msgid "This browser can't use passkeys."
 msgstr "This browser can't use passkeys."
 
-#: src/routes/profile.tsx:278
+#: src/routes/profile.tsx
 msgid "This device already has a passkey for your account."
 msgstr "This device already has a passkey for your account."
 
-#: src/routes/songlab.tsx:63
+#: src/routes/songlab.tsx
 msgid "This file is too big: up to 50 MB"
 msgstr "This file is too big: up to 50 MB"
 
-#: src/routes/songlab.tsx:64
+#: src/routes/songlab.tsx
 msgid "This file is too long: songs up to 10 minutes"
 msgstr "This file is too long: songs up to 10 minutes"
 
-#: src/routes/setpassword.tsx:22
+#: src/routes/setpassword.tsx
 msgid "This link has expired or was already used. Ask for a new one."
 msgstr "This link has expired or was already used. Ask for a new one."
 
-#: src/routes/practice.tsx:644
+#: src/routes/practice.tsx
 msgid "This session had {total} questions; Practise again asks {againCount}."
 msgstr "This session had {total} questions; Practise again asks {againCount}."
 
-#: src/routes/practice.tsx:648
+#: src/routes/practice.tsx
 msgid "This session had {total} questions."
 msgstr "This session had {total} questions."
 
-#: src/routes/song.tsx:352
+#: src/routes/song.tsx
 msgid "This song isn't on this device."
 msgstr "This song isn't on this device."
 
-#: src/exercises/progression-id/ProgressionAnswer.tsx:13
+#: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Three-chord"
 msgstr "Three-chord"
 
-#: src/exercises/registry.tsx:538
+#: src/exercises/registry.tsx
 msgid "Three-chord: only I, IV and V; V goes back to IV."
 msgstr "Three-chord: only I, IV and V; V goes back to IV."
 
-#: src/routes/song.tsx:174
+#: src/routes/song.tsx
 msgid "Title"
 msgstr "Title"
 
-#: src/routes/profile.tsx:344
+#: src/routes/profile.tsx
 msgid "To add a passkey, sign in again with your password first."
 msgstr "To add a passkey, sign in again with your password first."
 
-#: src/exercises/modulation/ModulationAnswer.tsx:12
+#: src/exercises/modulation/ModulationAnswer.tsx
 msgid "To the relative minor"
 msgstr "To the relative minor"
 
-#: src/exercises/registry.tsx:562
+#: src/exercises/registry.tsx
 msgid "To the relative minor: the new home is three half steps lower and sounds sad, with the same notes."
 msgstr "To the relative minor: the new home is three half steps lower and sounds sad, with the same notes."
 
-#: src/components/TabBar.tsx:12
-#: src/routes/today.tsx:32
+#: src/components/TabBar.tsx
+#: src/routes/today.tsx
 msgid "Today"
 msgstr "Today"
 
-#: src/routes/session.tsx:20
+#: src/routes/session.tsx
 msgid "Today's practice"
 msgstr "Today's practice"
 
-#: src/routes/today.tsx:99
+#: src/routes/today.tsx
 msgid "Tonic trains your ear to hear home, the note a key settles on, and every other note by where it sits from home, in any key. You start with the notes and the keyboard."
 msgstr "Tonic trains your ear to hear home, the note a key settles on, and every other note by where it sits from home, in any key. You start with the notes and the keyboard."
 
-#: src/components/Shell.tsx:165
+#: src/components/Shell.tsx
 msgid "Tonic, today"
 msgstr "Tonic, today"
 
-#: src/routes/login.tsx:32
-#: src/routes/profile.tsx:211
+#: src/routes/login.tsx
+#: src/routes/profile.tsx
 msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 
-#: src/routes/practice.tsx:737
+#: src/routes/practice.tsx
 msgid "Towards mastery: {title}"
 msgstr "Towards mastery: {title}"
 
-#: src/components/Shell.tsx:58
-#: src/components/TapCalibration.tsx:157
-#: src/router.tsx:15
-#: src/songs/FindKey.tsx:225
+#: src/components/Shell.tsx
+#: src/components/TapCalibration.tsx
+#: src/router.tsx
+#: src/songs/FindKey.tsx
 msgid "Try again"
 msgstr "Try again"
 
-#: src/routes/lesson.tsx:335
+#: src/routes/lesson.tsx
 msgid "Try it on your music"
 msgstr "Try it on your music"
 
-#: src/components/AudioCheck.tsx:47
+#: src/components/AudioCheck.tsx
 msgid "Turn Silent mode off — or use headphones."
 msgstr "Turn Silent mode off — or use headphones."
 
-#: src/components/AudioCheck.tsx:45
+#: src/components/AudioCheck.tsx
 msgid "Turn the volume up."
 msgstr "Turn the volume up."
 
-#: src/exercises/registry.tsx:270
+#: src/exercises/registry.tsx
 msgid "Two neighbouring notes play."
 msgstr "Two neighbouring notes play."
 
-#: src/exercises/registry.tsx:256
+#: src/exercises/registry.tsx
 msgid "Two notes play, one after the other."
 msgstr "Two notes play, one after the other."
 
-#: src/exercises/modulation/ModulationAnswer.tsx:12
+#: src/exercises/modulation/ModulationAnswer.tsx
 msgid "Up a fourth"
 msgstr "Up a fourth"
 
-#: src/exercises/registry.tsx:563
+#: src/exercises/registry.tsx
 msgid "Up a fourth: the new home is five half steps higher, on the old 4; only one note changes, so it sounds smooth."
 msgstr "Up a fourth: the new home is five half steps higher, on the old 4; only one note changes, so it sounds smooth."
 
-#: src/exercises/modulation/ModulationAnswer.tsx:12
+#: src/exercises/modulation/ModulationAnswer.tsx
 msgid "Up a half step"
 msgstr "Up a half step"
 
-#: src/exercises/registry.tsx:560
+#: src/exercises/registry.tsx
 msgid "Up a half step: the new home is the very next key up, a sudden lift."
 msgstr "Up a half step: the new home is the very next key up, a sudden lift."
 
-#: src/exercises/modulation/ModulationAnswer.tsx:12
+#: src/exercises/modulation/ModulationAnswer.tsx
 msgid "Up a whole step"
 msgstr "Up a whole step"
 
-#: src/exercises/registry.tsx:561
+#: src/exercises/registry.tsx
 msgid "Up a whole step: the new home is two half steps higher, a bigger lift."
 msgstr "Up a whole step: the new home is two half steps higher, a bigger lift."
 
-#: src/routes/practice.tsx:709
+#: src/routes/practice.tsx
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 
-#: src/routes/today.tsx:39
+#: src/routes/today.tsx
 msgid "Up late, {name}?"
 msgstr "Up late, {name}?"
 
-#: src/routes/today.tsx:40
+#: src/routes/today.tsx
 msgid "Up late?"
 msgstr "Up late?"
 
-#: src/routes/learn.tsx:112
+#: src/routes/learn.tsx
 msgid "Up next"
 msgstr "Up next"
 
-#: src/routes/profile.tsx:209
-#: src/routes/setpassword.tsx:36
+#: src/routes/profile.tsx
+#: src/routes/setpassword.tsx
 msgid "Use at least 12 characters."
 msgstr "Use at least 12 characters."
 
-#: src/exercises/hum/HumAnswer.tsx:74
+#: src/exercises/hum/HumAnswer.tsx
 msgid "Use the keyboard instead"
 msgstr "Use the keyboard instead"
 
-#: src/exercises/registry.tsx:241
+#: src/exercises/registry.tsx
 #~ msgid "V (built on 5)"
 #~ msgstr "V (built on 5)"
 
-#: src/exercises/registry.tsx:255
+#: src/exercises/registry.tsx
 #~ msgid "V is built on 5: hear its root in the bass."
 #~ msgstr "V is built on 5: hear its root in the bass."
 
 #. placeholder {0}: keyName(verified(song)!)
-#: src/routes/songlab.tsx:139
+#: src/routes/songlab.tsx
 #~ msgid "Verified: {0}"
 #~ msgstr "Verified: {0}"
 
-#: src/components/DronePicker.tsx:54
+#: src/components/DronePicker.tsx
 msgid "Volume"
 msgstr "Volume"
 
-#: src/routes/lesson.tsx:359
-#: src/routes/today.tsx:87
+#: src/routes/lesson.tsx
+#: src/routes/today.tsx
 #~ msgid "Warm up"
 #~ msgstr "Warm up"
 
-#: src/routes/practice.tsx:203
+#: src/routes/practice.tsx
 #~ msgid "Warm-up"
 #~ msgstr "Warm-up"
 
-#: src/routes/practice.tsx:261
+#: src/routes/practice.tsx
 msgid "Warm-up · doesn't count"
 msgstr "Warm-up · doesn't count"
 
-#: src/routes/practice.tsx:284
+#: src/routes/practice.tsx
 msgid "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 msgstr "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
 
-#: src/exercises/registry.tsx:500
+#: src/exercises/registry.tsx
 msgid "Was it {options}?"
 msgstr "Was it {options}?"
 
-#: src/exercises/registry.tsx:326
+#: src/exercises/registry.tsx
 #~ msgid "Was it {options}? Tap an answer to hear it, then Check. Replay plays it again."
 #~ msgstr "Was it {options}? Tap an answer to hear it, then Check. Replay plays it again."
 
-#: src/exercises/registry.tsx:297
+#: src/exercises/registry.tsx
 #~ msgid "Was it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
 #~ msgstr "Was it {options}? Tap an answer to hear it, then Check. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:327
+#: src/exercises/registry.tsx
 #~ msgid "Was it {options}? Tap your answer. Replay plays it again."
 #~ msgstr "Was it {options}? Tap your answer. Replay plays it again."
 
-#: src/exercises/registry.tsx:298
-#: src/exercises/registry.tsx:486
+#: src/exercises/registry.tsx
 #~ msgid "Was it {options}? Tap your answer. Replay plays it all again; Play tonic plays home."
 #~ msgstr "Was it {options}? Tap your answer. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:254
+#: src/exercises/registry.tsx
 #~ msgid "Was the second note higher or lower than the first? Tap Higher or Lower. Replay plays both notes again."
 #~ msgstr "Was the second note higher or lower than the first? Tap Higher or Lower. Replay plays both notes again."
 
-#: src/exercises/registry.tsx:259
+#: src/exercises/registry.tsx
 msgid "Was the second note higher or lower?"
 msgstr "Was the second note higher or lower?"
 
-#: src/components/Waveform.tsx:107
+#: src/components/Waveform.tsx
 msgid "Waveform"
 msgstr "Waveform"
 
-#: src/routes/testout.tsx:35
+#: src/routes/testout.tsx
 msgid "We couldn't find that course."
 msgstr "We couldn't find that course."
 
-#: src/routes/lesson.tsx:273
-#: src/routes/practice.tsx:96
+#: src/routes/lesson.tsx
+#: src/routes/practice.tsx
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."
 
 #. placeholder {0}: week.format(w.monday * 86_400_000)
-#: src/routes/profile.tsx:168
+#: src/routes/profile.tsx
 msgid "Week of {0}"
 msgstr "Week of {0}"
 
-#: src/routes/today.tsx:94
+#: src/routes/today.tsx
 msgid "Welcome to Tonic."
 msgstr "Welcome to Tonic."
 
-#: src/routes/testout.tsx:78
+#: src/routes/testout.tsx
 msgid "Where it went wrong"
 msgstr "Where it went wrong"
 
-#: src/songs/FindKey.tsx:131
+#: src/songs/FindKey.tsx
 msgid "Where's home?"
 msgstr "Where's home?"
 
-#: src/exercises/registry.tsx:305
+#: src/exercises/registry.tsx
 msgid "Which chord was it?"
 msgstr "Which chord was it?"
 
-#: src/exercises/registry.tsx:235
+#: src/exercises/registry.tsx
 msgid "Which degree was it?"
 msgstr "Which degree was it?"
 
-#: src/exercises/registry.tsx:530
+#: src/exercises/registry.tsx
 msgid "Which ending was it?"
 msgstr "Which ending was it?"
 
-#: src/exercises/registry.tsx:334
+#: src/exercises/registry.tsx
 msgid "Which kind of chord was it?"
 msgstr "Which kind of chord was it?"
 
-#: src/exercises/registry.tsx:432
+#: src/exercises/registry.tsx
 msgid "Which letter is home?"
 msgstr "Which letter is home?"
 
-#: src/exercises/registry.tsx:530
+#: src/exercises/registry.tsx
 msgid "Which loop was it?"
 msgstr "Which loop was it?"
 
-#: src/exercises/registry.tsx:350
+#: src/exercises/registry.tsx
 #~ msgid "Which major key has these sharps or flats? Tap its name."
 #~ msgstr "Which major key has these sharps or flats? Tap its name."
 
-#: src/exercises/registry.tsx:356
+#: src/exercises/registry.tsx
 msgid "Which major key is it?"
 msgstr "Which major key is it?"
 
-#: src/exercises/registry.tsx:346
+#: src/exercises/registry.tsx
 #~ msgid "Which minor key has these sharps or flats? Tap its name."
 #~ msgstr "Which minor key has these sharps or flats? Tap its name."
 
-#: src/exercises/registry.tsx:356
+#: src/exercises/registry.tsx
 msgid "Which minor key is it?"
 msgstr "Which minor key is it?"
 
-#: src/songs/FindKey.tsx:149
+#: src/songs/FindKey.tsx
 msgid "Which mode?"
 msgstr "Which mode?"
 
-#: src/exercises/registry.tsx:287
+#: src/exercises/registry.tsx
 msgid "Which note has the dot?"
 msgstr "Which note has the dot?"
 
-#: src/exercises/registry.tsx:281
+#: src/exercises/registry.tsx
 #~ msgid "Which note is the key with the dot? Tap its name; then you hear it."
 #~ msgstr "Which note is the key with the dot? Tap its name; then you hear it."
 
-#: src/exercises/registry.tsx:517
+#: src/exercises/registry.tsx
 #~ msgid "Which one was it? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home."
 #~ msgstr "Which one was it? Tap a choice to hear it, then Check. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:518
+#: src/exercises/registry.tsx
 #~ msgid "Which one was it? Tap your answer. Replay plays it all again; Play tonic plays home."
 #~ msgstr "Which one was it? Tap your answer. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:530
+#: src/exercises/registry.tsx
 msgid "Which progression was it?"
 msgstr "Which progression was it?"
 
-#: src/components/Keyboard.tsx:150
+#: src/components/Keyboard.tsx
 msgid "White key"
 msgstr "White key"
 
-#: src/components/Keyboard.tsx:115
+#: src/components/Keyboard.tsx
 msgid "white, between the first and second of the three black keys"
 msgstr "white, between the first and second of the three black keys"
 
-#: src/components/Keyboard.tsx:117
+#: src/components/Keyboard.tsx
 msgid "white, between the second and third of the three black keys"
 msgstr "white, between the second and third of the three black keys"
 
-#: src/components/Keyboard.tsx:110
+#: src/components/Keyboard.tsx
 msgid "white, between the two black keys"
 msgstr "white, between the two black keys"
 
-#: src/components/Keyboard.tsx:113
+#: src/components/Keyboard.tsx
 msgid "white, just left of the three black keys"
 msgstr "white, just left of the three black keys"
 
-#: src/components/Keyboard.tsx:108
+#: src/components/Keyboard.tsx
 msgid "white, just left of the two black keys"
 msgstr "white, just left of the two black keys"
 
-#: src/components/Keyboard.tsx:119
+#: src/components/Keyboard.tsx
 msgid "white, just right of the three black keys"
 msgstr "white, just right of the three black keys"
 
-#: src/components/Keyboard.tsx:112
+#: src/components/Keyboard.tsx
 msgid "white, just right of the two black keys"
 msgstr "white, just right of the two black keys"
 
-#: src/exercises/step-size/StepSizeAnswer.tsx:13
+#: src/exercises/step-size/StepSizeAnswer.tsx
 msgid "Whole step"
 msgstr "Whole step"
 
-#: src/exercises/registry.tsx:411
+#: src/exercises/registry.tsx
 msgid "Write the phrase in the slots, one degree per note. Tap a degree to hear it in the key and fill the next slot; tap a filled slot to change it, Backspace deletes the last. When every slot is full, tap Check. Replay plays it all again; Play tonic plays home."
 msgstr "Write the phrase in the slots, one degree per note. Tap a degree to hear it in the key and fill the next slot; tap a filled slot to change it, Backspace deletes the last. When every slot is full, tap Check. Replay plays it all again; Play tonic plays home."
 
-#: src/exercises/registry.tsx:415
+#: src/exercises/registry.tsx
 msgid "Write the phrase: {n} notes"
 msgstr "Write the phrase: {n} notes"
 
-#: src/components/AudioCheck.tsx:54
+#: src/components/AudioCheck.tsx
 msgid "Yes"
 msgstr "Yes"
 
-#: src/components/AudioCheck.tsx:54
+#: src/components/AudioCheck.tsx
 msgid "Yes, I hear it now"
 msgstr "Yes, I hear it now"
 
 #. placeholder {0}: l.abilities
-#: src/routes/today.tsx:182
+#: src/routes/today.tsx
 msgid "You can {0}."
 msgstr "You can {0}."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:190
+#: src/routes/today.tsx
 msgid "You can hear degrees {0} in any key."
 msgstr "You can hear degrees {0} in any key."
 
 #. placeholder {0}: l.degrees
 #. placeholder {1}: l.abilities
-#: src/routes/today.tsx:188
+#: src/routes/today.tsx
 msgid "You can hear degrees {0} in Dorian, and {1}."
 msgstr "You can hear degrees {0} in Dorian, and {1}."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:188
+#: src/routes/today.tsx
 msgid "You can hear degrees {0} in Dorian."
 msgstr "You can hear degrees {0} in Dorian."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:184
+#: src/routes/today.tsx
 msgid "You can hear degrees {0} in minor keys."
 msgstr "You can hear degrees {0} in minor keys."
 
 #. placeholder {0}: l.degrees
 #. placeholder {1}: l.abilities
-#: src/routes/today.tsx:186
+#: src/routes/today.tsx
 msgid "You can hear degrees {0} in Mixolydian, and {1}."
 msgstr "You can hear degrees {0} in Mixolydian, and {1}."
 
 #. placeholder {0}: l.degrees
-#: src/routes/today.tsx:186
+#: src/routes/today.tsx
 msgid "You can hear degrees {0} in Mixolydian."
 msgstr "You can hear degrees {0} in Mixolydian."
 
-#: src/songs/FindKey.tsx:242
+#: src/songs/FindKey.tsx
 msgid "You marked this song as {name}."
 msgstr "You marked this song as {name}."
 
-#: src/exercises/registry.tsx:392
+#: src/exercises/registry.tsx
 #~ msgid "Your anchor is {name}: hear it again in Profile and hum along. A few times a day and it sticks."
 #~ msgstr "Your anchor is {name}: hear it again in Profile and hum along. A few times a day and it sticks."
 
-#: src/exercises/registry.tsx:392
+#: src/exercises/registry.tsx
 msgid "Your anchor is {name}: hear it again in Settings and hum along. A few times a day and it sticks."
 msgstr "Your anchor is {name}: hear it again in Settings and hum along. A few times a day and it sticks."
 
-#: src/components/AnchorPicker.tsx:44
+#: src/components/AnchorPicker.tsx
 msgid "Your anchor note"
 msgstr "Your anchor note"
 
-#: src/components/AnswerPad.tsx:126
-#: src/exercises/Choices.tsx:96
+#: src/components/AnswerPad.tsx
+#: src/exercises/Choices.tsx
 msgid "Your answer"
 msgstr "Your answer"
 
-#: src/routes/practice.tsx:430
+#: src/routes/practice.tsx
 msgid "Your answer:"
 msgstr "Your answer:"
 
-#: src/routes/profile.tsx:207
+#: src/routes/profile.tsx
 msgid "Your current password is incorrect."
 msgstr "Your current password is incorrect."
 
-#: src/songs/FindNotes.tsx:172
+#: src/songs/FindNotes.tsx
 msgid "Your notes"
 msgstr "Your notes"
 
-#: src/routes/setpassword.tsx:51
+#: src/routes/setpassword.tsx
 msgid "Your password is set."
 msgstr "Your password is set."
 
-#: src/exercises/dictation/DictationAnswer.tsx:192
-#: src/exercises/dictation/DictationAnswer.tsx:197
+#: src/exercises/dictation/DictationAnswer.tsx
 msgid "Your phrase"
 msgstr "Your phrase"
 
-#: src/routes/profile.tsx:102
+#: src/routes/profile.tsx
 msgid "Your progress shows up here once you've practised."
 msgstr "Your progress shows up here once you've practised."
 
 #. placeholder {0}: -ms
-#: src/components/TapCalibration.tsx:148
+#: src/components/TapCalibration.tsx
 #~ msgid "Your taps land about {0} ms before the click. Saved for this device."
 #~ msgstr "Your taps land about {0} ms before the click. Saved for this device."
 
-#: src/components/TapCalibration.tsx:150
+#: src/components/TapCalibration.tsx
 #~ msgid "Your taps land about {ms} ms after the click. Saved for this device."
 #~ msgstr "Your taps land about {ms} ms after the click. Saved for this device."
 
-#: src/exercises/registry.tsx:470
+#: src/exercises/registry.tsx
 msgid "Your taps were about {ms} ms early — try holding back"
 msgstr "Your taps were about {ms} ms early — try holding back"
 
-#: src/exercises/registry.tsx:470
+#: src/exercises/registry.tsx
 msgid "Your taps were about {ms} ms late — try leaning in"
 msgstr "Your taps were about {ms} ms late — try leaning in"
 
-#: src/exercises/tap-beat/TapAnswer.tsx:169
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Your taps were steady but about {seconds} s early. If that's off, recalibrate."
 msgstr "Your taps were steady but about {seconds} s early. If that's off, recalibrate."
 
-#: src/exercises/tap-beat/TapAnswer.tsx:167
+#: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Your taps were steady but about {seconds} s late. If that's this device's delay, recalibrate."
 msgstr "Your taps were steady but about {seconds} s late. If that's this device's delay, recalibrate."
