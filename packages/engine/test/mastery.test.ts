@@ -3,7 +3,7 @@
 
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { answerWeight, HALF_WEIGHT_FROM, masteryOf } from '../src';
+import { answerWeight, HALF_WEIGHT_FROM, MASTERY_DAYS, masteryOf, MULTI_DAY_FROM, reviewOf } from '../src';
 
 const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   id: `018f0000-0000-7000-8000-${String(i).padStart(12, '0')}`,
@@ -26,6 +26,35 @@ const run = (n: number, f: (i: number) => Partial<AttemptRecord> = () => ({})) =
   Array.from({ length: n }, (_, i) => mk(i, f(i)));
 
 describe('masteryOf', () => {
+  // Answers after MULTI_DAY_FROM: on `day` days from 2026-12-10, at noon UTC (tz 0).
+  const onDays = (n: number, day: (i: number) => number) => run(n, (i) => ({ clientTs: new Date(Date.UTC(2026, 11, 10 + day(i), 12, 0, i)).toISOString() }));
+  it('passing in one sitting is not mastery: it needs answers on 3 days, any 3, not in a row', () => {
+    expect(MASTERY_DAYS).toBe(3);
+    expect(masteryOf(onDays(20, () => 0), 's', 'ear', 0)).toMatchObject({ passed: true, days: 1, mastered: false });
+    expect(masteryOf(onDays(40, (i) => (i < 20 ? 0 : 1)), 's', 'ear', 0)).toMatchObject({ passed: true, days: 2, mastered: false });
+    // Days 0, 3 and 9; the last sitting alone fills the window, the earlier days still count.
+    expect(masteryOf(onDays(24, (i) => (i < 2 ? 0 : i < 4 ? 3 : 9)), 's', 'ear', 0)).toMatchObject({ passed: true, days: 3, mastered: true });
+    expect(masteryOf(onDays(20, (i) => i % 3), 'notes', 'theory', 0).mastered).toBe(false); // other skill: no answers
+    const theory = run(20, (i) => ({ skillIds: ['notes'], key: '-', timbre: '-', clientTs: new Date(Date.UTC(2026, 11, 10 + (i % 3), 12)).toISOString() }));
+    expect(masteryOf(theory, 'notes', 'theory', 0)).toMatchObject({ days: 3, mastered: true });
+    // Days come from the device's clock: 23:30 and 00:30 local are two days.
+    const late = onDays(20, () => 0).map((a, i) => ({ ...a, clientTs: new Date(Date.UTC(2026, 11, 10, i < 10 ? 22 : 23, 30, i)).toISOString() }));
+    expect(masteryOf(late, 's', 'ear', 0).days).toBe(1);
+    expect(masteryOf(late, 's', 'ear', -60).days).toBe(2); // UTC+1
+  });
+  it('passed on answers before MULTI_DAY_FROM keeps mastery under the old rule while it still passes', () => {
+    const before = run(20, (i) => ({ clientTs: new Date(MULTI_DAY_FROM - 60_000 + i).toISOString() }));
+    expect(masteryOf(before, 's', 'ear', 0)).toMatchObject({ days: 1, mastered: true });
+    // Later misses still take it away.
+    const misses = run(5, (i) => ({ correct: false, clientTs: new Date(MULTI_DAY_FROM + 60_000 + i).toISOString() }));
+    expect(masteryOf([...before, ...misses], 's', 'ear', 0).mastered).toBe(false);
+    // Not passed before the cutoff: the new rule.
+    expect(masteryOf([...before.slice(0, 10), ...onDays(10, () => 0)], 's', 'ear', 0)).toMatchObject({ passed: true, mastered: false });
+  });
+  it('reviews start the day after a pass, so they bring the learner back for the days mastery needs', () => {
+    const day1 = Math.floor(Date.UTC(2026, 11, 10) / 86_400_000);
+    expect(reviewOf(onDays(20, () => 0), 's', 0).dueDay).toBe(day1 + 1);
+  });
   it('theory class ignores keys and timbres', () => {
     const a = run(20, () => ({ skillIds: ['notes.naturals'], key: '-', timbre: '-' }));
     expect(masteryOf(a, 'notes.naturals', 'theory').mastered).toBe(true);
@@ -43,13 +72,13 @@ describe('masteryOf', () => {
     const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString(); // after HALF_WEIGHT_FROM
     const two = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '5'] }, clientTs: at(i) });
     const seven = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '2', '3', '4', '5', '6', '7'] }, clientTs: at(i) });
-    expect(masteryOf(run(20, two), one)).toMatchObject({ trials: 10, mastered: false });
-    expect(masteryOf(run(40, two), one)).toMatchObject({ trials: 20, accuracy: 1, mastered: true });
+    expect(masteryOf(run(20, two), one)).toMatchObject({ trials: 10, passed: false });
+    expect(masteryOf(run(40, two), one)).toMatchObject({ trials: 20, accuracy: 1, passed: true });
     // 4 wrong of 40 two-choice is 90%; the same 4 among 20 seven-choice answers is 80%.
-    expect(masteryOf(run(40, (i) => ({ ...two(i), correct: i >= 4 })), one)).toMatchObject({ accuracy: 0.9, mastered: true });
-    expect(masteryOf(run(20, (i) => ({ ...seven(i), correct: i >= 4 })), one)).toMatchObject({ accuracy: 0.8, mastered: false });
+    expect(masteryOf(run(40, (i) => ({ ...two(i), correct: i >= 4 })), one)).toMatchObject({ accuracy: 0.9, passed: true });
+    expect(masteryOf(run(20, (i) => ({ ...seven(i), correct: i >= 4 })), one)).toMatchObject({ accuracy: 0.8, passed: false });
     // Two-choice answers, then 20 among seven: only the seven-choice ones are left in the window.
-    expect(masteryOf(run(40, (i) => (i < 20 ? { ...two(i), correct: false } : seven(i))), one)).toMatchObject({ trials: 20, accuracy: 1, mastered: true });
+    expect(masteryOf(run(40, (i) => (i < 20 ? { ...two(i), correct: false } : seven(i))), one)).toMatchObject({ trials: 20, accuracy: 1, passed: true });
     expect(masteryOf(run(40, (i) => (i % 2 ? seven(i) : two(i))), one).trials).toBe(20);
   });
   it('only two-degree degree-id picks count half: not hum, not dictation, not a two-degree pick logged before the change', () => {

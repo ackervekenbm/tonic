@@ -67,17 +67,17 @@ function Learn() {
               <p className="text-muted">{course.summary}</p>
               {skipped && (
                 <p className="mt-2 text-sm font-medium">
-                  <Trans>Done by test-out</Trans>
+                  <Trans>Skipped ahead</Trans>
                 </p>
               )}
               {canTestOut && (
                 <Link
                   to="/test-out/$courseId"
                   params={{ courseId: course.id }}
-                  aria-label={t`Test out: ${course.title}`}
+                  aria-label={t`Skip ahead: ${course.title}`}
                   className={`${btn} mt-3 bg-raised ring-1 ring-line hover:bg-line`}
                 >
-                  <Trans>Test out</Trans>
+                  <Trans>Skip ahead</Trans>
                 </Link>
               )}
               <ul className="mt-4 grid gap-3">
@@ -88,7 +88,8 @@ function Learn() {
                   const trials = lesson.skills.map((s) => mastery.get(s)).filter((m) => m && m.trials >= MIN_TRIALS);
                   const pct = trials.length ? Math.round((trials.reduce((n, m) => n + m!.accuracy, 0) / trials.length) * 100) : null;
                   const done = isLessonDone(lesson, mastery, seen, testedOut, practiced);
-                  const progress = done
+                  // Passed but not yet answered on enough days: a nearly full ring, not a full one.
+                  const progress = done && (mastered === lesson.skills.length || skipped)
                     ? 1
                     : !answered || !lesson.skills.length
                       ? 0
@@ -123,7 +124,11 @@ function Learn() {
                           ) : !answered ? (
                             !skipped && <Trans>Not started</Trans>
                           ) : done && lesson.skills.length && !skipped ? (
-                            <Trans>Mastered</Trans>
+                            mastered === lesson.skills.length ? (
+                              <Trans>Mastered</Trans>
+                            ) : (
+                              <Trans>Passed · come back another day to master it</Trans>
+                            )
                           ) : pct === null ? (
                             <Trans>Practised</Trans>
                           ) : (

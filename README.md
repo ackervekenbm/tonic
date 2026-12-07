@@ -23,7 +23,7 @@ trains your ear a few minutes a day.
 - 🎧 **Song lab.** Open a song you own to loop it, slow it down, and find its key and notes. The audio stays on your device.
 - 🥁 **Rhythm.** Tap the beat and beat 1, calibrated to your device.
 - 📈 **Progress as abilities.** Rings fill as skills are mastered, and reviews come back when they're due. No streaks.
-- ⏭️ **Test out.** Already know a course? Pass a 20-question test and skip it.
+- ⏭️ **Skip ahead.** Already know a course? Get 18 of 20 questions right and it counts as done.
 - 📱 **Made for the phone.** Install it to your home screen, and practise offline; it syncs when you're back.
 - 🔑 **Your own password, or a passkey.** An invite link lets you pick your password; passkeys sign in with your fingerprint, face or device PIN.
 
@@ -55,7 +55,7 @@ Lessons end with a task to try in the Song lab on music you know.
 - **Any key, four sounds.** The key changes from question to question. Each skill starts on piano (real samples);
   synth, organ and pluck join once it's going well.
 - **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself.
-- **Mastery** means 20 recent answers, 9 in 10 right, in four keys and two sounds.
+- **Mastery** means 20 recent answers, 9 in 10 right, in four keys and two sounds, with the skill practised on three different days. Passing in one sitting opens the next lesson; reviews bring you back for the other days.
 - **Profile** shows your skills by course, a practice calendar and weekly accuracy.
 - **Settings** (this device): note names, light or dark, your anchor note and tap calibration.
 - **Keyboard shortcuts** on a computer: 1–7 to answer, Space to replay, T for the tonic, Enter to go on, Esc to leave.

@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import type { AttemptRecord } from '@tonic/shared';
-import { byTimeThenId, counts, masteryOf, weightedAccuracy } from './mastery';
+import { byTimeThenId, counts, localDay, masteryOf, weightedAccuracy } from './mastery';
 
 export const INTERVALS_DAYS = [1, 3, 7, 14, 30, 60];
 
@@ -11,9 +11,6 @@ export interface Review {
   dueDay: number | null;
 }
 
-// shortcut: past attempts use today's UTC offset, so a daylight-saving change can move a late-evening attempt to the next day; store the offset per attempt if that matters
-/** Local day number of a timestamp (tzOffsetMin = Date#getTimezoneOffset). */
-export const localDay = (ms: number, tzOffsetMin: number) => Math.floor((ms - tzOffsetMin * 60_000) / 86_400_000);
 const dayOf = (a: AttemptRecord, tzOffsetMin: number) => localDay(Date.parse(a.clientTs), tzOffsetMin);
 
 /** Spaced-review state of a skill; days are local day numbers (tzOffsetMin = Date#getTimezoneOffset). */
@@ -27,7 +24,8 @@ export function reviewOf(attempts: readonly AttemptRecord[], skillId: string, tz
     const today = mine.slice(i, end);
     if (review.dueDay === null) {
       // 40 answers always fill masteryOf's window: every answer weighs at least 0.5.
-      if (masteryOf(mine.slice(Math.max(0, end - 40), end), skillId).mastered) review.dueDay = day + 1;
+      // Reviews start the day after a pass, so they bring the learner back on the days mastery needs.
+      if (masteryOf(mine.slice(Math.max(0, end - 40), end), skillId).passed) review.dueDay = day + 1;
     } else {
       const acc = weightedAccuracy(today);
       // Before dueDay only a miss (>=3 attempts, <80%) counts, so daily practice elsewhere can't postpone or advance review.
