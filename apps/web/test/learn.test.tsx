@@ -42,7 +42,7 @@ const mastered = (skillId: string, n = 20, templateId = 'deg-1-5-major'): Attemp
     timbre: i % 4 < 2 ? 'piano' : 'synth',
     correct: true,
     selfGrade: null,
-    clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
+    clientTs: new Date(1_700_000_000_000 + Math.floor(i / 7) * 86_400_000 + i * 1000).toISOString(), // over 3 days
   })) as unknown as AttemptRecord[];
 
 // Notes & keyboard mastered, so Finding home is where the learner is.
@@ -179,7 +179,7 @@ describe('today names skills that are not degrees by their titles', () => {
 
   it('the next skill to master: "Name the white keys", not a degree', async () => {
     await open('/', mastered('notes.naturals', 1, 'name-naturals'));
-    expect(screen.getByText(/^Next: Name the white keys — 1 of 20 answers/)).toBeInTheDocument();
+    expect(screen.getByText('Next: Name the white keys — 1 of 20 answers, 1 of 3 days')).toBeInTheDocument();
   });
 
   it('a mastered mode.major-minor lesson reads "You can tell major from minor."; minor key signatures read as a skill too', async () => {

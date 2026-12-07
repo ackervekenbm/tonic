@@ -4,7 +4,7 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { localDay, practiceDays, weekDays } from '@tonic/engine';
+import { localDay, MASTERY_DAYS, practiceDays, weekDays } from '@tonic/engine';
 import { useMemo, useState } from 'react';
 import { skillDegree } from '../lib/degree';
 import { useSession } from '../lib/auth';
@@ -58,6 +58,7 @@ function Today() {
   const nextDegree = nextSkill && skillDegree(nextSkill);
   const nextTitle = nextSkill && titleOf(nextSkill);
   const nextTrials = Math.min(20, mastery.get(nextSkill ?? '')?.trials ?? 0);
+  const nextDays = Math.min(MASTERY_DAYS, mastery.get(nextSkill ?? '')?.days ?? 0);
   // Review Focus 1: someone already practising a later course likely knows the one the next lesson is in.
   const courseAt = content.courses.findIndex((c) => c.lessons.includes(lessonId));
   const skipCourse = content.courses[courseAt];
@@ -170,9 +171,23 @@ function Today() {
         </div>
       )}
       {loaded && !welcome && nextSkill && (
-        <p className="mt-6 text-muted">
-          {nextDegree ? <Trans>Next: master degree {nextDegree} — {nextTrials} of 20 answers</Trans> : <Trans>Next: {nextTitle} — {nextTrials} of 20 answers</Trans>}
-        </p>
+        <div className="mt-6 text-muted">
+          <p>
+            {nextDegree ? (
+              <Trans>
+                Next: master degree {nextDegree} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days
+              </Trans>
+            ) : (
+              <Trans>
+                Next: {nextTitle} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days
+              </Trans>
+            )}
+          </p>
+          {/* What mastered means, said where the count is (issue #144). */}
+          <p className="mt-1 text-sm">
+            <Trans>Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days.</Trans>
+          </p>
+        </div>
       )}
       {lines.length > 0 && (
         <ul className="mt-10 grid gap-2 text-muted">
