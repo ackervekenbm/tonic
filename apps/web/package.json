@@ -9,7 +9,7 @@
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc -p .",
-    "extract": "lingui extract"
+    "extract": "lingui extract --clean"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.29",
