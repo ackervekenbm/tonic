@@ -150,7 +150,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   Passkeys check the `BASE_URL` origin, so to try them in dev use the built
   server (`pnpm build` + the API) or set `BASE_URL` to the Vite origin.
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
-  extract` after changing UI text), Tailwind tokens. Attempts are written to a
+  extract` after changing UI text; `--clean` drops messages no longer in the code; the catalog keeps each message's files but no line numbers, `lineNumbers: false` in
+  `lingui.config.ts`, so it only changes when messages do), Tailwind tokens. Attempts are written to a
   per-user IndexedDB log first and synced to the API (`src/sync/`; records the server rejects on their own are set aside, `synced: 2`, and counted in Profile → Account); mastery is
   computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (practised skills only, folded by course, rings by `skillProgress` in `useMastery.ts`; `src/progress/history.ts`: practice calendar (`components/PracticeCalendar.tsx`: from the week of the first answer, 4 to 12 weeks, fixed-size
   cells with month and Mon/Wed/Fri cues, each day's count its tooltip, one picture for assistive tech described by

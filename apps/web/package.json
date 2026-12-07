@@ -9,7 +9,7 @@
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc -p .",
-    "extract": "lingui extract"
+    "extract": "lingui extract --clean"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.29",
@@ -33,6 +33,7 @@
     "@lingui/babel-plugin-lingui-macro": "6.12.0",
     "@lingui/cli": "6.12.0",
     "@lingui/conf": "6.12.0",
+    "@lingui/format-po": "6.12.0",
     "@lingui/vite-plugin": "6.12.0",
     "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/vite": "4.3.5",
