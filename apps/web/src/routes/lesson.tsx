@@ -4,7 +4,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { arrangement, bassHome, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
-import { Play } from 'lucide-react';
+import { ArrowLeft, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
 import { CircleOfFifths } from '../components/CircleOfFifths';
@@ -281,8 +281,9 @@ function LessonPage({ lessonId }: { lessonId: string }) {
     // Any tap on the page unlocks audio too, so the first key pressed on a keyboard figure sounds: on pointerdown, before
     // the key plays (enough on desktop), and again on click, which is what unlocks on a touch screen.
     <article className="pt-6 lg:pt-0" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
-      <Link to="/learn" className="-ml-1 inline-flex h-11 items-center px-1 text-sm font-medium text-muted hover:text-fg">
-        <Trans>Back to Learn</Trans>
+      <Link to="/learn" className="-ml-1 inline-flex h-11 items-center gap-2 px-1 text-sm text-muted hover:text-fg">
+        <ArrowLeft aria-hidden className="size-4" />
+        <Trans>Learn</Trans>
       </Link>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight text-balance">{lesson.title}</h1>
       <div className="mt-8 grid gap-6">
