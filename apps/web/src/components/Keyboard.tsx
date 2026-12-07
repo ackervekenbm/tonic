@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { useLingui } from '@lingui/react/macro';
-import { degreeLabel, MODE_OFFSETS, noteName, type Degree, type Key, type Timbre } from '@tonic/engine';
+import { degreeLabel, MODE_OFFSETS, noteName, NOW_DURATION, type Degree, type Key, type Timbre } from '@tonic/engine';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { audio } from '../lib/audio';
@@ -119,8 +119,16 @@ export function Keyboard({
       t`white, just right of the three black keys`,
     ][m % 12]!;
 
+  // The pressed key is outlined while its note sounds (playNow's length), and a phone that can vibrates briefly.
+  const [sounding, setSounding] = useState<number>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const press = (m: number) => {
     if (playOnPress) audio.playNow(m, timbre);
+    setSounding(m);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSounding(undefined), NOW_DURATION * 1000);
+    navigator.vibrate?.(10);
     onKey?.(m);
   };
   const move = (m: number) => {
@@ -164,11 +172,12 @@ export function Keyboard({
           e.preventDefault();
         }}
         data-lit={isLit || undefined}
+        data-sounding={sounding === m || undefined}
         className={`flex flex-col items-center justify-end gap-1 pb-2 text-xs font-medium select-none ${
           black
             ? 'absolute top-0 z-10 h-3/5 rounded-b-md bg-key-black text-key-white'
             : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-key-white text-key-black ring-1 ring-black/15'
-        } ${isLit && black ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : ''} ${isLit && d ? 'text-on-degree' : ''}`}
+        } ${sounding === m && black ? 'ring-4 ring-accent ring-offset-2 ring-offset-bg' : isLit && black ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : ''} ${isLit && d ? 'text-on-degree' : ''}`}
         style={{
           touchAction: 'manipulation',
           ...(black ? { left: `calc(${(wi / whites.length) * 100}% - 0.9rem)`, width: '1.8rem' } : {}),
@@ -176,7 +185,9 @@ export function Keyboard({
         }}
       >
         {/* A lit white key's outline frames only the part below the black keys, so it never turns L-shaped. */}
-        {isLit && !black && <span aria-hidden className="pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ring-key-black" />}
+        {(isLit || sounding === m) && !black && (
+          <span aria-hidden className={`pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ${sounding === m ? 'ring-accent' : 'ring-key-black'}`} />
+        )}
         {marked === m && <span aria-hidden className="size-2 rounded-full bg-current" />}
         {labels === 'names' && !black && <span aria-hidden>{nameOf(m)}</span>}
         {labels === 'names' && black && blackNames && (

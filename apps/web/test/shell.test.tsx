@@ -155,7 +155,7 @@ describe('app shell', () => {
   it('a test-out is full-screen: no shell behind it to tab into', async () => {
     auth.set(signedIn('ana-testout'));
     renderAt('/test-out/notes-keyboard', async () => emptyPage());
-    expect(await screen.findByRole('heading', { name: 'Notes & keyboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Skip ahead: Notes & keyboard' })).toBeInTheDocument();
     for (const name of [/^today$/i, /^song lab$/i, /^profile$/i, /skip to content/i])
       expect(screen.queryByRole('link', { name })).toBeNull();
   });

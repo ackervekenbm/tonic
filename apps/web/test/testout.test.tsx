@@ -103,7 +103,7 @@ describe('test out', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     pin('1');
     await open('/test-out/finding-home');
-    expect(screen.getByRole('heading', { name: 'Finding home' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Skip ahead: Finding home' })).toBeInTheDocument();
     await runThrough();
     expect(records).toHaveLength(20);
     const runs = new Set((records as AttemptRecord[]).map((a) => a.params.testOut));

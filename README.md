@@ -23,7 +23,7 @@ trains your ear a few minutes a day.
 - 🎧 **Song lab.** Open a song you own to loop it, slow it down, and find its key and notes. The audio stays on your device.
 - 🥁 **Rhythm.** Tap the beat and beat 1, calibrated to your device.
 - 📈 **Progress as abilities.** Rings fill as skills are mastered, and reviews come back when they're due. No streaks.
-- ⏭️ **Test out.** Already know a course? Pass a 20-question test and skip it.
+- ⏭️ **Skip ahead.** Already know a course? Get 18 of 20 questions right and it counts as done.
 - 📱 **Made for the phone.** Install it to your home screen, and practise offline; it syncs when you're back.
 - 🔑 **Your own password, or a passkey.** An invite link lets you pick your password; passkeys sign in with your fingerprint, face or device PIN.
 

@@ -128,11 +128,11 @@ describe('today', () => {
 
   it('a learner with only Finding home attempts is offered to test out of Notes & keyboard; a new user is not', async () => {
     await open('/', mastered('degree.1.major'));
-    expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Test out' })).toHaveAttribute('href', '/test-out/notes-keyboard');
-    expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Test out' })).toHaveClass('min-h-11'); // a 44 px target
+    expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveAttribute('href', '/test-out/notes-keyboard');
+    expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveClass('min-h-11'); // a 44 px target
     cleanup();
     await open('/');
-    expect(screen.queryByRole('link', { name: /Test out/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Skip ahead/ })).toBeNull();
   });
 
   it('after a failed test-out the first lesson still starts on its theory page', async () => {
@@ -318,18 +318,18 @@ describe('learn', () => {
     expect(lessonLinks().slice(43).map((a) => a.getAttribute('href'))).toEqual(
       ['real-workflow', 'real-modulation', 'real-transcribe', 'real-analyser'].map((id) => `/learn/${id}`),
     );
-    expect(screen.getByRole('link', { name: 'Test out: Real songs' })).toHaveAttribute('href', '/test-out/real-songs');
+    expect(screen.getByRole('link', { name: 'Skip ahead: Real songs' })).toHaveAttribute('href', '/test-out/real-songs');
     expect(lessonLinks().slice(36, 43).map((a) => a.getAttribute('href'))).toEqual(
       ['chords-quality', 'chords-diatonic', 'chords-loops', 'chords-cadences', 'chords-borrowed', 'chords-rhythm', 'chords-song-lab'].map((id) => `/learn/${id}`),
     );
-    expect(screen.getByRole('link', { name: 'Test out: Chords & progressions' })).toHaveAttribute('href', '/test-out/chords');
+    expect(screen.getByRole('link', { name: 'Skip ahead: Chords & progressions' })).toHaveAttribute('href', '/test-out/chords');
     expect(lessonLinks().slice(23, 36).map((a) => a.getAttribute('href'))).toEqual(
       [
         'minor-what', 'minor-1-b3-5', 'minor-all', 'minor-two-sevens', 'minor-relative-parallel', 'minor-parallel', 'minor-major-or-minor',
         'minor-pentatonic-blues', 'modes-aeolian', 'modes-mixolydian', 'modes-dorian', 'modes-which', 'minor-song-lab',
       ].map((id) => `/learn/${id}`),
     );
-    expect(screen.getByRole('link', { name: 'Test out: Minor & modes' })).toHaveAttribute('href', '/test-out/minor-modes');
+    expect(screen.getByRole('link', { name: 'Skip ahead: Minor & modes' })).toHaveAttribute('href', '/test-out/minor-modes');
     expect(lessonLinks().slice(14, 23).map((a) => a.getAttribute('href'))).toEqual(
       ['mel-first-phrases', 'mel-intervals', 'mel-pentatonic', 'mel-longer', 'mel-9-12', 'mel-long', 'rhythm-downbeat', 'rhythm-phrase-ends', 'mel-anchors'].map((id) => `/learn/${id}`),
     );
@@ -393,18 +393,18 @@ describe('learn', () => {
     expect(screen.getByText(/does the analyser agree\?/)).toBeInTheDocument();
   });
 
-  it('offers "Test out" per course until it is done; a passed run shows "Done by test-out" instead of "Not started"', async () => {
+  it('offers "Skip ahead" per course until it is done; a passed run shows "Skipped ahead" instead of "Not started"', async () => {
     await open('/learn');
     openAll();
-    expect(screen.getByRole('link', { name: 'Test out: Notes & keyboard' })).toHaveAttribute('href', '/test-out/notes-keyboard');
-    expect(screen.getByRole('link', { name: 'Test out: Finding home' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Skip ahead: Notes & keyboard' })).toHaveAttribute('href', '/test-out/notes-keyboard');
+    expect(screen.getByRole('link', { name: 'Skip ahead: Finding home' })).toBeInTheDocument();
     cleanup();
     await open('/learn', testedOut);
     openAll();
-    expect(screen.getByText('Done by test-out')).toBeInTheDocument();
+    expect(screen.getByText('Skipped ahead')).toBeInTheDocument();
     const black = screen.getByRole('link', { name: 'Name the black keys' }).closest('li')!; // done by the test-out: a full ring
     expect(Number(black.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(0);
-    expect(screen.queryByRole('link', { name: 'Test out: Notes & keyboard' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Skip ahead: Notes & keyboard' })).toBeNull();
     expect(screen.getAllByText('Not started')).toHaveLength(43); // only Finding home's, Melody's, Minor & modes', Chords & progressions' and Real songs' lessons
   });
 

@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const calls = vi.hoisted(() => [] as string[]);
@@ -108,6 +108,23 @@ describe('Keyboard', () => {
     expect(screen.getByRole('group', { name: 'Keyboard' })).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(24);
     expect(screen.getAllByRole('button').filter((b) => b.className.includes('absolute'))).toHaveLength(10);
+  });
+
+  it('outlines the pressed key while its note sounds', () => {
+    vi.useFakeTimers();
+    try {
+      render(ui({ playOnPress: true }));
+      const [c, cs] = screen.getAllByRole('button').filter((b) => /^C/.test(b.getAttribute('aria-label')!));
+      fireEvent.pointerDown(c!, { button: 0 });
+      expect(c).toHaveAttribute('data-sounding');
+      fireEvent.pointerDown(cs!, { button: 0 });
+      expect(c).not.toHaveAttribute('data-sounding');
+      expect(cs).toHaveAttribute('data-sounding');
+      act(() => vi.advanceTimersByTime(600));
+      expect(cs).not.toHaveAttribute('data-sounding');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('names black keys with both spellings, in either notation', () => {
