@@ -211,7 +211,7 @@ describe('staging other kinds', () => {
 });
 
 const ALL = ['piano', 'synth', 'organ', 'pluck'] as const;
-const at = (trials: number, accuracy: number) => ({ trials, accuracy, keys: 2, timbres: 1, mastered: false });
+const at = (trials: number, accuracy: number) => ({ trials, accuracy, keys: 2, timbres: 1, passed: false, days: 1, mastered: false });
 // `right` of `total` answers on `skill`, all on piano (a learner before staging widens).
 const answers = (templateId: string, skill: string, total: number, right: number) =>
   master(templateId, [skill]).slice(0, total).map((a, i) => ({ ...a, timbre: 'piano' as const, correct: i < right }));

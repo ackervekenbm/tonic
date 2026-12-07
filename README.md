@@ -55,7 +55,7 @@ Lessons end with a task to try in the Song lab on music you know.
 - **Any key, four sounds.** The key changes from question to question. Each skill starts on piano (real samples);
   synth, organ and pluck join once it's going well.
 - **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself.
-- **Mastery** means 20 recent answers, 9 in 10 right, in four keys and two sounds.
+- **Mastery** means 20 recent answers, 9 in 10 right, in four keys and two sounds, with the skill practised on three different days. Passing in one sitting opens the next lesson; reviews bring you back for the other days.
 - **Profile** shows your skills by course, a practice calendar and weekly accuracy.
 - **Settings** (this device): note names, light or dark, your anchor note and tap calibration.
 - **Keyboard shortcuts** on a computer: 1–7 to answer, Space to replay, T for the tonic, Enter to go on, Esc to leave.

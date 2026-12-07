@@ -72,7 +72,7 @@ msgstr "{beat} of {total}"
 #~ msgid "{correct} of {total} correct this session"
 #~ msgstr "{correct} of {total} correct this session"
 
-#: src/routes/practice.tsx:694
+#: src/routes/practice.tsx:695
 msgid "{correct} of {total} right this session"
 msgstr "{correct} of {total} right this session"
 
@@ -483,11 +483,11 @@ msgstr "Answer Find the key yourself, then Check: does the analyser agree? If it
 #~ msgid "Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far."
 #~ msgstr "Answer it 20 times, 9 in 10 right, to master it: {trials} answers so far."
 
-#: src/routes/practice.tsx:746
+#: src/routes/practice.tsx:747
 msgid "Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far."
 msgstr "Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far."
 
-#: src/routes/practice.tsx:748
+#: src/routes/practice.tsx:749
 msgid "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
 msgstr "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
 
@@ -1191,7 +1191,7 @@ msgstr "Hum your anchor note ({name})"
 msgid "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 msgstr "Hum your anchor, out loud or quietly, then tap Reveal to hear it. Not able to hum? Use the keyboard instead and tap the key you remember. No microphone listens: grade yourself honestly, Nailed it, Close or Missed."
 
-#: src/routes/practice.tsx:701
+#: src/routes/practice.tsx:702
 msgid "Hummed {hummed}: {nailed} nailed, {close} close"
 msgstr "Hummed {hummed}: {nailed} nailed, {close} close"
 
@@ -1424,8 +1424,8 @@ msgstr "Mark {0} as verified"
 msgid "Marked key: {0}"
 msgstr "Marked key: {0}"
 
-#: src/routes/learn.tsx:126
-#: src/routes/practice.tsx:728
+#: src/routes/learn.tsx:128
+#: src/routes/practice.tsx:729
 #: src/routes/profile.tsx:144
 msgid "Mastered"
 msgstr "Mastered"
@@ -1521,11 +1521,11 @@ msgstr "Nailed it: that was degree {label}."
 msgid "Nailed it: that was your anchor, {name}."
 msgstr "Nailed it: that was your anchor, {name}."
 
-#: src/routes/practice.tsx:752
+#: src/routes/practice.tsx:758
 msgid "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
 msgstr "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
 
-#: src/routes/practice.tsx:750
+#: src/routes/practice.tsx:756
 msgid "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
 msgstr "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
 
@@ -1537,7 +1537,7 @@ msgstr "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to mast
 #~ msgid "Nearly there: answer it in another key to master it."
 #~ msgstr "Nearly there: answer it in another key to master it."
 
-#: src/routes/practice.tsx:754
+#: src/routes/practice.tsx:760
 msgid "Nearly there: answer it in another sound to master it."
 msgstr "Nearly there: answer it in another sound to master it."
 
@@ -1557,7 +1557,7 @@ msgstr "New skill mastered!"
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
 
-#: src/routes/practice.tsx:715
+#: src/routes/practice.tsx:716
 msgid "Next review in {dueIn} days"
 msgstr "Next review in {dueIn} days"
 
@@ -1649,12 +1649,12 @@ msgstr "Not quite: it was {said}"
 msgid "Not quite: this song is in {name}."
 msgstr "Not quite: this song is in {name}."
 
-#: src/routes/learn.tsx:106
+#: src/routes/learn.tsx:107
 msgid "Not read yet"
 msgstr "Not read yet"
 
-#: src/routes/learn.tsx:122
-#: src/routes/learn.tsx:124
+#: src/routes/learn.tsx:123
+#: src/routes/learn.tsx:125
 msgid "Not started"
 msgstr "Not started"
 
@@ -1762,9 +1762,17 @@ msgstr "Open a song you own. The audio stays on this device: only its title and 
 msgid "Open the Song lab"
 msgstr "Open the Song lab"
 
+#: src/routes/learn.tsx:130
+msgid "Passed · come back another day to master it"
+msgstr "Passed · come back another day to master it"
+
 #: src/routes/testout.tsx:62
 msgid "Passed: {title} is done"
 msgstr "Passed: {title} is done"
+
+#: src/routes/practice.tsx:752
+msgid "Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far."
+msgstr "Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far."
 
 #: src/routes/profile.tsx:301
 msgid "Passkey"
@@ -1883,11 +1891,11 @@ msgstr "Practice takes don't count: your first take is your answer."
 msgid "Practise again"
 msgstr "Practise again"
 
-#: src/routes/learn.tsx:128
+#: src/routes/learn.tsx:133
 msgid "Practised"
 msgstr "Practised"
 
-#: src/routes/learn.tsx:130
+#: src/routes/learn.tsx:135
 msgid "Practised · {pct}% right recently"
 msgstr "Practised · {pct}% right recently"
 
@@ -1911,8 +1919,8 @@ msgstr "Profile"
 msgid "Progress"
 msgstr "Progress"
 
-#: src/routes/learn.tsx:106
-#: src/routes/learn.tsx:122
+#: src/routes/learn.tsx:107
+#: src/routes/learn.tsx:123
 msgid "Read"
 msgstr "Read"
 
@@ -1970,11 +1978,11 @@ msgstr "Replay"
 msgid "Reveal"
 msgstr "Reveal"
 
-#: src/routes/practice.tsx:715
+#: src/routes/practice.tsx:716
 msgid "Review due today"
 msgstr "Review due today"
 
-#: src/routes/practice.tsx:715
+#: src/routes/practice.tsx:716
 msgid "Review due tomorrow"
 msgstr "Review due tomorrow"
 
@@ -2472,7 +2480,7 @@ msgstr "Tonic, today"
 msgid "Too many attempts. Wait a minute and try again."
 msgstr "Too many attempts. Wait a minute and try again."
 
-#: src/routes/practice.tsx:736
+#: src/routes/practice.tsx:737
 msgid "Towards mastery: {title}"
 msgstr "Towards mastery: {title}"
 
@@ -2527,7 +2535,7 @@ msgstr "Up a whole step"
 msgid "Up a whole step: the new home is two half steps higher, a bigger lift."
 msgstr "Up a whole step: the new home is two half steps higher, a bigger lift."
 
-#: src/routes/practice.tsx:708
+#: src/routes/practice.tsx:709
 msgid "Up from {from}% to {pct}%"
 msgstr "Up from {from}% to {pct}%"
 
@@ -2539,7 +2547,7 @@ msgstr "Up late, {name}?"
 msgid "Up late?"
 msgstr "Up late?"
 
-#: src/routes/learn.tsx:111
+#: src/routes/learn.tsx:112
 msgid "Up next"
 msgstr "Up next"
 
