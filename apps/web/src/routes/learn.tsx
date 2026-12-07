@@ -67,17 +67,17 @@ function Learn() {
               <p className="text-muted">{course.summary}</p>
               {skipped && (
                 <p className="mt-2 text-sm font-medium">
-                  <Trans>Done by test-out</Trans>
+                  <Trans>Skipped ahead</Trans>
                 </p>
               )}
               {canTestOut && (
                 <Link
                   to="/test-out/$courseId"
                   params={{ courseId: course.id }}
-                  aria-label={t`Test out: ${course.title}`}
+                  aria-label={t`Skip ahead: ${course.title}`}
                   className={`${btn} mt-3 bg-raised ring-1 ring-line hover:bg-line`}
                 >
-                  <Trans>Test out</Trans>
+                  <Trans>Skip ahead</Trans>
                 </Link>
               )}
               <ul className="mt-4 grid gap-3">

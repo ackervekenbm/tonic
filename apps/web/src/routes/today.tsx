@@ -127,7 +127,7 @@ function Today() {
       {loaded && offerTestOut && (
         <p className="mt-2">
           <Link to="/test-out/$courseId" params={{ courseId: skipCourse.id }} className="inline-flex min-h-11 items-center text-muted underline">
-            <Trans>Already know {skipTitle}? Test out</Trans>
+            <Trans>Already know {skipTitle}? Skip ahead</Trans>
           </Link>
         </p>
       )}

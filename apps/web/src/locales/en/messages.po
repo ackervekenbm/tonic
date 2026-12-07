@@ -464,10 +464,14 @@ msgid "All songs"
 msgstr "All songs"
 
 #: src/routes/today.tsx:130
-msgid "Already know {skipTitle}? Test out"
-msgstr "Already know {skipTitle}? Test out"
+msgid "Already know {skipTitle}? Skip ahead"
+msgstr "Already know {skipTitle}? Skip ahead"
 
-#: src/routes/testout.tsx:126
+#: src/routes/today.tsx:130
+#~ msgid "Already know {skipTitle}? Test out"
+#~ msgstr "Already know {skipTitle}? Test out"
+
+#: src/routes/testout.tsx:128
 msgid "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 msgstr "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 
@@ -855,8 +859,8 @@ msgid "Diminished: minor with the top note a half step lower too, tense."
 msgstr "Diminished: minor with the top note a half step lower too, tense."
 
 #: src/routes/learn.tsx:70
-msgid "Done by test-out"
-msgstr "Done by test-out"
+#~ msgid "Done by test-out"
+#~ msgstr "Done by test-out"
 
 #: src/exercises/progression-id/ProgressionAnswer.tsx:13
 msgid "Doo-wop"
@@ -1617,7 +1621,7 @@ msgstr "Not enough space on this device for this song."
 msgid "Not found"
 msgstr "Not found"
 
-#: src/routes/testout.tsx:132
+#: src/routes/testout.tsx:134
 msgid "Not now"
 msgstr "Not now"
 
@@ -2056,6 +2060,20 @@ msgstr "Sign out"
 msgid "Signing in…"
 msgstr "Signing in…"
 
+#: src/routes/learn.tsx:80
+msgid "Skip ahead"
+msgstr "Skip ahead"
+
+#. placeholder {0}: course.title
+#: src/routes/learn.tsx:77
+#: src/routes/testout.tsx:27
+msgid "Skip ahead: {0}"
+msgstr "Skip ahead: {0}"
+
+#: src/routes/testout.tsx:125
+msgid "Skip ahead: {title}"
+msgstr "Skip ahead: {title}"
+
 #: src/components/AudioCheck.tsx:55
 #~ msgid "Skip for now"
 #~ msgstr "Skip for now"
@@ -2067,6 +2085,10 @@ msgstr "Skip to content"
 #: src/routes/practice.tsx:272
 msgid "Skip warm-up"
 msgstr "Skip warm-up"
+
+#: src/routes/learn.tsx:70
+msgid "Skipped ahead"
+msgstr "Skipped ahead"
 
 #: src/routes/song.tsx:228
 msgid "Snap to beats"
@@ -2114,7 +2136,7 @@ msgstr "Speed"
 #: src/components/TapCalibration.tsx:157
 #: src/exercises/tap-beat/TapAnswer.tsx:217
 #: src/routes/practice.tsx:287
-#: src/routes/testout.tsx:141
+#: src/routes/testout.tsx:143
 msgid "Start"
 msgstr "Start"
 
@@ -2242,14 +2264,14 @@ msgid "Taps not calibrated yet"
 msgstr "Taps not calibrated yet"
 
 #: src/routes/learn.tsx:80
-msgid "Test out"
-msgstr "Test out"
+#~ msgid "Test out"
+#~ msgstr "Test out"
 
 #. placeholder {0}: course.title
 #: src/routes/learn.tsx:77
 #: src/routes/testout.tsx:27
-msgid "Test out: {0}"
-msgstr "Test out: {0}"
+#~ msgid "Test out: {0}"
+#~ msgstr "Test out: {0}"
 
 #: src/routes/login.tsx:32
 msgid "That email or password is incorrect."

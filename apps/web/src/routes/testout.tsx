@@ -24,7 +24,7 @@ function TestOut() {
   const course = content.courses.find((c) => c.id === courseId);
   const { t } = useLingui();
   const templates = testOutTemplates(courseId);
-  useTitle(course && templates.length ? t`Test out: ${course.title}` : t`Not found`);
+  useTitle(course && templates.length ? t`Skip ahead: ${course.title}` : t`Not found`);
   const { attempts, loaded } = useMastery();
   // One id per run, made when it starts; its attempts carry it as params.testOut.
   const [run, setRun] = useState<{ id: string; items: PlanItem[] }>();
@@ -121,7 +121,9 @@ function TestOut() {
   const pass = Math.ceil(TEST_OUT_SIZE * TEST_OUT_PASS);
   return (
     <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        <Trans>Skip ahead: {title}</Trans>
+      </h1>
       <p id="test-out-intro" className="max-w-md text-lg text-balance">
         <Trans>
           Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later.
