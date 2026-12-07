@@ -1,3 +1,10 @@
 packages:
   - packages/*
   - apps/*
+
+# Dev-only security patches the parents don't take yet (#138). workbox-build gets glob 14, never minimatch 11 under its
+# glob 11: that made sw.js precache nothing in Jukebox (ackervekenbm/jukebox#266).
+overrides:
+  'workbox-build>glob': ^14.0.7
+  cross-spawn: ^7.1.2
+  'minimatch@11': ^11.0.10
