@@ -55,7 +55,8 @@ const HIT_ATTACK = 0.002;
 // Peak gain per unit velocity, set so a cadence measures about the same RMS on every timbre (the piano samples are
 // quiet, sustained tones loud); the render test holds the spread.
 const LEVEL = { piano: 0.8, synth: 0.137, organ: 0.102, pluck: 0.156 };
-const NOW_DURATION = 0.6; // playNow() has no note-off
+/** Seconds a playNow() note sounds (it has no note-off). */
+export const NOW_DURATION = 0.6;
 const DRONE_LEVEL = 0.25; // per note at gain 1, so root + fifth stay under 1
 
 type Voice = { stop(): void };

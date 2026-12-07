@@ -510,9 +510,9 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
         />
       </div>
 
-      {/* Kept for Continue and Check; on a phone an empty one gives its room to the pad. */}
+      {/* Kept for Continue and Check, and kept empty before an answer, so the line appearing never moves the pad. */}
       {/* Hidden while the answer UI is busy (a tap-beat practice take), when continuing is off. */}
-      <div className={`mt-3 grid h-11 shrink-0 place-items-center group-has-[[data-busy]]/player:invisible ${feedback || previews ? '' : 'max-sm:hidden'}`}>
+      <div className="mt-3 grid h-11 shrink-0 place-items-center group-has-[[data-busy]]/player:invisible">
         {feedback ? (
           // Its own key: a fresh node, so autoFocus takes focus from the pick even when Check was this slot's button.
           <button key="next" type="button" autoFocus onClick={next} className="text-sm font-medium text-muted">
