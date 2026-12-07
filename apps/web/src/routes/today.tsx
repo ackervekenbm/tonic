@@ -5,12 +5,11 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { localDay, MASTERY_DAYS, practiceDays, weekDays } from '@tonic/engine';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { skillDegree } from '../lib/degree';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
 import { todayPlan } from '../practice/plan';
-import { getWeeklyGoal, hasWeeklyGoal, setWeeklyGoal } from '../progress/goal';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { courseTemplates, testedOutCourses, testOutTemplates } from '../progress/testOut';
 import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
@@ -27,7 +26,6 @@ const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.t
 
 function Today() {
   const { mastery, practiced, attempts, loaded } = useMastery();
-  const [, setAsked] = useState(false); // re-render after the goal is chosen
   const { i18n, t } = useLingui();
   useTitle(t`Today`);
   const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
@@ -50,8 +48,6 @@ function Today() {
   const days = useMemo(() => practiceDays(attempts, tz), [attempts, tz]);
   const week = weekDays(today).map((d) => days.has(d));
   const done = week.filter(Boolean).length;
-  const goal = getWeeklyGoal(userId);
-  const askGoal = attempts.length > 0 && !hasWeeklyGoal(userId);
   // Until the first answer is logged: what Tonic teaches and how a lesson goes, and one way in. Nothing to count yet.
   const welcome = loaded && attempts.length === 0;
   const nextSkill = findLesson(lessonId)?.skills.find((s) => !isMastered(mastery, s));
@@ -132,33 +128,10 @@ function Today() {
           </Link>
         </p>
       )}
-      {loaded && askGoal && (
-        <div className="mt-10 rounded-2xl border border-line p-4">
-          <p id="goal-q" className="font-medium">
-            <Trans>How many days a week do you want to practise?</Trans>
-          </p>
-          <div role="group" aria-labelledby="goal-q" className="mt-3 flex gap-2">
-            {[3, 4, 5, 7].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => {
-                  setWeeklyGoal(userId, n);
-                  setAsked(true);
-                }}
-                className="h-11 w-11 rounded-full border border-line font-semibold"
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       {loaded && !welcome && (
         <div className="mt-10">
           <p className="font-medium">
-            {/* No target until one is chosen. */}
-            {hasWeeklyGoal(userId) ? <Trans>{done} of {goal} days this week</Trans> : plural(done, { one: 'Practised # day this week', other: 'Practised # days this week' })}
+            {plural(done, { one: 'Practised # day this week', other: 'Practised # days this week' })}
           </p>
           <div role="img" aria-label={t`Practised ${done} of 7 days this week`} className="mt-2 flex gap-2">
             {week.map((on, i) => (

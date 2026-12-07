@@ -69,10 +69,6 @@ msgstr "{done, plural, one {Practised # day this week} other {Practised # days t
 msgid "{done} of {0} done"
 msgstr "{done} of {0} done"
 
-#: src/routes/today.tsx
-msgid "{done} of {goal} days this week"
-msgstr "{done} of {goal} days this week"
-
 #: src/exercises/registry.tsx
 msgid "{extra, plural, one {# extra tap} other {# extra taps}}"
 msgstr "{extra, plural, one {# extra tap} other {# extra taps}}"
@@ -944,10 +940,6 @@ msgstr "How did home move?"
 #: src/songs/FindKey.tsx
 msgid "How did you do?"
 msgstr "How did you do?"
-
-#: src/routes/today.tsx
-msgid "How many days a week do you want to practise?"
-msgstr "How many days a week do you want to practise?"
 
 #: src/exercises/registry.tsx
 msgid "Hum degree {label}, then reveal"

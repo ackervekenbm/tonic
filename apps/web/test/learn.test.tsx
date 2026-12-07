@@ -239,7 +239,7 @@ describe('today names skills that are not degrees by their titles', () => {
   });
 });
 
-describe('today weekly goal', () => {
+describe('today practice days', () => {
   beforeEach(() => {
     localStorage.clear();
     _resetSeen();
@@ -249,27 +249,12 @@ describe('today weekly goal', () => {
   const onDay = (d: number, i: number): AttemptRecord =>
     ({ ...mastered('degree.1.major', 1)[0]!, id: `d${d}-${i}`, clientTs: new Date(2026, 10, d, 9).toISOString() }) as AttemptRecord;
 
-  it('counts practised days this week against the goal, with a text alternative for the dots', async () => {
-    localStorage.setItem('tonic.goal.u1', '5');
+  it('counts practised days this week, with a text alternative for the dots, and asks for no target', async () => {
     await open('/', [...course1, onDay(23, 0), onDay(23, 1), onDay(25, 0), onDay(27, 0), onDay(20, 0)]);
-    expect(screen.getByText('3 of 5 days this week')).toBeInTheDocument();
+    expect(screen.getByText('Practised 3 days this week')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Practised 3 of 7 days this week' })).toBeInTheDocument();
     expect(screen.getByText(/^Next: master degree 1 — 5 of 20 answers/)).toBeInTheDocument();
-  });
-
-  it('asks for a goal once, after the first attempts, and stops asking after a choice', async () => {
-    await open('/');
-    expect(screen.queryByText('How many days a week do you want to practise?')).toBeNull();
-    cleanup();
-    await open('/', [onDay(27, 0)]);
-    expect(screen.getByText('How many days a week do you want to practise?')).toBeInTheDocument();
-    expect(screen.getByText('Practised 1 day this week')).toBeInTheDocument(); // no target before one is chosen
-    expect(screen.queryByText(/of 5 days/)).toBeNull();
-    expect(screen.getByRole('group', { name: 'How many days a week do you want to practise?' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '3' }));
-    expect(localStorage.getItem('tonic.goal.u1')).toBe('3');
-    expect(screen.queryByText('How many days a week do you want to practise?')).toBeNull();
-    expect(screen.getByText('1 of 3 days this week')).toBeInTheDocument();
+    expect(screen.queryByText(/days a week/)).toBeNull();
   });
 });
 
