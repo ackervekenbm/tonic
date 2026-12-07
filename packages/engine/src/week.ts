@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import type { AttemptRecord } from '@tonic/shared';
-import { localDay } from './review';
+import { localDay } from './mastery';
 
 /** Local day numbers (tzOffsetMin = Date#getTimezoneOffset) with at least one attempt. */
 export const practiceDays = (attempts: readonly AttemptRecord[], tzOffsetMin: number): Set<number> =>

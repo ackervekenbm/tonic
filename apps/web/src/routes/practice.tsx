@@ -3,7 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate, useNavigate } from '@tanstack/react-router';
-import { counts, degreeLabel, generate, localDay, MASTERY_KEYS, masteryOf, modulationNames, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
+import { counts, degreeLabel, generate, localDay, MASTERY_DAYS, MASTERY_KEYS, masteryOf, modulationNames, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
@@ -585,7 +585,7 @@ function Summary({
         const mastery = masteryOf(now, skillId, cls);
         const prev = masteryOf(was, skillId, cls);
         const { dueDay } = reviewOf(now, skillId, tz);
-        return [skillId, { mastery, was: prev, newly: mastery.mastered && !prev.mastered, dueIn: mastery.mastered && dueDay !== null ? dueDay - today : null }] as const;
+        return [skillId, { mastery, was: prev, newly: mastery.mastered && !prev.mastered, dueIn: mastery.passed && dueDay !== null ? dueDay - today : null }] as const;
       });
       setStatus(Object.fromEntries(entries));
       // A wrong pick here that counted as a miss for another skill (mastery's `counts`): worth one line of why.
@@ -684,6 +684,7 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
   const dueIn = status?.dueIn;
   const towards = Math.round(skillProgress(ms) * 100);
   const tenths = Math.floor((ms?.accuracy ?? 0) * 10); // never rounds up to the 9 in 10 mastery needs
+  const days = ms?.days ?? 0;
   return (
     <li className="grid gap-2 rounded-2xl bg-surface p-3 ring-1 ring-line sm:gap-3 sm:p-4">
       <div className="flex items-center gap-4">
@@ -746,6 +747,11 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
               <Trans>Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far.</Trans>
             ) : ms.accuracy < 0.9 ? (
               <Trans>Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20.</Trans>
+            ) : ms.passed ? (
+              // Passed (theory skills have no keys or sounds to check): mastery is shown over time, on different days.
+              <Trans>
+                Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far.
+              </Trans>
             ) : ms.keys < MASTERY_KEYS && ms.timbres < 2 ? (
               <Trans>Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it.</Trans>
             ) : ms.keys < MASTERY_KEYS ? (

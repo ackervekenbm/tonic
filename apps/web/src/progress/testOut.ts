@@ -45,12 +45,12 @@ export function testedOutCourses(attempts: AttemptRecord[], content: Content = b
 }
 
 /**
- * Done: every skill mastered (no skills: seen), or its course tested out. Lessons share skills (hum, melody), so a lesson
+ * Done: every skill passed (mastery's window rule; the "Mastered" label also waits for the days; no skills: seen), or its course tested out. Lessons share skills (hum, melody), so a lesson
  * with exercises also needs one of its own practised for real (`practiced`: `practicedTemplates`).
  */
 export function isLessonDone(
   lesson: { id: string; skills: string[]; exercises: string[] },
-  mastery: Map<string, Pick<Mastery, 'mastered'>>,
+  mastery: Map<string, Pick<Mastery, 'passed'>>,
   seen: Set<string>,
   testedOut: Set<string>,
   practiced: Set<string>,
@@ -59,5 +59,5 @@ export function isLessonDone(
   const course = content.courses.find((c) => c.lessons.includes(lesson.id));
   if (course && testedOut.has(course.id)) return true;
   if (!lesson.skills.length) return seen.has(lesson.id);
-  return lesson.skills.every((s) => mastery.get(s)?.mastered === true) && (!lesson.exercises.length || lesson.exercises.some((t) => practiced.has(t)));
+  return lesson.skills.every((s) => mastery.get(s)?.passed === true) && (!lesson.exercises.length || lesson.exercises.some((t) => practiced.has(t)));
 }

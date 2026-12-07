@@ -223,6 +223,19 @@ describe('practice screen', () => {
     expect(await screen.findByText('Nearly there: answer it in another sound to master it.')).toBeInTheDocument();
   });
 
+  it('a skill passed in one day says how many days it has, not "Mastered"', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(Date.UTC(2026, 11, 10, 12));
+    onlyHome();
+    // The fixture's one answer from 2023 is a day; this morning's answers and the session make the second.
+    const morning = past(20, 20).map((a, i) => ({ ...a, clientTs: new Date(Date.UTC(2026, 11, 10, 9, 0, i)).toISOString() }));
+    await open('/practice/home-1-vs-5', 'practised', morning);
+    await playAllHome();
+    expect(await screen.findByText(/^Passed\. Practise it on 3 different days to master it: 2 so far\.$/)).toBeInTheDocument();
+    expect(screen.queryByText('Mastered')).toBeNull();
+    expect(screen.queryByText('New skill mastered!')).toBeNull();
+  });
+
   it('the summary says when a mastered skill is next reviewed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHome();

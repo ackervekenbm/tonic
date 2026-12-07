@@ -28,7 +28,12 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `MASTERY_KEYS` = 4 keys and 2 timbres; self-grades weigh 0.5 in accuracy, and a graded degree-id pick between two
   degrees (`answerWeight`: a `degree.`/`bass.` skill and two `params.degrees`, `home-1-vs-5`; never hum or dictation)
   counts half, in the window and in accuracy, so 1 vs 5 alone needs 40 answers and a skill later asked among seven
-  isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-12-07) keep full weight), the review schedule (`review.ts`), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
+  isn't mastered on it; answers logged before `HALF_WEIGHT_FROM` (2026-12-07) keep full weight; that window rule is `passed`, and `mastered` also needs the skill's answers, all of them, on
+  `MASTERY_DAYS` (3) local days, any, not in a row (`days`, by `localDay`, now in `mastery.ts`), unless it passed on answers
+  before `MULTI_DAY_FROM` (2026-12-08), the old one-sitting rule; a lesson is done (`isLessonDone`, the next lesson opens)
+  on `passed`, while Learn's "Mastered", the full ring, Today's ability lines and the summary's Mastered badge wait for
+  `mastered` (Learn: "Passed · come back another day to master it"; the summary: "Passed. Practise it on 3 different days
+  to master it: n so far.")), the review schedule (`review.ts`, starting the day after a pass), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), weekly-goal days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots placed from home's bass (`loopBassHome`: the highest home at or below both
   home − 12 and MIDI 54, so 40–51 for homes in 52–75) at their nearest −7…+4 half steps (`BASS_SPAN`: IV, V, ♭VI, vi,
