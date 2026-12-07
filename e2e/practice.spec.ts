@@ -56,13 +56,20 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
   }
   await page.getByRole('button', { name: 'Start' }).click();
 
+  // On a phone the pad stays put when the feedback and its continue line appear.
+  await page.setViewportSize({ width: 390, height: 664 });
+  const pad = page.locator('button[aria-keyshortcuts="1"]');
   for (let i = 0; i < 3; i++) {
     await expect(page.getByText('Which note has the dot?')).toBeVisible();
+    const top = (await pad.boundingBox())!.y;
     // The first key answers; the rest are ignored.
     for (const k of '1234') await page.keyboard.press(k);
+    await expect(page.getByRole('button', { name: /anywhere.* to continue$/ })).toBeVisible();
+    expect(Math.abs((await pad.boundingBox())!.y - top)).toBeLessThan(2);
     await page.waitForTimeout(450); // the player ignores "continue" for 400 ms after an answer (double-tap guard)
     await page.getByRole('button', { name: /anywhere.* to continue$/ }).click();
   }
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   // Today now offers the daily session.
   await page.goto('/');
