@@ -41,6 +41,13 @@ jobs:
         run: |
           test "$(docker exec smoke id -u)" != 0
           curl -fsS http://127.0.0.1:8080/ | grep -qi '<div id="root"'
+      - name: Check the service worker precaches the app shell
+        # A glob/minimatch override once made sw.js precache nothing in Jukebox, so an offline launch stayed black.
+        run: |
+          sw=$(curl -fsS http://127.0.0.1:8080/sw.js)
+          echo "$sw" | grep -q 'url:"index.html"' || { echo "::error::sw.js does not precache index.html"; exit 1; }
+          asset=$(curl -fsS http://127.0.0.1:8080/index.html | grep -o 'assets/[^"]*\.js' | head -1)
+          echo "$sw" | grep -qF "url:\"$asset\"" || { echo "::error::sw.js does not precache $asset"; exit 1; }
   arm64:
     # Build for the NAS (linux/arm64) under QEMU on every run; push only after ci passed on main.
     needs: smoke
