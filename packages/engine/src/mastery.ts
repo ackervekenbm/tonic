@@ -13,7 +13,7 @@ export interface Mastery {
   passed: boolean;
   /** Local days with an answer for the skill, all of its answers, not only the window. */
   days: number;
-  /** Passed, with answers on MASTERY_DAYS days (or passed on answers before MULTI_DAY_FROM, the old rule). */
+  /** Passed, with answers on MASTERY_DAYS days. */
   mastered: boolean;
 }
 
@@ -23,8 +23,6 @@ export const MASTERY_KEYS = 4;
 const WINDOW = 20;
 /** Mastery is shown over time: a skill needs answers on this many different days, not one long sitting. */
 export const MASTERY_DAYS = 3;
-/** Passed on answers logged before this, a skill stays mastered under the old one-sitting rule. */
-export const MULTI_DAY_FROM = Date.parse('2026-12-08T00:00:00Z');
 const DEGREE_SKILL = /^degree\.[1-7]\.major$/;
 
 // A wrong degree-id answer "d" is also a miss for degree d, so pressing one degree every time can't master it.
@@ -43,15 +41,12 @@ export const localDay = (ms: number, tzOffsetMin: number) => Math.floor((ms - tz
 export const byTimeThenId = (a: AttemptRecord, b: AttemptRecord) =>
   Date.parse(a.clientTs) - Date.parse(b.clientTs) || (a.id < b.id ? -1 : 1);
 
-/** Answers logged before this keep full weight, so progress made under the old rule stands. */
-export const HALF_WEIGHT_FROM = Date.parse('2026-12-07T00:00:00Z');
 // A degree-id pick between two degrees (home-1-vs-5) is right half the time by guessing, so it counts as half an
 // answer, in the window and in accuracy: a skill later asked among seven isn't mastered on two-choice answers alone.
-// Read from the stored record (a graded degree or bass skill, two `degrees` in params), so old records need no change;
+// Read from the stored record (a graded degree or bass skill, two `degrees` in params);
 // hum (self-graded) and dictation (melody skills) never match.
 export const answerWeight = (a: AttemptRecord) =>
-  a.correct !== null && a.skillIds.some((s) => /^(degree|bass)\./.test(s)) && Array.isArray(a.params?.degrees) && a.params.degrees.length === 2 &&
-  Date.parse(a.clientTs) >= HALF_WEIGHT_FROM ? 0.5 : 1;
+  a.correct !== null && a.skillIds.some((s) => /^(degree|bass)\./.test(s)) && Array.isArray(a.params?.degrees) && a.params.degrees.length === 2 ? 0.5 : 1;
 
 /** Weighted accuracy: self-grades weigh 0.5 and score by SELF_SCORE; two-degree degree-id picks weigh half (answerWeight). */
 export function weightedAccuracy(list: readonly AttemptRecord[]): number {
@@ -78,9 +73,7 @@ export function masteryOf(
   const mine = attempts.filter((a) => counts(a, skillId)).sort(byTimeThenId);
   const passed = passes(mine, cls);
   const days = new Set(mine.map((a) => localDay(Date.parse(a.clientTs), tzOffsetMin))).size;
-  const old = mine.filter((a) => Date.parse(a.clientTs) < MULTI_DAY_FROM);
-  const grandfathered = old.length > 0 && passes(old, cls).passed;
-  return { ...passed, days, mastered: passed.passed && (days >= MASTERY_DAYS || grandfathered) };
+  return { ...passed, days, mastered: passed.passed && days >= MASTERY_DAYS };
 }
 
 /** The window rule on a skill's answers (sorted, already filtered by `counts`). */

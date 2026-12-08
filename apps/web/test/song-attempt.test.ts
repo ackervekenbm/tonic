@@ -68,7 +68,7 @@ describe('song attempts', () => {
     expect(c.templates.some((t) => t.id === SONG_TEMPLATE)).toBe(false);
     expect(c.lessons.some((l) => l.skills.includes(SONG_SKILL))).toBe(false);
     const many = Array.from({ length: 20 }, (_, i) => ({
-      ...songAttempt({ fingerprint: FP, tonic: 9, mode: 'minor', verifiedKey: 'A:minor', grade: { correct: true }, latencyMs: 1, now: Date.UTC(2026, 0, 1) + i }),
+      ...songAttempt({ fingerprint: FP, tonic: 9, mode: 'minor', verifiedKey: 'A:minor', grade: { correct: true }, latencyMs: 1, now: Date.UTC(2026, 0, 1) + Math.floor(i / 7) * 86_400_000 + i }), // over 3 days
       params: { song: FP.slice(0, 16), mode: 'minor', verified: true, verifiedKey: 'A:minor', testOut: 'x' },
     }));
     expect(masteryOf(many, SONG_SKILL, 'theory').mastered).toBe(true);
