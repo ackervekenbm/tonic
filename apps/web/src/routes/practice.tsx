@@ -353,12 +353,16 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
   // Enter or Space checks a selected warm-up answer (over the answer buttons too), else Space replays (not over a focused
   // control, which keeps Space for itself), T plays home and, in the feedback, Enter continues. Never while typing in a text field.
   const answers = useRef<HTMLDivElement>(null);
+  // Answered by a tap: continue still takes focus (so Enter never re-presses the pick) but shows no focus ring, which
+  // iOS draws for any focus moved by script. A key press brings the ring back.
+  const [byPointer, setByPointer] = useState(false);
   // Continue, unless the answer UI is busy in the feedback (a tap-beat practice take marks itself data-busy).
   const next = () => !answers.current?.querySelector('[data-busy]') && s.next();
   const latest = useRef({ check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: false, tonic, next, feedback });
   latest.current = { check, checkable, replay: s.replay, playTonic: s.playTonic, replayOn: replayable && s.phase !== 'listening', tonic, next, feedback };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      setByPointer(false);
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       const { check, checkable, replay, playTonic, replayOn, tonic, next, feedback } = latest.current;
       const run = (fn: () => void) => {
@@ -393,7 +397,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
     // height and the two stay together in the middle, so the pad never moves between phases; a short screen (a phone on
     // its side) keeps the phone's column.
-    <div className="group/player flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDown={() => feedback && next()}>
+    <div className="group/player flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDownCapture={() => setByPointer(true)} onPointerDown={() => feedback && next()}>
       <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
@@ -515,7 +519,7 @@ function Player({ s, warmup, coached, guided }: { s: Session; warmup: boolean; c
       <div className="mt-3 grid h-11 shrink-0 place-items-center group-has-[[data-busy]]/player:invisible">
         {feedback ? (
           // Its own key: a fresh node, so autoFocus takes focus from the pick even when Check was this slot's button.
-          <button key="next" type="button" autoFocus onClick={next} className="text-sm font-medium text-muted">
+          <button key="next" type="button" autoFocus onClick={next} className={`text-sm font-medium text-muted ${byPointer ? 'focus-visible:outline-none' : ''}`}>
             {/* Said the way this pointer works: tap on touch, click or Enter with a mouse. */}
             <span className="pointer-fine:hidden">
               <Trans>Tap anywhere to continue</Trans>

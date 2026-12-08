@@ -110,7 +110,7 @@ describe('Keyboard', () => {
     expect(screen.getAllByRole('button').filter((b) => b.className.includes('absolute'))).toHaveLength(10);
   });
 
-  it('outlines the pressed key while its note sounds', () => {
+  it('outlines each pressed key while its note sounds, two at once too', () => {
     vi.useFakeTimers();
     try {
       render(ui({ playOnPress: true }));
@@ -118,9 +118,10 @@ describe('Keyboard', () => {
       fireEvent.pointerDown(c!, { button: 0 });
       expect(c).toHaveAttribute('data-sounding');
       fireEvent.pointerDown(cs!, { button: 0 });
-      expect(c).not.toHaveAttribute('data-sounding');
+      expect(c).toHaveAttribute('data-sounding');
       expect(cs).toHaveAttribute('data-sounding');
       act(() => vi.advanceTimersByTime(600));
+      expect(c).not.toHaveAttribute('data-sounding');
       expect(cs).not.toHaveAttribute('data-sounding');
     } finally {
       vi.useRealTimers();
@@ -165,8 +166,15 @@ describe('Keyboard', () => {
     render(ui({ labels: 'degrees', keyRef: { tonic: 0, mode: 'major' }, tonicMidi: 60, lit: [64] }));
     const e = screen.getByRole('button', { name: 'E4, degree 3' });
     expect(e).toHaveAttribute('aria-current', 'true');
-    // A white key's outline frames only its part below the black keys.
-    expect(e.querySelector('.ring-4')).not.toBeNull();
+    // Lit is a fill, never a black outline: its degree's colour, else an accent tint.
+    expect(e.querySelector('.ring-4')).toBeNull();
+    expect(e.style.backgroundColor).toContain('--degree-3');
+  });
+
+  it('shows lit keys without a degree in the accent: a tint on white, an outline on black', () => {
+    render(ui({ labels: 'names', lit: [60, 61] }));
+    expect(screen.getByRole('button', { name: 'C4' }).style.backgroundColor).toContain('--color-accent');
+    expect(screen.getByRole('button', { name: 'C♯4 / D♭4' }).className).toContain('ring-accent');
   });
 
   it('keeps real piano colours in both themes and its own stacking context, under the tab bar', () => {

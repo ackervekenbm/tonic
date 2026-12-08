@@ -22,8 +22,8 @@ const withOctave = (name: string, m: number) => name.replace(/^([A-Za-z]+[♯♭
 
 /**
  * An on-screen piano, C3–B4 by default. Keys are buttons (arrows move focus, Enter/Space press); with `playOnPress`
- * the note sounds on pointerdown, straight from the handler, then `onKey` runs. `lit` keys take their degree colour
- * plus an outline; `marked` gets a dot. Without `keyRef`, black keys are named with both spellings.
+ * the note sounds on pointerdown, straight from the handler, then `onKey` runs. `lit` keys take their degree colour,
+ * else the accent (a tint on white, an outline on black); `marked` gets a dot. Without `keyRef`, black keys are named with both spellings.
  */
 export function Keyboard({
   from = 48,
@@ -119,15 +119,25 @@ export function Keyboard({
       t`white, just right of the three black keys`,
     ][m % 12]!;
 
-  // The pressed key is outlined while its note sounds (playNow's length), and a phone that can vibrates briefly.
-  const [sounding, setSounding] = useState<number>();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Each pressed key is outlined while its note sounds (playNow's length), several at once (chords), and a phone that
+  // can vibrates briefly.
+  const [sounding, setSounding] = useState<readonly number[]>([]);
+  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const all = timers.current;
+    return () => all.forEach((t) => clearTimeout(t));
+  }, []);
   const press = (m: number) => {
     if (playOnPress) audio.playNow(m, timbre);
-    setSounding(m);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSounding(undefined), NOW_DURATION * 1000);
+    setSounding((s) => (s.includes(m) ? s : [...s, m]));
+    clearTimeout(timers.current.get(m));
+    timers.current.set(
+      m,
+      setTimeout(() => {
+        timers.current.delete(m);
+        setSounding((s) => s.filter((k) => k !== m));
+      }, NOW_DURATION * 1000),
+    );
     navigator.vibrate?.(10);
     onKey?.(m);
   };
@@ -140,6 +150,7 @@ export function Keyboard({
   const key = (m: number, black: boolean) => {
     const d = degreeOf(m);
     const isLit = lit.includes(m);
+    const isSounding = sounding.includes(m);
     const name = nameOf(m)
       .split(' / ')
       .map((n) => withOctave(n, m))
@@ -172,22 +183,26 @@ export function Keyboard({
           e.preventDefault();
         }}
         data-lit={isLit || undefined}
-        data-sounding={sounding === m || undefined}
+        data-sounding={isSounding || undefined}
         className={`flex flex-col items-center justify-end gap-1 pb-2 text-xs font-medium select-none ${
           black
             ? 'absolute top-0 z-10 h-3/5 rounded-b-md bg-key-black text-key-white'
             : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-key-white text-key-black ring-1 ring-black/15'
-        } ${sounding === m && black ? 'ring-4 ring-accent ring-offset-2 ring-offset-bg' : isLit && black ? 'ring-4 ring-fg ring-offset-2 ring-offset-bg' : ''} ${isLit && d ? 'text-on-degree' : ''}`}
+        } ${(isSounding || (isLit && !d)) && black ? 'ring-4 ring-accent ring-offset-2 ring-offset-bg' : ''} ${isLit && d ? 'text-on-degree' : ''}`}
         style={{
           touchAction: 'manipulation',
           ...(black ? { left: `calc(${(wi / whites.length) * 100}% - 0.9rem)`, width: '1.8rem' } : {}),
-          ...(isLit && d ? { backgroundColor: `var(--degree-${d})` } : {}),
+          // Lit: its degree's colour, else a white key tinted in the accent and a black key outlined in it (a black
+          // outline read as a mistake; a tint on black would vanish in the light theme's dark accent).
+          ...(isLit && d
+            ? { backgroundColor: `var(--degree-${d})` }
+            : isLit && !black
+              ? { backgroundColor: 'color-mix(in srgb, var(--color-accent) 60%, var(--color-key-white))' }
+              : {}),
         }}
       >
-        {/* A lit white key's outline frames only the part below the black keys, so it never turns L-shaped. */}
-        {(isLit || sounding === m) && !black && (
-          <span aria-hidden className={`pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ${sounding === m ? 'ring-accent' : 'ring-key-black'}`} />
-        )}
+        {/* A sounding white key's outline frames only the part below the black keys, so it never turns L-shaped. */}
+        {isSounding && !black && <span aria-hidden className="pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ring-accent" />}
         {marked === m && <span aria-hidden className="size-2 rounded-full bg-current" />}
         {labels === 'names' && !black && <span aria-hidden>{nameOf(m)}</span>}
         {labels === 'names' && black && blackNames && (
