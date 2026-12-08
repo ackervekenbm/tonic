@@ -15,7 +15,7 @@ const content = { ...all, courses: [home], lessons: all.lessons.filter((l) => ho
 const DAY = 86_400_000;
 const D = 20_000; // a local day number (offset 0 = UTC)
 let n = 0;
-// 20 correct attempts on day `day` for each skill, over four keys and two timbres: mastered that day.
+// 20 correct attempts for each skill, over four keys and two timbres, on `day` and the two days before: mastered on `day`.
 const master = (templateId: string, skills: string[], day = D) =>
   skills.flatMap((s) =>
     Array.from({ length: 20 }, (_, i): AttemptRecord => ({
@@ -32,7 +32,7 @@ const master = (templateId: string, skills: string[], day = D) =>
       correct: true,
       selfGrade: null,
       latencyMs: 1,
-      clientTs: new Date(day * DAY + 3_600_000 + i * 1000).toISOString(),
+      clientTs: new Date((day - 2 + Math.floor(i / 7)) * DAY + 3_600_000 + i * 1000).toISOString(),
     })),
   );
 const L1 = master('deg-1-5-major', ['degree.1.major', 'degree.5.major']);
@@ -274,21 +274,21 @@ describe('timbre staging', () => {
   it('mixed abilities over many sessions: degrees 1 and 5 stay mastered while degree 3 is at ~70%', () => {
     const log: AttemptRecord[] = [];
     let seed = 0;
-    const play = (items: PlanItem[], p3: number) =>
+    const play = (items: PlanItem[], p3: number, day: number) =>
       items.forEach((item) => {
         for (let i = 0; i < item.count; i++) {
           const q = stagedQuestion(tpl(item.templateId), item.pianoOnly, seed++);
           const correct = q.answer !== '3' || seed % 10 < p3 * 10;
-          log.push({ ...master(item.templateId, q.skillIds)[0]!, key: keyId(q.key!), timbre: q.timbre!, answer: q.answer, correct, clientTs: new Date(D * DAY + seed * 60_000).toISOString() });
+          log.push({ ...master(item.templateId, q.skillIds)[0]!, key: keyId(q.key!), timbre: q.timbre!, answer: q.answer, correct, clientTs: new Date(day * DAY + seed * 60_000).toISOString() });
         }
       });
     for (let s = 0; s < 10 && !['1', '5'].every((d) => masteryOf(log, `degree.${d}.major`).mastered); s++)
-      play(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], log), 1);
-    play(stageTimbres(content, [{ templateId: 'deg-1-3-5-major', count: 10 }], log), 0.7); // lesson 2's first session
+      play(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], log), 1, D - 10 + s); // a session a day
+    play(stageTimbres(content, [{ templateId: 'deg-1-3-5-major', count: 10 }], log), 0.7, D); // lesson 2's first session
     for (let day = 1; day <= 8; day++) {
       const plan = todayPlan(content, log, D + day, 0);
       expect(plan.newLessonId).toBeNull(); // lesson 1 never comes back
-      play(stageTimbres(content, plan.items, log), 0.7);
+      play(stageTimbres(content, plan.items, log), 0.7, D + day);
       expect(masteryOf(log, 'degree.1.major').mastered).toBe(true);
       expect(masteryOf(log, 'degree.5.major').mastered).toBe(true);
       expect(masteryOf(log, 'degree.3.major').mastered).toBe(false);
@@ -303,7 +303,7 @@ describe('timbre staging', () => {
       const [item] = stageTimbres(content, [{ templateId: tpl.id, count: 10 }], log); // staged once per session
       for (let i = 0; i < item!.count; i++) {
         const q = stagedQuestion(tpl, item!.pianoOnly, seed++);
-        log.push({ ...master(tpl.id, [q.skillIds[0]!])[0]!, key: keyId(q.key!), timbre: q.timbre!, answer: q.answer, clientTs: new Date(D * DAY + seed * 1000).toISOString() });
+        log.push({ ...master(tpl.id, [q.skillIds[0]!])[0]!, key: keyId(q.key!), timbre: q.timbre!, answer: q.answer, clientTs: new Date((D + session) * DAY + seed * 1000).toISOString() }); // a session a day
       }
     }
     expect(new Set(log.slice(0, 10).map((a) => a.timbre))).toEqual(new Set(['piano']));

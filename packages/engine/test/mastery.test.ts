@@ -3,7 +3,7 @@
 
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { answerWeight, HALF_WEIGHT_FROM, MASTERY_DAYS, masteryOf, MULTI_DAY_FROM, reviewOf } from '../src';
+import { answerWeight, MASTERY_DAYS, masteryOf, reviewOf } from '../src';
 
 const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   id: `018f0000-0000-7000-8000-${String(i).padStart(12, '0')}`,
@@ -19,14 +19,15 @@ const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   correct: true,
   selfGrade: null,
   latencyMs: 1,
-  clientTs: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
+  // Seven answers a day, so 20 or more span the days mastery needs.
+  clientTs: new Date(Date.UTC(2026, 0, 1 + Math.floor(i / 7), 12, 0, i)).toISOString(),
   ...o,
 });
 const run = (n: number, f: (i: number) => Partial<AttemptRecord> = () => ({})) =>
   Array.from({ length: n }, (_, i) => mk(i, f(i)));
 
 describe('masteryOf', () => {
-  // Answers after MULTI_DAY_FROM: on `day` days from 2026-12-10, at noon UTC (tz 0).
+  // Answers on `day` days from 2026-12-10, at noon UTC (tz 0).
   const onDays = (n: number, day: (i: number) => number) => run(n, (i) => ({ clientTs: new Date(Date.UTC(2026, 11, 10 + day(i), 12, 0, i)).toISOString() }));
   it('passing in one sitting is not mastery: it needs answers on 3 days, any 3, not in a row', () => {
     expect(MASTERY_DAYS).toBe(3);
@@ -41,15 +42,6 @@ describe('masteryOf', () => {
     const late = onDays(20, () => 0).map((a, i) => ({ ...a, clientTs: new Date(Date.UTC(2026, 11, 10, i < 10 ? 22 : 23, 30, i)).toISOString() }));
     expect(masteryOf(late, 's', 'ear', 0).days).toBe(1);
     expect(masteryOf(late, 's', 'ear', -60).days).toBe(2); // UTC+1
-  });
-  it('passed on answers before MULTI_DAY_FROM keeps mastery under the old rule while it still passes', () => {
-    const before = run(20, (i) => ({ clientTs: new Date(MULTI_DAY_FROM - 60_000 + i).toISOString() }));
-    expect(masteryOf(before, 's', 'ear', 0)).toMatchObject({ days: 1, mastered: true });
-    // Later misses still take it away.
-    const misses = run(5, (i) => ({ correct: false, clientTs: new Date(MULTI_DAY_FROM + 60_000 + i).toISOString() }));
-    expect(masteryOf([...before, ...misses], 's', 'ear', 0).mastered).toBe(false);
-    // Not passed before the cutoff: the new rule.
-    expect(masteryOf([...before.slice(0, 10), ...onDays(10, () => 0)], 's', 'ear', 0)).toMatchObject({ passed: true, mastered: false });
   });
   it('reviews start the day after a pass, so they bring the learner back for the days mastery needs', () => {
     const day1 = Math.floor(Date.UTC(2026, 11, 10) / 86_400_000);
@@ -69,7 +61,7 @@ describe('masteryOf', () => {
     expect(masteryOf(run(20, (i) => ({ key: ['C:major', 'D:major', 'E:major'][i % 3]! })), 's')).toMatchObject({ keys: 3, mastered: false }));
   it('a degree-id pick between two degrees counts half: 20 make 10 trials, 40 master; a wrong one weighs half', () => {
     const one = 'degree.1.major';
-    const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString(); // after HALF_WEIGHT_FROM
+    const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString();
     const two = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '5'] }, clientTs: at(i) });
     const seven = (i: number) => ({ skillIds: [one], params: { degrees: ['1', '2', '3', '4', '5', '6', '7'] }, clientTs: at(i) });
     expect(masteryOf(run(20, two), one)).toMatchObject({ trials: 10, passed: false });
@@ -81,18 +73,14 @@ describe('masteryOf', () => {
     expect(masteryOf(run(40, (i) => (i < 20 ? { ...two(i), correct: false } : seven(i))), one)).toMatchObject({ trials: 20, accuracy: 1, passed: true });
     expect(masteryOf(run(40, (i) => (i % 2 ? seven(i) : two(i))), one).trials).toBe(20);
   });
-  it('only two-degree degree-id picks count half: not hum, not dictation, not a two-degree pick logged before the change', () => {
+  it('only two-degree degree-id picks count half: not hum, not dictation', () => {
     const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString();
     const deg = { skillIds: ['degree.1.major'], params: { degrees: ['1', '5'] } };
     expect(answerWeight(mk(0, { ...deg, clientTs: at(0) }))).toBe(0.5);
     expect(answerWeight(mk(0, { ...deg, skillIds: ['bass.1.major'], clientTs: at(0) }))).toBe(0.5);
-    expect(answerWeight(mk(0, { ...deg, clientTs: new Date(HALF_WEIGHT_FROM - 1).toISOString() }))).toBe(1); // grandfathered
-    expect(answerWeight(mk(0, { ...deg, clientTs: new Date(HALF_WEIGHT_FROM).toISOString() }))).toBe(0.5);
     expect(answerWeight(mk(0, { ...deg, correct: null, selfGrade: 'nailed', clientTs: at(0) }))).toBe(1); // hum
     expect(answerWeight(mk(0, { ...deg, skillIds: ['melody.short'], clientTs: at(0) }))).toBe(1); // dictation
     expect(answerWeight(mk(0, { skillIds: ['degree.1.major'], params: { degrees: ['1', '3', '5'] }, clientTs: at(0) }))).toBe(1);
-    // A learner who mastered 1 vs 5 before the change keeps it.
-    expect(masteryOf(run(20, () => deg), 'degree.1.major')).toMatchObject({ trials: 20, mastered: true });
   });
   it('18/20 mastered', () =>
     expect(masteryOf(run(20, (i) => ({ correct: i >= 2 })), 's').mastered).toBe(true));

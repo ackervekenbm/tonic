@@ -1159,6 +1159,10 @@ msgstr "Marked key: {0}"
 msgid "Mastered"
 msgstr "Mastered"
 
+#: src/routes/today.tsx
+msgid "Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days."
+msgstr "Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days."
+
 #: src/components/DiatonicChords.tsx
 #: src/exercises/registry.tsx
 #: src/songs/FindKey.tsx
@@ -1272,12 +1276,12 @@ msgid "Next review in {dueIn} days"
 msgstr "Next review in {dueIn} days"
 
 #: src/routes/today.tsx
-msgid "Next: {nextTitle} — {nextTrials} of 20 answers"
-msgstr "Next: {nextTitle} — {nextTrials} of 20 answers"
+msgid "Next: {nextTitle} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days"
+msgstr "Next: {nextTitle} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days"
 
 #: src/routes/today.tsx
-msgid "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
-msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers"
+msgid "Next: master degree {nextDegree} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days"
+msgstr "Next: master degree {nextDegree} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days"
 
 #: src/components/PracticeCalendar.tsx
 msgid "no answers"
