@@ -4,7 +4,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { arrangement, bassHome, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
-import { ArrowLeft, Play } from 'lucide-react';
+import { ArrowLeft, Play, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AnchorPicker } from '../components/AnchorPicker';
 import { CircleOfFifths } from '../components/CircleOfFifths';
@@ -40,15 +40,15 @@ const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
 
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
-/** `loading`: Play was tapped while the sounds load; it plays once they're in. */
-function ExamplePage({ label, play, lit, onPlay, loading }: Example & { lit: string | null; onPlay: () => void; loading: boolean }) {
+/** `loading`: Play was tapped while the sounds load; it plays once they're in. `sounding`: it plays now, so Play is Stop. */
+function ExamplePage({ label, play, lit, onPlay, onStop, loading, sounding }: Example & { lit: string | null; onPlay: () => void; onStop: () => void; loading: boolean; sounding: boolean }) {
   const dim = (x: string) => `transition-opacity duration-[var(--dur-fast)] ${lit === x ? '' : lit ? 'opacity-40' : 'opacity-90'}`;
   return (
     // Stacked on a phone, so the caption keeps its width; in a row from sm up.
     <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line sm:flex-row sm:items-center sm:gap-4">
-      <button type="button" onClick={onPlay} aria-busy={loading} className={`${pill} shrink-0`}>
-        <Play aria-hidden className={`size-4 ${loading ? 'animate-pulse' : ''}`} />
-        {loading ? <Trans>Loading sounds…</Trans> : <Trans>Play</Trans>}
+      <button type="button" onClick={sounding ? onStop : onPlay} aria-busy={loading} className={`${pill} shrink-0 ${sounding ? 'ring-2 ring-accent' : ''}`}>
+        {sounding ? <Square aria-hidden className="size-4 fill-current" /> : <Play aria-hidden className={`size-4 ${loading ? 'animate-pulse' : ''}`} />}
+        {loading ? <Trans>Loading sounds…</Trans> : sounding ? <Trans>Stop</Trans> : <Trans>Play</Trans>}
       </button>
       <p className="min-w-0 text-sm text-muted sm:flex-1">{label}</p>
       {play !== 'cadence' && 'degrees' in play && (
@@ -98,13 +98,25 @@ function ExamplePage({ label, play, lit, onPlay, loading }: Example & { lit: str
  * the sounding degree or chord. `anchor`: the degrees are followed by the learner's anchor note. An `arrangement` plays
  * its full-band loop instead, in the same choice of keys.
  */
-export function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number) {
+export function playExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number, onEnd: () => void = () => {}) {
+  // `onEnd` once the last sound has died away, as heard.
+  let ends = 0;
+  const sound: typeof audio.play = (events, timbre) => {
+    const r = audio.play(events, timbre);
+    ends = Math.max(ends, r.endsAt);
+    return r;
+  };
+  const timers = scheduleExample(play, onLit, anchorMidi, sound);
+  return [...timers, setTimeout(onEnd, (ends + audio.outputLatency() - audio.currentTime()) * 1000)];
+}
+
+function scheduleExample(play: Example['play'], onLit: (d: string | null) => void, anchorMidi: number, sound: typeof audio.play) {
   if (play !== 'cadence' && 'groove' in play) {
     // A beat-tapping groove as the exercise plays it, on piano.
     const { bpm, bars, arrangement: band } = play.groove;
     const params = { target: 'beat', bpm: [bpm, bpm], bars, register: [48, 76], timbres: ['piano'], ...(band && { groove: 'arrangement' }) };
     const q = generate({ id: 'example', kind: 'tap-beat', params }, newSeed()) as TapBeatQuestion;
-    const { startsAt } = audio.play(q.groove, 'piano');
+    const { startsAt } = sound(q.groove, 'piano');
     // Lit when heard, not when scheduled: outputLatency covers the trip to the speaker (large on Bluetooth).
     const at = (t: number) => (startsAt + t + audio.outputLatency() - audio.currentTime()) * 1000;
     // The count lights along: 1 to 4 in each bar.
@@ -126,7 +138,7 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
       events.push(...loop.map((e) => ({ ...e, time: e.time + offset })));
       for (let b = 0; b < bars; b++) lights.push({ time: offset + b * bar, label: romanLabel(progression[b % progression.length]!, mode) });
     }
-    const { startsAt } = audio.play(events, 'piano');
+    const { startsAt } = sound(events, 'piano');
     const at = (t: number) => (startsAt + t + audio.outputLatency() - audio.currentTime()) * 1000;
     return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + bar))]);
   }
@@ -135,18 +147,18 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     const { move, bpm, style } = play.modulation;
     const rng = createRng(newSeed());
     const key = rng.pick(KEYS.major);
-    audio.play(modulationMaterial({ key, tonicMidi: tonicMidiInRange(key, ...MODULATION_RANGE), bpm, seed: rng.int(0, 2 ** 31 - 1), timbre: 'piano', params: { style } }, move), 'piano');
+    sound(modulationMaterial({ key, tonicMidi: tonicMidiInRange(key, ...MODULATION_RANGE), bpm, seed: rng.int(0, 2 ** 31 - 1), timbre: 'piano', params: { style } }, move), 'piano');
     return [];
   }
   if (play !== 'cadence' && 'triad' in play) {
-    audio.play(triadNotes(play.triad.root, play.triad.quality), 'piano');
+    sound(triadNotes(play.triad.root, play.triad.quality), 'piano');
     return [];
   }
   if (play !== 'cadence' && 'notes' in play) {
     // Notes come in pairs (two to compare), so each pair gets a breath after it; `chord` is held under them all.
     const notes = play.notes.map((midi, i) => ({ midi, time: i * STEP + Math.floor(i / 2) * STEP, duration: STEP * 0.9, velocity: 0.8 }));
     const held = Math.max(...notes.map((e) => e.time + e.duration));
-    audio.play([...(play.chord ?? []).map((midi) => ({ midi, time: 0, duration: held, velocity: 0.6 })), ...notes], 'piano');
+    sound([...(play.chord ?? []).map((midi) => ({ midi, time: 0, duration: held, velocity: 0.6 })), ...notes], 'piano');
     return [];
   }
   const rng = createRng(newSeed());
@@ -192,7 +204,7 @@ export function playExample(play: Example['play'], onLit: (d: string | null) => 
     held.forEach((h) => lights.push({ time: h.time + offset, duration: h.duration, label: h.label }));
     offset = Math.max(...events.map((e) => e.time + e.duration)) + 0.8;
   }
-  const { startsAt } = audio.play(events, 'piano');
+  const { startsAt } = sound(events, 'piano');
   const at = (t: number) => (startsAt + t + audio.outputLatency() - audio.currentTime()) * 1000;
   return lights.flatMap((l) => [setTimeout(() => onLit(l.label), at(l.time)), setTimeout(() => onLit(null), at(l.time + l.duration))]);
 }
@@ -231,6 +243,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   // Bumped by every stop (another Play, leaving the page): a Play still waiting for the sounds then never plays.
   const gen = useRef(0);
   const [pending, setPending] = useState<number | null>(null);
+  const [sounding, setSounding] = useState<number | null>(null);
   const stop = () => {
     gen.current++;
     timers.current.forEach(clearTimeout);
@@ -238,6 +251,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
     audio.stopAll();
     setPlaying(null);
     setPending(null);
+    setSounding(null);
   };
   // Leaving the page (or switching lesson) silences it and drops its timers.
   useEffect(() => stop, [lessonId]);
@@ -250,7 +264,10 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   // Play unlocks audio itself (a click may, on mobile) and plays once the piano is in, so no page needs a sound pill.
   const start = (page: number, play: Example['play']) => {
     stop();
-    const go = () => void (timers.current = playExample(play, (lit) => setPlaying({ page, lit }), getAnchor(userId).midi));
+    const go = () => {
+      setSounding(page);
+      timers.current = playExample(play, (lit) => setPlaying({ page, lit }), getAnchor(userId).midi, () => setSounding(null));
+    };
     if (sound === 'ready') return go();
     const id = gen.current;
     setPending(page);
@@ -357,7 +374,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
               </Link>
             </section>
           ) : (
-            <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} loading={pending === i} onPlay={() => start(i, p.play as Example['play'])} />
+            <ExamplePage key={`${lessonId}.${i}`} label={p.label} play={p.play as Example['play']} lit={playing?.page === i ? playing.lit : null} loading={pending === i} sounding={sounding === i} onPlay={() => start(i, p.play as Example['play'])} onStop={stop} />
           ),
         )}
       </div>

@@ -539,11 +539,17 @@ describe('lesson', () => {
       await act(async () => loaded());
       expect(play).toHaveBeenCalledTimes(1);
       expect(play.mock.calls[0]![0]).toEqual(expect.arrayContaining([expect.objectContaining({ velocity: 0.8 })])); // B: its degrees
+      // While it sounds, B is Stop, and stops it.
+      expect(b).toHaveAccessibleName('Stop');
+      stopAll.mockClear();
+      fireEvent.click(b!);
+      expect(stopAll).toHaveBeenCalled();
+      expect(b).toHaveAccessibleName('Play');
       // Leaving mid-load: the pending Play is dropped.
       let loaded2!: () => void;
       const loading2 = new Promise<void>((r) => (loaded2 = r));
       sound.unlock.mockImplementation(() => loading2);
-      fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[1]!);
+      fireEvent.click(a!);
       play.mockClear();
       cleanup();
       await act(async () => loaded2());
@@ -551,6 +557,20 @@ describe('lesson', () => {
     } finally {
       sound.state = 'ready';
       sound.unlock.mockImplementation(async () => {});
+    }
+  });
+
+  it('an example says Stop while it sounds and Play again once it has died away', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await open('/learn/home-1-vs-5');
+      const [a] = screen.getAllByRole('button', { name: 'Play' });
+      fireEvent.click(a!);
+      expect(a).toHaveAccessibleName('Stop');
+      await act(async () => vi.advanceTimersByTime(1000)); // the fake play() ends at 1 s
+      expect(a).toHaveAccessibleName('Play');
+    } finally {
+      vi.useRealTimers();
     }
   });
 
