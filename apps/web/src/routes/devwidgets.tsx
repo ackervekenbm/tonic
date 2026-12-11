@@ -11,7 +11,6 @@ import { CircleOfFifths } from '../components/CircleOfFifths';
 import { DiatonicChords } from '../components/DiatonicChords';
 import { DegreeBadge } from '../components/DegreeBadge';
 import { Keyboard } from '../components/Keyboard';
-import { MasteryChecklist } from '../components/MasteryChecklist';
 import { MasteryRing } from '../components/MasteryRing';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { SoundGate } from '../components/SoundGate';
@@ -172,18 +171,6 @@ function DevWidgets() {
         <MasteryRing mastered={0} total={2} />
         <MasteryRing mastered={1} total={2} />
         <MasteryRing mastered={2} total={2} />
-      </Section>
-      <Section title="MasteryChecklist">
-        {/* First session (all piano), passed on one day, and a theory skill part way. */}
-        <div className="w-80 rounded-2xl bg-surface p-3 ring-1 ring-line">
-          <MasteryChecklist title="Higher or lower" cls="ear" mastery={{ trials: 20, accuracy: 1, keys: 12, timbres: 1, days: 1, passed: false, mastered: false }} />
-        </div>
-        <div className="w-80 rounded-2xl bg-surface p-3 ring-1 ring-line">
-          <MasteryChecklist title="Degree 5" cls="ear" mastery={{ trials: 20, accuracy: 0.95, keys: 5, timbres: 3, days: 1, passed: true, mastered: false }} />
-        </div>
-        <div className="w-80 rounded-2xl bg-surface p-3 ring-1 ring-line">
-          <MasteryChecklist title="White keys" cls="theory" mastery={{ trials: 8, accuracy: 0.75, keys: 1, timbres: 1, days: 1, passed: false, mastered: false }} />
-        </div>
       </Section>
       <Section title="SoundGate">
         {(['locked', 'loading', 'interrupted', 'ready'] as const).map((s) => (

@@ -19,7 +19,8 @@ import { AttemptRecord } from '@tonic/shared';
 import { setAudioChecked } from '../src/lib/audioCheck';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { requestPersistence } from '../src/lib/persist';
-import type { PlanItem } from '../src/practice/plan';
+import { runPlan, type PlanItem } from '../src/practice/plan';
+import type { RunKind } from '../src/progress/lessonProgress';
 import { content, usePracticeSession } from '../src/practice/usePracticeSession';
 import type { AttemptLog } from '../src/sync/outbox';
 
@@ -76,7 +77,7 @@ const seq = (...seeds: number[]) => {
 const q = (seed: number) => generateDegreeId('deg-1-5-major', PARAMS, seed);
 const onset = (seed: number) => q(seed).prompt[0]!.time * 1000; // ms from play() to the prompt note
 
-function setup(seed: () => number, now = () => Date.now(), l = memoryLog(), opts: { warmup?: boolean; anchorMidi?: number } = {}, plan = PLAN) {
+function setup(seed: () => number, now = () => Date.now(), l = memoryLog(), opts: { anchorMidi?: number; run?: { lesson: string; kind: RunKind } } = {}, plan = PLAN) {
   const e = fakeEngine();
   const hook = renderHook(() => usePracticeSession(plan, { engine: e.engine, log: l.log, now, seed, ...opts }));
   return { ...e, ...l, hook };
@@ -347,23 +348,8 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.results).toEqual([{ skillId: 'home.1-vs-5', correct: ones, total: 20, hummed: 0, nailed: 0, close: 0 }]);
   });
 
-  it('warm-up answers are not logged', async () => {
-    const { records, hook } = setup(seq(1, 2, 3, 4, 5), undefined, undefined, { warmup: true }, [{ templateId: 'deg-1-5-major', count: 5 }]);
-    expect(hook.result.current.total).toBe(5);
-    for (let i = 0; i < 5; i++) {
-      finishPrompt();
-      act(() => hook.result.current.answer('1'));
-      settleFeedback();
-      act(() => hook.result.current.next());
-    }
-    await flush();
-    expect(hook.result.current.phase).toBe('summary');
-    expect(records).toHaveLength(0);
-    expect(requestPersistence).not.toHaveBeenCalled();
-  });
-
-  it('warm-up select previews the note without answering', () => {
-    const { engine, hook } = setup(seq(1), undefined, undefined, { warmup: true }, [{ templateId: 'deg-1-5-major', count: 5 }]);
+  it('select previews the note without answering', () => {
+    const { engine, hook } = setup(seq(1), undefined, undefined, {}, [{ templateId: 'deg-1-5-major', count: 5 }]);
     finishPrompt();
     act(() => hook.result.current.select('5'));
     const q1 = q(1);
@@ -373,7 +359,7 @@ describe('usePracticeSession', () => {
   });
 
   it('answering stops a running preview before the feedback; a note struck by the pad rings on', () => {
-    const { engine, hook } = setup(seq(1), undefined, undefined, { warmup: true }, [{ templateId: 'deg-1-5-major', count: 5 }]);
+    const { engine, hook } = setup(seq(1), undefined, undefined, {}, [{ templateId: 'deg-1-5-major', count: 5 }]);
     const stopAll = vi.mocked(engine.stopAll);
     finishPrompt();
     act(() => hook.result.current.select('5'));
@@ -422,5 +408,23 @@ describe('usePracticeSession', () => {
         return { skillId, correct: total, total, hummed: 0, nailed: 0, close: 0 };
       }),
     );
+  });
+
+  it('a test of a keyed lesson never asks two questions in a row in one key, over 4 keys or more', async () => {
+    const lesson = content.lessons.find((l) => l.id === 'home-1-3-5')!;
+    let n = 0;
+    const { hook } = setup(() => ++n, undefined, undefined, { run: { lesson: lesson.id, kind: 'test' } }, runPlan(lesson, 'test', []));
+    expect(hook.result.current.total).toBe(20);
+    const keys: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      finishPrompt();
+      keys.push(keyId(hook.result.current.question.key!));
+      act(() => hook.result.current.answer(hook.result.current.question.answer));
+      settleFeedback();
+      act(() => hook.result.current.next());
+    }
+    await flush();
+    keys.slice(1).forEach((k, i) => expect(k).not.toBe(keys[i]));
+    expect(new Set(keys).size).toBeGreaterThanOrEqual(4);
   });
 });

@@ -37,7 +37,7 @@ export interface AnswerProps {
   phase: Phase;
   /** Commits the answer. `sounding`: the UI already plays the answer's first feedback note. */
   onAnswer(a: string, sounding?: boolean): void;
-  /** Warm-up only: hear a choice before committing it (then `selected` holds it). */
+  /** A guided practice round only: hear a choice before committing it (then `selected` holds it). */
   onPreview?(a: string): void;
   onReplay(): void;
   onTonic(): void;
@@ -50,7 +50,7 @@ export interface AnswerProps {
   /** Self-graded kinds: play the target; then `revealed` and the grade buttons. */
   onReveal?(): void;
   revealed?: boolean;
-  /** A warm-up question: nothing in it counts. */
+  /** A practice question: nothing in it counts. */
   warmup?: boolean;
 }
 

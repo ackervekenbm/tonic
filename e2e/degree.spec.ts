@@ -6,7 +6,7 @@ import { DEGREE_USER } from './global-setup';
 import { afterCadence, notesPlayed, SPY } from './sound';
 
 // The core loop on the built app: a cadence, a note, the degree pad. Opens Finding home's first lesson directly.
-test('a Finding home warm-up question: cadence, preview on the pad, Enter checks', async ({ page }) => {
+test('a Finding home guided practice question: cadence, preview on the pad, Enter checks', async ({ page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(SPY);
   await page.goto('/login');
@@ -16,7 +16,7 @@ test('a Finding home warm-up question: cadence, preview on the pad, Enter checks
   await expect(page.getByRole('heading', { name: /^(Welcome to Tonic|Ready when you are)\.$/ })).toBeVisible();
   await page.goto('/learn/home-1-vs-5');
   await page.getByRole('link', { name: 'Start practice' }).last().click();
-  await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
+  await expect(page.getByText('Practice · 1/10')).toBeVisible();
   // The sound gate, unless the browser lets audio start, then "Did you hear a chord?" (once per device).
   const gate = page.getByRole('button', { name: 'Tap to enable sound' }).first(), yes = page.getByRole('button', { name: 'Yes' });
   await expect(gate.or(yes)).toBeVisible();
@@ -34,7 +34,7 @@ test('a Finding home warm-up question: cadence, preview on the pad, Enter checks
   await page.keyboard.press('3');
   await expect(one).toHaveAttribute('aria-pressed', 'false');
   await expect(five).toHaveAttribute('aria-pressed', 'false');
-  // In the warm-up a pick previews its note and selects it; Enter checks.
+  // In the first round a pick previews its note and selects it; Enter checks.
   const before = await notesPlayed(page);
   await page.keyboard.press(degree);
   await expect(degree === '1' ? one : five).toHaveAttribute('aria-pressed', 'true');

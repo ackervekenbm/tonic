@@ -47,7 +47,7 @@ function TestOut() {
       <PracticeRun
         plan={run.items}
         testOut={run.id}
-        summary={(right, total, missed) => {
+        summary={({ right, total, missed }) => {
           // Each miss goes to the course's first lesson with that template.
           const lessons = course.lessons.map((id) => content.lessons.find((l) => l.id === id)!).filter(Boolean);
           const wrong = lessons

@@ -34,7 +34,7 @@ describe('session questions', () => {
   it('answering a silent question turns sound on (a key press too), so its feedback note is heard', () => {
     const unlock = vi.fn(async () => {});
     const locked = { getState: () => 'locked', subscribe: () => () => {}, stopAll() {}, unlock, play: () => ({ startsAt: 0, endsAt: 1, stop() {} }), currentTime: () => 0, outputLatency: () => 0, pianoAvailable: () => false } as never;
-    const { result } = renderHook(() => usePracticeSession([{ templateId: 'name-naturals', count: 2 }], { engine: locked, log, warmup: true }));
+    const { result } = renderHook(() => usePracticeSession([{ templateId: 'name-naturals', count: 2 }], { engine: locked, log }));
     act(() => result.current.answer(result.current.question.answer));
     expect(unlock).toHaveBeenCalledTimes(1);
   });

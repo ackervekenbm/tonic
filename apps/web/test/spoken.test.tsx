@@ -53,7 +53,7 @@ describe('minor in the player', () => {
     _resetSeen();
     setAudioChecked();
     localStorage.setItem('tonic.seen.u1', JSON.stringify(['minor-lesson']));
-    records.push({ templateId: 'minor-t', skillIds: ['degree.3.minor'], correct: true, selfGrade: null, answer: '3', clientTs: new Date(0).toISOString() });
+    records.push({ templateId: 'minor-t', skillIds: ['degree.3.minor'], params: { run: 'r0', runKind: 'practice', lesson: 'minor-lesson', runSize: 1 }, correct: true, selfGrade: null, answer: '3', clientTs: new Date(0).toISOString() });
     const root = createRootRoute();
     const app = createRoute({ getParentRoute: () => root, id: '_app' });
     const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });

@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { NoteEvent } from '@tonic/engine';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,6 +34,7 @@ import { setAudioChecked } from '../src/lib/audioCheck';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 import { content } from '../src/practice/usePracticeSession';
 import { _resetSeen } from '../src/progress/seen';
+import { Route as Check } from '../src/routes/check';
 import { Route as Practice } from '../src/routes/practice';
 
 const params: TapBeatParams = { target: 'beat', bpm: [90, 90], bars: 5, register: [48, 76], timbres: ['piano'] };
@@ -182,7 +183,7 @@ describe('tap-beat answer', () => {
   });
 });
 
-async function open() {
+async function open(path = '/practice/tap-lesson') {
   vi.stubGlobal('scrollTo', vi.fn());
   records.length = 0;
   _resetSeen();
@@ -192,9 +193,10 @@ async function open() {
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
+  const check = createRoute({ getParentRoute: () => app, path: '/test/$lessonId', component: Check.options.component });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([practice])]),
-    history: createMemoryHistory({ initialEntries: ['/practice/tap-lesson'] }),
+    routeTree: root.addChildren([app.addChildren([practice, check])]),
+    history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
     <I18nProvider i18n={i18n}>
@@ -205,9 +207,9 @@ async function open() {
 }
 
 describe('tap-beat in the player', () => {
-  it('the warm-up guides the first take and logs nothing; no player Replay or Play tonic, and no key line', async () => {
+  it('the first practice round guides the first take; no player Replay or Play tonic, and no key line', async () => {
     await open();
-    expect(screen.getByText(/Warm-up/)).toBeInTheDocument();
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
     for (let i = 0; i < 5; i++) {
       await act(async () => void vi.advanceTimersByTime(50)); // the coach line fills a frame later
       if (i === 0) expect(screen.getByText(/^Tap Start: four clicks count you in/)).toBeInTheDocument();
@@ -228,8 +230,8 @@ describe('tap-beat in the player', () => {
       await act(async () => void vi.advanceTimersByTime(600));
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
     }
-    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
-    expect(records).toHaveLength(0);
+    await act(async () => {});
+    expect(records).toHaveLength(5);
   });
 });
 
@@ -282,21 +284,15 @@ describe('tap-beat calibration and retakes in the player', () => {
 
   it('Practise again on the result runs a practice take: says whether it would pass, never logged, the question keeps its one answer', async () => {
     await open();
-    // In the warm-up nothing counts, and the header already says so.
+    // In a practice round nothing counts, and the header already says so.
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await act(async () => void vi.advanceTimersByTime(30_000));
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.queryByText(/first take/)).toBeNull();
-    fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
-    await act(async () => {});
-    // Past the rest of the warm-up to the scored questions.
-    for (let i = 1; i < 5; i++) {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-      await act(async () => void vi.advanceTimersByTime(30_000));
-      fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
-      await act(async () => {});
-    }
-    fireEvent.click(await screen.findByRole('button', { name: 'Start' })); // "Warm-up done": start the scored questions
+    // A test's questions count.
+    cleanup();
+    await open('/test/tap-lesson');
+    expect(screen.getByText('Test · 1/10')).toBeInTheDocument();
     await act(async () => void vi.advanceTimersByTime(50));
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     tapAt(q.targets.slice(0, 4), 0, pointer);

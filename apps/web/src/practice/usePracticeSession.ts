@@ -17,8 +17,6 @@ export const content = loadContent();
 const version = contentVersion(content);
 export const findLesson = (id: string) => content.lessons.find((l) => l.id === id);
 
-export const WARMUP_COUNT = 5;
-
 export type Phase = 'listening' | 'answering' | 'feedback' | 'summary';
 /** `correct` of `total` graded answers; self-graded (hummed) ones are counted apart, by grade. */
 export interface SkillResult {
@@ -76,6 +74,7 @@ export function spreadKeys(qs: Question[], redraw: (i: number) => Question, min 
   out.forEach((q, i) => {
     if (!k(q)) return;
     const bad = (q: Question) => k(q) === k(out[i - 1]) || (seen.size < min && seen.has(k(q)!)) || (i > 0 && sameQuestion(out[i - 1]!, q));
+    // shortcut: after 20 redraws a question that still breaks the rule is kept; upgrade if one ever shows in tests.
     for (let n = 0; n < 20 && bad(out[i]!); n++) out[i] = redraw(i);
     seen.add(k(out[i])!);
   });
@@ -89,12 +88,10 @@ export function usePracticeSession(
     log,
     now = Date.now,
     seed = newSeed,
-    warmup = false,
     run,
     testOut,
     anchorMidi = DEFAULT_ANCHOR_MIDI,
-    startAt = 0,
-  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; run?: { lesson: string; kind: RunKind; guided?: boolean }; testOut?: string; anchorMidi?: number; startAt?: number },
+  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; run?: { lesson: string; kind: RunKind }; testOut?: string; anchorMidi?: number },
 ) {
   const [questions, setQuestions] = useState(() => {
     const qs = buildQuestions(plan, seed, anchorMidi);
@@ -103,8 +100,7 @@ export function usePracticeSession(
   });
   // One id for every answer of this run.
   const [runId] = useState(() => v7());
-  // `startAt`: a warm-up resumed where it was left.
-  const [index, setIndex] = useState(() => Math.max(0, Math.min(startAt, questions.length - 1)));
+  const [index, setIndex] = useState(0);
   const [phase, setPhaseState] = useState<Phase>('listening');
   // The ref is the guard: two taps in one tick both see the same rendered `phase`.
   const phaseRef = useRef<Phase>('listening');
@@ -113,7 +109,7 @@ export function usePracticeSession(
   const [chosen, setChosen] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [lit, setLit] = useState<string | null>(null);
-  const [answered, setAnswered] = useState<{ templateId: string; skillIds: string[]; correct: boolean | null; selfGrade: AttemptRecord['selfGrade'] }[]>([]);
+  const [answered, setAnswered] = useState<{ q: Question; templateId: string; skillIds: string[]; correct: boolean | null; selfGrade: AttemptRecord['selfGrade'] }[]>([]);
   // A self-graded kind's prompt (the target) waits for Reveal.
   const [revealed, setRevealed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -123,7 +119,7 @@ export function usePracticeSession(
   const cadenceEnd = useRef(0);
   const answeredAt = useRef(0);
   // After an interruption the listener has lost the key, so the next playback includes the cadence.
-  const forceCadence = useRef(startAt > 0); // a resumed run never heard the question before its first
+  const forceCadence = useRef(false);
   const lights = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Sound counts as available only once the learner has confirmed they can hear it (the audio check).
   const checked = useAudioChecked();
@@ -199,38 +195,35 @@ export function usePracticeSession(
     setPhase('feedback');
     const t = now();
     answeredAt.current = t;
-    // Warm-up answers never reach the log, so they don't count towards mastery.
-    if (!warmup) {
-      const record: AttemptRecord = {
-        id: v7(),
-        skillIds: q.skillIds,
-        templateId: q.templateId,
-        contentVersion: version,
-        generatorVersion: q.generatorVersion,
-        seed: q.seed,
-        params: testOut
-          ? { ...q.params, testOut }
-          : run
-            ? { ...q.params, run: runId, runKind: run.kind, lesson: run.lesson, runSize: questions.length }
-            : { ...q.params },
-        key: q.key ? keyId(q.key) : '-',
-        // The engine plays piano requests on the synth until (or unless) the samples load.
-        timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : (q.timbre ?? '-'),
-        answer: d,
-        correct,
-        selfGrade,
-        latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
-        clientTs: new Date(t).toISOString(),
-      };
-      log.add(record).catch((err: unknown) => {
-        console.error('attempt not saved', err);
-        setSaveFailed(true);
-      });
-    }
+    const record: AttemptRecord = {
+      id: v7(),
+      skillIds: q.skillIds,
+      templateId: q.templateId,
+      contentVersion: version,
+      generatorVersion: q.generatorVersion,
+      seed: q.seed,
+      params: testOut
+        ? { ...q.params, testOut }
+        : run
+          ? { ...q.params, run: runId, runKind: run.kind, lesson: run.lesson, runSize: questions.length }
+          : { ...q.params },
+      key: q.key ? keyId(q.key) : '-',
+      // The engine plays piano requests on the synth until (or unless) the samples load.
+      timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : (q.timbre ?? '-'),
+      answer: d,
+      correct,
+      selfGrade,
+      latencyMs: Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(t - promptOnset.current))),
+      clientTs: new Date(t).toISOString(),
+    };
+    log.add(record).catch((err: unknown) => {
+      console.error('attempt not saved', err);
+      setSaveFailed(true);
+    });
     setChosen(d);
 
     setCorrect(correct);
-    setAnswered((a) => [...a, { templateId: q.templateId, skillIds: q.skillIds, correct, selfGrade }]);
+    setAnswered((a) => [...a, { q, templateId: q.templateId, skillIds: q.skillIds, correct, selfGrade }]);
 
     clearLights();
     const sound = SOUND[q.kind];
@@ -249,7 +242,7 @@ export function usePracticeSession(
     ];
   }
 
-  /** Warm-up: hear a choice before committing to it with `answer`. */
+  /** A guided round: hear a choice before committing to it with `answer`. */
   function select(d: string) {
     if (phaseRef.current !== 'answering') return;
     const sound = SOUND[q.kind];
@@ -273,7 +266,7 @@ export function usePracticeSession(
     setRevealed(false);
     if (index + 1 >= questions.length) {
       // The device now holds progress worth keeping. Asked here, once per device, because Firefox shows a prompt.
-      if (!warmup) void requestPersistence();
+      void requestPersistence();
       return setPhase('summary');
     }
     // A skill this session has made ready for other instruments hears them from its next question on (#160).
@@ -319,8 +312,10 @@ export function usePracticeSession(
   /** The templates of the questions before this one, in order. */
   const earlierTemplates = questions.slice(0, index).map((x) => x.templateId);
   const right = answered.filter((a) => a.correct).length;
-  /** The template of each wrong answer, in order. */
+  /** The template of each wrong answer, in order; `wrong`: those questions. */
   const missed = answered.filter((a) => a.correct === false).map((a) => a.templateId);
+  const wrong = answered.filter((a) => a.correct === false).map((a) => a.q);
+  const graded = answered.filter((a) => a.correct !== null).length;
 
-  return { phase, question: q, index, total: questions.length, firstOfTemplate, earlierTemplates, right, missed, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
+  return { phase, question: q, index, total: questions.length, firstOfTemplate, earlierTemplates, right, graded, missed, wrong, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
 }

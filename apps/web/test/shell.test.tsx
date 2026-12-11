@@ -184,15 +184,14 @@ describe('app shell', () => {
     expect(await screen.findByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
   });
 
-  it('practice opened directly waits for the first pull, then starts without a warm-up', async () => {
+  it('practice opened directly waits for the first pull, then starts its first round', async () => {
     const { release, fetchFn } = pendingPull();
     auth.set(signedIn('new-device-practice'));
     const { router } = renderAt('/practice/home-1-vs-5', fetchFn);
     await settle();
     expect(router.state.location.pathname).toBe('/practice/home-1-vs-5');
     release();
-    expect(await screen.findByText('1/20')).toBeInTheDocument();
-    expect(screen.queryByText(/Warm-up/)).toBeNull();
+    expect(await screen.findByText('Practice · 1/10')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/practice/home-1-vs-5');
   });
 

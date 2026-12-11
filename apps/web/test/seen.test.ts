@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Lesson } from '@tonic/content';
-import { _resetSeen, isLessonSeen, markSeen, markWarmedUp, seenLessons, warmedUpLessons } from '../src/progress/seen';
+import { _resetSeen, isLessonSeen, markSeen, seenLessons } from '../src/progress/seen';
 
 const lesson = { id: 'l1', exercises: ['t1', 't2'] } as unknown as Lesson;
 
@@ -37,11 +37,3 @@ describe('seen lessons', () => {
   });
 });
 
-describe('warmed-up lessons', () => {
-  it('are kept apart from seen ones, per user', () => {
-    markWarmedUp('u1', 'l1');
-    expect(warmedUpLessons('u1').has('l1')).toBe(true);
-    expect(warmedUpLessons('u2').has('l1')).toBe(false);
-    expect(seenLessons('u1').has('l1')).toBe(false);
-  });
-});

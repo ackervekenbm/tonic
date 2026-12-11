@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { NoteEvent } from '@tonic/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,11 +29,13 @@ import { clearAudioChecked, setAudioChecked } from '../src/lib/audioCheck';
 import { generate, generateDegreeId, type DegreeIdParams } from '@tonic/engine';
 import { COACH, SOUND } from '../src/exercises/registry';
 import { content } from '../src/practice/usePracticeSession';
+import { lessonProgress, runsOf } from '../src/progress/lessonProgress';
 import { _resetSeen } from '../src/progress/seen';
+import { Route as Check } from '../src/routes/check';
 import { guide, guidedHere, Route as Practice } from '../src/routes/practice';
 import { Route as Session } from '../src/routes/session';
 
-// A lesson already practised (one earlier attempt), or only read (seen), or neither.
+// A lesson already practised (one full practice round of home-1-vs-5), or only read (seen), or neither.
 const earlier = {
   templateId: 'deg-1-5-major',
   skillIds: ['home.1-vs-5'],
@@ -43,26 +45,37 @@ const earlier = {
   selfGrade: null,
   clientTs: new Date(1_700_000_000_000).toISOString(),
 };
+/** One run of a lesson, `right` of its `n` answers right, ending `daysAgo` days before now. */
+const run = (lesson: string, templateId: string, { kind = 'practice', n = 10, right = n, daysAgo = 0 }: { kind?: string; n?: number; right?: number; daysAgo?: number } = {}, id = `${lesson}-${kind}-${daysAgo}`) =>
+  Array.from({ length: n }, (_, i) => ({
+    ...earlier,
+    id: `${id}-${String(i).padStart(2, '0')}`,
+    templateId,
+    params: { run: id, runKind: kind, lesson, runSize: n },
+    correct: i < right,
+    clientTs: new Date(Date.now() - daysAgo * 86_400_000 - (n - i) * 1000).toISOString(),
+  }));
 async function open(path: string, history: 'practised' | 'seen' | 'new' = 'practised', before: unknown[] = [], checked = true, storage: Record<string, string[]> = {}) {
   vi.stubGlobal('scrollTo', vi.fn()); // jsdom lacks it; the router restores scroll
   records.length = 0;
-  if (history === 'practised') records.push(earlier);
+  if (history === 'practised') records.push(...run('home-1-vs-5', 'deg-1-5-major'));
   records.push(...before);
   localStorage.clear();
   _resetSeen();
   clearAudioChecked();
   if (checked) setAudioChecked();
-  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'home-1-vs-5', 'home-hum', 'home-6-and-7']));
+  if (history === 'seen') localStorage.setItem('tonic.seen.u1', JSON.stringify(['nk-keyboard', 'nk-higher-lower', 'home-1-vs-5', 'home-hum', 'home-6-and-7']));
   for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, JSON.stringify(v));
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
   const learn = createRoute({ getParentRoute: () => root, path: '/learn', component: () => 'learn page' });
   const session = createRoute({ getParentRoute: () => app, path: '/session', component: Session.options.component });
+  const check = createRoute({ getParentRoute: () => app, path: '/test/$lessonId', component: Check.options.component });
   const lesson = createRoute({ getParentRoute: () => root, path: '/learn/$lessonId', component: () => 'lesson page' });
   const today = createRoute({ getParentRoute: () => root, path: '/', component: () => 'today page' });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([practice, session]), learn, lesson, today]),
+    routeTree: root.addChildren([app.addChildren([practice, session, check]), learn, lesson, today]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
@@ -103,35 +116,6 @@ describe('practice screen', () => {
     expect(fake.play.mock.calls[1]![0].length).toBeGreaterThan(16); // cadence plus prompt
   });
 
-  it('plays a whole session through to the summary', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    await open('/practice/home-1-vs-5');
-    expect(screen.getByText('1/20')).toBeInTheDocument();
-    expect(screen.queryByText(/Warm-up/)).toBeNull();
-    for (let i = 0; i < 20; i++) {
-      await prompt();
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-      expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
-      await settle();
-      proceed();
-    }
-    expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
-    expect(records).toHaveLength(21); // the earlier attempt and this session's 20
-    // One ability, home or fifth: every answer counts for it.
-    expect(screen.getByText('Tell home from the fifth')).toBeInTheDocument();
-    expect(screen.getAllByText(/right this session/)).toHaveLength(1);
-    expect(await screen.findAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(1);
-    // Every condition at once, each done or counted: nothing waits to be revealed.
-    const lists = screen.getAllByRole('list', { name: /^To master / });
-    expect(lists).toHaveLength(1);
-    for (const c of [/20 answers/, /9 in 10 right/, /4 different keys/, /2 instruments/, /3 different days/]) expect(lists[0]).toHaveTextContent(c);
-    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
-    // One ability, so no wrong pick counts against another; Practise again asks as many as this session, so no count.
-    expect(screen.queryByText(/A wrong pick/)).toBeNull();
-    expect(screen.queryByText(/Practise again asks/)).toBeNull();
-  });
-
   // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.
   const pinAnswer = (want: '1' | '5') => {
     const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
@@ -170,7 +154,7 @@ describe('practice screen', () => {
     expect(router.state.location.pathname).toBe('/learn/nk-keyboard');
   });
 
-  it('today\'s session sends a lesson read but never practised to its page, for the warm-up', async () => {
+  it('today\'s session sends a lesson read but never practised to its page', async () => {
     const router = await open('/session', 'seen');
     expect(await screen.findByText('lesson page')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/learn/nk-keyboard');
@@ -181,155 +165,6 @@ describe('practice screen', () => {
     expect(screen.getByText('1/20')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
     expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('href', '/');
-  });
-
-  // Earlier attempts at degree 1: `n` of them, the last `right` correct, over four keys and two timbres.
-  const past = (n: number, right: number) =>
-    Array.from({ length: n }, (_, i) => ({
-      ...earlier,
-      key: ['C:major', 'G:major', 'D:major', 'A:major'][i % 4]!,
-      timbre: i % 4 < 2 ? 'piano' : 'synth',
-      correct: i >= n - right,
-      clientTs: new Date(1_700_000_000_000 + i * 1000).toISOString(),
-    }));
-  // Every question is degree 1, each from a different seed (so keys and timbres vary).
-  const onlyHome = () => {
-    const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
-    let seed = 0;
-    vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => {
-      while (generateDegreeId(t.id, t.params as DegreeIdParams, ++seed).answer !== '1');
-      return ((a[0] = seed), a);
-    }) as never);
-  };
-  const playAllHome = async () => {
-    for (let i = 0; i < 20; i++) {
-      await prompt();
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-      await settle();
-      proceed();
-    }
-  };
-
-  it('the summary says how much a skill improved', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    onlyHome();
-    await open('/practice/home-1-vs-5', 'practised', past(10, 3));
-    await playAllHome();
-    expect(await screen.findByText(/Up from \d+% to \d+%/)).toBeInTheDocument();
-  });
-
-  it('a strong session brings in other instruments partway, so it can meet the two instruments mastery needs', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    onlyHome();
-    // Under 80% at the start, the skill starts on piano: 15 earlier piano answers, 10 of them right.
-    fake.play.mockClear();
-    await open('/practice/home-1-vs-5', 'practised', past(15, 10).map((a) => ({ ...a, timbre: 'piano' })));
-    await playAllHome();
-    // Each question's prompt is a play() with the cadence (16+ notes); the feedback's are shorter.
-    const timbres = fake.play.mock.calls.filter(([es]) => es.length >= 16).map((c) => (c as unknown[])[1]);
-    expect(timbres.slice(0, 10).every((t) => t === 'piano')).toBe(true); // 10 answers this session before it opens up
-    expect(timbres.slice(10).some((t) => t !== 'piano')).toBe(true);
-    expect(timbres).toHaveLength(20);
-    expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
-    expect(screen.queryByText(/another sound/)).toBeNull();
-    // 20 of 20 with other instruments from the 11th: the checklist ticks them.
-    expect(await screen.findByRole('list', { name: /^To master / })).toHaveTextContent(/Done: 2 instruments/);
-  });
-
-  it('a skill passed in one day says how many days it has, not "Mastered"', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.setSystemTime(Date.UTC(2026, 11, 10, 12));
-    onlyHome();
-    // The fixture's one answer from 2023 is a day; this morning's answers and the session make the second.
-    const morning = past(20, 20).map((a, i) => ({ ...a, clientTs: new Date(Date.UTC(2026, 11, 10, 9, 0, i)).toISOString() }));
-    await open('/practice/home-1-vs-5', 'practised', morning);
-    await playAllHome();
-    const list = await screen.findByRole('list', { name: /^To master / });
-    expect(list).toHaveTextContent(/To do: 3 different days: 2 so far ?Today counts\. Come back on another day; any day will do\./);
-    expect(screen.queryByText('Mastered')).toBeNull();
-    expect(screen.queryByText('New skill mastered!')).toBeNull();
-  });
-
-  it('the summary says when a mastered skill is next reviewed', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    onlyHome();
-    await open('/practice/home-1-vs-5', 'practised', past(20, 20));
-    await playAllHome();
-    expect(await screen.findByText('Next review in 3 days')).toBeInTheDocument();
-    expect(screen.queryByText(/A wrong pick/)).toBeNull(); // every pick right: nothing counted elsewhere
-    expect(screen.queryByText(/Up from/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
-  });
-
-  it('once the lesson is done, the summary offers the next lesson first', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    onlyHome();
-    await open('/practice/home-1-vs-5', 'practised', past(20, 20));
-    await playAllHome();
-    const next = await screen.findByRole('link', { name: /^Next lesson: / });
-    expect(next).toHaveAttribute('href', '/learn/nk-keyboard'); // the first lesson not done: Notes & keyboard comes first
-    expect(next.className).toContain('bg-accent');
-  });
-
-  it('an unread lesson opened directly goes to the lesson page', async () => {
-    const router = await open('/practice/home-1-vs-5', 'new');
-    expect(await screen.findByText('lesson page')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
-  });
-
-  it('a first visit warms up (unscored), then the full scored session, long enough to pass', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    // Hold animation frames: with real time advancing, a slow runner could otherwise fill the region before we look.
-    const frames: FrameRequestCallback[] = [];
-    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (frames.push(cb), frames.length));
-    await open('/practice/home-1-vs-5', 'seen');
-    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    // The first degree-id ever: its guided warm-up can't be skipped.
-    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
-    // The live region exists empty first: text that arrives with its region is usually not announced.
-    const coach = document.querySelector('[aria-live="polite"]');
-    expect(coach).toBeEmptyDOMElement();
-    raf.mockRestore();
-    await act(async () => frames.splice(0).forEach((cb) => cb(performance.now())));
-    expect(coach).toHaveTextContent('These chords set the key. Then one note plays.');
-    for (let i = 0; i < 5; i++) {
-      await prompt();
-      if (i === 0)
-        expect(screen.getByText(/^Tap home \(1\) or the fifth \(5\) to hear it, then Check\./)).toHaveAttribute('aria-live', 'polite');
-      else expect(screen.queryByText(/Tap an answer to hear it/)).toBeNull();
-      const one = screen.getByRole('button', { name: 'Degree 1' });
-      const check = screen.getByRole('button', { name: 'Check' });
-      expect(check).toBeDisabled();
-      expect(check.className).not.toContain('bg-accent');
-      fireEvent.pointerDown(one, { button: 0 });
-      expect(one).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('status')).toHaveTextContent('Which degree was it?'); // a tap only previews
-      // Check turns primary once something is selected; Space checks as Enter does, even over the answer button.
-      expect(check.className).toContain('bg-accent');
-      if (i === 1) {
-        const before = fake.play.mock.calls.length;
-        fireEvent.keyDown(one, { key: ' ' });
-        // Checked, not replayed: no new call carries the cadence again.
-        expect(fake.play.mock.calls.slice(before).some(([es]) => es.length >= 16)).toBe(false);
-        // Continue mounts fresh and takes focus from the (now aria-disabled) pick.
-        expect(screen.getByRole('button', { name: /^Tap anywhere to continue/ })).toHaveFocus();
-      } else fireEvent.click(check);
-      expect(screen.getByRole('status')).toHaveTextContent(/Key: .+ major/);
-      await settle();
-      proceed();
-    }
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 20 questions that count.');
-    await act(async () => {});
-    expect(records).toHaveLength(0);
-    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['home-1-vs-5']); // not offered again
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(screen.getByText('1/20')).toBeInTheDocument();
-    expect(screen.queryByText(/Warm-up/)).toBeNull();
-    // The scored run answers on tap and writes to the log.
-    await prompt();
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-    await act(async () => {});
-    expect(records).toHaveLength(1);
   });
 
   const lastPlay = () => fake.play.mock.calls.at(-1)![0];
@@ -355,83 +190,145 @@ describe('practice screen', () => {
     proceed();
   };
 
-  it('hum: a scored run plays the cadence, reveals on request and logs self-grades', async () => {
+  it('hum: a round plays the cadence, reveals on request, logs self-grades, and one round finishes a hum-only lesson', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fake.play.mockClear();
     await open('/practice/home-hum', 'new', [{ ...earlier, templateId: 'hum-1-3-5' }]);
-    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
     for (let i = 0; i < 10; i++) await humOne(i % 2 ? 'Missed' : 'Nailed it');
-    expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lesson done.' })).toBeInTheDocument();
     const mine = (records as { templateId: string; correct: unknown; selfGrade: unknown; answer: string }[]).slice(1);
     expect(mine).toHaveLength(10);
     for (const [i, r] of mine.entries()) expect(r).toMatchObject({ correct: null, selfGrade: i % 2 ? 'missed' : 'nailed', answer: i % 2 ? 'missed' : 'nailed' });
-    expect(screen.getAllByText(/^Hummed \d+: \d+ nailed, 0 close$/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Next lesson: The major scale and keys' })).toHaveAttribute('href', '/learn/home-major-scale');
   });
 
-  it('hum: the warm-up explains humming and self-grading, and logs nothing', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    await open('/practice/home-hum', 'seen');
-    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    await prompt();
-    expect(screen.getByText(/grade yourself honestly/)).toHaveTextContent(/Use the keyboard instead/);
-    for (let i = 0; i < 5; i++) await humOne('Close');
-    await act(async () => {});
-    expect(records).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  it('a hum-only lesson has no test: its test route opens the lesson page', async () => {
+    const router = await open('/test/home-hum', 'seen');
+    expect(await screen.findByText('lesson page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/learn/home-hum');
   });
 
-  it('a warm-up guides the first question of each template: the hum one in degrees 6 and 7', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    await open('/practice/home-6-and-7', 'seen');
-    await prompt();
-    expect(screen.getByText(/^Tap home \(1\)/)).toHaveAttribute('aria-live', 'polite');
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    await settle();
-    proceed();
-    await prompt();
-    expect(screen.getByText(/grade yourself honestly/)).toHaveAttribute('aria-live', 'polite');
-  });
-
-  it('a warm-up left midway resumes at its question, and forgets where once finished', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    await open('/practice/home-1-vs-5', 'seen');
-    const answerOne = async () => {
+  // Every Higher or lower question asks "higher" (both templates), each from a different seed.
+  const onlyHigher = () => {
+    const ts = ['compare-wide', 'compare-close'].map((id) => content.templates.find((x) => x.id === id)!);
+    let seed = 0;
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => {
+      while (ts.some((t) => generate(t, ++seed).answer !== 'higher'));
+      return ((a[0] = seed), a);
+    }) as never);
+  };
+  /** Answers `n` questions, the ones in `wrong` with Lower (wrong), the rest Higher. */
+  const answerHigher = async (n: number, wrong: number[] = []) => {
+    for (let i = 0; i < n; i++) {
       await prompt();
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-      fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+      fireEvent.pointerDown(screen.getByRole('button', { name: wrong.includes(i) ? 'Lower' : 'Higher' }), { button: 0 });
       await settle();
       proceed();
-    };
-    await answerOne();
-    await prompt();
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    // Answered, still in its feedback: resuming starts at the next question, not this one again.
-    expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({ 'home-1-vs-5': 2 });
-    cleanup();
-    fake.play.mockClear();
-    const kept = localStorage.getItem('tonic.warmUpAt.u1')!;
-    await open('/practice/home-1-vs-5', 'seen', [], true, { 'tonic.warmUpAt.u1': JSON.parse(kept) as never });
-    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuenow', '2');
-    await prompt();
-    expect(fake.play.mock.calls[0]![0].length).toBeGreaterThan(16); // the resumed question sets its key again
-    for (let i = 2; i < 5; i++) await answerOne();
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 20 questions that count.');
+    }
     await act(async () => {});
-    expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({});
+  };
+  const coachRegion = () => document.querySelector('[aria-live="polite"]');
+
+  it('the first practice round is guided and 10 long, logged as a practice run', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-1-vs-5', 'seen');
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
+    expect(screen.queryByText(/doesn't count/)).toBeNull();
+    await prompt();
+    expect(screen.getByText(/^Tap home \(1\) or the fifth \(5\) to hear it, then Check\./)).toHaveAttribute('aria-live', 'polite');
+    // A tap previews; Check commits.
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    expect(screen.getByRole('status')).toHaveTextContent('Which degree was it?');
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    await act(async () => {});
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ params: { runKind: 'practice', lesson: 'home-1-vs-5', runSize: 10 } });
   });
 
-  it('after the warm-up, a two-exercise lesson asks its full session, as the warm-up said', async () => {
-    await open('/practice/nk-higher-lower', 'new', [], true, { 'tonic.seen.u1': ['nk-higher-lower'], 'tonic.warmedUp.u1': ['nk-higher-lower'] });
-    expect(screen.getByText('1/20')).toBeInTheDocument(); // 10 of each: enough to pass, not 10 in all
+  it('a later round is plain: no coach line, a tap answers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-1-vs-5');
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
+    expect(coachRegion()).toBeNull();
+    await prompt();
+    expect(screen.queryByRole('button', { name: 'Check' })).toBeNull();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    expect(screen.getByRole('status')).toHaveTextContent(/Correct|Not quite/);
   });
 
-  it('a lesson already practised forgets a warm-up position left over', async () => {
-    await open('/practice/home-1-vs-5', 'practised', [], true, { 'tonic.warmUpAt.u1': { 'home-1-vs-5': 3, other: 1 } as never });
-    expect(screen.queryByText(/Warm-up/)).toBeNull();
-    expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({ other: 1 });
+  it('a round with 9 of the last 10 right says the test is ready (a piano-only lesson)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen');
+    await answerHigher(10, [4]);
+    expect(await screen.findByRole('heading', { name: '9 of 10 right.' })).toBeInTheDocument();
+    expect(screen.getByText('Ready for the test? 9 of your last 10 right.')).toBeInTheDocument();
+    const take = screen.getByRole('link', { name: 'Take the test' });
+    expect(take).toHaveAttribute('href', '/test/nk-higher-lower');
+    expect(take.className).toContain('bg-accent');
+    const again = screen.getByRole('button', { name: 'Practise again' });
+    expect(again.className).not.toContain('bg-accent');
+    // Practise again: a new round, plain now.
+    fireEvent.click(again);
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
+    expect(coachRegion()).toBeNull();
+  });
+
+  it('a round under 9 in 10 leads with Practise again; the test stays open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen');
+    await answerHigher(10, [1, 4, 7]);
+    expect(await screen.findByRole('heading', { name: '7 of 10 right.' })).toBeInTheDocument();
+    expect(screen.getByText('The test needs 9 in 10. Your last 10: 7 right.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Practise again' }).className).toContain('bg-accent');
+    expect(screen.getByRole('link', { name: 'Take the test anyway' })).toHaveAttribute('href', '/test/nk-higher-lower');
+  });
+
+  it('a test asks 20 with no coach line, and passing at 18 opens the next lesson', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/test/nk-higher-lower', 'seen');
+    expect(screen.getByText('Test · 1/20')).toBeInTheDocument();
+    expect(coachRegion()).toBeNull();
+    await answerHigher(20, [3, 11]);
+    expect(await screen.findByRole('heading', { name: 'Passed: 18 of 20.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Next lesson: Half steps and whole steps' })).toHaveAttribute('href', '/learn/nk-steps');
+    expect(records.every((r) => (r as { params: { runKind: string } }).params.runKind === 'test')).toBe(true);
+  });
+
+  it('a failed test names what was missed most and leads with Practise', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/test/nk-higher-lower', 'seen');
+    await answerHigher(20, [0, 5, 9]);
+    expect(await screen.findByRole('heading', { name: '17 of 20: the test needs 18.' })).toBeInTheDocument();
+    expect(screen.getByText(/^Missed most:/)).toHaveTextContent('Missed most: higher (3 times)');
+    const practise = screen.getByRole('link', { name: 'Practise' });
+    expect(practise).toHaveAttribute('href', '/practice/nk-higher-lower');
+    expect(practise.className).toContain('bg-accent');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByText('Test · 1/20')).toBeInTheDocument();
+  });
+
+  it('a re-test, once due, asks 10', async () => {
+    await open('/test/nk-higher-lower', 'seen', run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20, daysAgo: 2 }));
+    expect(screen.getByText('Re-test · 1/10')).toBeInTheDocument();
+  });
+
+  it('a test left midway is logged but never counts', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    const router = await open('/test/nk-higher-lower', 'seen');
+    await answerHigher(3);
+    await act(async () => void fireEvent.keyDown(document.body, { key: 'Escape' }));
+    expect(router.state.location.pathname).toBe('/learn');
+    expect(records).toHaveLength(3);
+    const runs = runsOf(records as never, 0);
+    expect(runs).toMatchObject([{ kind: 'test', size: 20, complete: false, passed: false }]);
+    const lesson = content.lessons.find((l) => l.id === 'nk-higher-lower')!;
+    expect(lessonProgress(lesson, runs, records as never, new Set(), new Set(), 30_000).step).toBe('practising');
   });
 
   it('Esc leaves the player as ✕ does, but not from a text field', async () => {
@@ -448,62 +345,6 @@ describe('practice screen', () => {
   it("names the tab after the lesson", async () => {
     await open('/practice/home-1-vs-5');
     expect(document.title).toBe(`${content.lessons.find((l) => l.id === 'home-1-vs-5')!.title} · Tonic`);
-  });
-
-  it('under half right, Review the lesson leads the summary; otherwise Practise again does', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const run = async (want: '1' | '5') => {
-      pinAnswer(want); // every question the same: answered 1, all right or all wrong
-      await open('/practice/home-1-vs-5');
-      for (let i = 0; i < 20; i++) {
-        await prompt();
-        fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
-        await settle();
-        proceed();
-      }
-      await screen.findByRole('heading', { name: 'Session complete' });
-      await act(async () => {});
-    };
-    await run('5');
-    const review = screen.getByRole('link', { name: 'Review the lesson' });
-    expect(review.className).toContain('bg-accent');
-    expect(screen.getByRole('button', { name: 'Practise again' }).className).not.toContain('bg-accent');
-    expect(review.compareDocumentPosition(screen.getByRole('button', { name: 'Practise again' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    cleanup();
-    vi.restoreAllMocks();
-    await run('1');
-    expect(screen.getByRole('link', { name: 'Review the lesson' }).className).not.toContain('bg-accent');
-    expect(screen.getByRole('button', { name: 'Practise again' }).className).toContain('bg-accent');
-  });
-
-  it('a finished warm-up is remembered: the lesson opens on the scored questions', async () => {
-    await open('/practice/home-1-vs-5', 'seen', [], true, { 'tonic.warmedUp.u1': ['home-1-vs-5'] });
-    expect(screen.getByText('1/20')).toBeInTheDocument();
-    expect(screen.queryByText(/Warm-up/)).toBeNull();
-  });
-
-  it('a warm-up of a kind practised before can be skipped, and is then remembered', async () => {
-    await open('/practice/nk-accidentals', 'new', [{ ...earlier, templateId: 'name-naturals', skillIds: ['notes.naturals'], key: '-' }], true, { 'tonic.seen.u1': ['nk-accidentals'] });
-    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument(); // the cue stays
-    fireEvent.click(screen.getByRole('button', { name: 'Skip warm-up' }));
-    expect(screen.getByText('1/20')).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['nk-accidentals']);
-  });
-
-  it('cadences keep their own guided first question after the loops: no skip', async () => {
-    await open('/practice/chords-cadences', 'new', [{ ...earlier, templateId: 'prog-loops-3', skillIds: ['progression.axis'] }], true, { 'tonic.seen.u1': ['chords-cadences'] });
-    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
-  });
-
-  it('a Song lab attempt or a removed template in the log doesn\'t break the warm-up', async () => {
-    const odd = [
-      { ...earlier, templateId: 'song-find-key', skillIds: ['song.tonic'] },
-      { ...earlier, templateId: 'no-such-template' },
-    ];
-    await open('/practice/home-1-vs-5', 'seen', odd);
-    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    expect(guide('song-find-key')).toBeNull();
   });
 
   it('every template has a guide, the same whatever the seed; the progression sets each have their own', () => {
@@ -527,12 +368,6 @@ describe('practice screen', () => {
     expect(at('hum-all-major', ['hum-1-3-5'])).toBe(false);
     expect(at('hum-all-major', ['deg-all-major'])).toBe(true);
     expect(at('hum-all-major', [], false)).toBe(false);
-  });
-
-  it('the bass warm-up keeps its guided first question even after melody degrees: no skip', async () => {
-    await open('/practice/home-bass', 'new', [earlier], true, { 'tonic.seen.u1': ['home-bass'] });
-    expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Skip warm-up' })).toBeNull();
   });
 
   it('naming keys needs no sound: no gate or audio check before it', async () => {

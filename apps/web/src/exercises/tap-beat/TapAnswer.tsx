@@ -194,7 +194,7 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
               <RotateCcw aria-hidden className="size-4" />
               <Trans>Practise again</Trans>
             </button>
-            {/* The warm-up's header already says nothing counts. */}
+            {/* A practice round's header already says nothing counts. */}
             {!warmup && (
               <p className="text-center text-sm text-muted text-balance">
                 <Trans>Practice takes don't count: your first take is your answer.</Trans>

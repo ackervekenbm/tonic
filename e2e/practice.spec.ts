@@ -37,24 +37,15 @@ async function login(page: import('@playwright/test').Page) {
 }
 
 test('practice, sync and re-login keep progress', async ({ page }) => {
-  test.setTimeout(90_000); // five warm-up questions plus three scored ones, then the Song lab
+  test.setTimeout(90_000); // three practice questions, then the Song lab
   await login(page);
   // A new learner is welcomed, with one way into the first lesson's page.
   await expect(page.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeVisible();
   await page.getByRole('link', { name: 'Start the first lesson' }).click();
   await page.waitForURL(/\/learn\/nk-keyboard$/);
   await page.getByRole('link', { name: 'Start practice' }).click();
-  await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
-  // Naming keys is silent: no sound gate or audio check before it.
-
-  // First visit: an unscored warm-up. The first lesson names the key with the dot; 1 picks the first name.
-  for (let i = 0; i < 5; i++) {
-    await expect(page.getByText('Which note has the dot?')).toBeVisible();
-    await page.keyboard.press('1');
-    await page.waitForTimeout(450);
-    await page.getByRole('button', { name: /anywhere.* to continue$/ }).click();
-  }
-  await page.getByRole('button', { name: 'Start' }).click();
+  // The first practice round. Naming keys is silent: no sound gate or audio check before it.
+  await expect(page.getByText('Practice · 1/10')).toBeVisible();
 
   // On a phone the pad stays put when the feedback and its continue line appear.
   await page.setViewportSize({ width: 390, height: 664 });
