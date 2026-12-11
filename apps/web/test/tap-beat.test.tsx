@@ -42,7 +42,7 @@ const OFFSET = 180;
 
 beforeAll(() => {
   content.skills.push({ id: 'rhythm.beat', title: 'Beat', mastery: 'ear' });
-  content.templates.push({ id: 'tap-t', kind: 'tap-beat', params, questionCount: 1 });
+  content.templates.push({ id: 'tap-t', kind: 'tap-beat', params, questionCount: 10 });
   content.lessons.push({ id: 'tap-lesson', title: 'Tap', pages: [], exercises: ['tap-t'], skills: ['rhythm.beat'] });
 });
 

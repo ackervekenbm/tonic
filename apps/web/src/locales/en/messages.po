@@ -2159,8 +2159,8 @@ msgid "Warm-up · doesn't count"
 msgstr "Warm-up · doesn't count"
 
 #: src/routes/practice.tsx
-msgid "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
-msgstr "Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count."
+msgid "Warm-up done. Next: {againCount} questions that count."
+msgstr "Warm-up done. Next: {againCount} questions that count."
 
 #: src/exercises/registry.tsx
 msgid "Was it {options}?"

@@ -264,7 +264,7 @@ describe('practice screen', () => {
     expect(router.state.location.pathname).toBe('/learn/home-1-vs-5');
   });
 
-  it('a first visit warms up (unscored), then plays a short scored session', async () => {
+  it('a first visit warms up (unscored), then the full scored session, long enough to pass', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     // Hold animation frames: with real time advancing, a slow runner could otherwise fill the region before we look.
     const frames: FrameRequestCallback[] = [];
@@ -305,12 +305,12 @@ describe('practice screen', () => {
       await settle();
       proceed();
     }
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 20 questions that count.');
     await act(async () => {});
     expect(records).toHaveLength(0);
     expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['home-1-vs-5']); // not offered again
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.getByText('1/20')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
     // The scored run answers on tap and writes to the log.
     await prompt();
@@ -405,9 +405,14 @@ describe('practice screen', () => {
     await prompt();
     expect(fake.play.mock.calls[0]![0].length).toBeGreaterThan(16); // the resumed question sets its key again
     for (let i = 2; i < 5; i++) await answerOne();
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 10 questions that count.');
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('Warm-up done. Next: 20 questions that count.');
     await act(async () => {});
     expect(JSON.parse(localStorage.getItem('tonic.warmUpAt.u1')!)).toEqual({});
+  });
+
+  it('after the warm-up, a two-exercise lesson asks its full session, as the warm-up said', async () => {
+    await open('/practice/nk-higher-lower', 'new', [], true, { 'tonic.seen.u1': ['nk-higher-lower'], 'tonic.warmedUp.u1': ['nk-higher-lower'] });
+    expect(screen.getByText('1/20')).toBeInTheDocument(); // 10 of each: enough to pass, not 10 in all
   });
 
   it('a lesson already practised forgets a warm-up position left over', async () => {
@@ -460,7 +465,7 @@ describe('practice screen', () => {
 
   it('a finished warm-up is remembered: the lesson opens on the scored questions', async () => {
     await open('/practice/home-1-vs-5', 'seen', [], true, { 'tonic.warmedUp.u1': ['home-1-vs-5'] });
-    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.getByText('1/20')).toBeInTheDocument();
     expect(screen.queryByText(/Warm-up/)).toBeNull();
   });
 
@@ -468,7 +473,7 @@ describe('practice screen', () => {
     await open('/practice/nk-accidentals', 'new', [{ ...earlier, templateId: 'name-naturals', skillIds: ['notes.naturals'], key: '-' }], true, { 'tonic.seen.u1': ['nk-accidentals'] });
     expect(screen.getByText("Warm-up · doesn't count")).toBeInTheDocument(); // the cue stays
     fireEvent.click(screen.getByRole('button', { name: 'Skip warm-up' }));
-    expect(screen.getByText('1/10')).toBeInTheDocument();
+    expect(screen.getByText('1/20')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('tonic.warmedUp.u1')!)).toEqual(['nk-accidentals']);
   });
 

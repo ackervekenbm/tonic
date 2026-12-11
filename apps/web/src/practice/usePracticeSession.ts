@@ -17,7 +17,6 @@ const version = contentVersion(content);
 export const findLesson = (id: string) => content.lessons.find((l) => l.id === id);
 
 export const WARMUP_COUNT = 5;
-export const FIRST_SESSION_COUNT = 10;
 
 export type Phase = 'listening' | 'answering' | 'feedback' | 'summary';
 /** `correct` of `total` graded answers; self-graded (hummed) ones are counted apart, by grade. */
