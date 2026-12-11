@@ -23,7 +23,6 @@ import { stageTimbres, todayPlan, type PlanItem } from '../practice/plan';
 import {
   content,
   findLesson,
-  FIRST_SESSION_COUNT,
   isSilent,
   usePracticeSession,
   WARMUP_COUNT,
@@ -118,7 +117,7 @@ export const guide = (id: string): string | null => {
 };
 
 /**
- * Unread lesson → its page. First time (no attempts) → unscored warm-up, then a short scored session. A warm-up finished or
+ * Unread lesson → its page. First time (no attempts) → unscored warm-up, then the full scored session, long enough to pass a skill. A warm-up finished or
  * skipped isn't offered again; it can be skipped only when every kind in the lesson was practised before (its guided first
  * question already seen elsewhere).
  */
@@ -154,7 +153,7 @@ function Practice({ lessonId }: { lessonId: string }) {
   }
   const warmedUp = () => markWarmedUp(userId, lessonId);
   if (scored || warmedUpLessons(userId).has(lessonId))
-    return <PracticeRun key="scored" plan={plan(FIRST_SESSION_COUNT)} lessonId={lessonId} onAgain={again} againCount={againCount} />;
+    return <PracticeRun key="scored" plan={plan()} lessonId={lessonId} onAgain={again} againCount={againCount} />;
   const known = new Set([...practiced].map(guide).filter((g): g is string => g !== null));
   const skippable = lesson.exercises.every((t) => known.has(guide(t) ?? ''));
   const start = () => {
@@ -167,6 +166,7 @@ function Practice({ lessonId }: { lessonId: string }) {
       key="warmup"
       plan={plan(WARMUP_COUNT)}
       warmup
+      againCount={againCount}
       onStart={start}
       onSkip={skippable ? start : undefined}
       onWarmedUp={warmedUp}
@@ -180,7 +180,7 @@ function Practice({ lessonId }: { lessonId: string }) {
  * `home`: started from Today (/session), so leaving goes back there rather than to Learn.
  * `testOut`: the run id stamped on its attempts; each kind's first question is guided and `summary` replaces the usual one.
  * `lessonId`: the lesson practised, for the summary's next step. `onAgain`: Practise again, `againCount` its length. Warm-up only: `onStart` starts
- * the scored questions, `onSkip` (when offered) skips the rest, `onWarmedUp` runs when the warm-up is done. `startAt`: the
+ * the scored questions (`againCount` of them), `onSkip` (when offered) skips the rest, `onWarmedUp` runs when the warm-up is done. `startAt`: the
  * question to start at; `onIndex` hears where to resume: each question's index as it comes up, the next one's once it is answered.
  */
 export function PracticeRun({
@@ -281,7 +281,7 @@ export function PracticeRun({
       {s.phase === 'summary' && warmup ? (
         <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
           <p id="warmup-done" className="text-xl font-semibold text-balance">
-            <Trans>Warm-up done. Next: {FIRST_SESSION_COUNT} questions that count.</Trans>
+            <Trans>Warm-up done. Next: {againCount} questions that count.</Trans>
           </p>
           <button type="button" autoFocus aria-describedby="warmup-done" onClick={onStart} className={pill}>
             <Trans>Start</Trans>

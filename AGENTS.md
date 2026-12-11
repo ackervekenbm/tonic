@@ -191,7 +191,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
   the service worker precaches the app shell, caches `/samples/` on first play
   and never caches `/api`. `src/lib/persist.ts` asks once per device for
-  persistent storage when the first scored session reaches its summary.
+  persistent storage when the first scored session reaches its summary. After the warm-up comes the full session (each template's `questionCount`), never a shorter one: a first session must be able to pass a skill, and "Warm-up done. Next: n questions that count." says its length.
   After a deploy, `src/lib/staleBuild.ts` reloads once when a lazy chunk of
   the running build is gone (`vite:preloadError`). Offline (the browser says so, or the last sync request failed:
   `useSync` returns `{ pulled, offline }`), the shell header shows a calm "Offline" chip with the count of unsynced
