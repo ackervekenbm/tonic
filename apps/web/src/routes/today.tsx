@@ -10,7 +10,7 @@ import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
 import { CHECK_SIZE, todayList } from '../progress/lessonProgress';
 import { seenLessons } from '../progress/seen';
-import { courseTemplates, testOutTemplates } from '../progress/testOut';
+import { testOutTemplates } from '../progress/testOut';
 import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
 
@@ -21,7 +21,7 @@ export const greeting = (now: Date): 'night' | 'morning' | 'afternoon' | 'evenin
 };
 
 function Today() {
-  const { lessons, today, attempts, loaded } = useProgress();
+  const { lessons, today, runs, attempts, loaded } = useProgress();
   const { i18n, t } = useLingui();
   useTitle(t`Today`);
   const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
@@ -43,9 +43,10 @@ function Today() {
   // Review Focus 1: someone already practising a later course likely knows the one the next lesson is in.
   const courseAt = content.courses.findIndex((c) => c.lessons.includes(next?.lesson ?? ''));
   const skipCourse = content.courses[courseAt];
-  const practiced = new Set(attempts.filter((a) => typeof a.params?.testOut !== 'string').map((a) => a.templateId));
+  // Lesson runs only: old untagged answers and test-outs don't count as practising a course.
+  const practiced = new Set(runs.map((r) => r.lesson));
   const offerTestOut =
-    !!skipCourse && testOutTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
+    !!skipCourse && testOutTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => c.lessons.some((id) => practiced.has(id)));
   const skipTitle = skipCourse?.title;
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
   return (

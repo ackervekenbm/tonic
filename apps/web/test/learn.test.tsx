@@ -143,11 +143,14 @@ describe('today', () => {
   });
 
   it('a learner with only Finding home attempts is offered to test out of Notes & keyboard; a new user is not', async () => {
-    await open('/', mastered('home.1-vs-5'));
+    await open('/', run('p1', 'practice', 'home-1-vs-5', 0, 10, 10));
     expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveAttribute('href', '/test-out/notes-keyboard');
     expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveClass('min-h-11'); // a 44 px target
     cleanup();
     await open('/');
+    expect(screen.queryByRole('link', { name: /Skip ahead/ })).toBeNull();
+    cleanup();
+    await open('/', mastered('home.1-vs-5')); // old untagged answers count for nothing
     expect(screen.queryByRole('link', { name: /Skip ahead/ })).toBeNull();
   });
 

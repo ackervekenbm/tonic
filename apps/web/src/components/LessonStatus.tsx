@@ -10,6 +10,7 @@ import { MasteryRing } from './MasteryRing';
 export function LessonRing({ lesson, p }: { lesson: Lesson; p: LessonProgress }) {
   const { t } = useLingui();
   const { step } = p;
+  // A quarter once practising, half once passed, three quarters after the first re-test, full when mastered or done.
   const fill = step === 'mastered' || step === 'done' ? 1 : step === 'passed' ? (p.retestsDone ? 0.75 : 0.5) : step === 'practising' ? 0.25 : 0;
   const label = !lesson.exercises.length
     ? step === 'done' ? t`Read` : t`Not read yet`

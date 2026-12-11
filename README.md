@@ -22,7 +22,7 @@ trains your ear a few minutes a day.
 - 🎸 **Chords and loops.** Chord qualities, the chords of a key, pop loops played by a band, key changes.
 - 🎧 **Song lab.** Open a song you own to loop it, slow it down, and find its key and notes. The audio stays on your device.
 - 🥁 **Rhythm.** Tap the beat and beat 1, calibrated to your device.
-- 📈 **Progress as abilities.** Each lesson's ring fills as you practise, pass its test and re-test it. No streaks.
+- 📈 **Progress per lesson.** Each lesson's ring fills as you practise, pass its test and re-test it. No streaks.
 - ⏭️ **Skip ahead.** Already know a course? Get 18 of 20 questions right and it counts as done.
 - 📱 **Made for the phone.** Install it to your home screen, and practise offline; it syncs when you're back.
 - 🔑 **Your own password, or a passkey.** An invite link lets you pick your password; passkeys sign in with your fingerprint, face or device PIN.

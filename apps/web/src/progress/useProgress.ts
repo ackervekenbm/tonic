@@ -57,7 +57,7 @@ export function useProgress(): Progress {
             loaded: pulled,
           }),
         (err: unknown) => {
-          console.error('mastery unavailable', err);
+          console.error('progress unavailable', err);
           // Unknown progress still lets practice open (as a first visit) rather than wait forever.
           if (live) setProgress((p) => ({ ...p, loaded: pulled }));
         },

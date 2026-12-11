@@ -105,24 +105,27 @@ function Progress() {
     <div className="grid gap-8">
       <div className="grid gap-2">
         {content.courses.map((c) => {
-          const lessons = c.lessons.map((id) => content.lessons.find((l) => l.id === id)!).filter(Boolean);
+          const lessons = c.lessons.map((id) => content.lessons.find((l) => l.id === id)!);
           const done = lessons.filter((l) => isPassed(progress.get(l.id)!)).length;
           return (
             <CourseGroup key={c.id} id={c.id} title={c.title} done={t`${done} of ${lessons.length} done`}>
               <ul className="grid gap-3 pt-2 pb-3">
-                {lessons.map((l) => (
-                  <li key={l.id} className="relative flex items-center gap-4">
-                    <LessonRing lesson={l} p={progress.get(l.id)!} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium">
-                        <Link to="/learn/$lessonId" params={{ lessonId: l.id }} className="outline-none after:absolute after:inset-0">
-                          {l.title}
-                        </Link>
-                      </p>
-                      <LessonStatusLine lesson={l} p={progress.get(l.id)!} />
-                    </div>
-                  </li>
-                ))}
+                {lessons.map((l) => {
+                  const p = progress.get(l.id)!;
+                  return (
+                    <li key={l.id} className="relative flex items-center gap-4">
+                      <LessonRing lesson={l} p={p} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium">
+                          <Link to="/learn/$lessonId" params={{ lessonId: l.id }} className="outline-none after:absolute after:inset-0">
+                            {l.title}
+                          </Link>
+                        </p>
+                        <LessonStatusLine lesson={l} p={p} />
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </CourseGroup>
           );

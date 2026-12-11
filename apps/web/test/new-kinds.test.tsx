@@ -122,7 +122,7 @@ describe('chord-id answer', () => {
     fireEvent.keyDown(window, { key: '3' });
     expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['IV', 'V']);
   });
-  it('warm-up: a tap previews and the selected chord is pressed', () => {
+  it('practice: a tap previews and the selected chord is pressed', () => {
     const onPreview = vi.fn();
     const { onAnswer } = ui(chords(), { onPreview, selected: 'V' });
     fireEvent.pointerDown(screen.getByRole('button', { name: 'I' }), { button: 0 });
@@ -336,7 +336,7 @@ describe('mode-id answer', () => {
 describe('progression-id answer', () => {
   const loops = (seed = 1) => generate({ id: 'pl', kind: 'progression-id', params: { set: 'loops', choices: ['axis', 'axis-vi', 'doo-wop', 'fifties-ii', 'three-chord'], bpm: [80, 100], style: 'pop', timbres: ['piano'] } }, seed);
   const cadences = (seed = 1) => generate({ id: 'pc', kind: 'progression-id', params: { set: 'cadences', choices: ['authentic', 'plagal', 'half', 'deceptive'], bpm: [80, 100], style: 'ballad', timbres: ['piano'] } }, seed);
-  it('one button per progression: numerals with en dashes and a name; 1–n answer; "Play" only with a warm-up preview', () => {
+  it('one button per progression: numerals with en dashes and a name; 1–n answer; "Play" only with a practice preview', () => {
     const { onAnswer } = ui(loops());
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['I–V–vi–IVAxis', 'vi–IV–I–VAxis from vi', 'I–vi–IV–VDoo-wop', 'I–vi–ii–VFifties with ii', 'I–IV–V–IVThree-chord']);
     fireEvent.pointerDown(screen.getByRole('button', { name: /Doo-wop/ }), { button: 0 });
@@ -352,7 +352,7 @@ describe('progression-id answer', () => {
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Mixolydian vamp: I, flat VII, IV, I', 'Minor iv: I, IV, iv, I', 'Aeolian climb: I, flat VI, flat VII, I']);
     for (const hint of screen.getAllByText('Play')) expect(hint).toHaveAttribute('aria-hidden', 'true');
   });
-  it('warm-up: a tap previews (Play), not answers; the preview is that progression in the question\'s key', () => {
+  it('practice: a tap previews (Play), not answers; the preview is that progression in the question\'s key', () => {
     const q = cadences();
     const onPreview = vi.fn();
     const { onAnswer } = ui(q, { onPreview });
@@ -387,7 +387,7 @@ describe('progression-id answer', () => {
 
 describe('modulation answer', () => {
   const all = (seed = 1) => generate({ id: 'm', kind: 'modulation', params: { moves: ['up-half', 'up-whole', 'to-relative-minor', 'up-fourth'], bpm: [80, 100], style: 'pop', timbres: ['piano'] } }, seed) as ModulationQuestion;
-  it('one button per move, keys 1–n; "Play" previews that move only in the warm-up', () => {
+  it('one button per move, keys 1–n; "Play" previews that move only in the practice round', () => {
     const { onAnswer } = ui(all());
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Up a half step', 'Up a whole step', 'To the relative minor', 'Up a fourth']);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'To the relative minor' }), { button: 0 });
@@ -395,7 +395,7 @@ describe('modulation answer', () => {
     expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['to-relative-minor', 'up-fourth']);
     expect(screen.queryByText('Play')).toBeNull();
   });
-  it('warm-up: a tap previews the move from the question\'s key, not answers', () => {
+  it('practice: a tap previews the move from the question\'s key, not answers', () => {
     const q = all(2);
     const onPreview = vi.fn();
     const { onAnswer } = ui(q, { onPreview });
