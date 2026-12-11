@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { Trans, useLingui } from '@lingui/react/macro';
-import { MASTERY_DAYS, MASTERY_KEYS, type Mastery } from '@tonic/engine';
+import { MASTERY_DAYS, MASTERY_KEYS, type Mastery, type MasteryClass } from '@tonic/engine';
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { stagedTimbres } from '../practice/plan';
@@ -12,7 +12,7 @@ import { stagedTimbres } from '../practice/plan';
  * one before it holds. Shown after a session, so today already counts as one of its days.
  */
 /** `cls`: the skill's mastery class; `piano` (#162, heard on piano only) has keys but no instruments row. */
-export function MasteryChecklist({ mastery: m, cls, title }: { mastery: Mastery; cls: string; title: string }) {
+export function MasteryChecklist({ mastery: m, cls, title }: { mastery: Mastery; cls: MasteryClass; title: string }) {
   const { t } = useLingui();
   const tenths = Math.floor(m.accuracy * 10); // never rounds up to the 9 in 10 mastery needs
   // Questions start on piano; other instruments come in once the skill holds 8 in 10 over 10 answers (plan.ts).
