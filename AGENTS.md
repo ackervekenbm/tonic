@@ -25,7 +25,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   arrangement examples to: major all, minor I IV V vii° ♭VII iv ♭VI i, Mixolydian I ii IV V vi ♭VII iv i, Dorian
   I ii IV V ♭VII i), the seeded RNG, exercise generators
   (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`: the last answers worth 20, 90% right, ear skills in
-  `MASTERY_KEYS` = 4 keys and 2 timbres; self-grades weigh 0.5 in accuracy, and a graded degree-id pick between two
+  `MASTERY_KEYS` = 4 keys and 2 timbres, `MasteryClass` `piano` skills (Notes & keyboard's higher or lower and steps,
+  played on piano only) the keys alone, a content test holding every skill to templates that can meet its rule; self-grades weigh 0.5 in accuracy, and a graded degree-id pick between two
   degrees (`answerWeight`: a `degree.`/`bass.` skill and two `params.degrees`, `home-1-vs-5`; never hum or dictation)
   counts half, in the window and in accuracy, so 1 vs 5 alone needs 40 answers and a skill later asked among seven
   isn't mastered on it; that window rule is `passed`, and `mastered` also needs the skill's answers, all of them, on

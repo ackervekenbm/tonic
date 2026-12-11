@@ -46,9 +46,8 @@ export function todayPlan(
 
   // Theory skills have no audio review session: they never fall due.
   const due = content.skills
-    .filter((s) => s.mastery !== 'theory')
-    .map((s) => s.id)
-    .filter((id) => isDue(reviewOf(attempts, id, tzOffsetMin), today));
+    .filter((s) => s.mastery !== 'theory' && isDue(reviewOf(attempts, s.id, tzOffsetMin, s.mastery), today))
+    .map((s) => s.id);
   const reviewTemplates = [
     // The latest lesson with a listening template for the skill: a hum-only lesson (home-hum) is passed over.
     ...new Set(due.flatMap((id) => [...reviewable].reverse().find((l) => l.skills.includes(id) && l.exercises.some(listening))?.exercises ?? [])),

@@ -15,6 +15,19 @@ describe('content', () => {
     expect(c.lessons.map((l) => l.id)).toEqual(c.courses.flatMap((x) => x.lessons));
   });
 
+  it('every skill can meet its mastery rule: an ear skill is offered on 2 instruments or more, a piano one on piano only', () => {
+    for (const skill of c.skills) {
+      if (skill.mastery === 'theory') continue;
+      const offered = new Set(
+        c.templates
+          .filter((t) => (KIND_REGISTRY[t.kind].skills(t.params as never) as string[]).includes(skill.id))
+          .flatMap((t) => ('timbres' in t.params ? (t.params.timbres as string[]) : [])),
+      );
+      if (skill.mastery === 'piano') expect([...offered], skill.id).toEqual(['piano']);
+      else expect(offered.size, skill.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it('Finding home has its 10 lessons in order, and the movable-do note', () => {
     expect(c.courses.find((x) => x.id === 'finding-home')!.lessons).toEqual([
       'home-1-vs-5', 'home-1-3-5', 'home-hum', 'home-major-scale', 'home-2-and-4', 'home-6-and-7', 'home-key-signatures', 'home-bass', 'home-i-iv-v',

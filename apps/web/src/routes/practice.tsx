@@ -588,7 +588,7 @@ function Summary({
         const cls = content.skills.find((k) => k.id === skillId)?.mastery;
         const mastery = masteryOf(now, skillId, cls);
         const prev = masteryOf(was, skillId, cls);
-        const { dueDay } = reviewOf(now, skillId, tz);
+        const { dueDay } = reviewOf(now, skillId, tz, cls);
         return [skillId, { mastery, was: prev, newly: mastery.mastered && !prev.mastered, dueIn: mastery.passed && dueDay !== null ? dueDay - today : null }] as const;
       });
       setStatus(Object.fromEntries(entries));

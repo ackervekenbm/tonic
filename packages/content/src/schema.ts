@@ -177,7 +177,7 @@ export const contentSchema = z.object({
   courses: z.array(z.object({ id, title: z.string().min(1), summary: z.string(), lessons: z.array(id) })),
   lessons: z.array(z.object({ id, title: z.string().min(1), pages: z.array(page), exercises: z.array(id), skills: z.array(id) })),
   templates: z.array(template),
-  skills: z.array(z.object({ id, title: z.string().min(1), mastery: z.enum(['ear', 'theory']).default('ear') })),
+  skills: z.array(z.object({ id, title: z.string().min(1), mastery: z.enum(['ear', 'piano', 'theory']).default('ear') })),
 }).superRefine((c, ctx) => {
   const ids = (xs: { id: string }[]) => new Set(xs.map((x) => x.id));
   const templates = ids(c.templates), skills = ids(c.skills), used = new Set<string>();
