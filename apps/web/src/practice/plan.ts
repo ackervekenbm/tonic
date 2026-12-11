@@ -1,11 +1,13 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import type { Content } from '@tonic/content';
-import type { ExerciseTemplate } from '@tonic/content';
+import { loadContent, type Content, type ExerciseTemplate, type Lesson } from '@tonic/content';
 import { degreeSkill, generate, isDue, KIND_REGISTRY, masteryOf, reviewOf, type DegreeIdParams, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
+import { CHECK_SIZE, PRACTICE_SIZE, testSize, testTemplates, type RunKind } from '../progress/lessonProgress';
 import { isLessonDone, practicedTemplates } from '../progress/testOut';
+
+const bundled = loadContent();
 
 /** `pianoOnly`: skills still on piano this session (staging); their questions play on piano only. */
 export type PlanItem = { templateId: string; count: number; pianoOnly?: string[] };
@@ -81,6 +83,18 @@ export function todayPlan(
   if (!items.length && !newLessonId)
     return { items: split([...new Set(content.lessons.filter(learnt).flatMap((l) => l.exercises))].filter(listening), SESSION_SIZE), newLessonId };
   return { items, newLessonId };
+}
+
+/**
+ * One lesson run's questions. Practice: the lesson's exercises, staged by its own practice answers only. A test asks
+ * the graded templates (`testSize`), a re-test or review `CHECK_SIZE` of them; checks play every timbre.
+ */
+export function runPlan(lesson: Lesson, kind: RunKind, attempts: AttemptRecord[], content: Content = bundled): PlanItem[] {
+  if (kind === 'practice') {
+    const own = attempts.filter((a) => a.params?.lesson === lesson.id && a.params?.runKind === 'practice');
+    return stageTimbres(content, split(lesson.exercises, PRACTICE_SIZE), own);
+  }
+  return split(testTemplates(lesson, content), kind === 'test' ? testSize(lesson, content) : CHECK_SIZE);
 }
 
 /** New sounds join as a skill goes well: piano until 10 trials at 80% or better, then every timbre (before mastery, which needs two). */

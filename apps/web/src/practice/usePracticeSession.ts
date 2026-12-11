@@ -9,6 +9,7 @@ import { v7 } from 'uuid';
 import { SOUND } from '../exercises/registry';
 import { useAudioChecked } from '../lib/audioCheck';
 import { requestPersistence } from '../lib/persist';
+import type { RunKind } from '../progress/lessonProgress';
 import type { AttemptLog } from '../sync/outbox';
 import { restage, stagedQuestion, type PlanItem } from './plan';
 
@@ -64,6 +65,23 @@ export function buildQuestions(plan: PlanItem[], seed: () => number, anchorMidi:
   return qs;
 }
 
+/**
+ * A check's keys spread out: each question in another key from the one before, and the first `min` keyed questions in
+ * keys of their own, by redrawing question `i` (a few tries each). Questions without a key are left alone.
+ */
+export function spreadKeys(qs: Question[], redraw: (i: number) => Question, min = 4): Question[] {
+  const out = [...qs];
+  const k = (q: Question | undefined) => (q?.key ? keyId(q.key) : null);
+  const seen = new Set<string>();
+  out.forEach((q, i) => {
+    if (!k(q)) return;
+    const bad = (q: Question) => k(q) === k(out[i - 1]) || (seen.size < min && seen.has(k(q)!)) || (i > 0 && sameQuestion(out[i - 1]!, q));
+    for (let n = 0; n < 20 && bad(out[i]!); n++) out[i] = redraw(i);
+    seen.add(k(out[i])!);
+  });
+  return out;
+}
+
 export function usePracticeSession(
   plan: PlanItem[],
   {
@@ -72,12 +90,19 @@ export function usePracticeSession(
     now = Date.now,
     seed = newSeed,
     warmup = false,
+    run,
     testOut,
     anchorMidi = DEFAULT_ANCHOR_MIDI,
     startAt = 0,
-  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; testOut?: string; anchorMidi?: number; startAt?: number },
+  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; run?: { lesson: string; kind: RunKind; guided?: boolean }; testOut?: string; anchorMidi?: number; startAt?: number },
 ) {
-  const [questions, setQuestions] = useState(() => buildQuestions(plan, seed, anchorMidi));
+  const [questions, setQuestions] = useState(() => {
+    const qs = buildQuestions(plan, seed, anchorMidi);
+    // A test, re-test or review moves between keys; practice keeps buildQuestions' draw.
+    return run && run.kind !== 'practice' ? spreadKeys(qs, (i) => stagedQuestion(templateFor(qs[i]!.templateId, anchorMidi), undefined, seed())) : qs;
+  });
+  // One id for every answer of this run.
+  const [runId] = useState(() => v7());
   // `startAt`: a warm-up resumed where it was left.
   const [index, setIndex] = useState(() => Math.max(0, Math.min(startAt, questions.length - 1)));
   const [phase, setPhaseState] = useState<Phase>('listening');
@@ -183,7 +208,11 @@ export function usePracticeSession(
         contentVersion: version,
         generatorVersion: q.generatorVersion,
         seed: q.seed,
-        params: testOut ? { ...q.params, testOut } : { ...q.params },
+        params: testOut
+          ? { ...q.params, testOut }
+          : run
+            ? { ...q.params, run: runId, runKind: run.kind, lesson: run.lesson, runSize: questions.length }
+            : { ...q.params },
         key: q.key ? keyId(q.key) : '-',
         // The engine plays piano requests on the synth until (or unless) the samples load.
         timbre: q.timbre === 'piano' && !engine.pianoAvailable() ? 'synth' : (q.timbre ?? '-'),

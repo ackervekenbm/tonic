@@ -5,7 +5,7 @@ import { loadContent, type ExerciseTemplate } from '@tonic/content';
 import { generateDegreeId, keyId, masteryOf } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { restage, stagedQuestion, stagedTimbres, stageTimbres, todayPlan, type PlanItem } from '../src/practice/plan';
+import { restage, runPlan, stagedQuestion, stagedTimbres, stageTimbres, todayPlan, type PlanItem } from '../src/practice/plan';
 
 const all = loadContent();
 // The rules below are told with Finding home's first two lessons alone.
@@ -345,5 +345,37 @@ describe('restage', () => {
     expect(restage(qs, 0, answers(9, 9), plan, () => t)).toBe(qs);
     expect(restage(qs, 0, answers(10, 7), plan, () => t)).toBe(qs);
     expect(restage(qs, 0, answers(10, 10), [{ ...plan[0]!, pianoOnly: [] }], () => t)).toBe(qs);
+  });
+});
+
+describe('runPlan', () => {
+  const lesson = (id: string) => all.lessons.find((l) => l.id === id)!;
+  const total = (items: PlanItem[]) => items.reduce((n, i) => n + i.count, 0);
+
+  it('practice asks 10; a test 20, or the slow kinds 10; a re-test or review 10', () => {
+    expect(total(runPlan(lesson('home-1-3-5'), 'practice', [], all))).toBe(10);
+    expect(total(runPlan(lesson('nk-keyboard'), 'test', [], all))).toBe(20);
+    expect(total(runPlan(lesson('mel-first-phrases'), 'test', [], all))).toBe(10);
+    expect(total(runPlan(lesson('home-1-3-5'), 'retest', [], all))).toBe(10);
+    expect(total(runPlan(lesson('home-1-3-5'), 'review', [], all))).toBe(10);
+  });
+
+  it('a test leaves the hum template out', () => {
+    const hum = all.templates.filter((t) => t.kind === 'hum').map((t) => t.id);
+    expect(lesson('home-6-and-7').exercises.some((id) => hum.includes(id))).toBe(true);
+    expect(runPlan(lesson('home-6-and-7'), 'test', [], all).some((i) => hum.includes(i.templateId))).toBe(false);
+  });
+
+  it('checks use every timbre: no piano-only staging', () =>
+    expect(runPlan(lesson('home-1-3-5'), 'test', [], all).every((i) => !i.pianoOnly?.length)).toBe(true));
+
+  it('practice staging counts only the lesson\'s own practice answers', () => {
+    const tag = (as: AttemptRecord[], lessonId: string, runKind: string) => as.map((a) => ({ ...a, params: { run: 'r', runKind, lesson: lessonId, runSize: 10 } }));
+    const mastered = L2;
+    const staged = (as: AttemptRecord[]) => runPlan(lesson('home-1-3-5'), 'practice', as, all)[0]!.pianoOnly;
+    expect(staged(tag(mastered, 'home-2-and-4', 'practice'))).toHaveLength(3);
+    expect(staged(tag(mastered, 'home-1-3-5', 'test'))).toHaveLength(3);
+    expect(staged(mastered)).toHaveLength(3);
+    expect(staged(tag(mastered, 'home-1-3-5', 'practice'))).toEqual([]);
   });
 });
