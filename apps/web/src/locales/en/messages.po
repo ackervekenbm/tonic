@@ -1470,8 +1470,12 @@ msgid "Other instruments come in once you get 8 in 10 right on piano."
 msgstr "Other instruments come in once you get 8 in 10 right on piano."
 
 #: src/routes/learn.tsx
-msgid "Passed · come back another day to master it"
-msgstr "Passed · come back another day to master it"
+msgid "Passed · practised on {days} of {MASTERY_DAYS} days to master it · next one tomorrow"
+msgstr "Passed · practised on {days} of {MASTERY_DAYS} days to master it · next one tomorrow"
+
+#: src/routes/learn.tsx
+msgid "Passed · practised on {days} of {MASTERY_DAYS} days to master it · practise it today"
+msgstr "Passed · practised on {days} of {MASTERY_DAYS} days to master it · practise it today"
 
 #: src/routes/testout.tsx
 msgid "Passed: {title} is done"

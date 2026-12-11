@@ -34,7 +34,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `MASTERY_DAYS` (3) local days, any, not in a row (`days`, by `localDay`, now in `mastery.ts`); no cut-off dates: a rule
   change applies to every answer at once (beta); a lesson is done (`isLessonDone`, the next lesson opens)
   on `passed`, while Learn's "Mastered", the full ring, Today's ability lines and the summary's Mastered badge wait for
-  `mastered` (Learn: "Passed · come back another day to master it"; the summary: `components/MasteryChecklist.tsx`, every
+  `mastered` (Learn: "Passed · practised on n of 3 days to master it", then "· practise it today" or, once answered today, "· next one tomorrow"; the summary: `components/MasteryChecklist.tsx`, every
   condition at once (20 answers, 9 in 10 right, for ear skills 4 keys and 2 instruments (`piano` skills the keys only), 3 days), each ticked or
   "n so far", with one hint on the first still to do, e.g. "Your next session brings in other instruments" when staging
   will); Today's next line counts both, "n of 20 answers, n of 3 days", over a line saying what mastered takes, keys and
