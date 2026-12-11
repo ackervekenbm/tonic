@@ -5,7 +5,7 @@ import { loadContent, type ExerciseTemplate } from '@tonic/content';
 import { generateDegreeId, keyId, masteryOf } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { stagedQuestion, stagedTimbres, stageTimbres, todayPlan, type PlanItem } from '../src/practice/plan';
+import { restage, stagedQuestion, stagedTimbres, stageTimbres, todayPlan, type PlanItem } from '../src/practice/plan';
 
 const all = loadContent();
 // The rules below are told with Finding home's first two lessons alone.
@@ -319,5 +319,31 @@ describe('timbre staging', () => {
     }
     expect(new Set(log.slice(0, 10).map((a) => a.timbre))).toEqual(new Set(['piano']));
     expect(masteryOf(log, 'home.1-vs-5').mastered).toBe(true);
+  });
+});
+
+describe('restage', () => {
+  const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
+  const plan: PlanItem[] = [{ templateId: t.id, count: 20, pianoOnly: ['degree.1.major', 'degree.5.major'] }];
+  // Seeds whose question would play on another instrument unstaged.
+  const seeds = Array.from({ length: 200 }, (_, i) => i + 1).filter((s) => generateDegreeId(t.id, t.params as never, s).timbre !== 'piano').slice(0, 4);
+  const qs = seeds.map((s) => stagedQuestion(t, plan[0]!.pianoOnly, s));
+  const answers = (n: number, right: number) => Array.from({ length: n }, (_, i) => ({ skillIds: [qs[0]!.skillIds[0]!], correct: i < right }));
+  const skillOf0 = qs[0]!.skillIds[0]!;
+
+  it('opens a skill to every instrument from `from` on once the session has 10 of its answers at 8 in 10', () => {
+    const out = restage(qs, 1, answers(10, 8), plan, () => t);
+    expect(out[0]).toBe(qs[0]); // before `from`: untouched
+    for (const [i, q] of out.entries()) {
+      if (i === 0 || q.skillIds[0] !== skillOf0) continue;
+      expect(q.timbre).not.toBe('piano');
+      expect(q.prompt.map((e) => e.midi)).toEqual(qs[i]!.prompt.map((e) => e.midi)); // same question, other instrument
+    }
+  });
+
+  it('keeps piano under 10 answers, under 8 in 10, or for a skill not staged', () => {
+    expect(restage(qs, 0, answers(9, 9), plan, () => t)).toBe(qs);
+    expect(restage(qs, 0, answers(10, 7), plan, () => t)).toBe(qs);
+    expect(restage(qs, 0, answers(10, 10), [{ ...plan[0]!, pianoOnly: [] }], () => t)).toBe(qs);
   });
 });

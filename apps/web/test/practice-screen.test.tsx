@@ -214,14 +214,20 @@ describe('practice screen', () => {
     expect(await screen.findByText(/Up from \d+% to \d+%/)).toBeInTheDocument();
   });
 
-  it('at 9 in 10 but on one sound only, the summary says just that', async () => {
+  it('a strong session brings in other instruments partway, so it can meet the two instruments mastery needs', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHome();
-    // Under 80% at the start, the skill stays on piano: 15 earlier piano answers, the last 10 right, then 20 right picks
-    // between two (counting half) fill the window with the 10.
+    // Under 80% at the start, the skill starts on piano: 15 earlier piano answers, 10 of them right.
+    fake.play.mockClear();
     await open('/practice/home-1-vs-5', 'practised', past(15, 10).map((a) => ({ ...a, timbre: 'piano' })));
     await playAllHome();
-    expect(await screen.findByText('Nearly there: answer it in another sound to master it.')).toBeInTheDocument();
+    // Each question's prompt is a play() with the cadence (16+ notes); the feedback's are shorter.
+    const timbres = fake.play.mock.calls.filter(([es]) => es.length >= 16).map((c) => (c as unknown[])[1]);
+    expect(timbres.slice(0, 10).every((t) => t === 'piano')).toBe(true); // 10 answers this session before it opens up
+    expect(timbres.slice(10).some((t) => t !== 'piano')).toBe(true);
+    expect(timbres).toHaveLength(20);
+    expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
+    expect(screen.queryByText(/another sound/)).toBeNull();
   });
 
   it('a skill passed in one day says how many days it has, not "Mastered"', async () => {

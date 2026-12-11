@@ -98,6 +98,41 @@ export function stageTimbres(content: Content, items: PlanItem[], attempts: Atte
   });
 }
 
+/**
+ * Staging within a session: once this session's graded answers for a piano-only skill reach 10 at 8 in 10 (as
+ * `stagedTimbres` asks of the whole log), its questions from `from` on are drawn again from their seeds with every
+ * timbre, so a strong first session can meet mastery's two timbres. The same array when nothing changes.
+ */
+export function restage(
+  questions: Question[],
+  from: number,
+  answered: readonly { skillIds: string[]; correct: boolean | null }[],
+  plan: PlanItem[],
+  templateFor: (templateId: string) => ExerciseTemplate,
+): Question[] {
+  // shortcut: counts this session's answers only, not the log's from before it; a skill near the bar at session start waits for 10 more
+  const tally = new Map<string, { right: number; n: number }>();
+  for (const a of answered) {
+    if (a.correct === null) continue;
+    const t = tally.get(a.skillIds[0]!) ?? { right: 0, n: 0 };
+    tally.set(a.skillIds[0]!, { right: t.right + (a.correct ? 1 : 0), n: t.n + 1 });
+  }
+  const ready = (s: string) => {
+    const t = tally.get(s);
+    return !!t && t.n >= 10 && t.right / t.n >= 0.8;
+  };
+  let changed = false;
+  const out = questions.map((q, i) => {
+    const skill = q.skillIds[0]!;
+    if (i < from || q.timbre !== 'piano' || !ready(skill) || !plan.find((p) => p.templateId === q.templateId)?.pianoOnly?.includes(skill)) return q;
+    const all = generate(templateFor(q.templateId), q.seed);
+    if (all.timbre === 'piano') return q;
+    changed = true;
+    return all;
+  });
+  return changed ? out : questions;
+}
+
 /** One question, staged by the asked skill: a skill still on piano is asked on piano. */
 export function stagedQuestion(t: ExerciseTemplate, pianoOnly: string[] | undefined, seed: number): Question {
   const q = generate(t, seed);

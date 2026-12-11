@@ -10,7 +10,7 @@ import { SOUND } from '../exercises/registry';
 import { useAudioChecked } from '../lib/audioCheck';
 import { requestPersistence } from '../lib/persist';
 import type { AttemptLog } from '../sync/outbox';
-import { stagedQuestion, type PlanItem } from './plan';
+import { restage, stagedQuestion, type PlanItem } from './plan';
 
 export const content = loadContent();
 const version = contentVersion(content);
@@ -44,12 +44,14 @@ export const sameQuestion = (a: Question, b: Question) =>
 
 // Round-robin across the plan's templates, each generated `count` times. Anchor questions get the learner's
 // anchor in their params, so the logged params say which anchor was asked and the question replays from its seed.
+const templateFor = (templateId: string, anchorMidi: number) => {
+  const t = content.templates.find((t) => t.id === templateId);
+  if (!t) throw new Error(`unknown template ${templateId}`);
+  return t.kind === 'tonic-name' || 'anchor' in t.params ? Object.assign({}, t, { params: { ...t.params, anchorMidi } }) : t;
+};
+
 export function buildQuestions(plan: PlanItem[], seed: () => number, anchorMidi: number): Question[] {
-  const templates = plan.map(({ templateId }) => {
-    const t = content.templates.find((t) => t.id === templateId);
-    if (!t) throw new Error(`unknown template ${templateId}`);
-    return t.kind === 'tonic-name' || 'anchor' in t.params ? Object.assign({}, t, { params: { ...t.params, anchorMidi } }) : t;
-  });
+  const templates = plan.map(({ templateId }) => templateFor(templateId, anchorMidi));
   const qs: Question[] = [];
   for (let i = 0; i < Math.max(0, ...plan.map((p) => p.count)); i++)
     plan.forEach((p, j) => {
@@ -75,7 +77,7 @@ export function usePracticeSession(
     startAt = 0,
   }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; warmup?: boolean; testOut?: string; anchorMidi?: number; startAt?: number },
 ) {
-  const [questions] = useState(() => buildQuestions(plan, seed, anchorMidi));
+  const [questions, setQuestions] = useState(() => buildQuestions(plan, seed, anchorMidi));
   // `startAt`: a warm-up resumed where it was left.
   const [index, setIndex] = useState(() => Math.max(0, Math.min(startAt, questions.length - 1)));
   const [phase, setPhaseState] = useState<Phase>('listening');
@@ -245,6 +247,8 @@ export function usePracticeSession(
       if (!warmup) void requestPersistence();
       return setPhase('summary');
     }
+    // A skill this session has made ready for other instruments hears them from its next question on (#160).
+    setQuestions(restage(questions, index + 1, answered, plan, (id) => templateFor(id, anchorMidi)));
     setIndex(index + 1);
     setPhase('listening');
   }

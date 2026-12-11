@@ -184,7 +184,9 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   start (warm-ups too): a question plays piano only while its asked degree's
   skill has under 10 trials or is under 80%, otherwise any of the template's
   timbres (before mastery, which needs two). A skill that drops under 80% goes
-  back to piano.
+  back to piano. Within a session `restage` (also `plan.ts`, called on each next question) draws a piano-only skill's
+  remaining questions again from their seeds on every timbre once the session has 10 of its graded answers at 8 in 10,
+  so a strong first session can meet mastery's two timbres.
   The logo (a ringing tuning fork) is `scripts/icon.svg`; `node scripts/icons.mjs` renders it to
   `public/favicon.svg` (also the `Wordmark`'s mark), the PWA icons and `icons/apple-touch-icon.png`, and
   `scripts/banner.html` to the README's `docs/banner.png`; the outputs are committed.
