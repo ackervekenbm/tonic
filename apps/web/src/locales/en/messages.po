@@ -1236,16 +1236,16 @@ msgid "Nailed it: that was your anchor, {name}."
 msgstr "Nailed it: that was your anchor, {name}."
 
 #: src/routes/practice.tsx
-msgid "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
-msgstr "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
+msgid "Nearly there. Next time some questions use other instruments, not only piano; get those right too to master it."
+msgstr "Nearly there. Next time some questions use other instruments, not only piano; get those right too to master it."
 
 #: src/routes/practice.tsx
-msgid "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
-msgstr "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
+msgid "Nearly there. Next time some questions use other keys and other instruments; get those right too to master it."
+msgstr "Nearly there. Next time some questions use other keys and other instruments; get those right too to master it."
 
 #: src/routes/practice.tsx
-msgid "Nearly there: answer it in another sound to master it."
-msgstr "Nearly there: answer it in another sound to master it."
+msgid "Nearly there. Next time some questions use other keys; get those right too to master it."
+msgstr "Nearly there. Next time some questions use other keys; get those right too to master it."
 
 #: src/routes/profile.tsx
 #: src/routes/setpassword.tsx
@@ -1542,6 +1542,10 @@ msgstr "Practice takes don't count: your first take is your answer."
 #: src/routes/practice.tsx
 msgid "Practise again"
 msgstr "Practise again"
+
+#: src/routes/practice.tsx
+msgid "Practise again asks {againCount} questions."
+msgstr "Practise again asks {againCount} questions."
 
 #: src/routes/learn.tsx
 msgid "Practised"
@@ -2011,14 +2015,6 @@ msgstr "This file is too long: songs up to 10 minutes"
 #: src/routes/setpassword.tsx
 msgid "This link has expired or was already used. Ask for a new one."
 msgstr "This link has expired or was already used. Ask for a new one."
-
-#: src/routes/practice.tsx
-msgid "This session had {total} questions; Practise again asks {againCount}."
-msgstr "This session had {total} questions; Practise again asks {againCount}."
-
-#: src/routes/practice.tsx
-msgid "This session had {total} questions."
-msgstr "This session had {total} questions."
 
 #: src/routes/song.tsx
 msgid "This song isn't on this device."

@@ -644,13 +644,8 @@ function Summary({
       <p className="mt-4 text-sm text-muted">
         {/* Why "counted so far" can run ahead of a skill's questions here. */}
         {crossed && <Trans>A wrong pick also counts as a miss for the answer you picked.</Trans>}{' '}
-        {again && againCount ? (
-          <Trans>
-            This session had {total} questions; Practise again asks {againCount}.
-          </Trans>
-        ) : (
-          <Trans>This session had {total} questions.</Trans>
-        )}
+        {/* Only when it differs (a short first session): the header already counted this one. */}
+        {again && againCount && againCount !== total ? <Trans>Practise again asks {againCount} questions.</Trans> : null}
       </p>
       {/* Side by side where they fit, so a phone (iPhone 13) shows every action without scrolling. */}
       <div className="mt-4 flex flex-col items-center gap-3 sm:mt-10">
@@ -757,11 +752,12 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
                 Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far.
               </Trans>
             ) : ms.keys < MASTERY_KEYS && ms.timbres < 2 ? (
-              <Trans>Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it.</Trans>
+              // Keys and sounds aren't the learner's to pick: sessions bring them in, so say what comes, not what to do.
+              <Trans>Nearly there. Next time some questions use other keys and other instruments; get those right too to master it.</Trans>
             ) : ms.keys < MASTERY_KEYS ? (
-              <Trans>Nearly there: answer it in {MASTERY_KEYS} different keys to master it.</Trans>
+              <Trans>Nearly there. Next time some questions use other keys; get those right too to master it.</Trans>
             ) : (
-              <Trans>Nearly there: answer it in another sound to master it.</Trans>
+              <Trans>Nearly there. Next time some questions use other instruments, not only piano; get those right too to master it.</Trans>
             )}
           </p>
         </div>

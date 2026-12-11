@@ -124,8 +124,9 @@ describe('practice screen', () => {
     expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ of 20 counted so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
-    // One ability, so no wrong pick counts against another.
-    expect(screen.getByText(/^This session had 20 questions; Practise again asks 20\.$/)).toBeInTheDocument();
+    // One ability, so no wrong pick counts against another; Practise again asks as many as this session, so no count.
+    expect(screen.queryByText(/A wrong pick/)).toBeNull();
+    expect(screen.queryByText(/Practise again asks/)).toBeNull();
   });
 
   // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.

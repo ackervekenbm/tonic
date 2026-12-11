@@ -171,7 +171,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   ones too); the ring is named "n of m abilities mastered", or "Read" / "Not read yet" for a theory-only lesson. A session summary
   says per skill how close it is to mastery and offers the next lesson (once this one is done), Practise again and
   Review the lesson side by side (Review the lesson first and primary when under half the session's graded answers were right), so an iPhone 13 shows every action (from Today: the plan's next lesson or Practise
-  again); under the skills it says how many questions the session had and Practise again asks, and, when a wrong pick in
+  again); under the skills it says how many questions Practise again asks when that differs from this session, and, when a wrong pick in
   the session counted as a miss for another of its skills (mastery's `counts`), says so; `buildQuestions` never asks the same
   question twice in a row (`sameQuestion`). A failed test-out lists the lessons its misses came from. A course can be skipped by a test-out ("Skip ahead" in the UI: Learn's button, Today's "Already know …? Skip ahead",
   "Skipped ahead" on a passed course; code, route and `params.testOut` keep the old name)
