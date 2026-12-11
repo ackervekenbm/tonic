@@ -10,7 +10,7 @@ const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.clo
 
 /**
  * Big answer buttons that commit on tap. Keys: 1–n answer, or a choice's own `key` letter; with two choices ←/→ too; Space replays (`replay`).
- * After answering, the right one is marked Correct and a wrong pick Your answer (its fill dropped, its text full strength). With `selected` (warm-up preview) a tap
+ * After answering, the right one is marked Correct and a wrong pick Your answer (its fill dropped, its text full strength). With `selected` (practice round preview) a tap
  * only selects, and the selected one is outlined.
  */
 export function Choices({

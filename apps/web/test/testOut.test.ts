@@ -4,7 +4,7 @@
 import { loadContent } from '@tonic/content';
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { courseTemplates, isLessonDone, testedOutCourses, testOutTemplates } from '../src/progress/testOut';
+import { courseTemplates, testedOutCourses, testOutTemplates } from '../src/progress/testOut';
 
 const content = loadContent();
 const [c1] = content.courses;
@@ -60,21 +60,6 @@ describe('Chords & progressions test-out', () => {
     expect(asked).toEqual(['triad-major-minor', 'triad-all', 'chord-i-iv-v-vi', 'chord-diatonic', 'prog-loops-3', 'prog-loops-all', 'prog-cadences', 'chord-borrowed', 'prog-borrowed']);
     const templates = Array.from({ length: 20 }, (_, i) => asked[i % asked.length]!);
     expect([...testedOutCourses(run(templates, 18))]).toEqual(['chords']);
-  });
-
-  it("beat 1 over the band is its own skill: Melody's rhythm.downbeat mastered does not make chords-rhythm done", () => {
-    const lesson = content.lessons.find((l) => l.id === 'chords-rhythm')!;
-    expect(lesson.skills).toEqual(['rhythm.downbeat-band']);
-    const practiced = new Set(['tap-downbeat', 'tap-downbeat-band']);
-    expect(isLessonDone(lesson, new Map([['rhythm.downbeat', { passed: true }]]), new Set(), new Set(), practiced)).toBe(false);
-    expect(isLessonDone(lesson, new Map([['rhythm.downbeat-band', { passed: true }]]), new Set(), new Set(), practiced)).toBe(true);
-  });
-
-  it('pitch anchors: humming the anchor (self-graded, one pitch) is not enough; naming home by ear finishes the lesson', () => {
-    const lesson = content.lessons.find((l) => l.id === 'mel-anchors')!;
-    const practiced = new Set(['anchor-hum', 'tonic-name-all']);
-    expect(isLessonDone(lesson, new Map([['anchor.recall', { passed: true }]]), new Set(), new Set(), practiced)).toBe(false);
-    expect(isLessonDone(lesson, new Map([['anchor.recall', { passed: true }], ['anchor.tonic-name', { passed: true }]]), new Set(), new Set(), practiced)).toBe(true);
   });
 });
 

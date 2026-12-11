@@ -37,7 +37,7 @@ export const _resetSeen = () => seen.reset();
 export const seenLessons = seen.get;
 export const markSeen = seen.mark;
 
-// Practised templates count too: a returning user on a new device has attempts but empty storage.
-export function isLessonSeen(lesson: Lesson, seen: Set<string>, practiced: Set<string>): boolean {
-  return seen.has(lesson.id) || lesson.exercises.some((t) => practiced.has(t));
+// A lesson with a run of its own counts too: a returning user on a new device has attempts but empty storage.
+export function isLessonSeen(lesson: Lesson, seen: Set<string>, runs: readonly { lesson: string }[]): boolean {
+  return seen.has(lesson.id) || runs.some((r) => r.lesson === lesson.id);
 }

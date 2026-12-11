@@ -5,7 +5,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { MasteryRing } from '../components/MasteryRing';
+import { LessonRing, LessonStatusLine } from '../components/LessonStatus';
 import { content } from '../practice/usePracticeSession';
 import { isPassed, nextLesson } from '../progress/lessonProgress';
 import { testedOutCourses, testOutTemplates } from '../progress/testOut';
@@ -16,7 +16,7 @@ const btn = 'inline-flex h-11 items-center rounded-full px-5 text-sm font-medium
 
 /** Courses fold (the one with the next lesson starts open); each lesson card is one link, to its page. */
 function Learn() {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   useTitle(t`Learn`);
   const { attempts, lessons: progress, loaded } = useProgress();
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
@@ -79,18 +79,13 @@ function Learn() {
               <ul className="mt-4 grid gap-3">
                 {lessons.map((lesson) => {
                   const p = progress.get(lesson.id)!;
-                  const theory = !lesson.exercises.length;
                   const isNext = lesson.id === next;
-                  const { step } = p;
-                  const fill = step === 'mastered' || step === 'done' ? 1 : step === 'passed' ? (p.retestsDone ? 0.75 : 0.5) : step === 'practising' ? 0.25 : 0;
-                  const label = theory ? (step === 'done' ? t`Read` : t`Not read yet`) : step === 'not-started' ? t`Not started` : step === 'practising' ? t`Practising` : step === 'passed' ? t`Passed` : step === 'mastered' ? t`Mastered` : t`Done`;
-                  const weekday = p.nextDay !== null ? i18n.date(new Date(p.nextDay * 86_400_000), { weekday: 'long', timeZone: 'UTC' }) : '';
                   return (
                     <li
                       key={lesson.id}
                       className={`relative flex items-center gap-4 rounded-2xl bg-surface p-4 transition-colors duration-[var(--dur-fast)] hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring ${isNext ? 'ring-2 ring-accent' : 'ring-1 ring-line'}`}
                     >
-                      <MasteryRing mastered={0} total={0} progress={fill} label={label} />
+                      <LessonRing lesson={lesson} p={p} />
                       <div className="min-w-0 flex-1">
                         {isNext && (
                           <p className="text-xs font-semibold tracking-wide text-accent uppercase">
@@ -103,27 +98,7 @@ function Learn() {
                             {lesson.title}
                           </Link>
                         </h3>
-                        <p className="text-sm text-muted tabular-nums">
-                          {theory ? (
-                            step === 'done' ? <Trans>Read</Trans> : <Trans>Not started</Trans>
-                          ) : step === 'not-started' ? (
-                            <Trans>Not started</Trans>
-                          ) : step === 'practising' ? (
-                            p.recent ? <Trans>Practising · {p.recent.right} of your last {p.recent.of} right</Trans> : <Trans>Practising</Trans>
-                          ) : step === 'done' ? (
-                            <Trans>Done</Trans>
-                          ) : step === 'mastered' ? (
-                            p.due ? <Trans>Mastered · review due</Trans> : <Trans>Mastered</Trans>
-                          ) : p.due ? (
-                            <Trans>Passed · re-test due</Trans>
-                          ) : p.retestsDone ? (
-                            <Trans>
-                              Passed · {p.retestsDone} of 2 re-tests done · next on {weekday}
-                            </Trans>
-                          ) : (
-                            <Trans>Passed · re-test from tomorrow</Trans>
-                          )}
-                        </p>
+                        <LessonStatusLine lesson={lesson} p={p} />
                       </div>
                       <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
                     </li>

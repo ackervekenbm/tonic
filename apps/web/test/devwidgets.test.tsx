@@ -31,7 +31,7 @@ describe('/dev/widgets', () => {
     expect(screen.getByText('triad-quality, wrong answer')).toBeInTheDocument();
     expect(screen.getByText('progression-id, wrong answer')).toBeInTheDocument();
     expect(screen.getByText('modulation, wrong answer')).toBeInTheDocument();
-    expect(screen.getByText('chord-id, warm-up with IV selected')).toBeInTheDocument();
+    expect(screen.getByText('chord-id, practice with IV selected')).toBeInTheDocument();
     expect(screen.getByText('hum, revealed')).toBeInTheDocument();
     expect(screen.getByText('dictation, checked with mistakes')).toBeInTheDocument();
     expect(screen.getByText('tap-beat, answering')).toBeInTheDocument();

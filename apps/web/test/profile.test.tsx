@@ -73,24 +73,21 @@ describe('profile progress', () => {
     log.aside = 0;
   });
 
-  it('shows the Song lab skill once there is a song attempt', async () => {
-    await show([attempt(0, true), { ...attempt(1, true), skillIds: ['song.tonic'], templateId: 'song-find-key' }]);
-    expect(await screen.findByText('Find home in a song')).toBeInTheDocument();
-  });
-
-  it('lists practised skills only, by course and folded; labels the calendar day and writes the weekly accuracy', async () => {
-    await show(Array.from({ length: 14 }, (_, i) => attempt(i, i < 8)));
+  it("lists each course's lessons as on Learn, folded: ring and status, no skill rings", async () => {
+    const first = content.lessons.find((l) => l.id === 'nk-keyboard')!;
+    const tagged = Array.from({ length: 10 }, (_, i) => ({ ...attempt(i, i < 8), templateId: first.exercises[0]!, params: { run: 'p1', runKind: 'practice', lesson: first.id, runSize: 10 } }));
+    await show(tagged as AttemptRecord[]);
     const group = await screen.findByRole('button', { name: /^Notes & keyboard/ });
     expect(group).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('button', { name: /^Finding home/ })).toBeNull(); // nothing practised there
-    expect(screen.getByText(content.skills[0]!.title)).not.toBeVisible();
+    expect(screen.getByRole('link', { name: first.title, hidden: true })).not.toBeVisible();
     await userEvent.click(group);
-    expect(screen.getByText(content.skills[0]!.title)).toBeVisible();
-    expect(screen.queryByText(content.skills[1]!.title)).toBeNull();
-    expect(screen.queryByText('Find home in a song')).toBeNull(); // only once a song was tried
-    expect(screen.getByText('57% right recently')).toBeInTheDocument();
-    expect(screen.getByTitle(/: 14 answers$/)).toBeInTheDocument();
-    expect(screen.getByText('57%')).toBeInTheDocument();
+    const card = screen.getByRole('link', { name: first.title }).closest('li')!;
+    expect(card).toHaveTextContent('Practising · 8 of your last 10 right');
+    expect(screen.getByRole('link', { name: first.title })).toHaveAttribute('href', `/learn/${first.id}`);
+    expect(screen.queryByText(/right recently/)).toBeNull();
+    expect(screen.queryByText('Find home in a song')).toBeNull();
+    expect(screen.getByTitle(/: 10 answers$/)).toBeInTheDocument();
+    expect(screen.getByText('80%')).toBeInTheDocument();
     expect(screen.getByText(/^Week of /)).toBeInTheDocument();
   });
 

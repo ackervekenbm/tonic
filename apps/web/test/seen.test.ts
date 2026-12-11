@@ -22,9 +22,9 @@ describe('seen lessons', () => {
   });
 
   it('counts a lesson with practised templates as seen on a fresh device', () => {
-    expect(isLessonSeen(lesson, new Set(), new Set(['t2']))).toBe(true);
-    expect(isLessonSeen(lesson, new Set(), new Set(['other']))).toBe(false);
-    expect(isLessonSeen(lesson, new Set(['l1']), new Set())).toBe(true);
+    expect(isLessonSeen(lesson, new Set(), [{ lesson: 'l1' }])).toBe(true);
+    expect(isLessonSeen(lesson, new Set(), [{ lesson: 'other' }])).toBe(false);
+    expect(isLessonSeen(lesson, new Set(['l1']), [])).toBe(true);
   });
 
   it('swallows storage errors', () => {

@@ -51,7 +51,7 @@ export interface AnswerProps {
   onReveal?(): void;
   revealed?: boolean;
   /** A practice question: nothing in it counts. */
-  warmup?: boolean;
+  practice?: boolean;
 }
 
 export interface Coach {
@@ -70,7 +70,7 @@ export interface Sound {
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
   /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note); `chosen`: the learner's answer. */
   lit(q: Question, midi: number, index: number, chosen: string): string;
-  /** The note (or notes, e.g. a chord) a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
+  /** The note (or notes, e.g. a chord) a practice round choice previews. Without it the practice round commits on tap, as scored questions do. */
   preview?(q: Question, answer: string): number | NoteEvent[];
 }
 

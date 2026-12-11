@@ -260,8 +260,7 @@ export const melody: ContentInput = {
         },
       ],
       exercises: ['anchor-hum', 'tonic-name-all'],
-      // anchor.recall is self-graded at one pitch, so it is easy to master: the lesson is done only once anchor.tonic-name,
-      // auto-graded in every key, is mastered too (isLessonDone needs every skill).
+      // anchor.recall is self-graded at one pitch; the lesson's test asks only anchor.tonic-name, auto-graded in every key.
       skills: ['anchor.recall', 'anchor.tonic-name'],
     },
   ],

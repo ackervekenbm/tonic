@@ -118,7 +118,7 @@ describe('today', () => {
   it('welcomes a new learner: what Tonic teaches, how a lesson goes, one way into the first lesson', async () => {
     await open('/');
     expect(screen.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeInTheDocument();
-    expect(screen.getByText(/a warm-up that doesn't count/)).toBeInTheDocument();
+    expect(screen.getByText(/practice rounds that don't count/)).toBeInTheDocument();
     // An unread lesson starts on its page, named on the button.
     expect(screen.getByText('First lesson: Name the white keys')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start the first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
@@ -457,12 +457,14 @@ describe('learn', () => {
     openAll();
     expect(screen.getAllByRole('img', { name: 'Not read yet' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('img', { name: /^0 of 0/ })).toBeNull();
-    cleanup();
     const theory = content.lessons.find((l) => !l.exercises.length)!;
+    expect(card(theory.title)).toHaveTextContent('Not read yet');
+    cleanup();
     markSeen('u1', theory.id);
     await open('/learn');
     openAll();
     expect(card(theory.title)).toHaveTextContent('Read');
+    expect(card(theory.title)).not.toHaveTextContent('Not started');
     expect(ringAt(card(theory.title))).toBeCloseTo(1);
   });
 

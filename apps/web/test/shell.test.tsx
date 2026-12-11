@@ -5,6 +5,7 @@ import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadContent } from '@tonic/content';
 
 type Session = { data: { user: { id: string; email: string } } | null; isPending: boolean; error: unknown };
 // A tiny reactive stand-in for better-auth's session atom.
@@ -150,7 +151,8 @@ describe('app shell', () => {
   function pendingPull(skillIds = ['degree.1.major'], templateId = 'deg-1-5-major') {
     let release!: () => void;
     const pulled = new Promise<void>((r) => (release = r));
-    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000002', skillIds, templateId };
+    const lesson = loadContent().lessons.find((l) => l.exercises.includes(templateId))!.id;
+    const practised = { ...attempt, id: '0190a000-0000-7000-8000-000000000002', skillIds, templateId, params: { run: 'p0', runKind: 'practice', lesson, runSize: 10 } };
     const fetchFn = async (url: string) => {
       if (!url.startsWith('/api/attempts?')) return emptyPage();
       await pulled;
@@ -167,7 +169,7 @@ describe('app shell', () => {
     await settle();
     expect(screen.queryByRole('link', { name: /^(Start|Learn the)/ })).toBeNull();
     release();
-    expect(await screen.findByRole('link', { name: /^Read: / })).toHaveAttribute('href', '/learn/nk-keyboard');
+    expect(await screen.findByRole('link', { name: /^Practise: / })).toHaveAttribute('href', '/practice/nk-keyboard');
   });
 
   it('practice opened directly waits for the first pull, then starts its first round', async () => {

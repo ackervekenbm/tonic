@@ -172,7 +172,7 @@ describe('practice screen', () => {
   it('hum: a round plays the cadence, reveals on request, logs self-grades, and one round finishes a hum-only lesson', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fake.play.mockClear();
-    await open('/practice/home-hum', 'new', [{ ...earlier, templateId: 'hum-1-3-5' }]);
+    await open('/practice/home-hum', 'new', [{ ...earlier, templateId: 'hum-1-3-5', params: { run: 'p0', runKind: 'practice', lesson: 'home-hum', runSize: 10 } }]);
     expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
     for (let i = 0; i < 10; i++) await humOne(i % 2 ? 'Missed' : 'Nailed it');
     expect(await screen.findByRole('heading', { name: 'Lesson done.' })).toBeInTheDocument();

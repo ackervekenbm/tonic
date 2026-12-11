@@ -28,6 +28,27 @@ function wav(seconds = 3, rate = 22050): Buffer {
 const status = (page: import('@playwright/test').Page) =>
   page.getByRole('heading', { name: 'Name the white keys' }).locator('xpath=following-sibling::p').innerText();
 
+// The marked key's letter, read from the page: the keyboard runs from C3 (MIDI 48) in order, one button per key.
+const NATURALS: Record<number, string> = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' };
+const markedLetter = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const keys = Array.from(document.querySelector('[role=group]')!.children);
+    return keys.findIndex((k) => (k.getAttribute('aria-label') ?? '').startsWith('Marked key'));
+  }).then((i) => NATURALS[(48 + i) % 12]!);
+
+// One question of Name the white keys: read the marked key, name it, continue.
+async function answerRight(page: import('@playwright/test').Page, pad?: import('@playwright/test').Locator) {
+  await expect(page.getByText('Which note has the dot?')).toBeVisible();
+  const top = pad && (await pad.boundingBox())!.y;
+  await page.getByRole('button', { name: await markedLetter(page), exact: true }).click();
+  const next = page.getByRole('button', { name: /anywhere.* to continue$/ });
+  await expect(next).toBeVisible();
+  // On a phone the pad stays put when the feedback and its continue line appear.
+  if (pad) expect(Math.abs((await pad.boundingBox())!.y - top!)).toBeLessThan(2);
+  await page.waitForTimeout(450); // the player ignores "continue" for 400 ms after an answer (double-tap guard)
+  await next.click();
+}
+
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(USER.email);
@@ -36,44 +57,41 @@ async function login(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: /^(Welcome to Tonic|Ready when you are)\.$/ })).toBeVisible();
 }
 
-test('practice, sync and re-login keep progress', async ({ page }) => {
-  test.setTimeout(90_000); // three practice questions, then the Song lab
+test('practice, test, sync and re-login keep progress', async ({ page }) => {
+  test.setTimeout(240_000); // a practice round of 10, a test of 20, then the Song lab
   await login(page);
   // A new learner is welcomed, with one way into the first lesson's page.
   await expect(page.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeVisible();
   await page.getByRole('link', { name: 'Start the first lesson' }).click();
   await page.waitForURL(/\/learn\/nk-keyboard$/);
   await page.getByRole('link', { name: 'Start practice' }).click();
-  // The first practice round. Naming keys is silent: no sound gate or audio check before it.
+  // The first practice round, guided and unscored. Naming keys is silent: no sound gate or audio check before it.
   await expect(page.getByText('Practice · 1/10')).toBeVisible();
-
-  // On a phone the pad stays put when the feedback and its continue line appear.
   await page.setViewportSize({ width: 390, height: 664 });
   const pad = page.locator('button[aria-keyshortcuts="1"]');
-  for (let i = 0; i < 3; i++) {
-    await expect(page.getByText('Which note has the dot?')).toBeVisible();
-    const top = (await pad.boundingBox())!.y;
-    // The first key answers; the rest are ignored.
-    for (const k of '1234') await page.keyboard.press(k);
-    await expect(page.getByRole('button', { name: /anywhere.* to continue$/ })).toBeVisible();
-    expect(Math.abs((await pad.boundingBox())!.y - top)).toBeLessThan(2);
-    await page.waitForTimeout(450); // the player ignores "continue" for 400 ms after an answer (double-tap guard)
-    await page.getByRole('button', { name: /anywhere.* to continue$/ }).click();
-  }
+  for (let i = 0; i < 10; i++) await answerRight(page, i < 3 ? pad : undefined);
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // Today offers the lesson's next step.
+  // Ten right: ready for the test, 20 questions.
+  await expect(page.getByRole('heading', { name: '10 of 10 right.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Take the test' }).click();
+  await expect(page.getByText('Test · 1/20')).toBeVisible();
+  for (let i = 0; i < 20; i++) await answerRight(page);
+  await expect(page.getByRole('heading', { name: 'Passed: 20 of 20.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Next lesson: / })).toBeVisible();
+
+  // Today now offers the next lesson, not the one just passed.
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /^Practise: / })).toHaveAttribute('href', '/practice/nk-keyboard');
+  await expect(page.getByRole('link', { name: /^(Read|Practise): / })).not.toHaveAttribute('href', /nk-keyboard$/);
 
   // The outbox flushes on a debounce; reload also triggers a flush on load.
   await page.reload();
   const attempts = () => page.request.get('/api/attempts?limit=100').then((r) => r.json() as Promise<{ attempts: unknown[] }>);
-  await expect.poll(async () => (await attempts()).attempts.length).toBe(3);
+  await expect.poll(async () => (await attempts()).attempts.length).toBe(30);
 
   await page.goto('/learn');
   await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
-  await expect.poll(() => status(page)).not.toBe('Not started');
+  await expect.poll(() => status(page)).toMatch(/^Passed/);
   const before = await status(page);
 
   // Song lab on a phone: first-use intros show one at a time in page order and never appear mid-tap, so a first press

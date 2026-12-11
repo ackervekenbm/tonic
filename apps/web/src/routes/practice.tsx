@@ -96,7 +96,7 @@ export function NotFound() {
 
 const guides = new Map<string, string | null>();
 /**
- * A template's guided first question, as the warm-up says it (its `COACH` first lines): templates with the same guide
+ * A template's guided first question, as the first practice round says it (its `COACH` first lines): templates with the same guide
  * teach the same thing. Null for an id that isn't a content template (a Song lab attempt, a removed template).
  */
 export const guide = (id: string): string | null => {
@@ -112,7 +112,7 @@ export const guide = (id: string): string | null => {
 /** Unread lesson → its page. Then 10-question practice rounds, never scored; the first one (no full round yet) guided. */
 function Practice({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
-  const { practiced, runs, attempts, loaded } = useProgress();
+  const { runs, attempts, loaded } = useProgress();
   const lesson = findLesson(lessonId)!;
   // Decided once, when the log is read: this round's own answers don't end its guidance.
   const [guided, setGuided] = useState<boolean>();
@@ -122,7 +122,7 @@ function Practice({ lessonId }: { lessonId: string }) {
   if (!loaded || guided === undefined) return null;
   // Theory only: nothing to practise, the lesson page is the lesson.
   if (!lesson.exercises.length) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
-  if (!isLessonSeen(lesson, seenLessons(userId), practiced)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
+  if (!isLessonSeen(lesson, seenLessons(userId), runs)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
   const again = () => {
     setGuided(false);
     setRound((n) => n + 1);
@@ -440,7 +440,7 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
           lit={s.lit}
           onReveal={s.reveal}
           revealed={s.revealed}
-          warmup={unscored}
+          practice={unscored}
         />
       </div>
 

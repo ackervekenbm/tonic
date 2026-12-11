@@ -17,7 +17,7 @@ export const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElem
 /**
  * One big button per degree. The note sounds on pointerdown, straight from the handler (no React round-trip),
  * then `onAnswer` runs. Labels follow the sound's mode (♭3 in minor), coloured by number. Keys: 1–7 answer, Space replays, T plays the tonic.
- * With `selects` (warm-up) a tap only selects: `onAnswer` previews and highlights; the player's Check (Enter, Space) commits.
+ * With `selects` (practice round) a tap only selects: `onAnswer` previews and highlights; the player's Check (Enter, Space) commits.
  */
 export function AnswerPad({
   choices,

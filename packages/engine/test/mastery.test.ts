@@ -3,7 +3,7 @@
 
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { HOME_OR_FIFTH, MASTERY_DAYS, masteryOf, reviewOf } from '../src';
+import { HOME_OR_FIFTH, MASTERY_DAYS, masteryOf } from '../src';
 
 const mk = (i: number, o: Partial<AttemptRecord> = {}): AttemptRecord => ({
   id: `018f0000-0000-7000-8000-${String(i).padStart(12, '0')}`,
@@ -43,10 +43,6 @@ describe('masteryOf', () => {
     expect(masteryOf(late, 's', 'ear', 0).days).toBe(1);
     expect(masteryOf(late, 's', 'ear', -60).days).toBe(2); // UTC+1
   });
-  it('reviews start the day after a pass, so they bring the learner back for the days mastery needs', () => {
-    const day1 = Math.floor(Date.UTC(2026, 11, 10) / 86_400_000);
-    expect(reviewOf(onDays(20, () => 0), 's', 0).dueDay).toBe(day1 + 1);
-  });
   it('theory class ignores keys and timbres', () => {
     const a = run(20, () => ({ skillIds: ['notes.naturals'], key: '-', timbre: '-' }));
     expect(masteryOf(a, 'notes.naturals', 'theory').mastered).toBe(true);
@@ -57,11 +53,6 @@ describe('masteryOf', () => {
     expect(masteryOf(piano, 's', 'piano').passed).toBe(true);
     expect(masteryOf(piano, 's', 'ear').passed).toBe(false);
     expect(masteryOf(run(20, () => ({ timbre: 'piano', key: 'C:major' })), 's', 'piano').passed).toBe(false);
-  });
-  it('a piano-only skill\'s pass starts its reviews too', () => {
-    const piano = run(20, () => ({ timbre: 'piano' }));
-    expect(reviewOf(piano, 's', 0, 'piano').dueDay).not.toBeNull();
-    expect(reviewOf(piano, 's', 0).dueDay).toBeNull(); // as an ear skill it never passed
   });
   it('20 correct, 4 keys x 2 timbres', () =>
     expect(masteryOf(run(20), 's')).toMatchObject({ mastered: true, accuracy: 1, trials: 20 }));

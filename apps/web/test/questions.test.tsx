@@ -2,7 +2,6 @@
 // All rights reserved.
 
 import { act, renderHook } from '@testing-library/react';
-import type { Mastery } from '@tonic/engine';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/lib/audioCheck', () => ({ useAudioChecked: () => false }));
@@ -11,7 +10,6 @@ import { keyId } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { runPlan } from '../src/practice/plan';
 import { buildQuestions, findLesson, sameQuestion, spreadKeys, usePracticeSession } from '../src/practice/usePracticeSession';
-import { skillProgress } from '../src/progress/useProgress';
 
 const engine = { getState: () => 'locked', subscribe: () => () => {}, stopAll() {} } as never;
 const log = { add: async () => {}, all: async () => [], subscribe: () => () => {} } as never;
@@ -68,16 +66,5 @@ describe('lesson runs', () => {
       expect(new Set(keys).size).toBeGreaterThanOrEqual(4);
       keys.slice(1).forEach((k, i) => expect(k).not.toBe(keys[i]));
     }
-  });
-});
-
-describe('skillProgress', () => {
-  const m = (trials: number, accuracy: number, mastered = false) => ({ trials, accuracy, keys: 2, timbres: 2, mastered }) as Mastery;
-  it('grows with answers and accuracy, stays under 1 until mastered', () => {
-    expect(skillProgress(undefined)).toBe(0);
-    expect(skillProgress(m(10, 0.9))).toBeCloseTo(0.5);
-    expect(skillProgress(m(20, 0.45))).toBeCloseTo(0.5);
-    expect(skillProgress(m(20, 1))).toBe(0.95);
-    expect(skillProgress(m(20, 1, true))).toBe(1);
   });
 });

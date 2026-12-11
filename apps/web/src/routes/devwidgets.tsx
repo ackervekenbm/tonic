@@ -58,11 +58,11 @@ const answers = kinds.map(({ wrong, ...t }) => {
     </div>
   );
 });
-// A warm-up chord-id: a tap previewed IV, waiting for Check.
+// A practice chord-id: a tap previewed IV, waiting for Check.
 const ChordAnswer = ANSWER_UI['chord-id'];
 answers.push(
   <div key="chord-id-preview" className="w-full">
-    <p className="mb-2 text-sm text-muted">chord-id, warm-up with IV selected</p>
+    <p className="mb-2 text-sm text-muted">chord-id, practice with IV selected</p>
     <ChordAnswer q={generate(kinds[3], 7)} phase="answering" onAnswer={noop} onPreview={noop} onReplay={noop} onTonic={noop} selected="IV" chosen={null} correct={null} lit={null} />
   </div>,
 );

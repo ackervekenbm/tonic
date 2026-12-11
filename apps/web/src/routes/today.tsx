@@ -11,7 +11,7 @@ import { content, findLesson } from '../practice/usePracticeSession';
 import { CHECK_SIZE, todayList } from '../progress/lessonProgress';
 import { seenLessons } from '../progress/seen';
 import { courseTemplates, testOutTemplates } from '../progress/testOut';
-import { useProgress, useToday } from '../progress/useProgress';
+import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
 
 /** The part of the day on the device's clock: night 0–5 h, morning 5–12 h, afternoon 12–18 h, evening 18–24 h. */
@@ -21,8 +21,7 @@ export const greeting = (now: Date): 'night' | 'morning' | 'afternoon' | 'evenin
 };
 
 function Today() {
-  const { lessons, practiced, attempts, loaded } = useProgress();
-  const today = useToday();
+  const { lessons, today, attempts, loaded } = useProgress();
   const { i18n, t } = useLingui();
   useTitle(t`Today`);
   const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
@@ -44,6 +43,7 @@ function Today() {
   // Review Focus 1: someone already practising a later course likely knows the one the next lesson is in.
   const courseAt = content.courses.findIndex((c) => c.lessons.includes(next?.lesson ?? ''));
   const skipCourse = content.courses[courseAt];
+  const practiced = new Set(attempts.filter((a) => typeof a.params?.testOut !== 'string').map((a) => a.templateId));
   const offerTestOut =
     !!skipCourse && testOutTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
   const skipTitle = skipCourse?.title;
@@ -63,7 +63,7 @@ function Today() {
             </Trans>
           </p>
           <p>
-            <Trans>Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice.</Trans>
+            <Trans>Each lesson begins with a short explanation you can listen to, then practice rounds that don't count, then a test.</Trans>
           </p>
           {nextLesson && <p className="mt-6 font-medium text-fg">{t`First lesson: ${nextLesson.title}`}</p>}
         </div>

@@ -8,7 +8,7 @@ import type { AnswerProps } from '../registry';
 
 const KEYS: Record<Quality, string> = { major: 'm', minor: 'n', diminished: 'd', augmented: 'a' };
 
-/** Major, Minor, Diminished or Augmented (keys M, N, D, A). With `onPreview` (warm-up) a tap previews and selects; Check commits. */
+/** Major, Minor, Diminished or Augmented (keys M, N, D, A). With `onPreview` (practice round) a tap previews and selects; Check commits. */
 export function QualityAnswer({ q, phase, onAnswer, onPreview, onReplay, selected, chosen }: AnswerProps) {
   const { t } = useLingui();
   const label: Record<Quality, string> = { major: t`Major`, minor: t`Minor`, diminished: t`Diminished`, augmented: t`Augmented` };

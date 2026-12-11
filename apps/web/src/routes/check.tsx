@@ -27,7 +27,7 @@ function CheckPage() {
 /** A lesson's test, or its re-test or review when one is due. Never for a lesson with nothing graded (hum only). */
 function Check({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
-  const { practiced, attempts, lessons, loaded } = useProgress();
+  const { runs, attempts, lessons, loaded } = useProgress();
   const lesson = findLesson(lessonId)!;
   // Decided once, when the log is read: this run's own answers don't change what it is.
   const [kind, setKind] = useState<RunKind | LessonProgress>();
@@ -38,7 +38,7 @@ function Check({ lessonId }: { lessonId: string }) {
     setKind(p.due ?? (isPassed(p) ? p : 'test'));
   }
   if (!loaded || !kind) return null;
-  if (!testTemplates(lesson, content).length || !isLessonSeen(lesson, seenLessons(userId), practiced))
+  if (!testTemplates(lesson, content).length || !isLessonSeen(lesson, seenLessons(userId), runs))
     return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
   if (typeof kind !== 'string') return <NothingDue lesson={lesson} progress={kind} />;
   return (
@@ -127,7 +127,7 @@ function CheckEnd({ lesson, kind, s, onAgain }: { lesson: Lesson; kind: RunKind;
         {kind === 'retest' && <p className="text-muted">{step === 'mastered' ? <Trans>Mastered.</Trans> : <Trans>Re-test 2 opens on {weekday}.</Trans>}</p>}
         {kind === 'review' && (
           <p className="text-muted">
-            <Trans>Next review in {days} days.</Trans>
+            {plural(days, { one: 'Next review in # day.', other: 'Next review in # days.' })}
           </p>
         )}
         <div className="flex flex-wrap justify-center gap-3">

@@ -5,13 +5,13 @@ import { promptTonic, type Degree, type DegreeIdQuestion } from '@tonic/engine';
 import { AnswerPad } from '../../components/AnswerPad';
 import type { AnswerProps } from '../registry';
 
-/** Degree-id answers: the AnswerPad. With `onPreview` (warm-up) a tap previews and selects; the player's Check (Enter, Space) commits. */
+/** Degree-id answers: the AnswerPad. With `onPreview` (practice round) a tap previews and selects; the player's Check (Enter, Space) commits. */
 export function DegreeAnswer({ q: question, phase, onAnswer, onPreview, onReplay, onTonic, selected, chosen, lit }: AnswerProps) {
   const q = question as DegreeIdQuestion;
   return (
     <AnswerPad
       choices={q.choices}
-      // Outside the warm-up the pad strikes the chosen note itself on pointerdown.
+      // Outside the practice round the pad strikes the chosen note itself on pointerdown.
       onAnswer={onPreview ?? ((d) => onAnswer(d, true))}
       onReplay={onReplay}
       onTonic={onTonic}

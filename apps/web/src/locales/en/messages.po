@@ -41,11 +41,6 @@ msgstr "{0} notes"
 msgid "{0} of your last {1} right. Practise a little more: the test also plays other instruments."
 msgstr "{0} of your last {1} right. Practise a little more: the test also plays other instruments."
 
-#. placeholder {0}: Math.round(m.accuracy * 100)
-#: src/routes/profile.tsx
-msgid "{0}% right recently"
-msgstr "{0}% right recently"
-
 #: src/exercises/registry.tsx
 msgid "{a} to {b} is a half step: no key between them."
 msgstr "{a} to {b} is a half step: no key between them."
@@ -58,6 +53,10 @@ msgstr "{a} to {b} is a whole step: one key between them."
 msgid "{beat} of {total}"
 msgstr "{beat} of {total}"
 
+#: src/routes/check.tsx
+msgid "{days, plural, one {Next review in # day.} other {Next review in # days.}}"
+msgstr "{days, plural, one {Next review in # day.} other {Next review in # days.}}"
+
 #: src/components/PracticeCalendar.tsx
 msgid "{days, plural, one {Practised on # day in the last {weeks} weeks.} other {Practised on # days in the last {weeks} weeks.}}"
 msgstr "{days, plural, one {Practised on # day in the last {weeks} weeks.} other {Practised on # days in the last {weeks} weeks.}}"
@@ -68,6 +67,7 @@ msgstr "{done, plural, one {Practised # day this week} other {Practised # days t
 
 #. placeholder {0}: lessons.length
 #: src/routes/learn.tsx
+#: src/routes/profile.tsx
 msgid "{done} of {0} done"
 msgstr "{done} of {0} done"
 
@@ -130,10 +130,6 @@ msgstr "{label} is built on 6: a minor chord, the relative minor's home."
 #: src/exercises/registry.tsx
 msgid "{label} is built on 7: a diminished chord, tense, leaning home."
 msgstr "{label} is built on 7: a diminished chord, tense, leaning home."
-
-#: src/routes/profile.tsx
-msgid "{mastered} mastered"
-msgstr "{mastered} mastered"
 
 #: src/components/MasteryRing.tsx
 msgid "{mastered} of {total} abilities mastered"
@@ -695,7 +691,7 @@ msgstr "Diminished"
 msgid "Diminished: minor with the top note a half step lower too, tense."
 msgstr "Diminished: minor with the top note a half step lower too, tense."
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Done"
 msgstr "Done"
 
@@ -735,8 +731,8 @@ msgid "E, the low E string"
 msgstr "E, the low E string"
 
 #: src/routes/today.tsx
-msgid "Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice."
-msgstr "Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice."
+msgid "Each lesson begins with a short explanation you can listen to, then practice rounds that don't count, then a test."
+msgstr "Each lesson begins with a short explanation you can listen to, then practice rounds that don't count, then a test."
 
 #: src/routes/login.tsx
 msgid "Email"
@@ -1156,12 +1152,11 @@ msgstr "Mark {0} as verified"
 msgid "Marked key: {0}"
 msgstr "Marked key: {0}"
 
-#: src/routes/learn.tsx
-#: src/routes/profile.tsx
+#: src/components/LessonStatus.tsx
 msgid "Mastered"
 msgstr "Mastered"
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Mastered · review due"
 msgstr "Mastered · review due"
 
@@ -1264,10 +1259,6 @@ msgstr "New password"
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
 
-#: src/routes/check.tsx
-msgid "Next review in {days} days."
-msgstr "Next review in {days} days."
-
 #: src/components/PracticeCalendar.tsx
 msgid "no answers"
 msgstr "no answers"
@@ -1332,11 +1323,11 @@ msgstr "Not quite: it was {said}"
 msgid "Not quite: this song is in {name}."
 msgstr "Not quite: this song is in {name}."
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Not read yet"
 msgstr "Not read yet"
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Not started"
 msgstr "Not started"
 
@@ -1420,20 +1411,20 @@ msgstr "Open a song you own. The audio stays on this device: only its title and 
 msgid "Open the Song lab"
 msgstr "Open the Song lab"
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Passed"
 msgstr "Passed"
 
 #. placeholder {0}: p.retestsDone
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Passed · {0} of 2 re-tests done · next on {weekday}"
 msgstr "Passed · {0} of 2 re-tests done · next on {weekday}"
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Passed · re-test due"
 msgstr "Passed · re-test due"
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Passed · re-test from tomorrow"
 msgstr "Passed · re-test from tomorrow"
 
@@ -1575,13 +1566,13 @@ msgstr "Practise: {0}"
 msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Practising"
 msgstr "Practising"
 
 #. placeholder {0}: p.recent.right
 #. placeholder {1}: p.recent.of
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Practising · {0} of your last {1} right"
 msgstr "Practising · {0} of your last {1} right"
 
@@ -1612,7 +1603,7 @@ msgstr "Re-test 2 opens on {weekday}."
 msgid "Re-test: {title} · {CHECK_SIZE} questions"
 msgstr "Re-test: {title} · {CHECK_SIZE} questions"
 
-#: src/routes/learn.tsx
+#: src/components/LessonStatus.tsx
 msgid "Read"
 msgstr "Read"
 
@@ -1805,7 +1796,6 @@ msgid "Song"
 msgstr "Song"
 
 #: src/components/TabBar.tsx
-#: src/routes/profile.tsx
 #: src/routes/songlab.tsx
 msgid "Song lab"
 msgstr "Song lab"
