@@ -19,7 +19,7 @@ import { getAnchor } from '../lib/anchor';
 import { useSession } from '../lib/auth';
 import { spellName } from '../lib/notation';
 import { useTapOffset } from '../lib/tapOffset';
-import { runPlan, type PlanItem } from '../practice/plan';
+import { lessonStaged, practiceResults, runPlan, type PlanItem } from '../practice/plan';
 import { content, findLesson, isSilent, usePracticeSession } from '../practice/usePracticeSession';
 import { isPassed, lessonProgress, PASS, PRACTICE_SIZE, runsOf, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
 import { isLessonSeen, seenLessons } from '../progress/seen';
@@ -114,24 +114,28 @@ function Practice({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
   const { runs, attempts, loaded } = useProgress();
   const lesson = findLesson(lessonId)!;
-  // Decided once, when the log is read: this round's own answers don't end its guidance.
-  const [guided, setGuided] = useState<boolean>();
   const [round, setRound] = useState(0);
-  if (loaded && guided === undefined)
-    setGuided(!runs.some((r) => r.lesson === lessonId && r.kind === 'practice' && r.complete));
-  if (!loaded || guided === undefined) return null;
+  // Guidance and sounds follow the log until the round's first answer (a pull may land after it opens), then hold.
+  const [lock, setLock] = useState<{ guided: boolean; staged: boolean }>();
+  if (!loaded) return null;
   // Theory only: nothing to practise, the lesson page is the lesson.
   if (!lesson.exercises.length) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
   if (!isLessonSeen(lesson, seenLessons(userId), runs)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
+  const earlier = practiceResults(lesson, attempts);
+  // A round finished in this visit means the next is plain, even before the log has caught up.
+  const live = { guided: round === 0 && !runs.some((r) => r.lesson === lessonId && r.kind === 'practice' && r.complete), staged: lessonStaged(earlier) };
+  const { guided, staged } = lock ?? live;
   const again = () => {
-    setGuided(false);
+    setLock(undefined);
     setRound((n) => n + 1);
   };
   return (
     <PracticeRun
-      key={round}
+      key={`${round}:${guided}:${staged}`}
       plan={runPlan(lesson, 'practice', attempts, content)}
+      earlier={earlier}
       run={{ lesson: lessonId, kind: 'practice', guided }}
+      onAnswer={() => setLock((l) => l ?? { guided, staged })}
       summary={(s) => <PracticeEnd lesson={lesson} right={s.right} graded={s.graded} onAgain={again} />}
     />
   );
@@ -140,30 +144,37 @@ function Practice({ lessonId }: { lessonId: string }) {
 /**
  * `run`: a lesson's practice round, test, re-test or review, its answers tagged with it; `guided`: a first practice round
  * (coach lines, a tap previews). `testOut`: the run id stamped on its attempts; each kind's first question is guided.
- * `summary` replaces the plain end screen. `onAgain`: Practise again.
+ * `summary`: the end screen. `earlier`: a practice round's earlier answers, for staging. `onAnswer`: after each answer.
  */
 export function PracticeRun({
   plan,
   run,
-  onAgain,
   testOut,
   summary,
+  earlier,
+  onAnswer,
 }: {
   plan: PlanItem[];
   run?: { lesson: string; kind: RunKind; guided?: boolean };
-  onAgain?: () => void;
   testOut?: string;
-  summary?: (s: Session) => ReactNode;
+  summary: (s: Session) => ReactNode;
+  earlier?: readonly boolean[];
+  onAnswer?: () => void;
 }) {
   const { t } = useLingui();
   const log = useAttemptLog();
   const userId = useSession().data?.user.id ?? '';
-  const s = usePracticeSession(plan, { engine: audio, log, run, testOut, anchorMidi: getAnchor(userId).midi });
+  const s = usePracticeSession(plan, { engine: audio, log, run, testOut, earlier, anchorMidi: getAnchor(userId).midi });
+  const answeredNow = s.phase === 'feedback';
+  useEffect(() => {
+    if (answeredNow) onAnswer?.();
+  }, [answeredNow, onAnswer]);
   const done = s.phase === 'summary' ? s.total : s.index + (s.phase === 'feedback' ? 1 : 0);
   const guidedRound = !!run?.guided;
   const coached = guidedRound || !!testOut;
   const n = Math.min(s.index + 1, s.total);
   const total = s.total;
+  const kind = run?.kind ?? 'test'; // Skip ahead is a test too
   // Esc leaves as ✕ does; not while typing, nor when something else (an open dialog) already took the key.
   const leave = '/learn';
   const navigate = useNavigate();
@@ -178,7 +189,12 @@ export function PracticeRun({
   return (
     <>
       <header className="flex items-center gap-4">
-        <Link to={leave} aria-label={t`End practice`} aria-keyshortcuts="Escape" className="-ml-2 grid size-11 place-items-center rounded-full text-muted hover:text-fg">
+        <Link
+          to={leave}
+          aria-label={kind === 'practice' ? t`End practice` : kind === 'test' ? t`End test` : kind === 'retest' ? t`End re-test` : t`End review`}
+          aria-keyshortcuts="Escape"
+          className="-ml-2 grid size-11 place-items-center rounded-full text-muted hover:text-fg"
+        >
           <X aria-hidden className="size-5" />
         </Link>
         <div
@@ -214,13 +230,15 @@ export function PracticeRun({
       </header>
       {s.saveFailed && (
         <p role="alert" className="mt-3 text-center text-sm text-danger">
-          <Trans>Some answers couldn't be saved on this device and won't count towards mastery.</Trans>
+          {kind === 'practice' ? (
+            <Trans>Some answers couldn't be saved on this device.</Trans>
+          ) : (
+            <Trans>Some answers couldn't be saved on this device, so this run won't count.</Trans>
+          )}
         </p>
       )}
-      {s.phase === 'summary' && summary ? (
+      {s.phase === 'summary' ? (
         summary(s)
-      ) : s.phase === 'summary' ? (
-        <Summary right={s.right} graded={s.graded} onAgain={onAgain} />
       ) : (
         // min-h-0 down to the player, so it fits the screen: the pad stays in view and only the prompt scrolls.
         <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6">
@@ -602,28 +620,5 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
   );
 }
 
-/** Today's mixed session's end. */
-function Summary({ right, graded, onAgain }: { right: number; graded: number; onAgain?: () => void }) {
-  return (
-    <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-        <Trans>Session complete</Trans>
-      </h1>
-      <p className="text-muted tabular-nums">
-        <Trans>
-          {right} of {graded} right.
-        </Trans>
-      </p>
-      {onAgain && (
-        <button type="button" onClick={onAgain} className={primary}>
-          <Trans>Practise again</Trans>
-        </button>
-      )}
-      <Link to="/learn" className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted hover:text-fg">
-        <Trans>Back to Learn</Trans>
-      </Link>
-    </section>
-  );
-}
 
 export const Route = createLazyRoute('/_app/practice/$lessonId')({ component: PracticePage });

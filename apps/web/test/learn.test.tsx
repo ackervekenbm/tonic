@@ -495,6 +495,59 @@ describe('lesson', () => {
     expect(localStorage.getItem('tonic.seen.u1')).toBe('["home-1-vs-5"]');
   });
 
+  describe('its actions follow the lesson\'s progress', () => {
+    const take = () => screen.queryByRole('link', { name: /^Take the/ });
+    const practise = () => screen.getByRole('link', { name: 'Start practice' });
+
+    it('not passed: Start practice first, the test next to it (any time)', async () => {
+      await open('/learn/home-1-vs-5');
+      expect(practise().className).toContain('bg-accent');
+      expect(take()).toHaveTextContent('Take the test');
+      expect(take()).toHaveAttribute('href', '/test/home-1-vs-5');
+      expect(take()!.className).not.toContain('bg-accent');
+      fireEvent.click(take()!);
+      expect(localStorage.getItem('tonic.seen.u1')).toBe('["home-1-vs-5"]');
+    });
+
+    it('ready: Take the test first, with the ready line', async () => {
+      await open('/learn/nk-higher-lower', run('p1', 'practice', 'nk-higher-lower', 0, 9, 10));
+      expect(screen.getByText('Ready for the test? 9 of your last 10 right.')).toBeInTheDocument();
+      expect(take()).toHaveTextContent('Take the test');
+      expect(take()!.className).toContain('bg-accent');
+      expect(practise().className).not.toContain('bg-accent');
+    });
+
+    it('a re-test due: Take the re-test first', async () => {
+      await open('/learn/nk-higher-lower', run('t1', 'test', 'nk-higher-lower', 2, 20, 20));
+      expect(take()).toHaveTextContent('Take the re-test');
+      expect(take()).toHaveAttribute('href', '/test/nk-higher-lower');
+      expect(take()!.className).toContain('bg-accent');
+      expect(practise().className).not.toContain('bg-accent');
+    });
+
+    it('a review due: Take the review first', async () => {
+      await open('/learn/nk-higher-lower', [
+        ...run('t1', 'test', 'nk-higher-lower', 30, 20, 20),
+        ...run('r1', 'retest', 'nk-higher-lower', 29, 10, 10),
+        ...run('r2', 'retest', 'nk-higher-lower', 25, 10, 10),
+      ]);
+      expect(take()).toHaveTextContent('Take the review');
+      expect(take()!.className).toContain('bg-accent');
+    });
+
+    it('passed with nothing due: practice only', async () => {
+      await open('/learn/nk-higher-lower', run('t1', 'test', 'nk-higher-lower', 0, 20, 20));
+      expect(take()).toBeNull();
+      expect(practise().className).toContain('bg-accent');
+    });
+
+    it('hum only: no test', async () => {
+      await open('/learn/home-hum');
+      expect(take()).toBeNull();
+      expect(practise()).toHaveAttribute('href', '/practice/home-hum');
+    });
+  });
+
   it('shows no end button until progress is known', async () => {
     await open('/learn/home-1-vs-5', mastered('degree.1.major'), false);
     expect(screen.getByText(/Every piece of tonal music/)).toBeInTheDocument();

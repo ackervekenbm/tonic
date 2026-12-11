@@ -163,9 +163,18 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (no complete practice run yet) is guided, with coach lines and a tap that previews instead of answering, a later one
   not; its summary offers Take the test (primary once `ready`: the last 10 graded practice answers 9 in 10, and where
   the test plays other instruments, one of them among them; "Take the test anyway" before) and Practise again. Practice
-  stages instruments over the lesson's own practice answers only (`stageTimbres`, `restage` in `practice/plan.ts`: a
-  question plays piano until its skill has 10 answers at 80%, then any of the template's timbres; within a round `restage`
-  draws a piano-only skill's remaining questions again from their seeds once the round has them). A test
+  stages instruments per lesson (`runPlan`, `lessonStaged`, `restage` in `practice/plan.ts`): a round plays piano until
+  the lesson's last 10 graded practice answers have 8 right, then every timbre each template offers (piano-only templates
+  stay on piano), so a lesson's first round is piano only and a strong one brings the others into the next; within a
+  round `restage` draws the remaining questions again from their seeds once that rule holds over the earlier answers
+  and this round's together (`earlier`, fixed when the round starts). `stageTimbres`/`stagedTimbres` (per skill, from
+  the whole log, and `restage` without `earlier`) are Skip ahead's staging. A round's guidance and staging, and a
+  check's kind, follow the log until the run's first answer (a pull may land after `loaded`), then hold
+  (`PracticeRun`'s `onAnswer`). The lesson page's actions follow `lessonProgress`: "Take the re-test" / "Take the
+  review" first when `due`; before the pass "Take the test" (first with "Ready for the test? …" once `ready`, else next
+  to Start practice); after the pass, or for a hum-only lesson, Start practice only. A lesson whose course was skipped
+  ahead counts as seen for Practice and its checks (`isLessonSeen`). A passed test says "Next lesson open: <title>."
+  and "Re-test from tomorrow."; the ✕ is named "End practice", "End test", "End re-test" or "End review". A test
   (`/test/$lessonId`, `routes/check.tsx`, `runPlan` in `plan.ts`): `testSize` = 20 questions of the lesson's graded
   templates, or fewer where those ask fewer (dictation, tap-beat and cadences: 10); self-graded hum is left out; every
   instrument; keys spread (`spreadKeys`: at least 4 distinct, none twice in a row); 9 in 10 passes and opens the next
@@ -191,7 +200,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
   the service worker precaches the app shell, caches `/samples/` on first play
   and never caches `/api`. `src/lib/persist.ts` asks once per device for
-  persistent storage when the first test reaches its summary.
+  persistent storage when the first run (a practice round or a check) reaches its summary.
   After a deploy, `src/lib/staleBuild.ts` reloads once when a lazy chunk of
   the running build is gone (`vite:preloadError`). Offline (the browser says so, or the last sync request failed:
   `useSync` returns `{ pulled, offline }`), the shell header shows a calm "Offline" chip with the count of unsynced

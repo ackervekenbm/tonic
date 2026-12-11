@@ -29,24 +29,33 @@ function Check({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
   const { runs, attempts, lessons, loaded } = useProgress();
   const lesson = findLesson(lessonId)!;
-  // Decided once, when the log is read: this run's own answers don't change what it is.
-  const [kind, setKind] = useState<RunKind | LessonProgress>();
+  // Follows the log until the run's first answer (a pull may land after it opens), then holds: its own answers don't change what it is.
+  const [lock, setLock] = useState<RunKind>();
   const [round, setRound] = useState(0);
-  if (loaded && !kind) {
-    const p = lessons.get(lessonId)!;
-    // Passed with nothing due: another test wouldn't count, so none runs.
-    setKind(p.due ?? (isPassed(p) ? p : 'test'));
-  }
-  if (!loaded || !kind) return null;
+  if (!loaded) return null;
+  const p = lessons.get(lessonId)!;
+  // Passed with nothing due: another test wouldn't count, so none runs.
+  const kind = lock ?? p.due ?? (isPassed(p) ? p : 'test');
   if (!testTemplates(lesson, content).length || !isLessonSeen(lesson, seenLessons(userId), runs))
     return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
   if (typeof kind !== 'string') return <NothingDue lesson={lesson} progress={kind} />;
   return (
     <PracticeRun
-      key={round}
+      key={`${round}:${kind}`}
       plan={runPlan(lesson, kind, attempts, content)}
       run={{ lesson: lessonId, kind }}
-      summary={(s) => <CheckEnd lesson={lesson} kind={kind} s={s} onAgain={() => setRound((n) => n + 1)} />}
+      onAnswer={() => setLock(kind)}
+      summary={(s) => (
+        <CheckEnd
+          lesson={lesson}
+          kind={kind}
+          s={s}
+          onAgain={() => {
+            setLock(undefined);
+            setRound((n) => n + 1);
+          }}
+        />
+      )}
     />
   );
 }
@@ -103,6 +112,7 @@ function MissedMost({ wrong }: { wrong: Session['wrong'] }) {
 function CheckEnd({ lesson, kind, s, onAgain }: { lesson: Lesson; kind: RunKind; s: Session; onAgain: () => void }) {
   const { i18n } = useLingui();
   const after = useProgressAfter(lesson);
+  const { lessons } = useProgress();
   if (!after) return null;
   const { right, graded: total } = s;
   const need = Math.ceil(total * PASS);
@@ -124,6 +134,16 @@ function CheckEnd({ lesson, kind, s, onAgain }: { lesson: Lesson; kind: RunKind;
             Passed: {right} of {total}.
           </Trans>
         </h1>
+        {kind === 'test' && (
+          <p className="text-muted">
+            {next ? (
+              <Trans>Next lesson open: {next.title}.</Trans>
+            ) : content.lessons.every((l) => l.id === lesson.id || (lessons.get(l.id) && isPassed(lessons.get(l.id)!))) ? (
+              <Trans>Every lesson is passed.</Trans>
+            ) : null}{' '}
+            <Trans>Re-test from tomorrow.</Trans>
+          </p>
+        )}
         {kind === 'retest' && <p className="text-muted">{step === 'mastered' ? <Trans>Mastered.</Trans> : <Trans>Re-test 2 opens on {weekday}.</Trans>}</p>}
         {kind === 'review' && (
           <p className="text-muted">
@@ -145,7 +165,7 @@ function CheckEnd({ lesson, kind, s, onAgain }: { lesson: Lesson; kind: RunKind;
     <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
       <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
         <Trans>
-          {right} of {total}: the test needs {need}.
+          {right} of {total}: it needs {need}.
         </Trans>
       </h1>
       <MissedMost wrong={s.wrong} />

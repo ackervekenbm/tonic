@@ -1,7 +1,9 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import type { Lesson } from '@tonic/content';
+import { loadContent, type Lesson } from '@tonic/content';
+
+const content = loadContent();
 
 /** A per-user set of lesson ids in localStorage under `tonic.<name>.<userId>`, kept in memory too for this page load. */
 function lessonSet(name: string) {
@@ -38,6 +40,7 @@ export const seenLessons = seen.get;
 export const markSeen = seen.mark;
 
 // A lesson with a run of its own counts too: a returning user on a new device has attempts but empty storage.
-export function isLessonSeen(lesson: Lesson, seen: Set<string>, runs: readonly { lesson: string }[]): boolean {
-  return seen.has(lesson.id) || runs.some((r) => r.lesson === lesson.id);
+// A passed Skip ahead counts for its course's lessons, so their re-tests and practice open without a detour.
+export function isLessonSeen(lesson: Lesson, seen: Set<string>, runs: readonly { lesson: string; course?: string }[]): boolean {
+  return seen.has(lesson.id) || runs.some((r) => r.lesson === lesson.id || (!!r.course && !!content.courses.find((c) => c.id === r.course)?.lessons.includes(lesson.id)));
 }

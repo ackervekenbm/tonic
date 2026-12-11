@@ -65,6 +65,12 @@ export function runsOf(attempts: AttemptRecord[], tzOffsetMin: number, content: 
   return runs.sort(([a], [b]) => byTimeThenId(a, b)).map(([, r]) => r);
 }
 
+/** A lesson's graded practice answers, oldest first. */
+export const practiceAnswers = (lesson: Lesson, attempts: AttemptRecord[]) =>
+  attempts
+    .filter((a) => a.params?.lesson === lesson.id && a.params.runKind === 'practice' && typeof a.params.run === 'string' && a.correct !== null)
+    .sort(byTimeThenId);
+
 export type Step = 'not-started' | 'practising' | 'passed' | 'mastered' | 'done';
 export interface LessonProgress {
   step: Step;
@@ -88,10 +94,7 @@ export function lessonProgress(lesson: Lesson, runs: Run[], attempts: AttemptRec
   if (!lesson.exercises.length) return { ...none, step: seen.has(lesson.id) || outCourse ? 'done' : 'not-started' };
 
   const mine = runs.filter((r) => r.lesson === lesson.id);
-  const practice = attempts
-    .filter((a) => a.params?.lesson === lesson.id && a.params.runKind === 'practice' && typeof a.params.run === 'string' && a.correct !== null)
-    .sort(byTimeThenId)
-    .slice(-PRACTICE_SIZE);
+  const practice = practiceAnswers(lesson, attempts).slice(-PRACTICE_SIZE);
   const right = practice.filter((a) => a.correct).length;
   const recent = practice.length ? { right, of: practice.length } : null;
   const graded = testTemplates(lesson, content);

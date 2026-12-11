@@ -54,11 +54,11 @@ Lessons end with a task to try in the Song lab on music you know.
 - **Today** lists the re-tests and reviews that are due, then one button for the next step of the next lesson: read it,
   practise it, or take its test. It shows the days you practised this week, never a streak.
 - **How a lesson goes.** Read it, then practise in rounds of 10 questions that don't count (the first round is guided).
-  When you're ready, take the test: 20 questions, 9 in 10 right to pass, and the next lesson opens. Two short re-tests
+  The lesson's page offers its test (any time), or the re-test or review that's due. When you're ready, take the test: 20 questions, 9 in 10 right to pass, and the next lesson opens. Two short re-tests
   of 10 questions follow (the next day, then three days later) and the lesson is mastered; reviews then come back after
   2 weeks, a month, two months and every two months. Failing never locks anything: practise and try again.
 - **Any key, four sounds.** The key changes from question to question. Practice starts on piano (real samples);
-  synth, organ and pluck join once it's going well. Tests use every sound. Notes & keyboard stays on piano:
+  synth, organ and pluck join once the lesson is going well (8 of your last 10 right). Tests use every sound. Notes & keyboard stays on piano:
   it's about the keys.
 - **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself. A hum-only lesson is done after one round.
 - **Profile** shows every lesson by course with the same rings as Learn, a practice calendar and weekly accuracy.

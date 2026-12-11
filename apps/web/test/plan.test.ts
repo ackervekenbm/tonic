@@ -5,6 +5,7 @@ import { loadContent, type ExerciseTemplate } from '@tonic/content';
 import { generateDegreeId, keyId, masteryOf } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
+import { lessonProgress, runsOf } from '../src/progress/lessonProgress';
 import { restage, runPlan, stagedQuestion, stagedTimbres, stageTimbres, type PlanItem } from '../src/practice/plan';
 
 const all = loadContent();
@@ -174,15 +175,15 @@ describe('timbre staging', () => {
 
 describe('restage', () => {
   const t = content.templates.find((x) => x.id === 'deg-1-5-major')!;
-  const plan: PlanItem[] = [{ templateId: t.id, count: 20, pianoOnly: ['degree.1.major', 'degree.5.major'] }];
+  const plan: PlanItem[] = [{ templateId: t.id, count: 20, pianoOnly: ['home.1-vs-5'] }];
   // Seeds whose question would play on another instrument unstaged.
   const seeds = Array.from({ length: 200 }, (_, i) => i + 1).filter((s) => generateDegreeId(t.id, t.params as never, s).timbre !== 'piano').slice(0, 4);
   const qs = seeds.map((s) => stagedQuestion(t, plan[0]!.pianoOnly, s));
   const answers = (n: number, right: number) => Array.from({ length: n }, (_, i) => ({ skillIds: [qs[0]!.skillIds[0]!], correct: i < right }));
   const skillOf0 = qs[0]!.skillIds[0]!;
 
-  it('opens a skill to every instrument from `from` on once the session has 10 of its answers at 8 in 10', () => {
-    const out = restage(qs, 1, answers(10, 8), plan, () => t);
+  it('Skip ahead: opens a skill to every instrument from `from` on once the run has 10 of its answers at 8 in 10', () => {
+    const out = restage(qs, 1, answers(10, 8), () => t);
     expect(out[0]).toBe(qs[0]); // before `from`: untouched
     for (const [i, q] of out.entries()) {
       if (i === 0 || q.skillIds[0] !== skillOf0) continue;
@@ -191,10 +192,17 @@ describe('restage', () => {
     }
   });
 
-  it('keeps piano under 10 answers, under 8 in 10, or for a skill not staged', () => {
-    expect(restage(qs, 0, answers(9, 9), plan, () => t)).toBe(qs);
-    expect(restage(qs, 0, answers(10, 7), plan, () => t)).toBe(qs);
-    expect(restage(qs, 0, answers(10, 10), [{ ...plan[0]!, pianoOnly: [] }], () => t)).toBe(qs);
+  it('Skip ahead keeps piano under 10 answers or under 8 in 10', () => {
+    expect(restage(qs, 0, answers(9, 9), () => t)).toBe(qs);
+    expect(restage(qs, 0, answers(10, 7), () => t)).toBe(qs);
+  });
+
+  it('practice: the lesson\'s earlier answers count with this round\'s, every skill at once', () => {
+    // 7 right of the last 8 before the round, then 2 of 2 in it: 9 of the last 10.
+    const out = restage(qs, 2, answers(2, 2), () => t, [false, false, true, true, true, true, false, true, true, true]);
+    expect(out.slice(2).every((q) => q.timbre !== 'piano')).toBe(true);
+    expect(restage(qs, 2, answers(2, 0), () => t, [true, true, true, true, true, true, true, true, true, false])).toBe(qs); // 7 of 10
+    expect(restage(qs, 1, answers(1, 1), () => t, [])).toBe(qs); // a first round: 1 answer
   });
 });
 
@@ -219,13 +227,48 @@ describe('runPlan', () => {
   it('checks use every timbre: no piano-only staging', () =>
     expect(runPlan(lesson('home-1-3-5'), 'test', [], all).every((i) => !i.pianoOnly?.length)).toBe(true));
 
+  // `right` of `n` graded practice answers of `lessonId` (a run tag), oldest first.
+  const practised = (lessonId: string, n: number, right: number, runKind = 'practice') =>
+    L2.slice(0, n).map((a, i) => ({ ...a, correct: i < right, params: { run: 'r', runKind, lesson: lessonId, runSize: 10 } }));
+  const timbres = (items: PlanItem[]) => {
+    const heard = new Set<string>();
+    for (const item of items)
+      for (let seed = 0; seed < 40; seed++) heard.add(stagedQuestion(all.templates.find((x) => x.id === item.templateId)!, item.pianoOnly, seed).timbre ?? '-');
+    return heard;
+  };
+
   it('practice staging counts only the lesson\'s own practice answers', () => {
-    const tag = (as: AttemptRecord[], lessonId: string, runKind: string) => as.map((a) => ({ ...a, params: { run: 'r', runKind, lesson: lessonId, runSize: 10 } }));
-    const mastered = L2;
     const staged = (as: AttemptRecord[]) => runPlan(lesson('home-1-3-5'), 'practice', as, all)[0]!.pianoOnly;
-    expect(staged(tag(mastered, 'home-2-and-4', 'practice'))).toHaveLength(3);
-    expect(staged(tag(mastered, 'home-1-3-5', 'test'))).toHaveLength(3);
-    expect(staged(mastered)).toHaveLength(3);
-    expect(staged(tag(mastered, 'home-1-3-5', 'practice'))).toEqual([]);
+    expect(staged(practised('home-2-and-4', 10, 10))).toHaveLength(3);
+    expect(staged(practised('home-1-3-5', 10, 10, 'test'))).toHaveLength(3);
+    expect(staged(L2)).toHaveLength(3);
+    expect(staged(practised('home-1-3-5', 10, 10))).toBeUndefined();
+  });
+
+  it('a lesson\'s first round is piano only', () => expect(timbres(runPlan(lesson('home-6-and-7'), 'practice', [], all))).toEqual(new Set(['piano'])));
+
+  it('per lesson: after a 9 of 10 round, home-6-and-7 (seven degree skills) offers every timbre in the next', () => {
+    expect(timbres(runPlan(lesson('home-6-and-7'), 'practice', practised('home-6-and-7', 10, 9), all))).toEqual(new Set(ALL));
+    expect(timbres(runPlan(lesson('home-6-and-7'), 'practice', practised('home-6-and-7', 10, 7), all))).toEqual(new Set(['piano']));
+  });
+
+  it('the keyboard course stays on piano however practice goes', () =>
+    expect(timbres(runPlan(lesson('nk-higher-lower'), 'practice', practised('nk-higher-lower', 10, 10), all))).toEqual(new Set(['piano'])));
+
+  it('home-1-3-5: two rounds of strong answers make the test ready (the second brings in other instruments)', () => {
+    const l = lesson('home-1-3-5');
+    const log: AttemptRecord[] = [];
+    let seed = 0;
+    const round = (r: number) => {
+      for (const item of runPlan(l, 'practice', log, all))
+        for (let i = 0; i < item.count; i++) {
+          const q = stagedQuestion(all.templates.find((x) => x.id === item.templateId)!, item.pianoOnly, ++seed);
+          log.push({ ...L2[0]!, id: `018f0000-0000-7000-9000-${String(seed).padStart(12, '0')}`, templateId: q.templateId, skillIds: q.skillIds, timbre: q.timbre!, correct: true,
+            params: { run: `round-${r}`, runKind: 'practice', lesson: l.id, runSize: 10 }, clientTs: new Date(D * DAY + seed * 1000).toISOString() });
+        }
+      return lessonProgress(l, runsOf(log, 0, all), log, new Set(), new Set(), D, all).ready;
+    };
+    expect(round(1)).toBe(false); // piano only so far
+    expect(round(2)).toBe(true);
   });
 });

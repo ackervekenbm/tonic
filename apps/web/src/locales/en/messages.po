@@ -167,13 +167,13 @@ msgstr "{now} of {total}"
 msgid "{right} of {graded} right."
 msgstr "{right} of {graded} right."
 
+#: src/routes/check.tsx
+msgid "{right} of {total}: it needs {need}."
+msgstr "{right} of {total}: it needs {need}."
+
 #: src/routes/testout.tsx
 msgid "{right} of {total}: not quite. The lessons are waiting."
 msgstr "{right} of {total}: not quite. The lessons are waiting."
-
-#: src/routes/check.tsx
-msgid "{right} of {total}: the test needs {need}."
-msgstr "{right} of {total}: the test needs {need}."
 
 #: src/exercises/registry.tsx
 msgid "{seven} leans straight up into home."
@@ -742,6 +742,22 @@ msgstr "Email"
 msgid "End practice"
 msgstr "End practice"
 
+#: src/routes/practice.tsx
+msgid "End re-test"
+msgstr "End re-test"
+
+#: src/routes/practice.tsx
+msgid "End review"
+msgstr "End review"
+
+#: src/routes/practice.tsx
+msgid "End test"
+msgstr "End test"
+
+#: src/routes/check.tsx
+msgid "Every lesson is passed."
+msgstr "Every lesson is passed."
+
 #: src/routes/today.tsx
 msgid "Everything's passed. Practise any lesson from Learn."
 msgstr "Everything's passed. Practise any lesson from Learn."
@@ -1255,6 +1271,11 @@ msgstr "New password"
 
 #. placeholder {0}: next.title
 #: src/routes/check.tsx
+msgid "Next lesson open: {0}."
+msgstr "Next lesson open: {0}."
+
+#. placeholder {0}: next.title
+#: src/routes/check.tsx
 #: src/routes/practice.tsx
 msgid "Next lesson: {0}"
 msgstr "Next lesson: {0}"
@@ -1599,6 +1620,10 @@ msgstr "Re-test · {n}/{total}"
 msgid "Re-test 2 opens on {weekday}."
 msgstr "Re-test 2 opens on {weekday}."
 
+#: src/routes/check.tsx
+msgid "Re-test from tomorrow."
+msgstr "Re-test from tomorrow."
+
 #: src/routes/today.tsx
 msgid "Re-test: {title} · {CHECK_SIZE} questions"
 msgstr "Re-test: {title} · {CHECK_SIZE} questions"
@@ -1617,7 +1642,10 @@ msgid "Reading the song…"
 msgstr "Reading the song…"
 
 #. placeholder {0}: last.right
+#. placeholder {0}: p.recent.right
 #. placeholder {1}: last.of
+#. placeholder {1}: p.recent.of
+#: src/routes/lesson.tsx
 #: src/routes/practice.tsx
 msgid "Ready for the test? {0} of your last {1} right."
 msgstr "Ready for the test? {0} of your last {1} right."
@@ -1699,10 +1727,6 @@ msgstr "Saved in your account: open the file here to use it"
 msgid "Scale degrees are always shown as numbers."
 msgstr "Scale degrees are always shown as numbers."
 
-#: src/routes/practice.tsx
-msgid "Session complete"
-msgstr "Session complete"
-
 #: src/routes/song.tsx
 msgid "Set A"
 msgstr "Set A"
@@ -1780,8 +1804,12 @@ msgid "Snap to beats"
 msgstr "Snap to beats"
 
 #: src/routes/practice.tsx
-msgid "Some answers couldn't be saved on this device and won't count towards mastery."
-msgstr "Some answers couldn't be saved on this device and won't count towards mastery."
+msgid "Some answers couldn't be saved on this device, so this run won't count."
+msgstr "Some answers couldn't be saved on this device, so this run won't count."
+
+#: src/routes/practice.tsx
+msgid "Some answers couldn't be saved on this device."
+msgstr "Some answers couldn't be saved on this device."
 
 #: src/songs/FindKey.tsx
 msgid "Some songs use other modes, like Mixolydian or Dorian. They come later, in {MODES_COURSE}."
@@ -1843,14 +1871,17 @@ msgstr "Stop"
 msgid "System"
 msgstr "System"
 
+#: src/routes/lesson.tsx
 #: src/routes/practice.tsx
 msgid "Take the re-test"
 msgstr "Take the re-test"
 
+#: src/routes/lesson.tsx
 #: src/routes/practice.tsx
 msgid "Take the review"
 msgstr "Take the review"
 
+#: src/routes/lesson.tsx
 #: src/routes/practice.tsx
 msgid "Take the test"
 msgstr "Take the test"

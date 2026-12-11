@@ -4,7 +4,7 @@
 import { loadContent, type Content, type ExerciseTemplate, type Lesson } from '@tonic/content';
 import { generate, KIND_REGISTRY, masteryOf, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
-import { CHECK_SIZE, PRACTICE_SIZE, testSize, testTemplates, type RunKind } from '../progress/lessonProgress';
+import { CHECK_SIZE, practiceAnswers, PRACTICE_SIZE, testSize, testTemplates, type RunKind } from '../progress/lessonProgress';
 
 const bundled = loadContent();
 
@@ -17,19 +17,31 @@ export const split = (templates: string[], total: number): PlanItem[] =>
     .map((templateId, i) => ({ templateId, count: Math.floor(total / templates.length) + (i < total % templates.length ? 1 : 0) }))
     .filter((p) => p.count > 0);
 
+/** Practice stages sounds per lesson: piano until its last 10 graded practice answers (`right` or not, oldest first) have 8 right. */
+export const lessonStaged = (results: readonly boolean[]): boolean => {
+  const last = results.slice(-PRACTICE_SIZE);
+  return last.length === PRACTICE_SIZE && last.filter(Boolean).length >= 8;
+};
+
+/** A lesson's graded practice answers before a round, right or not, for `lessonStaged`. */
+export const practiceResults = (lesson: Lesson, attempts: AttemptRecord[]): boolean[] => practiceAnswers(lesson, attempts).map((a) => !!a.correct);
+
 /**
- * One lesson run's questions. Practice: the lesson's exercises, staged by its own practice answers only. A test asks
- * the graded templates (`testSize`), a re-test or review `CHECK_SIZE` of them; checks play every timbre.
+ * One lesson run's questions. Practice: the lesson's exercises, on piano until `lessonStaged` by its own practice
+ * answers, then every timbre each template offers. A test asks the graded templates (`testSize`), a re-test or review
+ * `CHECK_SIZE` of them; checks play every timbre.
  */
 export function runPlan(lesson: Lesson, kind: RunKind, attempts: AttemptRecord[], content: Content = bundled): PlanItem[] {
-  if (kind === 'practice') {
-    const own = attempts.filter((a) => a.params?.lesson === lesson.id && a.params?.runKind === 'practice');
-    return stageTimbres(content, split(lesson.exercises, PRACTICE_SIZE), own);
-  }
-  return split(testTemplates(lesson, content), kind === 'test' ? testSize(lesson, content) : CHECK_SIZE);
+  if (kind !== 'practice') return split(testTemplates(lesson, content), kind === 'test' ? testSize(lesson, content) : CHECK_SIZE);
+  const items = split(lesson.exercises, PRACTICE_SIZE);
+  if (lessonStaged(practiceResults(lesson, attempts))) return items;
+  return items.map((item) => {
+    const { kind, params } = content.templates.find((t) => t.id === item.templateId)!;
+    return 'timbres' in params ? { ...item, pianoOnly: KIND_REGISTRY[kind].skills(params) } : item;
+  });
 }
 
-/** New sounds join as a skill goes well: piano until 10 trials at 80% or better, then every timbre (before mastery, which needs two). */
+/** Skip ahead's staging: a skill's sounds widen as it goes well, piano until 10 trials at 80% or better, then every timbre. */
 export const stagedTimbres = (m: Mastery | undefined, all: Timbre[]): Timbre[] =>
   m && m.trials >= 10 && m.accuracy >= 0.8 ? all : ['piano'];
 
@@ -45,32 +57,34 @@ export function stageTimbres(content: Content, items: PlanItem[], attempts: Atte
 }
 
 /**
- * Staging within a session: once this session's graded answers for a piano-only skill reach 10 at 8 in 10 (as
- * `stagedTimbres` asks of the whole log), its questions from `from` on are drawn again from their seeds with every
- * timbre, so a strong first session can meet mastery's two timbres. The same array when nothing changes.
+ * Staging within a run: a practice round (`earlier`: the lesson's graded practice answers before it) opens every
+ * question from `from` on to every timbre once `lessonStaged` holds over `earlier` and this round's answers; Skip ahead
+ * (no `earlier`) opens a skill once this run has 10 of its answers at 8 in 10. A staged question is drawn again from its
+ * seed (an unstaged one draws the same). The same array when nothing changes.
  */
 export function restage(
   questions: Question[],
   from: number,
   answered: readonly { skillIds: string[]; correct: boolean | null }[],
-  plan: PlanItem[],
   templateFor: (templateId: string) => ExerciseTemplate,
+  earlier?: readonly boolean[],
 ): Question[] {
-  // shortcut: counts this session's answers only, not the log's from before it; a skill near the bar at session start waits for 10 more
+  const graded = answered.filter((a) => a.correct !== null);
+  const lesson = !!earlier && lessonStaged([...earlier, ...graded.map((a) => !!a.correct)]);
+  // shortcut: Skip ahead counts this run's answers only, not the log's from before it; a skill near the bar waits for 10 more
   const tally = new Map<string, { right: number; n: number }>();
-  for (const a of answered) {
-    if (a.correct === null) continue;
+  for (const a of graded) {
     const t = tally.get(a.skillIds[0]!) ?? { right: 0, n: 0 };
     tally.set(a.skillIds[0]!, { right: t.right + (a.correct ? 1 : 0), n: t.n + 1 });
   }
   const ready = (s: string) => {
+    if (earlier) return lesson;
     const t = tally.get(s);
     return !!t && t.n >= 10 && t.right / t.n >= 0.8;
   };
   let changed = false;
   const out = questions.map((q, i) => {
-    const skill = q.skillIds[0]!;
-    if (i < from || q.timbre !== 'piano' || !ready(skill) || !plan.find((p) => p.templateId === q.templateId)?.pianoOnly?.includes(skill)) return q;
+    if (i < from || q.timbre !== 'piano' || !ready(q.skillIds[0]!)) return q;
     const all = generate(templateFor(q.templateId), q.seed);
     if (all.timbre === 'piano') return q;
     changed = true;

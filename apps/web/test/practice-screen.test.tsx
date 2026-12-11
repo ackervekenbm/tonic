@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { NoteEvent } from '@tonic/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,7 +18,17 @@ const fake = vi.hoisted(() => ({
 }));
 const records = vi.hoisted(() => [] as unknown[]);
 vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }));
-const log = vi.hoisted(() => ({ add: async (a: unknown) => void records.push(a), all: async () => [...records], subscribe: () => () => {} }));
+// `pull()` stands in for a sync pull landing: listeners re-read the log.
+const listeners = vi.hoisted(() => new Set<() => void>());
+const log = vi.hoisted(() => ({
+  add: async (a: unknown) => void records.push(a),
+  all: async () => [...records],
+  subscribe: (fn: () => void) => (listeners.add(fn), () => void listeners.delete(fn)),
+}));
+const pull = (more: unknown[]) => act(async () => {
+  records.push(...more);
+  listeners.forEach((fn) => fn());
+});
 vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 
@@ -274,6 +284,7 @@ describe('practice screen', () => {
     await answerHigher(20, [3, 11]);
     expect(await screen.findByRole('heading', { name: 'Passed: 18 of 20.' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Next lesson: Half steps and whole steps' })).toHaveAttribute('href', '/learn/nk-steps');
+    expect(screen.getByText('Next lesson open: Half steps and whole steps. Re-test from tomorrow.')).toBeInTheDocument();
     expect(records.every((r) => (r as { params: { runKind: string } }).params.runKind === 'test')).toBe(true);
   });
 
@@ -282,7 +293,7 @@ describe('practice screen', () => {
     onlyHigher();
     await open('/test/nk-higher-lower', 'seen');
     await answerHigher(20, [0, 5, 9]);
-    expect(await screen.findByRole('heading', { name: '17 of 20: the test needs 18.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '17 of 20: it needs 18.' })).toBeInTheDocument();
     expect(screen.getByText(/^Missed most:/)).toHaveTextContent('Missed most: higher (3 times)');
     const practise = screen.getByRole('link', { name: 'Practise' });
     expect(practise).toHaveAttribute('href', '/practice/nk-higher-lower');
@@ -294,6 +305,44 @@ describe('practice screen', () => {
   it('a re-test, once due, asks 10', async () => {
     await open('/test/nk-higher-lower', 'seen', run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20, daysAgo: 2 }));
     expect(screen.getByText('Re-test · 1/10')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'End re-test' })).toHaveAttribute('href', '/learn');
+  });
+
+  it('a skipped-ahead course\'s lesson, never opened, takes its due re-test', async () => {
+    const out = Array.from({ length: 20 }, (_, i) => ({
+      ...earlier, id: `out-${String(i).padStart(2, '0')}`, templateId: 'compare-wide', skillIds: ['compare.higher'], params: { testOut: 'out-1' },
+      clientTs: new Date(Date.now() - 2 * 86_400_000 - (20 - i) * 1000).toISOString(),
+    }));
+    const router = await open('/test/nk-higher-lower', 'new', out);
+    expect(router.state.location.pathname).toBe('/test/nk-higher-lower');
+    expect(screen.getByText('Re-test · 1/10')).toBeInTheDocument();
+  });
+
+  it('a pull landing before the first answer re-decides the test: passed elsewhere, nothing is due', async () => {
+    await open('/test/nk-higher-lower', 'seen');
+    expect(screen.getByText('Test · 1/20')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'End test' })).toBeInTheDocument();
+    await pull(run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20 }));
+    expect(screen.getByRole('heading', { name: /^Passed\. Re-test opens on \w+day\.$/ })).toBeInTheDocument();
+  });
+
+  it('after the first answer, a pull no longer changes the run', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/test/nk-higher-lower', 'seen');
+    await answerHigher(1);
+    await pull(run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20 }, 'elsewhere'));
+    expect(screen.getByText('Test · 2/20')).toBeInTheDocument();
+  });
+
+  it('a pull landing before a first round\'s first answer re-decides its guidance', async () => {
+    await open('/practice/home-1-vs-5', 'seen');
+    expect(screen.getByRole('link', { name: 'End practice' })).toBeInTheDocument();
+    expect(coachRegion()).not.toBeNull();
+    await pull(run('home-1-vs-5', 'deg-1-5-major'));
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
+    await act(async () => {});
+    expect(coachRegion()).toBeNull();
   });
 
   it('a practice round on a passed lesson with nothing due offers no test', async () => {
@@ -323,6 +372,20 @@ describe('practice screen', () => {
     expect(screen.queryByText(/^Test ·/)).toBeNull();
     await act(async () => {});
     expect(records).toHaveLength(20); // only the earlier test's
+  });
+
+  it('an answer not saved: practice just says so; a test says it won\'t count', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen');
+    vi.spyOn(log, 'add').mockRejectedValue(new Error('full'));
+    await answerHigher(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Some answers couldn't be saved on this device\.$/);
+    cleanup();
+    await open('/test/nk-higher-lower', 'seen');
+    await answerHigher(1);
+    expect(screen.getByRole('alert')).toHaveTextContent("Some answers couldn't be saved on this device, so this run won't count.");
   });
 
   it('a test left midway is logged but never counts', async () => {

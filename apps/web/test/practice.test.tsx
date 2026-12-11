@@ -343,9 +343,7 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.phase).toBe('summary');
     expect(requestPersistence).toHaveBeenCalledTimes(1); // at the summary, not mid-question
     expect(records).toHaveLength(20);
-    const ones = seeds.filter((s) => q(s).answer === '1').length;
-    // Home or fifth is one ability: every answer counts for it.
-    expect(hook.result.current.results).toEqual([{ skillId: 'home.1-vs-5', correct: ones, total: 20, hummed: 0, nailed: 0, close: 0 }]);
+    expect(hook.result.current.right).toBe(seeds.filter((s) => q(s).answer === '1').length);
   });
 
   it('select previews the note without answering', () => {
@@ -384,7 +382,7 @@ describe('usePracticeSession', () => {
     expect(hook.result.current.total).toBe(10);
   });
 
-  it('a two-item plan alternates templates and reports results for every skill asked', async () => {
+  it('a two-item plan alternates templates', async () => {
     const plan = [
       { templateId: 'deg-1-5-major', count: 2 },
       { templateId: 'deg-1-3-5-major', count: 2 },
@@ -401,13 +399,7 @@ describe('usePracticeSession', () => {
     }
     await flush();
     expect(records.map((r) => r.templateId)).toEqual(['deg-1-5-major', 'deg-1-3-5-major', 'deg-1-5-major', 'deg-1-3-5-major']);
-    const skills = ['home.1-vs-5', 'degree.1.major', 'degree.3.major', 'degree.5.major'].filter((s) => asked.includes(s));
-    expect(hook.result.current.results).toEqual(
-      skills.map((skillId) => {
-        const total = asked.filter((s) => s === skillId).length;
-        return { skillId, correct: total, total, hummed: 0, nailed: 0, close: 0 };
-      }),
-    );
+    expect(hook.result.current.right).toBe(4);
   });
 
   it('a test of a keyed lesson never asks two questions in a row in one key, over 4 keys or more', async () => {

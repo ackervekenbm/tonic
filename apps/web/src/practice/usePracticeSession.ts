@@ -18,16 +18,6 @@ const version = contentVersion(content);
 export const findLesson = (id: string) => content.lessons.find((l) => l.id === id);
 
 export type Phase = 'listening' | 'answering' | 'feedback' | 'summary';
-/** `correct` of `total` graded answers; self-graded (hummed) ones are counted apart, by grade. */
-export interface SkillResult {
-  skillId: string;
-  correct: number;
-  total: number;
-  hummed: number;
-  nailed: number;
-  close: number;
-}
-
 const MAX_LATENCY_MS = 600_000; // AttemptRecord.latencyMs limit
 const SETTLE_MS = 400; // next() ignores taps this soon after answer(): the second tap of a double tap
 const TAP_SETTLE_MS = 1000; // after a tap-beat take: late taps in the groove's rhythm mustn't skip the result
@@ -91,8 +81,15 @@ export function usePracticeSession(
     run,
     testOut,
     anchorMidi = DEFAULT_ANCHOR_MIDI,
-  }: { engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; run?: { lesson: string; kind: RunKind }; testOut?: string; anchorMidi?: number },
+    earlier: earlierNow,
+  }: {
+    engine: AudioEngine; log: AttemptLog; now?: () => number; seed?: () => number; run?: { lesson: string; kind: RunKind }; testOut?: string; anchorMidi?: number;
+    /** A practice round: the lesson's graded practice answers before it (right or not), which stage its sounds with this round's. */
+    earlier?: readonly boolean[];
+  },
 ) {
+  // As it was when the run began: this run's own answers join it as `answered`.
+  const [earlier] = useState(earlierNow);
   const [questions, setQuestions] = useState(() => {
     const qs = buildQuestions(plan, seed, anchorMidi);
     // A test, re-test or review moves between keys; practice keeps buildQuestions' draw.
@@ -269,8 +266,8 @@ export function usePracticeSession(
       void requestPersistence();
       return setPhase('summary');
     }
-    // A skill this session has made ready for other instruments hears them from its next question on (#160).
-    setQuestions(restage(questions, index + 1, answered, plan, (id) => templateFor(id, anchorMidi)));
+    // Once staging allows other instruments, they play from the next question on (#160).
+    setQuestions(restage(questions, index + 1, answered, (id) => templateFor(id, anchorMidi), earlier));
     setIndex(index + 1);
     setPhase('listening');
   }
@@ -296,16 +293,6 @@ export function usePracticeSession(
     if (phase !== 'summary' && q.tonicMidi !== null) engine.playNow(q.tonicMidi, q.timbre ?? 'piano');
   }
 
-  const asked = content.skills.map((k) => k.id).filter((id) => questions.some((x) => x.skillIds.includes(id)));
-  const results: SkillResult[] = asked.map((skillId) => {
-    const mine = answered.filter((a) => a.skillIds.includes(skillId));
-    const graded = mine.filter((a) => a.correct !== null);
-    const hummed = mine.filter((a) => a.selfGrade);
-    return {
-      skillId, correct: graded.filter((a) => a.correct).length, total: graded.length,
-      hummed: hummed.length, nailed: hummed.filter((a) => a.selfGrade === 'nailed').length, close: hummed.filter((a) => a.selfGrade === 'close').length,
-    };
-  });
 
   // This question is its template's first in the run: a test-out guides it (a bass degree-id differs from a melody one).
   const firstOfTemplate = questions.findIndex((x) => x.templateId === q.templateId) === index;
@@ -317,5 +304,5 @@ export function usePracticeSession(
   const wrong = answered.filter((a) => a.correct === false).map((a) => a.q);
   const graded = answered.filter((a) => a.correct !== null).length;
 
-  return { phase, question: q, index, total: questions.length, firstOfTemplate, earlierTemplates, right, graded, missed, wrong, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next, results };
+  return { phase, question: q, index, total: questions.length, firstOfTemplate, earlierTemplates, right, graded, missed, wrong, chosen, correct, selected, lit, revealed, saveFailed, replay, reveal, playTonic, select, answer, next };
 }
