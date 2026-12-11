@@ -2,6 +2,7 @@
 // All rights reserved.
 
 import { Trans, useLingui } from '@lingui/react/macro';
+import { localDay, MASTERY_DAYS } from '@tonic/engine';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -24,6 +25,12 @@ function Learn() {
   const seen = seenLessons(useSession().data?.user.id ?? '');
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
   const answeredTemplates = useMemo(() => new Set(attempts.map((a) => a.templateId)), [attempts]);
+  // Skills answered today: today already counts as one of a passed skill's days, so the next can only come tomorrow.
+  const answeredToday = useMemo(() => {
+    const tz = new Date().getTimezoneOffset();
+    const today = localDay(Date.now(), tz);
+    return new Set(attempts.filter((a) => localDay(Date.parse(a.clientTs), tz) === today).flatMap((a) => a.skillIds));
+  }, [attempts]);
   // None once every lesson is done: nothing is up next, and no course opens by itself.
   const allDone = content.lessons.every((l) => isLessonDone(l, mastery, seen, testedOut, practiced));
   const next = loaded && !allDone ? nextLessonId(mastery, seen, testedOut, practiced) : null;
@@ -95,6 +102,10 @@ function Learn() {
                       ? 0
                       : lesson.skills.reduce((n, s) => n + skillProgress(mastery.get(s)), 0) / lesson.skills.length;
                   const isNext = lesson.id === next;
+                  // Passed, not yet mastered: the fewest days among the skills still short of MASTERY_DAYS.
+                  const short = lesson.skills.filter((s) => !isMastered(mastery, s));
+                  const days = Math.min(...short.map((s) => mastery.get(s)?.days ?? 0));
+                  const doneToday = short.every((s) => answeredToday.has(s));
                   return (
                     <li
                       key={lesson.id}
@@ -127,7 +138,15 @@ function Learn() {
                             mastered === lesson.skills.length ? (
                               <Trans>Mastered</Trans>
                             ) : (
-                              <Trans>Passed · come back another day to master it</Trans>
+                              doneToday ? (
+                                <Trans>
+                                  Passed · practised on {days} of {MASTERY_DAYS} days to master it · next one tomorrow
+                                </Trans>
+                              ) : (
+                                <Trans>
+                                  Passed · practised on {days} of {MASTERY_DAYS} days to master it · practise it today
+                                </Trans>
+                              )
                             )
                           ) : pct === null ? (
                             <Trans>Practised</Trans>

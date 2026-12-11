@@ -415,10 +415,16 @@ describe('learn', () => {
     await open('/learn', white.map(at(0)));
     openAll();
     let card = screen.getByRole('link', { name: 'Name the white keys' }).closest('li')!;
-    expect(card).toHaveTextContent('Passed · come back another day to master it');
+    expect(card).toHaveTextContent('Passed · practised on 1 of 3 days to master it · practise it today');
     expect(within(card).getByRole('img', { name: '0 of 1 abilities mastered' })).toBeInTheDocument();
     expect(Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeGreaterThan(0); // not a full ring
     expect(screen.getByRole('link', { name: 'Name the black keys' }).closest('li')).toHaveTextContent('Up next');
+    cleanup();
+    // Answered today as well: today has counted, so the next day is tomorrow.
+    await open('/learn', [...white.map(at(0)), { ...white[0]!, id: 'now', clientTs: new Date().toISOString() }]);
+    openAll();
+    card = screen.getByRole('link', { name: 'Name the white keys' }).closest('li')!;
+    expect(card).toHaveTextContent('Passed · practised on 2 of 3 days to master it · next one tomorrow');
     cleanup();
     await open('/learn', [...white.map(at(0)), ...white.slice(0, 1).map(at(2)), ...white.slice(0, 1).map(at(5))]);
     openAll();
