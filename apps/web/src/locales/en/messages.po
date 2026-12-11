@@ -1450,6 +1450,14 @@ msgstr "Passed: {right} of {total}."
 msgid "Passed: {title} is done"
 msgstr "Passed: {title} is done"
 
+#: src/routes/check.tsx
+msgid "Passed. Next review on {weekday}."
+msgstr "Passed. Next review on {weekday}."
+
+#: src/routes/check.tsx
+msgid "Passed. Re-test opens on {weekday}."
+msgstr "Passed. Re-test opens on {weekday}."
+
 #: src/routes/profile.tsx
 msgid "Passkey"
 msgstr "Passkey"
@@ -1830,6 +1838,14 @@ msgstr "Stop"
 #: src/routes/settings.tsx
 msgid "System"
 msgstr "System"
+
+#: src/routes/practice.tsx
+msgid "Take the re-test"
+msgstr "Take the re-test"
+
+#: src/routes/practice.tsx
+msgid "Take the review"
+msgstr "Take the review"
 
 #: src/routes/practice.tsx
 msgid "Take the test"

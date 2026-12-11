@@ -13,7 +13,7 @@ import { useSession } from '../lib/auth';
 import { useTitle } from '../lib/title';
 import { runPlan } from '../practice/plan';
 import { content, findLesson } from '../practice/usePracticeSession';
-import { lessonProgress, PASS, runsOf, testTemplates, type RunKind } from '../progress/lessonProgress';
+import { isPassed, lessonProgress, PASS, runsOf, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
 import { useMastery } from '../progress/useMastery';
@@ -32,16 +32,18 @@ function Check({ lessonId }: { lessonId: string }) {
   const { practiced, attempts, loaded } = useMastery();
   const lesson = findLesson(lessonId)!;
   // Decided once, when the log is read: this run's own answers don't change what it is.
-  const [kind, setKind] = useState<RunKind>();
+  const [kind, setKind] = useState<RunKind | LessonProgress>();
   const [round, setRound] = useState(0);
   if (loaded && !kind) {
     const tz = new Date().getTimezoneOffset();
     const p = lessonProgress(lesson, runsOf(attempts, tz, content), attempts, seenLessons(userId), testedOutCourses(attempts, content), localDay(Date.now(), tz), content);
-    setKind(p.due ?? 'test');
+    // Passed with nothing due: another test wouldn't count, so none runs.
+    setKind(p.due ?? (isPassed(p) ? p : 'test'));
   }
   if (!loaded || !kind) return null;
   if (!testTemplates(lesson, content).length || !isLessonSeen(lesson, seenLessons(userId), practiced))
     return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
+  if (typeof kind !== 'string') return <NothingDue lesson={lesson} progress={kind} />;
   return (
     <PracticeRun
       key={round}
@@ -49,6 +51,33 @@ function Check({ lessonId }: { lessonId: string }) {
       run={{ lesson: lessonId, kind }}
       summary={(s) => <CheckEnd lesson={lesson} kind={kind} s={s} onAgain={() => setRound((n) => n + 1)} />}
     />
+  );
+}
+
+/** A passed lesson with no re-test or review due: when the next one opens. */
+function NothingDue({ lesson, progress: { retestsDone, nextDay } }: { lesson: Lesson; progress: LessonProgress }) {
+  const { i18n } = useLingui();
+  const weekday = nextDay !== null ? i18n.date(new Date(nextDay * 86_400_000), { weekday: 'long', timeZone: 'UTC' }) : '';
+  return (
+    <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
+      <h1 className="text-2xl font-semibold tracking-tight text-balance">
+        {nextDay === null ? (
+          <Trans>Mastered.</Trans>
+        ) : retestsDone < 2 ? (
+          <Trans>Passed. Re-test opens on {weekday}.</Trans>
+        ) : (
+          <Trans>Passed. Next review on {weekday}.</Trans>
+        )}
+      </h1>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link to="/learn" className={primary}>
+          <Trans>Back to Learn</Trans>
+        </Link>
+        <Link to="/practice/$lessonId" params={{ lessonId: lesson.id }} className={pill}>
+          <Trans>Practise</Trans>
+        </Link>
+      </div>
+    </section>
   );
 }
 

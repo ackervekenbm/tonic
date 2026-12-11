@@ -317,6 +317,35 @@ describe('practice screen', () => {
     expect(screen.getByText('Re-test · 1/10')).toBeInTheDocument();
   });
 
+  it('a practice round on a passed lesson with nothing due offers no test', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen', run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20 }));
+    await answerHigher(10);
+    expect(await screen.findByRole('heading', { name: '10 of 10 right.' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Take the/ })).toBeNull();
+    expect(screen.queryByText(/Ready for the test/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Practise again' }).className).toContain('bg-accent');
+  });
+
+  it('a practice round on a lesson with a re-test due offers the re-test', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen', run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20, daysAgo: 2 }));
+    await answerHigher(10);
+    expect(await screen.findByRole('link', { name: 'Take the re-test' })).toHaveAttribute('href', '/test/nk-higher-lower');
+  });
+
+  it('a passed lesson with nothing due runs no test: it says when the re-test opens', async () => {
+    await open('/test/nk-higher-lower', 'seen', run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20 }));
+    expect(screen.getByRole('heading', { name: /^Passed\. Re-test opens on \w+day\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Learn' }).className).toContain('bg-accent');
+    expect(screen.getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '/practice/nk-higher-lower');
+    expect(screen.queryByText(/^Test ·/)).toBeNull();
+    await act(async () => {});
+    expect(records).toHaveLength(20); // only the earlier test's
+  });
+
   it('a test left midway is logged but never counts', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHigher();

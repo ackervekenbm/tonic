@@ -21,7 +21,7 @@ import { spellName } from '../lib/notation';
 import { useTapOffset } from '../lib/tapOffset';
 import { runPlan, type PlanItem } from '../practice/plan';
 import { content, findLesson, isSilent, usePracticeSession } from '../practice/usePracticeSession';
-import { lessonProgress, PASS, PRACTICE_SIZE, runsOf, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
+import { isPassed, lessonProgress, PASS, PRACTICE_SIZE, runsOf, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
 import { useMastery } from '../progress/useMastery';
@@ -529,6 +529,33 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
       </section>
     );
   if (!after) return null;
+  const heading = (
+    <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
+      <Trans>
+        {right} of {graded} right.
+      </Trans>
+    </h1>
+  );
+  // Passed: a test wouldn't count again, so only a due re-test or review is offered.
+  if (isPassed(after.progress)) {
+    const { due } = after.progress;
+    return (
+      <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
+        {heading}
+        <div className="flex flex-wrap justify-center gap-3">
+          {due && (
+            <Link to="/test/$lessonId" params={{ lessonId: lesson.id }} className={primary}>
+              {due === 'retest' ? <Trans>Take the re-test</Trans> : <Trans>Take the review</Trans>}
+            </Link>
+          )}
+          <button type="button" onClick={onAgain} className={due ? pill : primary}>
+            <Trans>Practise again</Trans>
+          </button>
+        </div>
+        {back}
+      </section>
+    );
+  }
   const { ready, recent } = after.progress;
   const last = recent ?? { right: 0, of: 0 };
   const take = (label: ReactNode) => (
@@ -543,11 +570,7 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
   );
   return (
     <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
-        <Trans>
-          {right} of {graded} right.
-        </Trans>
-      </h1>
+      {heading}
       <p className="text-balance text-muted tabular-nums">
         {ready ? (
           <Trans>
