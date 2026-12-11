@@ -4,7 +4,7 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { localDay, MASTERY_DAYS, practiceDays, weekDays } from '@tonic/engine';
+import { localDay, MASTERY_DAYS, MASTERY_KEYS, practiceDays, weekDays } from '@tonic/engine';
 import { useMemo } from 'react';
 import { skillDegree } from '../lib/degree';
 import { useSession } from '../lib/auth';
@@ -158,7 +158,16 @@ function Today() {
           </p>
           {/* What mastered means, said where the count is (issue #144). */}
           <p className="mt-1 text-sm">
-            <Trans>Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days.</Trans>
+            {content.skills.find((k) => k.id === nextSkill)?.mastery === 'theory' ? (
+              <Trans>Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days.</Trans>
+            ) : content.skills.find((k) => k.id === nextSkill)?.mastery === 'piano' ? (
+              <Trans>Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys, and practice on {MASTERY_DAYS} different days.</Trans>
+            ) : (
+              // Every condition, keys and instruments too: one left unsaid reads as a rule that moves (issue #155).
+              <Trans>
+                Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys and on 2 instruments, and practice on {MASTERY_DAYS} different days.
+              </Trans>
+            )}
           </p>
         </div>
       )}

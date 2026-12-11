@@ -137,6 +137,24 @@ msgstr "{mastered} mastered"
 msgid "{mastered} of {total} abilities mastered"
 msgstr "{mastered} of {total} abilities mastered"
 
+#: src/components/MasteryChecklist.tsx
+msgid "{MASTERY_DAYS} different days"
+msgstr "{MASTERY_DAYS} different days"
+
+#. placeholder {0}: m.days
+#: src/components/MasteryChecklist.tsx
+msgid "{MASTERY_DAYS} different days: {0} so far"
+msgstr "{MASTERY_DAYS} different days: {0} so far"
+
+#: src/components/MasteryChecklist.tsx
+msgid "{MASTERY_KEYS} different keys"
+msgstr "{MASTERY_KEYS} different keys"
+
+#. placeholder {0}: m.keys
+#: src/components/MasteryChecklist.tsx
+msgid "{MASTERY_KEYS} different keys: {0} so far"
+msgstr "{MASTERY_KEYS} different keys: {0} so far"
+
 #: src/exercises/registry.tsx
 msgid "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
 msgstr "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
@@ -223,9 +241,26 @@ msgstr "1–9 answers"
 msgid "10–19 answers"
 msgstr "10–19 answers"
 
+#: src/components/MasteryChecklist.tsx
+msgid "2 instruments"
+msgstr "2 instruments"
+
+#: src/components/MasteryChecklist.tsx
+msgid "2 instruments: piano only so far"
+msgstr "2 instruments: piano only so far"
+
 #: src/exercises/registry.tsx
 msgid "2 steps down to 1: hear it settle."
 msgstr "2 steps down to 1: hear it settle."
+
+#: src/components/MasteryChecklist.tsx
+msgid "20 answers"
+msgstr "20 answers"
+
+#. placeholder {0}: m.trials
+#: src/components/MasteryChecklist.tsx
+msgid "20 answers: {0} so far"
+msgstr "20 answers: {0} so far"
 
 #: src/components/PracticeCalendar.tsx
 msgid "20 or more answers"
@@ -246,6 +281,14 @@ msgstr "5 climbs through {six} and {seven} up to home."
 #: src/exercises/registry.tsx
 msgid "5 falls straight down to home: open, then settled."
 msgstr "5 falls straight down to home: open, then settled."
+
+#: src/components/MasteryChecklist.tsx
+msgid "9 in 10 right"
+msgstr "9 in 10 right"
+
+#: src/components/MasteryChecklist.tsx
+msgid "9 in 10 right: about {tenths} in 10 so far"
+msgstr "9 in 10 right: about {tenths} in 10 so far"
 
 #: src/exercises/registry.tsx
 msgid "A band plays a chord loop, twice. No cadence first: the chords set the key themselves."
@@ -367,14 +410,6 @@ msgstr "Already know this? Answer {size} questions from this course. Get {pass} 
 #: src/routes/lesson.tsx
 msgid "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
 msgstr "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
-
-#: src/routes/practice.tsx
-msgid "Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far."
-msgstr "Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far."
-
-#: src/routes/practice.tsx
-msgid "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
-msgstr "Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20."
 
 #: src/routes/profile.tsx
 msgid "Answers right, by week"
@@ -600,6 +635,10 @@ msgstr "Couldn't set your password. Try again."
 msgid "Count-in"
 msgstr "Count-in"
 
+#: src/components/MasteryChecklist.tsx
+msgid "Counted over your last 20 answers."
+msgstr "Counted over your last 20 answers."
+
 #: src/routes/profile.tsx
 msgid "Credits"
 msgstr "Credits"
@@ -695,6 +734,10 @@ msgstr "Diminished"
 #: src/exercises/registry.tsx
 msgid "Diminished: minor with the top note a half step lower too, tense."
 msgstr "Diminished: minor with the top note a half step lower too, tense."
+
+#: src/components/MasteryChecklist.tsx
+msgid "Done:"
+msgstr "Done:"
 
 #: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Doo-wop"
@@ -1155,6 +1198,14 @@ msgstr "Mastered"
 msgid "Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days."
 msgstr "Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days."
 
+#: src/routes/today.tsx
+msgid "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys and on 2 instruments, and practice on {MASTERY_DAYS} different days."
+msgstr "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys and on 2 instruments, and practice on {MASTERY_DAYS} different days."
+
+#: src/routes/today.tsx
+msgid "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys, and practice on {MASTERY_DAYS} different days."
+msgstr "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys, and practice on {MASTERY_DAYS} different days."
+
 #: src/components/DiatonicChords.tsx
 #: src/exercises/registry.tsx
 #: src/songs/FindKey.tsx
@@ -1234,18 +1285,6 @@ msgstr "Nailed it: that was degree {label}."
 #: src/exercises/registry.tsx
 msgid "Nailed it: that was your anchor, {name}."
 msgstr "Nailed it: that was your anchor, {name}."
-
-#: src/routes/practice.tsx
-msgid "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
-msgstr "Nearly there: answer it in {MASTERY_KEYS} different keys to master it."
-
-#: src/routes/practice.tsx
-msgid "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
-msgstr "Nearly there: answer it in {MASTERY_KEYS} keys and another sound to master it."
-
-#: src/routes/practice.tsx
-msgid "Nearly there: answer it in another sound to master it."
-msgstr "Nearly there: answer it in another sound to master it."
 
 #: src/routes/profile.tsx
 #: src/routes/setpassword.tsx
@@ -1426,6 +1465,10 @@ msgstr "Open a song you own. The audio stays on this device: only its title and 
 msgid "Open the Song lab"
 msgstr "Open the Song lab"
 
+#: src/components/MasteryChecklist.tsx
+msgid "Other instruments come in once you get 8 in 10 right on piano."
+msgstr "Other instruments come in once you get 8 in 10 right on piano."
+
 #: src/routes/learn.tsx
 msgid "Passed · come back another day to master it"
 msgstr "Passed · come back another day to master it"
@@ -1433,10 +1476,6 @@ msgstr "Passed · come back another day to master it"
 #: src/routes/testout.tsx
 msgid "Passed: {title} is done"
 msgstr "Passed: {title} is done"
-
-#: src/routes/practice.tsx
-msgid "Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far."
-msgstr "Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far."
 
 #: src/routes/profile.tsx
 msgid "Passkey"
@@ -1543,6 +1582,10 @@ msgstr "Practice takes don't count: your first take is your answer."
 msgid "Practise again"
 msgstr "Practise again"
 
+#: src/routes/practice.tsx
+msgid "Practise again asks {againCount} questions."
+msgstr "Practise again asks {againCount} questions."
+
 #: src/routes/learn.tsx
 msgid "Practised"
 msgstr "Practised"
@@ -1569,6 +1612,10 @@ msgstr "Profile"
 #: src/routes/profile.tsx
 msgid "Progress"
 msgstr "Progress"
+
+#: src/components/MasteryChecklist.tsx
+msgid "Questions change key by themselves; keep practising."
+msgstr "Questions change key by themselves; keep practising."
 
 #: src/routes/learn.tsx
 msgid "Read"
@@ -2012,14 +2059,6 @@ msgstr "This file is too long: songs up to 10 minutes"
 msgid "This link has expired or was already used. Ask for a new one."
 msgstr "This link has expired or was already used. Ask for a new one."
 
-#: src/routes/practice.tsx
-msgid "This session had {total} questions; Practise again asks {againCount}."
-msgstr "This session had {total} questions; Practise again asks {againCount}."
-
-#: src/routes/practice.tsx
-msgid "This session had {total} questions."
-msgstr "This session had {total} questions."
-
 #: src/routes/song.tsx
 msgid "This song isn't on this device."
 msgstr "This song isn't on this device."
@@ -2040,6 +2079,14 @@ msgstr "Title"
 msgid "To add a passkey, sign in again with your password first."
 msgstr "To add a passkey, sign in again with your password first."
 
+#: src/components/MasteryChecklist.tsx
+msgid "To do:"
+msgstr "To do:"
+
+#: src/components/MasteryChecklist.tsx
+msgid "To master {title}"
+msgstr "To master {title}"
+
 #: src/exercises/modulation/ModulationAnswer.tsx
 msgid "To the relative minor"
 msgstr "To the relative minor"
@@ -2052,6 +2099,10 @@ msgstr "To the relative minor: the new home is three half steps lower and sounds
 #: src/routes/today.tsx
 msgid "Today"
 msgstr "Today"
+
+#: src/components/MasteryChecklist.tsx
+msgid "Today counts. Come back on another day; any day will do."
+msgstr "Today counts. Come back on another day; any day will do."
 
 #: src/routes/session.tsx
 msgid "Today's practice"
@@ -2357,6 +2408,10 @@ msgstr "Your answer:"
 #: src/routes/profile.tsx
 msgid "Your current password is incorrect."
 msgstr "Your current password is incorrect."
+
+#: src/components/MasteryChecklist.tsx
+msgid "Your next session brings in other instruments."
+msgstr "Your next session brings in other instruments."
 
 #: src/songs/FindNotes.tsx
 msgid "Your notes"

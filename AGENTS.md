@@ -34,9 +34,11 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `MASTERY_DAYS` (3) local days, any, not in a row (`days`, by `localDay`, now in `mastery.ts`); no cut-off dates: a rule
   change applies to every answer at once (beta); a lesson is done (`isLessonDone`, the next lesson opens)
   on `passed`, while Learn's "Mastered", the full ring, Today's ability lines and the summary's Mastered badge wait for
-  `mastered` (Learn: "Passed · come back another day to master it"; the summary: "Passed. Practise it on 3 different days
-  to master it: n so far."); Today's next line counts both, "n of 20 answers, n of 3 days", over a line saying what
-  mastered takes), the review schedule (`review.ts`, starting the day after a pass), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), the week's days (`week.ts`), full-band loops
+  `mastered` (Learn: "Passed · come back another day to master it"; the summary: `components/MasteryChecklist.tsx`, every
+  condition at once (20 answers, 9 in 10 right, for ear skills 4 keys and 2 instruments (`piano` skills the keys only), 3 days), each ticked or
+  "n so far", with one hint on the first still to do, e.g. "Your next session brings in other instruments" when staging
+  will); Today's next line counts both, "n of 20 answers, n of 3 days", over a line saying what mastered takes, keys and
+  instruments included for an ear skill), the review schedule (`review.ts`, starting the day after a pass), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), the week's days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots placed from home's bass (`loopBassHome`: the highest home at or below both
   home − 12 and MIDI 54, so 40–51 for homes in 52–75) at their nearest −7…+4 half steps (`BASS_SPAN`: IV, V, ♭VI, vi,
@@ -171,7 +173,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   ones too); the ring is named "n of m abilities mastered", or "Read" / "Not read yet" for a theory-only lesson. A session summary
   says per skill how close it is to mastery and offers the next lesson (once this one is done), Practise again and
   Review the lesson side by side (Review the lesson first and primary when under half the session's graded answers were right), so an iPhone 13 shows every action (from Today: the plan's next lesson or Practise
-  again); under the skills it says how many questions the session had and Practise again asks, and, when a wrong pick in
+  again); under the skills it says how many questions Practise again asks when that differs from this session, and, when a wrong pick in
   the session counted as a miss for another of its skills (mastery's `counts`), says so; `buildQuestions` never asks the same
   question twice in a row (`sameQuestion`). A failed test-out lists the lessons its misses came from. A course can be skipped by a test-out ("Skip ahead" in the UI: Learn's button, Today's "Already know …? Skip ahead",
   "Skipped ahead" on a passed course; code, route and `params.testOut` keep the old name)
