@@ -127,7 +127,7 @@ describe('today', () => {
   });
 
   it('a learner with only Finding home attempts is offered to test out of Notes & keyboard; a new user is not', async () => {
-    await open('/', mastered('degree.1.major'));
+    await open('/', mastered('home.1-vs-5'));
     expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveAttribute('href', '/test-out/notes-keyboard');
     expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveClass('min-h-11'); // a 44 px target
     cleanup();
@@ -155,7 +155,7 @@ describe('today', () => {
   });
 
   it('an owner who tested out of Notes & keyboard and mastered 1, 3 and 5 is sent to the hum lesson, then the major scale', async () => {
-    const before = [...testedOut, ...mastered('degree.1.major'), ...mastered('degree.5.major'), ...mastered('degree.3.major', 20, 'deg-1-3-5-major')];
+    const before = [...testedOut, ...mastered('home.1-vs-5'), ...['1', '3', '5'].flatMap((d) => mastered(`degree.${d}.major`, 20, 'deg-1-3-5-major'))];
     await open('/', before);
     expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-hum');
     cleanup();
@@ -164,10 +164,10 @@ describe('today', () => {
   });
 
   it('offers the next unseen lesson as a link beside Start practice', async () => {
-    await open('/', [...course1, ...mastered('degree.1.major'), ...mastered('degree.5.major')]);
+    await open('/', [...course1, ...mastered('home.1-vs-5')]);
     expect(screen.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
     expect(screen.getByRole('link', { name: /^Next lesson: / })).toHaveAttribute('href', '/learn/home-1-3-5');
-    expect(screen.getByText('You can hear degrees 1 and 5 in any key.')).toBeInTheDocument();
+    expect(screen.getByText('You can tell home from the fifth.')).toBeInTheDocument();
   });
 });
 
@@ -247,13 +247,13 @@ describe('today practice days', () => {
   });
   afterEach(() => vi.useRealTimers());
   const onDay = (d: number, i: number): AttemptRecord =>
-    ({ ...mastered('degree.1.major', 1)[0]!, id: `d${d}-${i}`, clientTs: new Date(2026, 10, d, 9).toISOString() }) as AttemptRecord;
+    ({ ...mastered('home.1-vs-5', 1)[0]!, id: `d${d}-${i}`, clientTs: new Date(2026, 10, d, 9).toISOString() }) as AttemptRecord;
 
   it('counts practised days this week, with a text alternative for the dots, and asks for no target', async () => {
     await open('/', [...course1, onDay(23, 0), onDay(23, 1), onDay(25, 0), onDay(27, 0), onDay(20, 0)]);
     expect(screen.getByText('Practised 3 days this week')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Practised 3 of 7 days this week' })).toBeInTheDocument();
-    expect(screen.getByText(/^Next: master degree 1 — 5 of 20 answers/)).toBeInTheDocument();
+    expect(screen.getByText(/^Next: Tell home from the fifth — 5 of 20 answers/)).toBeInTheDocument();
     expect(screen.queryByText(/days a week/)).toBeNull();
   });
 });
@@ -394,10 +394,10 @@ describe('learn', () => {
   });
 
   it('shows abilities mastered per lesson', async () => {
-    await open('/learn', mastered('degree.1.major'));
+    await open('/learn', [...mastered('home.1-vs-5'), ...mastered('degree.1.major', 20, 'deg-1-3-5-major')]);
     openAll();
     expect(screen.getByText(/^Practised/)).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '1 of 2 abilities mastered' })).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: 'The home chord: 1, 3 and 5' }).closest('li')!).getByRole('img', { name: '1 of 3 abilities mastered' })).toBeInTheDocument();
   });
 
   it('a lesson whose shared skills are all mastered elsewhere is "Not started" with an empty ring, never "Mastered"', async () => {
@@ -452,10 +452,10 @@ describe('learn', () => {
   });
 
   it('fills a lesson\'s ring partway as its skills get closer to mastery', async () => {
-    await open('/learn', mastered('degree.1.major', 10));
+    await open('/learn', mastered('home.1-vs-5', 10));
     openAll();
     const card = screen.getByRole('link', { name: 'Home and the fifth: 1 vs 5' }).closest('li')!;
-    expect(card).toContainElement(screen.getAllByRole('img', { name: '0 of 2 abilities mastered' })[1]!);
+    expect(card).toContainElement(within(card).getByRole('img', { name: '0 of 1 abilities mastered' }));
     const offset = Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'));
     const full = 2 * Math.PI * 26;
     expect(offset).toBeGreaterThan(0);
@@ -463,7 +463,7 @@ describe('learn', () => {
   });
 
   it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
-    await open('/learn', mastered('degree.1.major'));
+    await open('/learn', [...mastered('home.1-vs-5', 10), ...mastered('degree.1.major')]);
     openAll();
     expect(screen.getByText('Practised · 100% right recently')).toBeInTheDocument();
     expect(screen.getAllByText('Not started')).toHaveLength(46); // Notes & keyboard, the later Finding home lessons, Melody, Minor & modes, Chords & progressions, Real songs, and home-1-3-5 shares degree.1 but has no attempts of its own

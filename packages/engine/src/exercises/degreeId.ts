@@ -7,8 +7,11 @@ import { createRng } from '../rng';
 import { KEYS, cadence, degreeToMidi, tonicMidiInRange, type Degree, type Key, type Mode } from '../theory';
 
 export type Timbre = 'piano' | 'synth' | 'organ' | 'pluck';
-/** `voice: 'bass'` plays the note low, under the cadence (default 'melody'); no `mode` is major. */
-export type DegreeIdParams = { mode?: Mode; degrees: Degree[]; timbres: Timbre[]; register: [number, number]; voice?: 'melody' | 'bass' };
+/**
+ * `voice: 'bass'` plays the note low, under the cadence (default 'melody'); no `mode` is major. `skill`: the template is
+ * an ability of its own (home or fifth), every answer counting for it rather than for the degree skills.
+ */
+export type DegreeIdParams = { mode?: Mode; degrees: Degree[]; timbres: Timbre[]; register: [number, number]; voice?: 'melody' | 'bass'; skill?: string };
 // 2: the voice-led cadence (1: root-position block chords); key, prompt and answer unchanged (test/fixtures/degree-id-v2.json).
 export const DEGREE_ID_GENERATOR_VERSION = 2;
 export interface DegreeIdQuestion extends BaseQuestion {
@@ -43,13 +46,13 @@ export function generateDegreeId(templateId: string, params: DegreeIdParams, see
   // Bass and non-major: a wrong answer also counts against the chosen degree's skill (see `counts`); major melody has its own rule there.
   return {
     kind: 'degree-id', templateId, generatorVersion: DEGREE_ID_GENERATOR_VERSION, seed,
-    params: needsSkillOf(params) ? { ...params, skillOf: Object.fromEntries(params.degrees.map((d) => [d, degreeSkill(params, d)])) } : params,
+    params: needsSkillOf(params) && !params.skill ? { ...params, skillOf: Object.fromEntries(params.degrees.map((d) => [d, degreeSkill(params, d)])) } : params,
     key, tonicMidi, timbre,
     context,
     prompt: [{ midi: degreeToMidi(key, answer, promptTonic({ params, tonicMidi })), time: contextEnd + 0.4, duration: 1.0, velocity: 0.8 }],
     choices: [...params.degrees].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)),
     answer,
-    skillIds: [degreeSkill(params, answer)],
+    skillIds: [params.skill ?? degreeSkill(params, answer)],
   };
 }
 

@@ -54,7 +54,7 @@ export const findingHome: ContentInput = {
         { type: 'song-lab', task: 'find-home' },
       ],
       exercises: ['deg-1-5-major'],
-      skills: ['degree.1.major', 'degree.5.major'],
+      skills: ['home.1-vs-5'],
     },
     {
       id: 'home-1-3-5',
@@ -299,7 +299,8 @@ export const findingHome: ContentInput = {
     },
   ],
   templates: [
-    { id: 'deg-1-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
+    // Its own ability: picking between two is a step towards hearing degrees 1 and 5 among more, not the same skill.
+    { id: 'deg-1-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '5'], skill: 'home.1-vs-5', timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
     { id: 'deg-1-3-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '3', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] }, questionCount: 20 },
     { id: 'deg-1-to-5-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '2', '3', '4', '5'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
     { id: 'deg-all-major', kind: 'degree-id', params: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], timbres: [...timbres], register: [48, 76] }, questionCount: 20 },
@@ -311,6 +312,7 @@ export const findingHome: ContentInput = {
     { id: 'tap-beat-70-110', kind: 'tap-beat', params: { target: 'beat', bpm: [70, 110], bars: 5, timbres: [...timbres], register: [48, 76] }, questionCount: 10 },
   ],
   skills: [
+    { id: 'home.1-vs-5', title: 'Tell home from the fifth' },
     { id: 'degree.1.major', title: 'Hear degree 1 (home) in a major key' },
     { id: 'degree.3.major', title: 'Hear degree 3 in a major key' },
     { id: 'degree.5.major', title: 'Hear degree 5 in a major key' },

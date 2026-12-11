@@ -3,7 +3,7 @@
 
 import type { Content } from '@tonic/content';
 import type { ExerciseTemplate } from '@tonic/content';
-import { generate, isDue, KIND_REGISTRY, masteryOf, reviewOf, type Mastery, type Question, type Timbre } from '@tonic/engine';
+import { degreeSkill, generate, isDue, KIND_REGISTRY, masteryOf, reviewOf, type DegreeIdParams, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { isLessonDone, practicedTemplates } from '../progress/testOut';
 
@@ -44,9 +44,18 @@ export function todayPlan(
     return !KIND_REGISTRY[t.kind].selfGraded && KIND_REGISTRY[t.kind].skills(t.params).some((s) => !theory.has(s));
   };
 
+  // A stepping stone (home or fifth: a degree-id template that is an ability of its own) isn't reviewed once each of
+  // its degrees is mastered among more choices: the harder lessons' reviews cover it.
+  const outgrown = new Set(
+    content.templates.flatMap((t) => {
+      if (t.kind !== 'degree-id') return [];
+      const p = t.params as DegreeIdParams;
+      return p.skill && p.degrees.every((d) => mastery.get(degreeSkill({ ...p, skill: undefined }, d))?.mastered) ? [p.skill] : [];
+    }),
+  );
   // Theory skills have no audio review session: they never fall due.
   const due = content.skills
-    .filter((s) => s.mastery !== 'theory' && isDue(reviewOf(attempts, s.id, tzOffsetMin, s.mastery), today))
+    .filter((s) => s.mastery !== 'theory' && !outgrown.has(s.id) && isDue(reviewOf(attempts, s.id, tzOffsetMin, s.mastery), today))
     .map((s) => s.id);
   const reviewTemplates = [
     // The latest lesson with a listening template for the skill: a hum-only lesson (home-hum) is passed over.

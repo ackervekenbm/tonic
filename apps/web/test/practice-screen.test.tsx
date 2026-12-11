@@ -36,7 +36,7 @@ import { Route as Session } from '../src/routes/session';
 // A lesson already practised (one earlier attempt), or only read (seen), or neither.
 const earlier = {
   templateId: 'deg-1-5-major',
-  skillIds: ['degree.1.major'],
+  skillIds: ['home.1-vs-5'],
   key: 'C:major',
   timbre: 'piano',
   correct: true,
@@ -117,14 +117,15 @@ describe('practice screen', () => {
     }
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
     expect(records).toHaveLength(21); // the earlier attempt and this session's 20
-    expect(screen.getByText('Hear degree 1 (home) in a major key')).toBeInTheDocument();
-    expect(screen.getAllByText(/right this session/)).toHaveLength(2);
-    expect(await screen.findAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(2);
-    expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ of 20 counted so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(2);
+    // One ability, home or fifth: every answer counts for it.
+    expect(screen.getByText('Tell home from the fifth')).toBeInTheDocument();
+    expect(screen.getAllByText(/right this session/)).toHaveLength(1);
+    expect(await screen.findAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(1);
+    expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ of 20 counted so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
-    // Why a skill can count more answers than it was asked, and how long a session is.
-    expect(screen.getByText(/^A wrong pick also counts as a miss for the answer you picked\. This session had 20 questions; Practise again asks 20\.$/)).toBeInTheDocument();
+    // One ability, so no wrong pick counts against another.
+    expect(screen.getByText(/^This session had 20 questions; Practise again asks 20\.$/)).toBeInTheDocument();
   });
 
   // Pins the first question: a seed whose degree-1-vs-5 question has the wanted answer.
@@ -245,16 +246,12 @@ describe('practice screen', () => {
     expect(screen.queryByText(/A wrong pick/)).toBeNull(); // every pick right: nothing counted elsewhere
     expect(screen.queryByText(/Up from/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
-    // Degree 5 isn't mastered, so the lesson isn't done: practise it again rather than move on.
-    expect(screen.queryByRole('link', { name: /^Next lesson: / })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
   });
 
   it('once the lesson is done, the summary offers the next lesson first', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onlyHome();
-    const five = past(20, 20).map((a, i) => ({ ...a, skillIds: ['degree.5.major'], clientTs: new Date(1_600_000_000_000 + i * 1000).toISOString() }));
-    await open('/practice/home-1-vs-5', 'practised', [...five, ...past(20, 20)]);
+    await open('/practice/home-1-vs-5', 'practised', past(20, 20));
     await playAllHome();
     const next = await screen.findByRole('link', { name: /^Next lesson: / });
     expect(next).toHaveAttribute('href', '/learn/nk-keyboard'); // the first lesson not done: Notes & keyboard comes first
