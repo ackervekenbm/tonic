@@ -1802,6 +1802,10 @@ msgstr "Start with {0}"
 msgid "Still listening to the song…"
 msgstr "Still listening to the song…"
 
+#: src/routes/lesson.tsx
+msgid "Stop"
+msgstr "Stop"
+
 #: src/routes/settings.tsx
 msgid "System"
 msgstr "System"
