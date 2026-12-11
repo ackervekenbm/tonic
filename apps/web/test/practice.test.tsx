@@ -26,7 +26,7 @@ import type { AttemptLog } from '../src/sync/outbox';
 vi.mock('../src/lib/persist', () => ({ requestPersistence: vi.fn(async () => false) }));
 
 const PLAN: PlanItem[] = [{ templateId: 'deg-1-5-major', count: 20 }];
-const PARAMS: DegreeIdParams = { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76] };
+const PARAMS: DegreeIdParams = { mode: 'major', degrees: ['1', '5'], timbres: ['piano', 'synth', 'organ', 'pluck'], register: [48, 76], skill: 'home.1-vs-5' };
 const end = (es: NoteEvent[]) => Math.max(0, ...es.map((e) => e.time + e.duration));
 
 // Deterministic engine: the audio clock stays at 0, so each play() starts at 0 and ends after its events' length.
@@ -343,10 +343,8 @@ describe('usePracticeSession', () => {
     expect(requestPersistence).toHaveBeenCalledTimes(1); // at the summary, not mid-question
     expect(records).toHaveLength(20);
     const ones = seeds.filter((s) => q(s).answer === '1').length;
-    expect(hook.result.current.results).toEqual([
-      { skillId: 'degree.1.major', correct: ones, total: ones, hummed: 0, nailed: 0, close: 0 },
-      { skillId: 'degree.5.major', correct: 0, total: 20 - ones, hummed: 0, nailed: 0, close: 0 },
-    ]);
+    // Home or fifth is one ability: every answer counts for it.
+    expect(hook.result.current.results).toEqual([{ skillId: 'home.1-vs-5', correct: ones, total: 20, hummed: 0, nailed: 0, close: 0 }]);
   });
 
   it('warm-up answers are not logged', async () => {
@@ -417,7 +415,7 @@ describe('usePracticeSession', () => {
     }
     await flush();
     expect(records.map((r) => r.templateId)).toEqual(['deg-1-5-major', 'deg-1-3-5-major', 'deg-1-5-major', 'deg-1-3-5-major']);
-    const skills = ['degree.1.major', 'degree.3.major', 'degree.5.major'].filter((s) => asked.includes(s));
+    const skills = ['home.1-vs-5', 'degree.1.major', 'degree.3.major', 'degree.5.major'].filter((s) => asked.includes(s));
     expect(hook.result.current.results).toEqual(
       skills.map((skillId) => {
         const total = asked.filter((s) => s === skillId).length;

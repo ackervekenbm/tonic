@@ -46,7 +46,10 @@ export const KIND_REGISTRY: {
     version: DEGREE_ID_GENERATOR_VERSION,
     generate: (id, params, seed) => generateDegreeId(id, params as DegreeIdParams, seed),
     grade: (q, answer) => gradeChoice(q as DegreeIdQuestion, answer as DegreeIdQuestion['answer']),
-    skills: (params) => (params as DegreeIdParams).degrees.map((d) => degreeSkill(params as DegreeIdParams, d)),
+    skills: (params) => {
+      const p = params as DegreeIdParams;
+      return p.skill ? [p.skill] : p.degrees.map((d) => degreeSkill(p, d));
+    },
   },
   compare: {
     version: COMPARE_GENERATOR_VERSION,

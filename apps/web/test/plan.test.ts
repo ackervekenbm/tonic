@@ -35,7 +35,7 @@ const master = (templateId: string, skills: string[], day = D) =>
       clientTs: new Date((day - 2 + Math.floor(i / 7)) * DAY + 3_600_000 + i * 1000).toISOString(),
     })),
   );
-const L1 = master('deg-1-5-major', ['degree.1.major', 'degree.5.major']);
+const L1 = master('deg-1-5-major', ['home.1-vs-5']);
 const L2 = master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']);
 const once = (templateId: string, skill: string, day = D) => master(templateId, [skill], day).slice(0, 1); // practised, not mastered
 
@@ -58,7 +58,7 @@ describe('todayPlan', () => {
     expect(todayPlan(content, [], D, 0)).toEqual({ items: [], newLessonId: 'home-1-vs-5' }));
 
   it('lesson 1 practised, nothing mastered: lesson 1 for the whole session', () =>
-    expect(todayPlan(content, once('deg-1-5-major', 'degree.1.major'), D, 0)).toEqual({
+    expect(todayPlan(content, once('deg-1-5-major', 'home.1-vs-5'), D, 0)).toEqual({
       items: [{ templateId: 'deg-1-5-major', count: 20 }],
       newLessonId: null,
     }));
@@ -69,11 +69,20 @@ describe('todayPlan', () => {
       newLessonId: 'home-1-3-5',
     }));
 
-  it('degrees 1 and 5 due, lesson 2 practised: review and new material share its template, as one item', () =>
+  it('home or fifth due, lesson 2 practised: its review from its own template, then lesson 2', () =>
     expect(todayPlan(content, [...L1, ...once('deg-1-3-5-major', 'degree.3.major')], D + 1, 0)).toEqual({
-      items: [{ templateId: 'deg-1-3-5-major', count: 20 }],
+      items: [
+        { templateId: 'deg-1-5-major', count: 10 },
+        { templateId: 'deg-1-3-5-major', count: 10 },
+      ],
       newLessonId: null,
     }));
+
+  it('home or fifth is a stepping stone: no review of it once degrees 1 and 5 are mastered among more choices', () => {
+    const items = todayPlan(content, [...L1, ...L2], D + 1, 0).items.map((i) => i.templateId);
+    expect(items).not.toContain('deg-1-5-major');
+    expect(items).toContain('deg-1-3-5-major');
+  });
 
   it('lesson 1 mastered, nothing due, lesson 2 waiting: no review session, the learner goes to lesson 2', () =>
     expect(todayPlan(content, L1, D, 0)).toEqual({ items: [], newLessonId: 'home-1-3-5' }));
@@ -91,8 +100,9 @@ describe('todayPlan', () => {
 // One real (not test-out) hum attempt: the hum lesson counts as practised.
 const hummed = () => master('hum-1-3-5', ['degree.1.major']).slice(0, 1);
 // One real attempt per template: a lesson with exercises is done only once one of its own is practised.
-const tried = (...templateIds: string[]) => templateIds.flatMap((t) => master(t, ['degree.1.major']).slice(0, 1));
-const toAllDegrees = () => tried('deg-1-5-major', 'deg-1-3-5-major', 'deg-1-to-5-major');
+const tried = (...templateIds: string[]) => templateIds.flatMap((t) => master(t, [t === 'deg-1-5-major' ? 'home.1-vs-5' : 'degree.1.major']).slice(0, 1));
+// Lesson 1 passed (its own ability) and one real answer in each later lesson's template.
+const toAllDegrees = () => [...L1, ...tried('deg-1-3-5-major', 'deg-1-to-5-major')];
 
 describe('the full Finding home course', () => {
   const full = { ...all, courses: [found], lessons: all.lessons.filter((l) => found.lessons.includes(l.id)) };
@@ -104,11 +114,11 @@ describe('the full Finding home course', () => {
     // Finding home up to the hum lesson, everything mastered and nothing due: the fallback session.
     const three = { ...found, lessons: found.lessons.slice(0, 3) };
     const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
-    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...tried('deg-1-5-major')], D, 0).items.map((i) => i.templateId)).toEqual([
+    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...L1], D, 0).items.map((i) => i.templateId)).toEqual([
       'deg-1-5-major', 'deg-1-3-5-major',
     ]);
     // Due after the hum lesson: reviewed from the latest lesson that has a listening template.
-    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...tried('deg-1-5-major')], D + 1, 0).items).toEqual([
+    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...L1], D + 1, 0).items).toEqual([
       { templateId: 'deg-1-3-5-major', count: 10 },
     ]);
   });
@@ -116,7 +126,7 @@ describe('the full Finding home course', () => {
   it('1, 3 and 5 mastered but never hummed: the hum lesson is next, opened on its page', () => {
     const three = { ...found, lessons: found.lessons.slice(0, 3) };
     const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
-    const attempts = [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...tried('deg-1-5-major')];
+    const attempts = [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...L1];
     expect(todayPlan(upToHum, attempts, D, 0)).toEqual({ items: [], newLessonId: 'home-hum' });
     // A test-out hum attempt doesn't count as practising it.
     const testOut = hummed().map((a) => ({ ...a, params: { testOut: 'run' } }));
@@ -177,7 +187,7 @@ describe('theory templates', () => {
   });
 
   it('the lesson being learnt keeps its theory template', () =>
-    expect(todayPlan(mixed, once('deg-1-5-major', 'degree.1.major'), D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'names']));
+    expect(todayPlan(mixed, once('deg-1-5-major', 'home.1-vs-5'), D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'names']));
 });
 
 describe('staging other kinds', () => {
@@ -244,17 +254,17 @@ describe('timbre staging', () => {
     heard(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], []), 'deg-1-5-major').forEach((t) => expect(t).toEqual(new Set(['piano']))));
 
   it('a skill at 85% over 12 trials: more than one timbre appears', () => {
-    const attempts = [...answers('deg-1-5-major', 'degree.1.major', 12, 11), ...answers('deg-1-5-major', 'degree.5.major', 12, 11)];
-    expect(masteryOf(attempts, 'degree.1.major').accuracy).toBeGreaterThan(0.8);
-    expect(heard(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], attempts), 'deg-1-5-major').get('degree.1.major')!.size).toBeGreaterThan(1);
+    const attempts = answers('deg-1-5-major', 'home.1-vs-5', 12, 11);
+    expect(masteryOf(attempts, 'home.1-vs-5').accuracy).toBeGreaterThan(0.8);
+    expect(heard(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], attempts), 'deg-1-5-major').get('home.1-vs-5')!.size).toBeGreaterThan(1);
   });
 
   it('per question: a skill going well hears every timbre, a new one in the same template stays on piano', () => {
     // Degrees 1 and 5 are going well, degree 3 is new.
-    const attempts = [...answers('deg-1-5-major', 'degree.1.major', 12, 12), ...answers('deg-1-5-major', 'degree.5.major', 12, 12)];
+    const attempts = [...answers('deg-1-3-5-major', 'degree.1.major', 12, 12), ...answers('deg-1-3-5-major', 'degree.5.major', 12, 12)];
     const items = stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 10 }, { templateId: 'deg-1-3-5-major', count: 10 }], attempts);
     expect(items).toEqual([
-      { templateId: 'deg-1-5-major', count: 10, pianoOnly: [] },
+      { templateId: 'deg-1-5-major', count: 10, pianoOnly: ['home.1-vs-5'] }, // its own ability, new
       { templateId: 'deg-1-3-5-major', count: 10, pianoOnly: ['degree.3.major'] },
     ]);
     const lesson2 = heard(items, 'deg-1-3-5-major');
@@ -273,7 +283,7 @@ describe('timbre staging', () => {
     }
   });
 
-  it('mixed abilities over many sessions: degrees 1 and 5 stay mastered while degree 3 is at ~70%', () => {
+  it('mixed abilities over many sessions: home or fifth stays mastered while degree 3 is at ~70%', () => {
     const log: AttemptRecord[] = [];
     let seed = 0;
     const play = (items: PlanItem[], p3: number, day: number) =>
@@ -284,15 +294,14 @@ describe('timbre staging', () => {
           log.push({ ...master(item.templateId, q.skillIds)[0]!, key: keyId(q.key!), timbre: q.timbre!, answer: q.answer, correct, clientTs: new Date(day * DAY + seed * 60_000).toISOString() });
         }
       });
-    for (let s = 0; s < 10 && !['1', '5'].every((d) => masteryOf(log, `degree.${d}.major`).mastered); s++)
+    for (let s = 0; s < 10 && !masteryOf(log, 'home.1-vs-5').mastered; s++)
       play(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], log), 1, D - 10 + s); // a session a day
     play(stageTimbres(content, [{ templateId: 'deg-1-3-5-major', count: 10 }], log), 0.7, D); // lesson 2's first session
     for (let day = 1; day <= 8; day++) {
       const plan = todayPlan(content, log, D + day, 0);
       expect(plan.newLessonId).toBeNull(); // lesson 1 never comes back
       play(stageTimbres(content, plan.items, log), 0.7, D + day);
-      expect(masteryOf(log, 'degree.1.major').mastered).toBe(true);
-      expect(masteryOf(log, 'degree.5.major').mastered).toBe(true);
+      expect(masteryOf(log, 'home.1-vs-5').mastered).toBe(true);
       expect(masteryOf(log, 'degree.3.major').mastered).toBe(false);
     }
   });
@@ -301,7 +310,7 @@ describe('timbre staging', () => {
     const tpl = content.templates.find((t) => t.id === 'deg-1-5-major')! as DegreeTemplate;
     const log: AttemptRecord[] = [];
     let seed = 0;
-    for (let session = 0; session < 10 && !['1', '5'].every((d) => masteryOf(log, `degree.${d}.major`).mastered); session++) {
+    for (let session = 0; session < 10 && !masteryOf(log, 'home.1-vs-5').mastered; session++) {
       const [item] = stageTimbres(content, [{ templateId: tpl.id, count: 10 }], log); // staged once per session
       for (let i = 0; i < item!.count; i++) {
         const q = stagedQuestion(tpl, item!.pianoOnly, seed++);
@@ -309,7 +318,6 @@ describe('timbre staging', () => {
       }
     }
     expect(new Set(log.slice(0, 10).map((a) => a.timbre))).toEqual(new Set(['piano']));
-    expect(masteryOf(log, 'degree.1.major').mastered).toBe(true);
-    expect(masteryOf(log, 'degree.5.major').mastered).toBe(true);
+    expect(masteryOf(log, 'home.1-vs-5').mastered).toBe(true);
   });
 });

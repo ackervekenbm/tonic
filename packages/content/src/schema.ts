@@ -18,7 +18,7 @@ const style = z.enum(['pop', 'ballad']);
 const tonic = z.number().int().min(0).max(11).optional();
 const register = z.tuple([midi, midi]).refine(([lo, hi]) => hi - lo >= 12, 'register must span at least an octave');
 const paramsSchema = z
-  .object({ mode, degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional() })
+  .object({ mode, degrees: z.array(degree).min(1), timbres, register, voice: z.enum(['melody', 'bass']).optional(), skill: id.optional() })
   .refine((p) => p.voice !== 'bass' || p.register[0] >= 40, 'a bass template needs register[0] >= 40');
 
 const page = z.discriminatedUnion('type', [
