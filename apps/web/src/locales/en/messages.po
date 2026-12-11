@@ -1202,6 +1202,10 @@ msgstr "Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTER
 msgid "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys and on 2 instruments, and practice on {MASTERY_DAYS} different days."
 msgstr "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys and on 2 instruments, and practice on {MASTERY_DAYS} different days."
 
+#: src/routes/today.tsx
+msgid "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys, and practice on {MASTERY_DAYS} different days."
+msgstr "Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys, and practice on {MASTERY_DAYS} different days."
+
 #: src/components/DiatonicChords.tsx
 #: src/exercises/registry.tsx
 #: src/songs/FindKey.tsx

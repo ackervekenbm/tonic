@@ -158,8 +158,10 @@ function Today() {
           </p>
           {/* What mastered means, said where the count is (issue #144). */}
           <p className="mt-1 text-sm">
-            {content.skills.find((k) => k.id === nextSkill)?.mastery === 'theory' ? (
+            {(content.skills.find((k) => k.id === nextSkill)?.mastery as string) === 'theory' ? (
               <Trans>Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days.</Trans>
+            ) : (content.skills.find((k) => k.id === nextSkill)?.mastery as string) === 'piano' ? (
+              <Trans>Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys, and practice on {MASTERY_DAYS} different days.</Trans>
             ) : (
               // Every condition, keys and instruments too: one left unsaid reads as a rule that moves (issue #155).
               <Trans>

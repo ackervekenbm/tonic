@@ -11,7 +11,8 @@ import { stagedTimbres } from '../practice/plan';
  * Every condition mastery needs (engine `masteryOf`), each ticked or counted, so nothing waits to be revealed until the
  * one before it holds. Shown after a session, so today already counts as one of its days.
  */
-export function MasteryChecklist({ mastery: m, cls, title }: { mastery: Mastery; cls: 'ear' | 'theory'; title: string }) {
+/** `cls`: the skill's mastery class; `piano` (#162, heard on piano only) has keys but no instruments row. */
+export function MasteryChecklist({ mastery: m, cls, title }: { mastery: Mastery; cls: string; title: string }) {
   const { t } = useLingui();
   const tenths = Math.floor(m.accuracy * 10); // never rounds up to the 9 in 10 mastery needs
   // Questions start on piano; other instruments come in once the skill holds 8 in 10 over 10 answers (plan.ts).
@@ -26,13 +27,17 @@ export function MasteryChecklist({ mastery: m, cls, title }: { mastery: Mastery;
       label: m.accuracy >= 0.9 ? <Trans>9 in 10 right</Trans> : <Trans>9 in 10 right: about {tenths} in 10 so far</Trans>,
       hint: m.trials >= 20 ? <Trans>Counted over your last 20 answers.</Trans> : undefined,
     },
-    ...(cls === 'ear'
+    ...(cls !== 'theory'
       ? [
           {
             done: m.keys >= MASTERY_KEYS,
             label: m.keys >= MASTERY_KEYS ? <Trans>{MASTERY_KEYS} different keys</Trans> : <Trans>{MASTERY_KEYS} different keys: {m.keys} so far</Trans>,
             hint: <Trans>Questions change key by themselves; keep practising.</Trans>,
           },
+        ]
+      : []),
+    ...(cls === 'ear'
+      ? [
           {
             done: m.timbres >= 2,
             label: m.timbres >= 2 ? <Trans>2 instruments</Trans> : <Trans>2 instruments: piano only so far</Trans>,
