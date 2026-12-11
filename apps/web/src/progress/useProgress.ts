@@ -9,7 +9,7 @@ import { useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
 import { lessonProgress, runsOf, type LessonProgress, type Run } from './lessonProgress';
 import { seenLessons } from './seen';
-import { isLessonDone, practicedTemplates, testedOutCourses } from './testOut';
+import { practicedTemplates, testedOutCourses } from './testOut';
 
 export interface Progress {
   /** Each lesson's own progress, from its tagged runs. */
@@ -24,12 +24,29 @@ export interface Progress {
   loaded: boolean;
 }
 
+/** The local day number, recomputed when the app returns to the foreground and at the next local midnight. */
+export function useToday(): number {
+  const [today, setToday] = useState(() => localDay(Date.now(), new Date().getTimezoneOffset()));
+  useEffect(() => {
+    const update = () => setToday(localDay(Date.now(), new Date().getTimezoneOffset()));
+    const now = new Date();
+    const timer = setTimeout(update, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 1000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [today]);
+  return today;
+}
+
 /** Each lesson's progress and the skills' mastery, recomputed from the device log whenever it changes. */
 export function useProgress(): Progress {
   const log = useAttemptLog();
   // A new device's log is empty until the first pull lands; only a read after it counts as loaded.
   const pulled = useFirstPull();
   const userId = useSession().data?.user.id ?? '';
+  const today = useToday();
   const [base, setProgress] = useState<Omit<Progress, 'lessons' | 'runs'>>(() => ({ mastery: new Map(), practiced: new Set(), attempts: [], loaded: false }));
   useEffect(() => {
     let live = true;
@@ -61,10 +78,9 @@ export function useProgress(): Progress {
     const runs = runsOf(base.attempts, tz, content);
     const seen = seenLessons(userId);
     const out = testedOutCourses(base.attempts, content);
-    const today = localDay(Date.now(), tz);
     const lessons = new Map(content.lessons.map((l) => [l.id, lessonProgress(l, runs, base.attempts, seen, out, today, content)]));
     return { ...base, runs, lessons };
-  }, [base, userId]);
+  }, [base, userId, today]);
   return progress;
 }
 
@@ -73,7 +89,3 @@ export const skillProgress = (m: Mastery | undefined): number =>
   !m ? 0 : m.mastered ? 1 : Math.min(0.95, (m.trials / 20) * Math.min(1, m.accuracy / 0.9));
 
 export const isMastered = (m: Map<string, Mastery>, skillId: string) => m.get(skillId)?.mastered === true;
-
-/** First lesson not done (see `isLessonDone`), else the last lesson. */
-export const nextLessonId = (m: Map<string, Mastery>, seen: Set<string>, testedOut: Set<string>, practiced: Set<string>) =>
-  (content.lessons.find((l) => !isLessonDone(l, m, seen, testedOut, practiced)) ?? content.lessons.at(-1)!).id;

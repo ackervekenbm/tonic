@@ -5,7 +5,7 @@ import { loadContent, type ExerciseTemplate } from '@tonic/content';
 import { generateDegreeId, keyId, masteryOf } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { restage, runPlan, stagedQuestion, stagedTimbres, stageTimbres, todayPlan, type PlanItem } from '../src/practice/plan';
+import { restage, runPlan, stagedQuestion, stagedTimbres, stageTimbres, type PlanItem } from '../src/practice/plan';
 
 const all = loadContent();
 // The rules below are told with Finding home's first two lessons alone.
@@ -35,160 +35,12 @@ const master = (templateId: string, skills: string[], day = D) =>
       clientTs: new Date((day - 2 + Math.floor(i / 7)) * DAY + 3_600_000 + i * 1000).toISOString(),
     })),
   );
-const L1 = master('deg-1-5-major', ['home.1-vs-5']);
 const L2 = master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']);
-const once = (templateId: string, skill: string, day = D) => master(templateId, [skill], day).slice(0, 1); // practised, not mastered
 
-describe('todayPlan', () => {
-  it('theory skills never fall due: no audio review for them', () => {
-    const theory = { ...content, skills: content.skills.map((s) => ({ ...s, mastery: 'theory' as const })) };
-    expect(todayPlan(theory, L1, D + 1, 0)).toEqual({ items: [], newLessonId: 'home-1-3-5' });
-  });
 
-  it('a lesson without skills is next until it is seen', () => {
-    const reading = { id: 'reading', title: 'Reading', pages: [], exercises: [], skills: [] };
-    const withReading = { ...content, lessons: [content.lessons[0]!, reading, ...content.lessons.slice(1)] };
-    expect(todayPlan(withReading, L1, D, 0).newLessonId).toBe('reading');
-    expect(todayPlan(withReading, L1, D, 0, new Set(['reading'])).newLessonId).toBe('home-1-3-5');
-  });
 
-  it('a new learner starts with Notes & keyboard', () => expect(todayPlan(all, [], D, 0).newLessonId).toBe('nk-keyboard'));
 
-  it('nothing practised yet (read or not): sent to the first lesson, for its warm-up', () =>
-    expect(todayPlan(content, [], D, 0)).toEqual({ items: [], newLessonId: 'home-1-vs-5' }));
 
-  it('lesson 1 practised, nothing mastered: lesson 1 for the whole session', () =>
-    expect(todayPlan(content, once('deg-1-5-major', 'home.1-vs-5'), D, 0)).toEqual({
-      items: [{ templateId: 'deg-1-5-major', count: 20 }],
-      newLessonId: null,
-    }));
-
-  it('degrees 1 and 5 mastered and due, lesson 2 not practised yet: reviews, and the learner is sent to lesson 2', () =>
-    expect(todayPlan(content, L1, D + 1, 0)).toEqual({
-      items: [{ templateId: 'deg-1-5-major', count: 10 }],
-      newLessonId: 'home-1-3-5',
-    }));
-
-  it('home or fifth due, lesson 2 practised: its review from its own template, then lesson 2', () =>
-    expect(todayPlan(content, [...L1, ...once('deg-1-3-5-major', 'degree.3.major')], D + 1, 0)).toEqual({
-      items: [
-        { templateId: 'deg-1-5-major', count: 10 },
-        { templateId: 'deg-1-3-5-major', count: 10 },
-      ],
-      newLessonId: null,
-    }));
-
-  it('home or fifth is a stepping stone: no review of it once degrees 1 and 5 are mastered among more choices', () => {
-    const items = todayPlan(content, [...L1, ...L2], D + 1, 0).items.map((i) => i.templateId);
-    expect(items).not.toContain('deg-1-5-major');
-    expect(items).toContain('deg-1-3-5-major');
-  });
-
-  it('lesson 1 mastered, nothing due, lesson 2 waiting: no review session, the learner goes to lesson 2', () =>
-    expect(todayPlan(content, L1, D, 0)).toEqual({ items: [], newLessonId: 'home-1-3-5' }));
-
-  it('everything mastered, nothing due: interleaved review of every mastered lesson', () =>
-    expect(todayPlan(content, [...L1, ...L2], D, 0)).toEqual({
-      items: [
-        { templateId: 'deg-1-5-major', count: 10 },
-        { templateId: 'deg-1-3-5-major', count: 10 },
-      ],
-      newLessonId: null,
-    }));
-});
-
-// One real (not test-out) hum attempt: the hum lesson counts as practised.
-const hummed = () => master('hum-1-3-5', ['degree.1.major']).slice(0, 1);
-// One real attempt per template: a lesson with exercises is done only once one of its own is practised.
-const tried = (...templateIds: string[]) => templateIds.flatMap((t) => master(t, [t === 'deg-1-5-major' ? 'home.1-vs-5' : 'degree.1.major']).slice(0, 1));
-// Lesson 1 passed (its own ability) and one real answer in each later lesson's template.
-const toAllDegrees = () => [...L1, ...tried('deg-1-3-5-major', 'deg-1-to-5-major')];
-
-describe('the full Finding home course', () => {
-  const full = { ...all, courses: [found], lessons: all.lessons.filter((l) => found.lessons.includes(l.id)) };
-  const degrees = ['1', '2', '3', '4', '5', '6', '7'].map((d) => `degree.${d}.major`);
-
-  it('never reviews a self-graded (hum) template, nor offers one when everything is learnt', () => {
-    const hum = (items: { templateId: string }[]) => items.filter((i) => i.templateId.startsWith('hum-'));
-    expect(hum(todayPlan(full, [...master('deg-all-major', degrees), ...hummed(), ...toAllDegrees()], D + 1, 0, new Set(['home-major-scale'])).items)).toEqual([]);
-    // Finding home up to the hum lesson, everything mastered and nothing due: the fallback session.
-    const three = { ...found, lessons: found.lessons.slice(0, 3) };
-    const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
-    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...L1], D, 0).items.map((i) => i.templateId)).toEqual([
-      'deg-1-5-major', 'deg-1-3-5-major',
-    ]);
-    // Due after the hum lesson: reviewed from the latest lesson that has a listening template.
-    expect(todayPlan(upToHum, [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...hummed(), ...L1], D + 1, 0).items).toEqual([
-      { templateId: 'deg-1-3-5-major', count: 10 },
-    ]);
-  });
-
-  it('1, 3 and 5 mastered but never hummed: the hum lesson is next, opened on its page', () => {
-    const three = { ...found, lessons: found.lessons.slice(0, 3) };
-    const upToHum = { ...all, courses: [three], lessons: all.lessons.filter((l) => three.lessons.includes(l.id)) };
-    const attempts = [...master('deg-1-3-5-major', ['degree.1.major', 'degree.3.major', 'degree.5.major']), ...L1];
-    expect(todayPlan(upToHum, attempts, D, 0)).toEqual({ items: [], newLessonId: 'home-hum' });
-    // A test-out hum attempt doesn't count as practising it.
-    const testOut = hummed().map((a) => ({ ...a, params: { testOut: 'run' } }));
-    expect(todayPlan(upToHum, [...attempts, ...testOut], D, 0).newLessonId).toBe('home-hum');
-  });
-
-  it('once degrees 6 and 7 are learnt, due degree reviews come from the all-degrees template; the next lesson is key signatures', () =>
-    expect(todayPlan(full, [...master('deg-all-major', degrees), ...hummed(), ...toAllDegrees()], D + 1, 0, new Set(['home-major-scale']))).toEqual({
-      items: [{ templateId: 'deg-all-major', count: 10 }],
-      newLessonId: 'home-key-signatures',
-    }));
-});
-
-describe('after Finding home', () => {
-  it('every Finding home skill mastered, the hum lesson practised and the scale read: Melody\'s first lesson is next', () => {
-    const skills = all.skills.filter((s) => all.lessons.some((l) => found.lessons.includes(l.id) && l.skills.includes(s.id))).map((s) => s.id);
-    const own = tried(...all.lessons.filter((l) => found.lessons.includes(l.id)).flatMap((l) => l.exercises.slice(0, 1)));
-    expect(todayPlan(all, [...master('deg-all-major', skills), ...own], D, 0, new Set(['home-major-scale']), new Set(['notes-keyboard'])).newLessonId).toBe('mel-first-phrases');
-  });
-
-  // Melody's lessons share skills: mastering one elsewhere doesn't skip a lesson's own theory and exercises.
-  const melody = all.courses.find((c) => c.id === 'melody')!;
-  const mel = { ...all, courses: [melody], lessons: all.lessons.filter((l) => melody.lessons.includes(l.id)) };
-  const phrases = (templateId: string, skill: string) => master(templateId, [skill]).map((a) => ({ ...a, answer: '1-3-1' }));
-
-  it('melody.short mastered on dict-3-135 alone: mel-intervals is next, opened on its page', () =>
-    expect(todayPlan(mel, phrases('dict-3-135', 'melody.short'), D, 0).newLessonId).toBe('mel-intervals'));
-
-  it('melody.long mastered on dict-9-12 alone: mel-long is next', () => {
-    const before = [...phrases('dict-3-135', 'melody.short'), ...tried('dict-4-all'), ...phrases('dict-5-penta', 'melody.pentatonic'), ...phrases('dict-6-8', 'melody.medium')];
-    expect(todayPlan(mel, [...before, ...phrases('dict-9-12', 'melody.long')], D, 0).newLessonId).toBe('mel-long');
-  });
-
-  it('a Finding home learner who practised its first two lessons is unaffected', () =>
-    expect(todayPlan({ ...all, courses: [found], lessons: all.lessons.filter((l) => found.lessons.includes(l.id)) }, [...L1, ...L2], D, 0).newLessonId).toBe('home-hum'));
-});
-
-describe('theory templates', () => {
-  // Lesson 1 also names its keys: a theory template beside its ear one.
-  const names = { id: 'names', kind: 'note-name' as const, params: { set: 'naturals' as const, range: [48, 71] as [number, number] }, questionCount: 5 };
-  const mixed = {
-    ...content,
-    skills: [...content.skills, { id: 'notes.naturals', title: 'Names', mastery: 'theory' as const }],
-    templates: [...content.templates, names],
-    lessons: content.lessons.map((l, i) => (i ? l : { ...l, exercises: [...l.exercises, 'names'], skills: [...l.skills, 'notes.naturals'] })),
-  };
-  const L1n = [...L1, ...master('names', ['notes.naturals'])];
-
-  it('a review takes only the ear templates of a lesson that mixes both', () =>
-    expect(todayPlan(mixed, L1n, D + 1, 0)).toEqual({ items: [{ templateId: 'deg-1-5-major', count: 10 }], newLessonId: 'home-1-3-5' }));
-
-  it('the everything-learnt session leaves theory templates out', () =>
-    expect(todayPlan(mixed, [...L1n, ...L2], D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'deg-1-3-5-major']));
-
-  it('everything learnt and only theory left to review: an empty plan, as when there is nothing to do', () => {
-    const theoryOnly = { ...mixed, lessons: [{ ...mixed.lessons[0]!, exercises: ['names'], skills: ['notes.naturals'] }] };
-    expect(todayPlan(theoryOnly, L1n, D, 0)).toEqual({ items: [], newLessonId: null });
-  });
-
-  it('the lesson being learnt keeps its theory template', () =>
-    expect(todayPlan(mixed, once('deg-1-5-major', 'home.1-vs-5'), D, 0).items.map((i) => i.templateId)).toEqual(['deg-1-5-major', 'names']));
-});
 
 describe('staging other kinds', () => {
   it('compare, step-size, chord-id (in a mode too), triad-quality, bass degree-id, dictation, mode-id and tap-beat: a piano-only question differs only in timbre', () => {
@@ -298,9 +150,7 @@ describe('timbre staging', () => {
       play(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], log), 1, D - 10 + s); // a session a day
     play(stageTimbres(content, [{ templateId: 'deg-1-3-5-major', count: 10 }], log), 0.7, D); // lesson 2's first session
     for (let day = 1; day <= 8; day++) {
-      const plan = todayPlan(content, log, D + day, 0);
-      expect(plan.newLessonId).toBeNull(); // lesson 1 never comes back
-      play(stageTimbres(content, plan.items, log), 0.7, D + day);
+      play(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 10 }, { templateId: 'deg-1-3-5-major', count: 10 }], log), 0.7, D + day);
       expect(masteryOf(log, 'home.1-vs-5').mastered).toBe(true);
       expect(masteryOf(log, 'degree.3.major').mastered).toBe(false);
     }

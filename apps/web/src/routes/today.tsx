@@ -4,28 +4,25 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { localDay, MASTERY_DAYS, MASTERY_KEYS, practiceDays, weekDays } from '@tonic/engine';
+import { practiceDays, weekDays } from '@tonic/engine';
 import { useMemo } from 'react';
-import { skillDegree } from '../lib/degree';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
-import { todayPlan } from '../practice/plan';
-import { isLessonSeen, seenLessons } from '../progress/seen';
-import { courseTemplates, testedOutCourses, testOutTemplates } from '../progress/testOut';
-import { isMastered, nextLessonId, useProgress } from '../progress/useProgress';
+import { CHECK_SIZE, todayList } from '../progress/lessonProgress';
+import { seenLessons } from '../progress/seen';
+import { courseTemplates, testOutTemplates } from '../progress/testOut';
+import { useProgress, useToday } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
 
-const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 /** The part of the day on the device's clock: night 0–5 h, morning 5–12 h, afternoon 12–18 h, evening 18–24 h. */
 export const greeting = (now: Date): 'night' | 'morning' | 'afternoon' | 'evening' => {
   const h = now.getHours();
   return h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
 };
 
-const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
-
 function Today() {
-  const { mastery, practiced, attempts, loaded } = useProgress();
+  const { lessons, practiced, attempts, loaded } = useProgress();
+  const today = useToday();
   const { i18n, t } = useLingui();
   useTitle(t`Today`);
   const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
@@ -36,54 +33,21 @@ function Today() {
   const hello = name
     ? { night: t`Up late, ${name}?`, morning: t`Good morning, ${name}.`, afternoon: t`Good afternoon, ${name}.`, evening: t`Good evening, ${name}.` }[part]
     : { night: t`Up late?`, morning: t`Good morning.`, afternoon: t`Good afternoon.`, evening: t`Good evening.` }[part];
-  const seenSet = seenLessons(userId);
-  const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
-  const lessonId = nextLessonId(mastery, seenSet, testedOut, practiced);
+  const { checks, next } = todayList(content, lessons, seenLessons(userId));
+  const nextLesson = next && findLesson(next.lesson);
   const tz = new Date().getTimezoneOffset();
-  const today = localDay(Date.now(), tz);
-  const plan = useMemo(() => todayPlan(content, attempts, today, tz, seenLessons(userId), testedOut), [attempts, today, tz, userId, testedOut]);
-  const target = findLesson(plan.newLessonId ?? lessonId);
-  const seen = !target || isLessonSeen(target, seenSet, practiced); // an unread lesson starts on its page
-  const newLesson = plan.newLessonId ? findLesson(plan.newLessonId) : undefined;
   const days = useMemo(() => practiceDays(attempts, tz), [attempts, tz]);
   const week = weekDays(today).map((d) => days.has(d));
   const done = week.filter(Boolean).length;
   // Until the first answer is logged: what Tonic teaches and how a lesson goes, and one way in. Nothing to count yet.
   const welcome = loaded && attempts.length === 0;
-  const nextSkill = findLesson(lessonId)?.skills.find((s) => !isMastered(mastery, s));
-  const nextDegree = nextSkill && skillDegree(nextSkill);
-  const nextTitle = nextSkill && titleOf(nextSkill);
-  const nextTrials = Math.min(20, mastery.get(nextSkill ?? '')?.trials ?? 0);
-  const nextDays = Math.min(MASTERY_DAYS, mastery.get(nextSkill ?? '')?.days ?? 0);
   // Review Focus 1: someone already practising a later course likely knows the one the next lesson is in.
-  const courseAt = content.courses.findIndex((c) => c.lessons.includes(lessonId));
+  const courseAt = content.courses.findIndex((c) => c.lessons.includes(next?.lesson ?? ''));
   const skipCourse = content.courses[courseAt];
   const offerTestOut =
     !!skipCourse && testOutTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => courseTemplates(c.id).some((t) => practiced.has(t)));
   const skipTitle = skipCourse?.title;
   const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
-  // One line per lesson whose skills are all mastered: its degrees ("degree.5.major" -> 5, "degree.3.minor" -> ♭3), or
-  // other skills by their titles ("Tell major from minor" -> "You can tell major from minor.").
-  // Abilities an earlier lesson's line already gave (shared chord skills) are not said again.
-  const said = new Set<string>();
-  const lines = content.lessons
-    .filter((l) => l.skills.length && l.skills.every((s) => isMastered(mastery, s)))
-    .map((l) => {
-      // A mode lesson has degrees and a pair skill: "hear degrees … in Mixolydian, and tell major from Mixolydian".
-      const degreeSkills = l.skills.filter((s) => skillDegree(s) !== null);
-      const ability = (s: string) => titleOf(s).replace(/^./, (c) => c.toLowerCase());
-      const others = l.skills.filter((s) => skillDegree(s) === null && !said.has(s));
-      others.forEach((s) => said.add(s));
-      return {
-        id: l.id,
-        skills: [...l.skills].sort().join(),
-        mode: degreeSkills[0]?.split('.')[2],
-        degrees: degreeSkills.length ? list.format(degreeSkills.map((s) => skillDegree(s)!)) : null,
-        abilities: list.format(others.map(ability)),
-      };
-    })
-    // Lessons sharing their skills (two major-or-minor lessons, 1-3-5 and its hum) say it once; nothing new, no line.
-    .filter((l, i, ls) => ls.findIndex((m) => m.skills === l.skills) === i && (l.degrees || l.abilities));
   return (
     <section className="pt-6 lg:pt-0">
       <p className="text-lg text-muted">{hello}</p>
@@ -101,25 +65,44 @@ function Today() {
           <p>
             <Trans>Each lesson begins with a short explanation you can listen to, then a warm-up that doesn't count, then practice.</Trans>
           </p>
-          {target && <p className="mt-6 font-medium text-fg">{t`First lesson: ${target.title}`}</p>}
+          {nextLesson && <p className="mt-6 font-medium text-fg">{t`First lesson: ${nextLesson.title}`}</p>}
         </div>
       )}
-      {loaded &&
-        (plan.items.length > 0 ? (
-          <Link to="/session" className={welcome ? btn.replace('mt-10', 'mt-3') : btn}>
-            {welcome ? <Trans>Continue the first lesson</Trans> : <Trans>Start practice</Trans>}
-          </Link>
-        ) : (
-          <Link to={seen ? '/practice/$lessonId' : '/learn/$lessonId'} params={{ lessonId: target?.id ?? lessonId }} className={welcome ? btn.replace('mt-10', 'mt-3') : btn}>
-            {!welcome ? <Trans>Start practice</Trans> : seen ? <Trans>Continue the first lesson</Trans> : <Trans>Start the first lesson</Trans>}
-          </Link>
-        ))}
-      {loaded && !welcome && plan.items.length > 0 && newLesson && (
-        <p className="mt-2">
-          <Link to="/learn/$lessonId" params={{ lessonId: newLesson.id }} className="inline-flex min-h-11 items-center text-muted underline">
-            <Trans>Next lesson: {newLesson.title}</Trans>
-          </Link>
-        </p>
+      {loaded && !welcome && (checks.length > 0 || !next) && (
+        <ul className="mt-8 grid max-w-prose gap-2">
+          {checks.map((c) => {
+            const title = findLesson(c.lesson)?.title ?? c.lesson;
+            return (
+              <li key={c.lesson}>
+                <Link to="/test/$lessonId" params={{ lessonId: c.lesson }} className="inline-flex min-h-11 items-center text-lg font-medium underline">
+                  {c.kind === 'retest' ? <Trans>Re-test: {title} · {CHECK_SIZE} questions</Trans> : <Trans>Review: {title} · {CHECK_SIZE} questions</Trans>}
+                </Link>
+              </li>
+            );
+          })}
+          {checks.length === 0 && (
+            <li className="text-lg text-muted">
+              <Trans>Everything's passed. Practise any lesson from Learn.</Trans>
+            </li>
+          )}
+        </ul>
+      )}
+      {loaded && next && nextLesson && (
+        <Link
+          to={next.action === 'read' ? '/learn/$lessonId' : next.action === 'test' ? '/test/$lessonId' : '/practice/$lessonId'}
+          params={{ lessonId: next.lesson }}
+          className={welcome || checks.length > 0 ? btn.replace('mt-10', 'mt-3') : btn}
+        >
+          {welcome ? (
+            next.action === 'read' ? <Trans>Start the first lesson</Trans> : <Trans>Continue the first lesson</Trans>
+          ) : next.action === 'read' ? (
+            <Trans>Read: {nextLesson.title}</Trans>
+          ) : next.action === 'test' ? (
+            <Trans>Take the test: {nextLesson.title}</Trans>
+          ) : (
+            <Trans>Practise: {nextLesson.title}</Trans>
+          )}
+        </Link>
       )}
       {loaded && offerTestOut && (
         <p className="mt-2">
@@ -142,53 +125,6 @@ function Today() {
             ))}
           </div>
         </div>
-      )}
-      {loaded && !welcome && nextSkill && (
-        <div className="mt-6 text-muted">
-          <p>
-            {nextDegree ? (
-              <Trans>
-                Next: master degree {nextDegree} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days
-              </Trans>
-            ) : (
-              <Trans>
-                Next: {nextTitle} — {nextTrials} of 20 answers, {nextDays} of {MASTERY_DAYS} days
-              </Trans>
-            )}
-          </p>
-          {/* What mastered means, said where the count is (issue #144). */}
-          <p className="mt-1 text-sm">
-            {content.skills.find((k) => k.id === nextSkill)?.mastery === 'theory' ? (
-              <Trans>Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days.</Trans>
-            ) : content.skills.find((k) => k.id === nextSkill)?.mastery === 'piano' ? (
-              <Trans>Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys, and practice on {MASTERY_DAYS} different days.</Trans>
-            ) : (
-              // Every condition, keys and instruments too: one left unsaid reads as a rule that moves (issue #155).
-              <Trans>
-                Mastered takes 20 recent answers, 9 in 10 right, in {MASTERY_KEYS} keys and on 2 instruments, and practice on {MASTERY_DAYS} different days.
-              </Trans>
-            )}
-          </p>
-        </div>
-      )}
-      {lines.length > 0 && (
-        <ul className="mt-10 grid gap-2 text-muted">
-          {lines.map((l) => (
-            <li key={l.id}>
-              {!l.degrees ? (
-                <Trans>You can {l.abilities}.</Trans>
-              ) : l.mode === 'minor' ? (
-                <Trans>You can hear degrees {l.degrees} in minor keys.</Trans>
-              ) : l.mode === 'mixolydian' ? (
-                l.abilities ? <Trans>You can hear degrees {l.degrees} in Mixolydian, and {l.abilities}.</Trans> : <Trans>You can hear degrees {l.degrees} in Mixolydian.</Trans>
-              ) : l.mode === 'dorian' ? (
-                l.abilities ? <Trans>You can hear degrees {l.degrees} in Dorian, and {l.abilities}.</Trans> : <Trans>You can hear degrees {l.degrees} in Dorian.</Trans>
-              ) : (
-                <Trans>You can hear degrees {l.degrees} in any key.</Trans>
-              )}
-            </li>
-          ))}
-        </ul>
       )}
     </section>
   );

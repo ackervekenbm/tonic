@@ -26,7 +26,7 @@ function wav(seconds = 3, rate = 22050): Buffer {
 
 // The first lesson's status line: "Not started" until its attempts are on this device.
 const status = (page: import('@playwright/test').Page) =>
-  page.getByRole('img', { name: /abilities mastered/ }).first().locator('..').locator('p.text-muted').innerText();
+  page.getByRole('heading', { name: 'Name the white keys' }).locator('xpath=following-sibling::p').innerText();
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/login');
@@ -62,9 +62,9 @@ test('practice, sync and re-login keep progress', async ({ page }) => {
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // Today now offers the daily session.
+  // Today offers the lesson's next step.
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Start practice' })).toHaveAttribute('href', '/session');
+  await expect(page.getByRole('link', { name: /^Practise: / })).toHaveAttribute('href', '/practice/nk-keyboard');
 
   // The outbox flushes on a debounce; reload also triggers a flush on load.
   await page.reload();

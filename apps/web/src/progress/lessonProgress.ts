@@ -127,3 +127,26 @@ export function lessonProgress(lesson: Lesson, runs: Run[], attempts: AttemptRec
 /** The first lesson, in content order, not yet passed; else the last. */
 export const nextLesson = (content: Content, progress: Map<string, LessonProgress>): Lesson =>
   content.lessons.find((l) => !isPassed(progress.get(l.id) ?? { step: 'not-started' } as LessonProgress)) ?? content.lessons.at(-1)!;
+
+const MAX_CHECKS = 2;
+
+/**
+ * Today: up to two due re-tests or reviews, oldest first, then the next lesson's next step (read it if unseen, take
+ * the test once ready, else practise); null once every lesson is passed. `seen`: lessons read, for one not yet started.
+ */
+export function todayList(content: Content, progress: Map<string, LessonProgress>, seen: Set<string> = new Set()) {
+  const checks = content.lessons
+    .flatMap((l) => {
+      const p = progress.get(l.id);
+      return p?.due && p.nextDay !== null ? [{ lesson: l.id, kind: p.due, nextDay: p.nextDay }] : [];
+    })
+    .sort((a, b) => a.nextDay - b.nextDay)
+    .slice(0, MAX_CHECKS)
+    .map(({ lesson, kind }) => ({ lesson, kind }));
+  const lesson = nextLesson(content, progress);
+  const p = progress.get(lesson.id);
+  const done = !!p && isPassed(p);
+  const action = !p || (p.step === 'not-started' && !seen.has(lesson.id)) ? 'read' : p.ready ? 'test' : 'practise';
+  const next: { lesson: string; action: 'read' | 'practise' | 'test' } | null = done ? null : { lesson: lesson.id, action };
+  return { checks, next };
+}

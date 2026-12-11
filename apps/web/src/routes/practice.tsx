@@ -138,7 +138,6 @@ function Practice({ lessonId }: { lessonId: string }) {
 }
 
 /**
- * `home`: started from Today (/session), so leaving goes back there rather than to Learn.
  * `run`: a lesson's practice round, test, re-test or review, its answers tagged with it; `guided`: a first practice round
  * (coach lines, a tap previews). `testOut`: the run id stamped on its attempts; each kind's first question is guided.
  * `summary` replaces the plain end screen. `onAgain`: Practise again.
@@ -147,14 +146,12 @@ export function PracticeRun({
   plan,
   run,
   onAgain,
-  home = false,
   testOut,
   summary,
 }: {
   plan: PlanItem[];
   run?: { lesson: string; kind: RunKind; guided?: boolean };
   onAgain?: () => void;
-  home?: boolean;
   testOut?: string;
   summary?: (s: Session) => ReactNode;
 }) {
@@ -168,7 +165,7 @@ export function PracticeRun({
   const n = Math.min(s.index + 1, s.total);
   const total = s.total;
   // Esc leaves as ✕ does; not while typing, nor when something else (an open dialog) already took the key.
-  const leave = home ? '/' : '/learn';
+  const leave = '/learn';
   const navigate = useNavigate();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -223,7 +220,7 @@ export function PracticeRun({
       {s.phase === 'summary' && summary ? (
         summary(s)
       ) : s.phase === 'summary' ? (
-        <Summary right={s.right} graded={s.graded} home={home} onAgain={onAgain} />
+        <Summary right={s.right} graded={s.graded} onAgain={onAgain} />
       ) : (
         // min-h-0 down to the player, so it fits the screen: the pad stays in view and only the prompt scrolls.
         <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6">
@@ -606,7 +603,7 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
 }
 
 /** Today's mixed session's end. */
-function Summary({ right, graded, home, onAgain }: { right: number; graded: number; home: boolean; onAgain?: () => void }) {
+function Summary({ right, graded, onAgain }: { right: number; graded: number; onAgain?: () => void }) {
   return (
     <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -622,8 +619,8 @@ function Summary({ right, graded, home, onAgain }: { right: number; graded: numb
           <Trans>Practise again</Trans>
         </button>
       )}
-      <Link to={home ? '/' : '/learn'} className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted hover:text-fg">
-        {home ? <Trans>Back to Today</Trans> : <Trans>Back to Learn</Trans>}
+      <Link to="/learn" className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted hover:text-fg">
+        <Trans>Back to Learn</Trans>
       </Link>
     </section>
   );

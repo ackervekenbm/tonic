@@ -115,7 +115,7 @@ function SignedIn({ userId, email, log }: { userId: string; email: string; log: 
     return () => window.removeEventListener(UNAUTHORIZED, on);
   }, []);
   const value = useMemo(() => ({ log, pulled }), [log, pulled]);
-  const fullScreen = useLocation({ select: (l) => /^\/(practice|test|test-out)\//.test(l.pathname) || /^\/session\/?$/.test(l.pathname) });
+  const fullScreen = useLocation({ select: (l) => /^\/(practice|test|test-out)\//.test(l.pathname) });
   return (
     <AttemptLogContext.Provider value={value}>
       {/* The exercise player, tests and test-outs are full-screen: no chrome behind them to tab into or be announced (WCAG 2.4.3, 2.4.11). */}

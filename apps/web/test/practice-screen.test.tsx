@@ -33,7 +33,6 @@ import { lessonProgress, runsOf } from '../src/progress/lessonProgress';
 import { _resetSeen } from '../src/progress/seen';
 import { Route as Check } from '../src/routes/check';
 import { guide, guidedHere, Route as Practice } from '../src/routes/practice';
-import { Route as Session } from '../src/routes/session';
 
 // A lesson already practised (one full practice round of home-1-vs-5), or only read (seen), or neither.
 const earlier = {
@@ -70,12 +69,11 @@ async function open(path: string, history: 'practised' | 'seen' | 'new' = 'pract
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
   const learn = createRoute({ getParentRoute: () => root, path: '/learn', component: () => 'learn page' });
-  const session = createRoute({ getParentRoute: () => app, path: '/session', component: Session.options.component });
   const check = createRoute({ getParentRoute: () => app, path: '/test/$lessonId', component: Check.options.component });
   const lesson = createRoute({ getParentRoute: () => root, path: '/learn/$lessonId', component: () => 'lesson page' });
   const today = createRoute({ getParentRoute: () => root, path: '/', component: () => 'today page' });
   const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([practice, session, check]), learn, lesson, today]),
+    routeTree: root.addChildren([app.addChildren([practice, check]), learn, lesson, today]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
@@ -146,25 +144,6 @@ describe('practice screen', () => {
     // The badge leads with the right degree, not the pick (whose note sounds first).
     expect(screen.getByRole('img', { name: `Degree ${answer}` })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: `Degree ${tap}` })).toBeNull();
-  });
-
-  it('today\'s session with nothing taught yet goes to the first lesson, never an empty player', async () => {
-    const router = await open('/session', 'new');
-    expect(await screen.findByText('lesson page')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/learn/nk-keyboard');
-  });
-
-  it('today\'s session sends a lesson read but never practised to its page', async () => {
-    const router = await open('/session', 'seen');
-    expect(await screen.findByText('lesson page')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/learn/nk-keyboard');
-  });
-
-  it('today\'s session plays a practised lesson and leads back to Today', async () => {
-    await open('/session', 'new', [{ ...earlier, templateId: 'name-naturals', skillIds: ['notes.naturals'], key: null, timbre: null }]);
-    expect(screen.getByText('1/20')).toBeInTheDocument();
-    expect(screen.queryByText(/Warm-up/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'End practice' })).toHaveAttribute('href', '/');
   });
 
   const lastPlay = () => fake.play.mock.calls.at(-1)![0];

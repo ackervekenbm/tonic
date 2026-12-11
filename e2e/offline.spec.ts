@@ -47,9 +47,9 @@ test('works offline and syncs when back online', async ({ page, context }) => {
 
   await context.setOffline(true);
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Start practice' })).toBeVisible();
-  await page.getByRole('link', { name: 'Start practice' }).click();
-  // Today's session: naming keys is silent, so no sound gate.
+  await expect(page.getByRole('link', { name: /^Practise: / })).toBeVisible();
+  await page.getByRole('link', { name: /^Practise: / }).click();
+  // A new practice round: naming keys is silent, so no sound gate.
   await answer(page, 2);
 
   await context.setOffline(false);
