@@ -29,19 +29,22 @@ export const testSize = (lesson: Lesson, content: Content = bundled): number =>
 
 /**
  * One run's answers: a practice round, a test, a re-test or a review of one lesson. A passed course test-out is a run
- * too, its `lesson` the course id and its kind `test`, so its lessons can date their pass by the local day.
+ * too, with `course` set, `lesson` empty and kind `test`, so its course's lessons can date their pass by the local day.
  */
-export interface Run { id: string; lesson: string; kind: RunKind; day: number; size: number; right: number; complete: boolean; passed: boolean }
+export interface Run { id: string; lesson: string; course?: string; kind: RunKind; day: number; size: number; right: number; complete: boolean; passed: boolean }
 
 /** Runs grouped by `params.run` (and passed test-outs by `params.testOut`), in the order they ended; `day` is the last answer's local day. */
 export function runsOf(attempts: AttemptRecord[], tzOffsetMin: number, content: Content = bundled): Run[] {
   const groups = new Map<string, AttemptRecord[]>();
   for (const a of [...attempts].sort(byTimeThenId)) {
     const p = a.params ?? {};
+    // Test-out answers never carry `params.run`, so they group by `params.testOut` instead.
     const key = typeof p.run === 'string' && typeof p.lesson === 'string' && KINDS.includes(p.runKind as string) ? `r:${p.run}` : typeof p.testOut === 'string' ? `o:${p.testOut}` : null;
-    if (key) groups.set(key, [...(groups.get(key) ?? []), a]);
+    if (!key) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(a);
   }
-  const runs: (Run & { end: AttemptRecord })[] = [];
+  const runs: [AttemptRecord, Run][] = [];
   for (const [key, list] of groups) {
     const end = list.at(-1)!;
     const graded = list.filter((a) => a.correct !== null);
@@ -49,7 +52,7 @@ export function runsOf(attempts: AttemptRecord[], tzOffsetMin: number, content: 
     const day = localDay(Date.parse(end.clientTs), tzOffsetMin);
     if (key.startsWith('o:')) {
       const [course] = testedOutCourses(list, content);
-      if (course) runs.push({ id: key.slice(2), lesson: course, kind: 'test', day, size: TEST_OUT_SIZE, right, complete: true, passed: true, end });
+      if (course) runs.push([end, { id: key.slice(2), lesson: '', course, kind: 'test', day, size: TEST_OUT_SIZE, right, complete: true, passed: true }]);
       continue;
     }
     const p = end.params;
@@ -57,9 +60,9 @@ export function runsOf(attempts: AttemptRecord[], tzOffsetMin: number, content: 
     const size = typeof p.runSize === 'number' && p.runSize > 0 ? p.runSize : Infinity;
     const complete = list.length >= size;
     const passed = complete && kind !== 'practice' && graded.length > 0 && right / graded.length >= PASS;
-    runs.push({ id: key.slice(2), lesson: p.lesson as string, kind, day, size, right, complete, passed, end });
+    runs.push([end, { id: key.slice(2), lesson: p.lesson as string, kind, day, size, right, complete, passed }]);
   }
-  return runs.sort((a, b) => byTimeThenId(a.end, b.end)).map(({ end, ...r }) => (void end, r));
+  return runs.sort(([a], [b]) => byTimeThenId(a, b)).map(([, r]) => r);
 }
 
 export type Step = 'not-started' | 'practising' | 'passed' | 'mastered' | 'done';
@@ -107,7 +110,7 @@ export function lessonProgress(lesson: Lesson, runs: Run[], attempts: AttemptRec
   let retestsDone = 0;
   let reviewsDone = 0;
   for (const r of runs) {
-    if (!r.complete || r.kind === 'practice' || !(r.lesson === lesson.id || r.lesson === outCourse)) continue;
+    if (!r.complete || r.kind === 'practice' || !(r.lesson === lesson.id || (outCourse && r.course === outCourse))) continue;
     if (passDay === null) {
       if (r.kind === 'test' && r.passed) [passDay, open] = [r.day, r.day + RETEST_GAPS[0]!];
       continue;
@@ -117,8 +120,6 @@ export function lessonProgress(lesson: Lesson, runs: Run[], attempts: AttemptRec
     else if (retestsDone < 2) open = r.day + (++retestsDone < 2 ? RETEST_GAPS[1]! : REVIEW_GAPS[0]!);
     else open = r.day + REVIEW_GAPS[Math.min(++reviewsDone, REVIEW_GAPS.length - 1)]!;
   }
-  // A test-out with no run to date it (the caller knows more than the log): passed today.
-  if (passDay === null && outCourse) [passDay, open] = [today, today + RETEST_GAPS[0]!];
   if (passDay === null) return { ...none, step: started, recent, ready };
   return { step: retestsDone >= 2 ? 'mastered' : 'passed', recent, ready, retestsDone, due: today >= open ? (retestsDone < 2 ? 'retest' : 'review') : null, nextDay: open };
 }
