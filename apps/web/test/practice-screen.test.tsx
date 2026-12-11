@@ -233,7 +233,7 @@ describe('practice screen', () => {
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
     expect(screen.queryByText(/another sound/)).toBeNull();
     // 20 of 20 with other instruments from the 11th: the checklist ticks them.
-    expect(screen.getByRole('list', { name: /^To master / })).toHaveTextContent(/Done: 2 instruments/);
+    expect(await screen.findByRole('list', { name: /^To master / })).toHaveTextContent(/Done: 2 instruments/);
   });
 
   it('a skill passed in one day says how many days it has, not "Mastered"', async () => {
