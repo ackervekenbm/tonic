@@ -58,6 +58,11 @@ describe('masteryOf', () => {
     expect(masteryOf(piano, 's', 'ear').passed).toBe(false);
     expect(masteryOf(run(20, () => ({ timbre: 'piano', key: 'C:major' })), 's', 'piano').passed).toBe(false);
   });
+  it('a piano-only skill\'s pass starts its reviews too', () => {
+    const piano = run(20, () => ({ timbre: 'piano' }));
+    expect(reviewOf(piano, 's', 0, 'piano').dueDay).not.toBeNull();
+    expect(reviewOf(piano, 's', 0).dueDay).toBeNull(); // as an ear skill it never passed
+  });
   it('20 correct, 4 keys x 2 timbres', () =>
     expect(masteryOf(run(20), 's')).toMatchObject({ mastered: true, accuracy: 1, trials: 20 }));
   it('19 attempts not mastered', () => expect(masteryOf(run(19), 's').mastered).toBe(false));
