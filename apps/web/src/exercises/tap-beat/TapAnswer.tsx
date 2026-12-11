@@ -27,7 +27,7 @@ export function TapAnswer(props: AnswerProps) {
  * Replay starts the take over, taps cleared. On the result, Practise again runs a practice take of the same groove: shown
  * here (would it pass?), never answered, so the question keeps its one answer (the first take).
  */
-function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
+function Take({ q: question, phase, onAnswer, practice }: AnswerProps) {
   const q = question as TapBeatQuestion;
   const { i18n } = useLingui();
   const offset = useTapOffset();
@@ -194,8 +194,8 @@ function Take({ q: question, phase, onAnswer, warmup }: AnswerProps) {
               <RotateCcw aria-hidden className="size-4" />
               <Trans>Practise again</Trans>
             </button>
-            {/* The warm-up's header already says nothing counts. */}
-            {!warmup && (
+            {/* In a practice round nothing counts, so the note below would only repeat the header. */}
+            {!practice && (
               <p className="text-center text-sm text-muted text-balance">
                 <Trans>Practice takes don't count: your first take is your answer.</Trans>
               </p>

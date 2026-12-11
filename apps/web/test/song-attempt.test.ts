@@ -5,7 +5,6 @@ import { loadContent } from '@tonic/content';
 import { masteryOf } from '@tonic/engine';
 import { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { todayPlan } from '../src/practice/plan';
 import { courseTemplates, testedOutCourses } from '../src/progress/testOut';
 import { gradeSong, keyString, parseKey, SONG_SKILL, SONG_TEMPLATE, songAttempt } from '../src/songs/songAttempt';
 
@@ -62,7 +61,7 @@ describe('song attempts', () => {
     expect(parseKey('A:locrian')).toBeNull();
   });
 
-  it('counts for the song.tonic skill only, which is theory: never in Today, a review or a test-out', () => {
+  it('counts for the song.tonic skill only, which is theory: never in a lesson or a test-out', () => {
     const c = loadContent();
     expect(c.skills.find((s) => s.id === SONG_SKILL)?.mastery).toBe('theory');
     expect(c.templates.some((t) => t.id === SONG_TEMPLATE)).toBe(false);
@@ -72,10 +71,6 @@ describe('song attempts', () => {
       params: { song: FP.slice(0, 16), mode: 'minor', verified: true, verifiedKey: 'A:minor', testOut: 'x' },
     }));
     expect(masteryOf(many, SONG_SKILL, 'theory').mastered).toBe(true);
-    const day = Math.floor(Date.UTC(2026, 0, 30) / 86_400_000);
-    const plan = todayPlan(c, many, day, 0);
-    expect(plan.items.map((i) => i.templateId)).not.toContain(SONG_TEMPLATE);
-    expect(plan.newLessonId).toBe('nk-keyboard');
     expect(testedOutCourses(many).size).toBe(0);
     for (const course of c.courses) expect(courseTemplates(course.id)).not.toContain(SONG_TEMPLATE);
   });

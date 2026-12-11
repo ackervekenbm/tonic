@@ -17,12 +17,12 @@ trains your ear a few minutes a day.
 
 - 🏠 **Hear home.** A few chords set the key, a note plays, you name its degree.
 - 📚 **Six courses.** From notes on the keyboard to finding the key of a real song.
-- 🎓 **Taught before tested.** A short lesson and an unscored warm-up before every new kind of question.
+- 🎓 **Taught before tested.** A short lesson, then practice rounds that never count, before every test.
 - 🎼 **Melody by ear.** Write down phrases of four to sixteen notes.
 - 🎸 **Chords and loops.** Chord qualities, the chords of a key, pop loops played by a band, key changes.
 - 🎧 **Song lab.** Open a song you own to loop it, slow it down, and find its key and notes. The audio stays on your device.
 - 🥁 **Rhythm.** Tap the beat and beat 1, calibrated to your device.
-- 📈 **Progress as abilities.** Rings fill as skills are mastered, and reviews come back when they're due. No streaks.
+- 📈 **Progress per lesson.** Each lesson's ring fills as you practise, pass its test and re-test it. No streaks.
 - ⏭️ **Skip ahead.** Already know a course? Get 18 of 20 questions right and it counts as done.
 - 📱 **Made for the phone.** Install it to your home screen, and practise offline; it syncs when you're back.
 - 🔑 **Your own password, or a passkey.** An invite link lets you pick your password; passkeys sign in with your fingerprint, face or device PIN.
@@ -51,13 +51,17 @@ Lessons end with a task to try in the Song lab on music you know.
 
 - **Today greets you by name** for the time of day ("Good morning, Bram.", or "Up late, Bram?" after midnight).
 - **A welcome on your first visit** says what Tonic teaches and how a lesson goes, with one button into the first lesson.
-- **A daily session** mixes due reviews with the next lesson; Today shows the days you practised this week, never a streak.
-- **Any key, four sounds.** The key changes from question to question. Each skill starts on piano (real samples);
-  synth, organ and pluck join once it's going well, even partway through a session. Notes & keyboard stays on piano:
+- **Today** lists the re-tests and reviews that are due, then one button for the next step of the next lesson: read it,
+  practise it, or take its test. It shows the days you practised this week, never a streak.
+- **How a lesson goes.** Read it, then practise in rounds of 10 questions that don't count (the first round is guided).
+  The lesson's page offers its test (any time), or the re-test or review that's due. When you're ready, take the test: 20 questions, 9 in 10 right to pass, and the next lesson opens. Two short re-tests
+  of 10 questions follow (the next day, then three days later) and the lesson is mastered; reviews then come back after
+  2 weeks, a month, two months and every two months. Failing never locks anything: practise and try again.
+- **Any key, four sounds.** The key changes from question to question. Practice starts on piano (real samples);
+  synth, organ and pluck join once the lesson is going well (8 of your last 10 right). Tests use every sound. Notes & keyboard stays on piano:
   it's about the keys.
-- **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself.
-- **Mastery** means 20 recent answers, 9 in 10 right, in four keys and two sounds, with the skill practised on three different days. Passing in one sitting opens the next lesson; reviews bring you back for the other days.
-- **Profile** shows your skills by course, a practice calendar and weekly accuracy.
+- **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself. A hum-only lesson is done after one round.
+- **Profile** shows every lesson by course with the same rings as Learn, a practice calendar and weekly accuracy.
 - **Settings** (this device): note names, light or dark, your anchor note and tap calibration.
 - **Keyboard shortcuts** on a computer: 1–7 to answer, Space to replay, T for the tonic, Enter to go on, Esc to leave.
 

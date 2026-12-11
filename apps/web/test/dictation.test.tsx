@@ -152,7 +152,8 @@ async function open(practised: boolean) {
   _resetSeen();
   setAudioChecked();
   localStorage.setItem('tonic.seen.u1', JSON.stringify(['dict-lesson']));
-  if (practised) records.push({ templateId: 'dict-t', skillIds: ['melody.long'], correct: true, selfGrade: null, answer: q.answer, clientTs: new Date(0).toISOString() } as never);
+  // A full practice round before: this one is plain.
+  if (practised) records.push({ templateId: 'dict-t', skillIds: ['melody.long'], params: { run: 'r0', runKind: 'practice', lesson: 'dict-lesson', runSize: 1 }, correct: true, selfGrade: null, answer: q.answer, clientTs: new Date(0).toISOString() } as never);
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: '_app' });
   const practice = createRoute({ getParentRoute: () => app, path: '/practice/$lessonId', component: Practice.options.component });
@@ -229,10 +230,10 @@ describe('dictation in the player', () => {
     expect(screen.getByRole('button', { name: 'Play the phrase' })).toBeInTheDocument();
   });
 
-  it('the warm-up guides the slots and logs nothing', async () => {
+  it('the first practice round guides the slots and logs each answer', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open(false);
-    expect(screen.getByText(/Warm-up/)).toBeInTheDocument();
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
     for (let i = 0; i < 5; i++) {
       await act(async () => void vi.advanceTimersByTime(20_000));
       if (i === 0) expect(screen.getByText(/Write the phrase in the slots/)).toBeInTheDocument();
@@ -241,7 +242,7 @@ describe('dictation in the player', () => {
       await act(async () => void vi.advanceTimersByTime(400));
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
     }
-    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
-    expect(records).toHaveLength(0);
+    await act(async () => {});
+    expect(records).toHaveLength(5);
   });
 });

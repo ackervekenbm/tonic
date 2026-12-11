@@ -106,11 +106,11 @@ describe('a new exercise kind in the player', () => {
     expect(router.state.location.pathname).toBe('/learn/test-lesson');
   });
 
-  it('its warm-up plays through on the registered UI and logs nothing', async () => {
+  it('its first practice round plays through on the registered UI and logs a practice run', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open(true);
-    expect(screen.getByText(/Warm-up/)).toBeInTheDocument();
-    for (let i = 0; i < 5; i++) {
+    expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
+    for (let i = 0; i < 10; i++) {
       await act(async () => void vi.advanceTimersByTime(10_000));
       expect(screen.getByRole('status')).toHaveTextContent('Yes or no?');
       // No preview sound: a tap commits, so there is no Check; no key, so no Play tonic.
@@ -123,8 +123,8 @@ describe('a new exercise kind in the player', () => {
       await act(async () => void vi.advanceTimersByTime(400));
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
     }
-    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
-    expect(records).toHaveLength(0);
+    expect(await screen.findByRole('heading', { name: '10 of 10 right.' })).toBeInTheDocument();
+    expect(records).toHaveLength(10);
   });
 
   it('note-name: silent, so it opens on the question; no Replay or Play tonic; keys 1–4 answer', async () => {
@@ -141,12 +141,10 @@ describe('a new exercise kind in the player', () => {
       await act(async () => void vi.advanceTimersByTime(400));
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
     }
-    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
-    expect(records).toHaveLength(0);
     expect(fake.play.mock.calls.some(([es]) => es.length === 1)).toBe(true); // the marked key, heard after answering
   });
 
-  it('chord-id warm-up: Replay and Play tonic; a tap previews the chord, Check commits', async () => {
+  it('chord-id first round: Replay and Play tonic; a tap previews the chord, Check commits', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open(true, 'chords-lesson');
     await act(async () => void vi.advanceTimersByTime(10_000));
@@ -171,7 +169,7 @@ describe('a new exercise kind in the player', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/is built on/);
   });
 
-  it('mode-id warm-up: the whole cadence each time, Major or Minor by key; logs nothing', async () => {
+  it('mode-id first round: the whole cadence each time, Major or Minor by key', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fake.play.mockClear();
     await open(true, 'modes-lesson');
@@ -188,8 +186,6 @@ describe('a new exercise kind in the player', () => {
       fake.play.mockClear();
       fireEvent.pointerDown(screen.getByText('Tap anywhere to continue'), { button: 0 });
     }
-    expect(await screen.findByText(/Warm-up done/)).toBeInTheDocument();
-    expect(records).toHaveLength(0);
   });
 
   it('modulation feedback names both keys and the move mid-sentence; a wrong pick keeps full-strength text', async () => {
@@ -200,7 +196,7 @@ describe('a new exercise kind in the player', () => {
     const prompt = JSON.stringify(fake.play.mock.calls[0]![0]);
     const relative = screen.getByRole('button', { name: 'To the relative minor' });
     const whole = screen.getByRole('button', { name: 'Up a whole step' });
-    // A warm-up tap previews its move: the one that sounds like the question is right, so pick the other.
+    // A guided round's tap previews its move: the one that sounds like the question is right, so pick the other.
     fireEvent.pointerDown(relative, { button: 0 });
     const wrong = JSON.stringify(fake.play.mock.calls.at(-1)![0]) === prompt ? whole : relative;
     fireEvent.pointerDown(wrong, { button: 0 });
@@ -212,7 +208,7 @@ describe('a new exercise kind in the player', () => {
     expect(wrong).toHaveAttribute('data-result', 'wrong');
     expect(wrong.className).not.toMatch(/\bopacity-\d/);
     expect(wrong).toHaveTextContent('Your answer');
-    // The warm-up's "Play" hint leaves the cards once answered.
+    // The guided round's "Play" hint leaves the cards once answered.
     expect(relative).not.toHaveTextContent('Play');
   });
 });

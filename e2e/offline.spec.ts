@@ -25,19 +25,12 @@ test('works offline and syncs when back online', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeVisible();
 
-  // The lesson flow once online: warm-up, then the scored questions.
+  // The lesson flow once online: the first practice round, its answers logged.
   await page.getByRole('link', { name: 'Start the first lesson' }).click();
   await page.waitForURL(/\/learn\//);
   await page.getByRole('link', { name: 'Start practice' }).click();
-  await expect(page.getByText("Warm-up · doesn't count")).toBeVisible();
+  await expect(page.getByText('Practice · 1/10')).toBeVisible();
   // Naming keys is silent: no sound gate or audio check before it.
-  for (let i = 0; i < 5; i++) {
-    await expect(page.getByText('Which note has the dot?')).toBeVisible();
-    await page.keyboard.press('1');
-    await page.waitForTimeout(450);
-    await page.getByRole('button', { name: /anywhere.* to continue$/ }).click();
-  }
-  await page.getByRole('button', { name: 'Start' }).click();
   await answer(page, 3);
   await expect.poll(() => attempts(page), { timeout: 10_000 }).toBe(3);
 
@@ -54,9 +47,9 @@ test('works offline and syncs when back online', async ({ page, context }) => {
 
   await context.setOffline(true);
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Start practice' })).toBeVisible();
-  await page.getByRole('link', { name: 'Start practice' }).click();
-  // Today's session: naming keys is silent, so no sound gate.
+  await expect(page.getByRole('link', { name: /^Practise: / })).toBeVisible();
+  await page.getByRole('link', { name: /^Practise: / }).click();
+  // A new practice round: naming keys is silent, so no sound gate.
   await answer(page, 2);
 
   await context.setOffline(false);

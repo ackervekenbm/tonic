@@ -27,7 +27,7 @@ const spokenName = (set: ProgressionSet, id: string) => {
 
 /**
  * One button per progression: its numerals ("I–V–vi–IV") and its name; keys 1–n. Feedback lights each numeral as its
- * bar sounds (`lit` is "<id>:<bar>"). With `onPreview` (warm-up) a tap plays that progression in the key and selects
+ * bar sounds (`lit` is "<id>:<bar>"). With `onPreview` (practice round) a tap plays that progression in the key and selects
  * it; Check commits.
  */
 export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, selected, chosen, lit }: AnswerProps) {

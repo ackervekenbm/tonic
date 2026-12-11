@@ -3,6 +3,7 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
+import type { Lesson } from '@tonic/content';
 import { arrangement, bassHome, beatGrid, cadence, modulationMaterial, MODULATION_RANGE, type ModulationMove, degreeToMidi, fromAnchor, generate, KEYS, newSeed, createRng, romanLabel, tonicMidiInRange, triad, triadNotes, type Degree, type Mode, type NoteEvent, type Quality, type Roman, type Style, type TapBeatQuestion } from '@tonic/engine';
 import { ArrowLeft, Play, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -16,8 +17,9 @@ import { getAnchor } from '../lib/anchor';
 import { audio, useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { useTapOffset } from '../lib/tapOffset';
+import { isPassed, testTemplates, type LessonProgress } from '../progress/lessonProgress';
 import { markSeen } from '../progress/seen';
-import { useMastery } from '../progress/useMastery';
+import { useProgress } from '../progress/useProgress';
 import { findLesson } from '../practice/usePracticeSession';
 import { useTitle } from '../lib/title';
 
@@ -237,7 +239,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   const { t } = useLingui();
   useTitle(lesson?.title ?? t`Not found`);
   const userId = useSession().data?.user.id ?? '';
-  const { loaded } = useMastery();
+  const { loaded, lessons } = useProgress();
   const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Bumped by every stop (another Play, leaving the page): a Play still waiting for the sounds then never plays.
@@ -379,17 +381,57 @@ function LessonPage({ lessonId }: { lessonId: string }) {
         )}
       </div>
       {/* Rendered once progress is known, like every lesson link. */}
-      {loaded && lesson.exercises.length > 0 && (
-        <Link
-          to="/practice/$lessonId"
-          params={{ lessonId }}
-          onClick={() => markSeen(userId, lessonId)}
-          className="mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]"
-        >
-          <Trans>Start practice</Trans>
-        </Link>
-      )}
+      {loaded && lesson.exercises.length > 0 && <LessonActions lesson={lesson} p={lessons.get(lessonId)!} userId={userId} />}
     </article>
+  );
+}
+
+const big = 'inline-flex h-14 items-center rounded-full px-8 text-lg font-semibold transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
+const bigPrimary = `${big} bg-accent text-on-accent`;
+const bigSecondary = `${big} bg-raised ring-1 ring-line hover:bg-line`;
+
+/**
+ * What the lesson's progress calls for: a due re-test or review first; before the pass the test (first once practice
+ * looks ready, else next to practice: it can be taken any time); after it, practice only. Hum only: practice only.
+ */
+function LessonActions({ lesson, p, userId }: { lesson: Lesson; p: LessonProgress; userId: string }) {
+  const seen = () => markSeen(userId, lesson.id);
+  const testable = testTemplates(lesson).length > 0;
+  const check = p.due ?? (testable && !isPassed(p) ? 'test' : null);
+  const testFirst = !!p.due || (check === 'test' && p.ready);
+  const practise = (
+    <Link to="/practice/$lessonId" params={{ lessonId: lesson.id }} onClick={seen} className={check && testFirst ? bigSecondary : bigPrimary}>
+      <Trans>Start practice</Trans>
+    </Link>
+  );
+  const take = check && (
+    <Link to="/test/$lessonId" params={{ lessonId: lesson.id }} onClick={seen} className={testFirst ? bigPrimary : bigSecondary}>
+      {check === 'retest' ? <Trans>Take the re-test</Trans> : check === 'review' ? <Trans>Take the review</Trans> : <Trans>Take the test</Trans>}
+    </Link>
+  );
+  return (
+    <div className="mt-10 grid justify-items-start gap-4">
+      {check === 'test' && p.ready && p.recent && (
+        <p className="text-muted tabular-nums">
+          <Trans>
+            Ready for the test? {p.recent.right} of your last {p.recent.of} right.
+          </Trans>
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {testFirst ? (
+          <>
+            {take}
+            {practise}
+          </>
+        ) : (
+          <>
+            {practise}
+            {take}
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

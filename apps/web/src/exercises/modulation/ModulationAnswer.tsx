@@ -11,7 +11,7 @@ import type { AnswerProps } from '../registry';
 export const moveName = (m: ModulationMove) =>
   ({ 'up-half': t`Up a half step`, 'up-whole': t`Up a whole step`, 'to-relative-minor': t`To the relative minor`, 'up-fourth': t`Up a fourth` })[m];
 
-/** One button per move; keys 1–n. With `onPreview` (warm-up) a tap plays that move from the same key and selects it; Check commits. */
+/** One button per move; keys 1–n. With `onPreview` (practice round) a tap plays that move from the same key and selects it; Check commits. */
 export function ModulationAnswer({ q, phase, onAnswer, onPreview, onReplay, selected, chosen }: AnswerProps) {
   const choices = (q as ModulationQuestion).choices.map((id) => ({
     id,

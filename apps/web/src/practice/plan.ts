@@ -1,17 +1,15 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import type { Content } from '@tonic/content';
-import type { ExerciseTemplate } from '@tonic/content';
-import { degreeSkill, generate, isDue, KIND_REGISTRY, masteryOf, reviewOf, type DegreeIdParams, type Mastery, type Question, type Timbre } from '@tonic/engine';
+import { loadContent, type Content, type ExerciseTemplate, type Lesson } from '@tonic/content';
+import { generate, KIND_REGISTRY, masteryOf, type Mastery, type Question, type Timbre } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
-import { isLessonDone, practicedTemplates } from '../progress/testOut';
+import { CHECK_SIZE, practiceAnswers, PRACTICE_SIZE, testSize, testTemplates, type RunKind } from '../progress/lessonProgress';
+
+const bundled = loadContent();
 
 /** `pianoOnly`: skills still on piano this session (staging); their questions play on piano only. */
 export type PlanItem = { templateId: string; count: number; pianoOnly?: string[] };
-
-export const SESSION_SIZE = 20;
-export const REVIEW_SHARE = 10;
 
 // `total` questions over `templates`, as evenly as possible (earlier templates take the remainder).
 export const split = (templates: string[], total: number): PlanItem[] =>
@@ -19,71 +17,31 @@ export const split = (templates: string[], total: number): PlanItem[] =>
     .map((templateId, i) => ({ templateId, count: Math.floor(total / templates.length) + (i < total % templates.length ? 1 : 0) }))
     .filter((p) => p.count > 0);
 
+/** Practice stages sounds per lesson: piano until its last 10 graded practice answers (`right` or not, oldest first) have 8 right. */
+export const lessonStaged = (results: readonly boolean[]): boolean => {
+  const last = results.slice(-PRACTICE_SIZE);
+  return last.length === PRACTICE_SIZE && last.filter(Boolean).length >= 8;
+};
+
+/** A lesson's graded practice answers before a round, right or not, for `lessonStaged`. */
+export const practiceResults = (lesson: Lesson, attempts: AttemptRecord[]): boolean[] => practiceAnswers(lesson, attempts).map((a) => !!a.correct);
+
 /**
- * Today's session: due reviews, then the next lesson's new material once it has been practised; or, with neither, a review of everything mastered.
- * `seen`: lessons read; one without skills is done once seen. `testedOut`: courses whose lessons count as done.
+ * One lesson run's questions. Practice: the lesson's exercises, on piano until `lessonStaged` by its own practice
+ * answers, then every timbre each template offers. A test asks the graded templates (`testSize`), a re-test or review
+ * `CHECK_SIZE` of them; checks play every timbre.
  */
-export function todayPlan(
-  content: Content,
-  attempts: AttemptRecord[],
-  today: number,
-  tzOffsetMin: number,
-  seen: Set<string> = new Set(),
-  testedOut: Set<string> = new Set(),
-): { items: PlanItem[]; newLessonId: string | null } {
-  const mastery = new Map(content.skills.map((s) => [s.id, masteryOf(attempts, s.id, s.mastery)]));
-  const practiced = practicedTemplates(attempts);
-  const done = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, testedOut, practiced, content);
-  // Reviews and the fallback only use lessons learnt for real: a tested-out lesson is skipped, not reviewed.
-  const learnt = (l: Content['lessons'][number]) => isLessonDone(l, mastery, seen, new Set(), practiced, content);
-  const reviewable = content.lessons.filter((l) => learnt(l) || (!done(l) && l.exercises.some((t) => practiced.has(t))));
-  // Reviews are listening practice: a template asking only theory skills, or self-graded (hum), stays out of them.
-  const theory = new Set(content.skills.filter((s) => s.mastery === 'theory').map((s) => s.id));
-  const listening = (id: string) => {
-    const t = content.templates.find((t) => t.id === id)!;
-    return !KIND_REGISTRY[t.kind].selfGraded && KIND_REGISTRY[t.kind].skills(t.params).some((s) => !theory.has(s));
-  };
-
-  // A stepping stone (home or fifth: a degree-id template that is an ability of its own) isn't reviewed once each of
-  // its degrees is mastered among more choices: the harder lessons' reviews cover it.
-  const outgrown = new Set(
-    content.templates.flatMap((t) => {
-      if (t.kind !== 'degree-id') return [];
-      const p = t.params as DegreeIdParams;
-      return p.skill && p.degrees.every((d) => mastery.get(degreeSkill({ ...p, skill: undefined }, d))?.mastered) ? [p.skill] : [];
-    }),
-  );
-  // Theory skills have no audio review session: they never fall due.
-  const due = content.skills
-    .filter((s) => s.mastery !== 'theory' && !outgrown.has(s.id) && isDue(reviewOf(attempts, s.id, tzOffsetMin, s.mastery), today))
-    .map((s) => s.id);
-  const reviewTemplates = [
-    // The latest lesson with a listening template for the skill: a hum-only lesson (home-hum) is passed over.
-    ...new Set(due.flatMap((id) => [...reviewable].reverse().find((l) => l.skills.includes(id) && l.exercises.some(listening))?.exercises ?? [])),
-  ].filter(listening);
-  const items = reviewTemplates.length ? split(reviewTemplates, REVIEW_SHARE) : [];
-
-  // Same rule as nextLessonId: first lesson with an unmastered skill, else the last one.
-  const next = content.lessons.find((l) => !done(l)) ?? content.lessons.at(-1)!;
-  let newLessonId: string | null = null;
-  if (!done(next)) {
-    // Only a lesson already practised: a new one starts on its own page, with its warm-up.
-    if (!next.exercises.some((t) => practiced.has(t))) newLessonId = next.id;
-    else
-      for (const add of split(next.exercises, SESSION_SIZE - items.reduce((n, i) => n + i.count, 0))) {
-        const same = items.find((i) => i.templateId === add.templateId);
-        if (same) same.count += add.count; // review and new material from one template: one item
-        else items.push(add);
-      }
-  }
-
-  // Everything learnt and nothing due: still a useful session.
-  if (!items.length && !newLessonId)
-    return { items: split([...new Set(content.lessons.filter(learnt).flatMap((l) => l.exercises))].filter(listening), SESSION_SIZE), newLessonId };
-  return { items, newLessonId };
+export function runPlan(lesson: Lesson, kind: RunKind, attempts: AttemptRecord[], content: Content = bundled): PlanItem[] {
+  if (kind !== 'practice') return split(testTemplates(lesson, content), kind === 'test' ? testSize(lesson, content) : CHECK_SIZE);
+  const items = split(lesson.exercises, PRACTICE_SIZE);
+  if (lessonStaged(practiceResults(lesson, attempts))) return items;
+  return items.map((item) => {
+    const { kind, params } = content.templates.find((t) => t.id === item.templateId)!;
+    return 'timbres' in params ? { ...item, pianoOnly: KIND_REGISTRY[kind].skills(params) } : item;
+  });
 }
 
-/** New sounds join as a skill goes well: piano until 10 trials at 80% or better, then every timbre (before mastery, which needs two). */
+/** Skip ahead's staging: a skill's sounds widen as it goes well, piano until 10 trials at 80% or better, then every timbre. */
 export const stagedTimbres = (m: Mastery | undefined, all: Timbre[]): Timbre[] =>
   m && m.trials >= 10 && m.accuracy >= 0.8 ? all : ['piano'];
 
@@ -99,32 +57,34 @@ export function stageTimbres(content: Content, items: PlanItem[], attempts: Atte
 }
 
 /**
- * Staging within a session: once this session's graded answers for a piano-only skill reach 10 at 8 in 10 (as
- * `stagedTimbres` asks of the whole log), its questions from `from` on are drawn again from their seeds with every
- * timbre, so a strong first session can meet mastery's two timbres. The same array when nothing changes.
+ * Staging within a run: a practice round (`earlier`: the lesson's graded practice answers before it) opens every
+ * question from `from` on to every timbre once `lessonStaged` holds over `earlier` and this round's answers; Skip ahead
+ * (no `earlier`) opens a skill once this run has 10 of its answers at 8 in 10. A staged question is drawn again from its
+ * seed (an unstaged one draws the same). The same array when nothing changes.
  */
 export function restage(
   questions: Question[],
   from: number,
   answered: readonly { skillIds: string[]; correct: boolean | null }[],
-  plan: PlanItem[],
   templateFor: (templateId: string) => ExerciseTemplate,
+  earlier?: readonly boolean[],
 ): Question[] {
-  // shortcut: counts this session's answers only, not the log's from before it; a skill near the bar at session start waits for 10 more
+  const graded = answered.filter((a) => a.correct !== null);
+  const lesson = !!earlier && lessonStaged([...earlier, ...graded.map((a) => !!a.correct)]);
+  // shortcut: Skip ahead counts this run's answers only, not the log's from before it; a skill near the bar waits for 10 more
   const tally = new Map<string, { right: number; n: number }>();
-  for (const a of answered) {
-    if (a.correct === null) continue;
+  for (const a of graded) {
     const t = tally.get(a.skillIds[0]!) ?? { right: 0, n: 0 };
     tally.set(a.skillIds[0]!, { right: t.right + (a.correct ? 1 : 0), n: t.n + 1 });
   }
   const ready = (s: string) => {
+    if (earlier) return lesson;
     const t = tally.get(s);
     return !!t && t.n >= 10 && t.right / t.n >= 0.8;
   };
   let changed = false;
   const out = questions.map((q, i) => {
-    const skill = q.skillIds[0]!;
-    if (i < from || q.timbre !== 'piano' || !ready(skill) || !plan.find((p) => p.templateId === q.templateId)?.pianoOnly?.includes(skill)) return q;
+    if (i < from || q.timbre !== 'piano' || !ready(q.skillIds[0]!)) return q;
     const all = generate(templateFor(q.templateId), q.seed);
     if (all.timbre === 'piano') return q;
     changed = true;

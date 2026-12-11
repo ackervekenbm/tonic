@@ -37,7 +37,7 @@ export interface AnswerProps {
   phase: Phase;
   /** Commits the answer. `sounding`: the UI already plays the answer's first feedback note. */
   onAnswer(a: string, sounding?: boolean): void;
-  /** Warm-up only: hear a choice before committing it (then `selected` holds it). */
+  /** A guided practice round only: hear a choice before committing it (then `selected` holds it). */
   onPreview?(a: string): void;
   onReplay(): void;
   onTonic(): void;
@@ -50,8 +50,8 @@ export interface AnswerProps {
   /** Self-graded kinds: play the target; then `revealed` and the grade buttons. */
   onReveal?(): void;
   revealed?: boolean;
-  /** A warm-up question: nothing in it counts. */
-  warmup?: boolean;
+  /** A practice question: nothing in it counts. */
+  practice?: boolean;
 }
 
 export interface Coach {
@@ -70,7 +70,7 @@ export interface Sound {
   feedback(q: Question, answer: string, correct: boolean): NoteEvent[];
   /** The answer a feedback note lights; `index`: the note's place in `feedback` (for kinds whose answers repeat a note); `chosen`: the learner's answer. */
   lit(q: Question, midi: number, index: number, chosen: string): string;
-  /** The note (or notes, e.g. a chord) a warm-up choice previews. Without it the warm-up commits on tap, as scored questions do. */
+  /** The note (or notes, e.g. a chord) a practice round choice previews. Without it the practice round commits on tap, as scored questions do. */
   preview?(q: Question, answer: string): number | NoteEvent[];
 }
 

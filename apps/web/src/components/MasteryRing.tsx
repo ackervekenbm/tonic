@@ -6,7 +6,7 @@ import { useLingui } from '@lingui/react/macro';
 const R = 26;
 const C = 2 * Math.PI * R;
 
-/** A lesson's skills mastered, named (or `label`, for a lesson with none); the ring fills by `progress` (0–1, see `skillProgress`), else by the share mastered. */
+/** A lesson's skills mastered, named (or `label`, for a lesson with none); the ring fills by `progress` (0–1, a lesson's step: see `LessonRing`), else by the share mastered. */
 export function MasteryRing({ mastered, total, progress, label }: { mastered: number; total: number; progress?: number; label?: string }) {
   const { t } = useLingui();
   return (

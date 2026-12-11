@@ -4,12 +4,10 @@
 import { loadContent } from '@tonic/content';
 import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
-import { todayPlan } from '../src/practice/plan';
-import { courseTemplates, isLessonDone, testedOutCourses, testOutTemplates } from '../src/progress/testOut';
-import { nextLessonId } from '../src/progress/useMastery';
+import { courseTemplates, testedOutCourses, testOutTemplates } from '../src/progress/testOut';
 
 const content = loadContent();
-const [c1, c2] = content.courses;
+const [c1] = content.courses;
 const tpl = (courseIdx: number) => content.lessons.find((l) => l.id === content.courses[courseIdx]!.lessons[0])!.exercises[0]!;
 const run = (templates: string[], right: number, id = 'r1'): AttemptRecord[] =>
   templates.map((templateId, i) => ({
@@ -30,8 +28,6 @@ const run = (templates: string[], right: number, id = 'r1'): AttemptRecord[] =>
   }));
 const same = (n: number) => Array<string>(n).fill(tpl(0));
 
-const mastered = (templateId: string, skills: string[]): AttemptRecord[] =>
-  skills.flatMap((sk) => run(Array<string>(20).fill(templateId), 20, 'm').map((a, i) => ({ ...a, id: `${a.id}${sk}`, skillIds: [sk], params: {}, key: ['C:major', 'D:major', 'E:major', 'F:major'][i % 4]!, timbre: i % 2 ? 'piano' : 'synth' })));
 
 describe('testOutTemplates', () => {
   it("Melody's test-out never asks the anchor kinds (tonic-name, anchor hum)", () => {
@@ -65,21 +61,6 @@ describe('Chords & progressions test-out', () => {
     const templates = Array.from({ length: 20 }, (_, i) => asked[i % asked.length]!);
     expect([...testedOutCourses(run(templates, 18))]).toEqual(['chords']);
   });
-
-  it("beat 1 over the band is its own skill: Melody's rhythm.downbeat mastered does not make chords-rhythm done", () => {
-    const lesson = content.lessons.find((l) => l.id === 'chords-rhythm')!;
-    expect(lesson.skills).toEqual(['rhythm.downbeat-band']);
-    const practiced = new Set(['tap-downbeat', 'tap-downbeat-band']);
-    expect(isLessonDone(lesson, new Map([['rhythm.downbeat', { passed: true }]]), new Set(), new Set(), practiced)).toBe(false);
-    expect(isLessonDone(lesson, new Map([['rhythm.downbeat-band', { passed: true }]]), new Set(), new Set(), practiced)).toBe(true);
-  });
-
-  it('pitch anchors: humming the anchor (self-graded, one pitch) is not enough; naming home by ear finishes the lesson', () => {
-    const lesson = content.lessons.find((l) => l.id === 'mel-anchors')!;
-    const practiced = new Set(['anchor-hum', 'tonic-name-all']);
-    expect(isLessonDone(lesson, new Map([['anchor.recall', { passed: true }]]), new Set(), new Set(), practiced)).toBe(false);
-    expect(isLessonDone(lesson, new Map([['anchor.recall', { passed: true }], ['anchor.tonic-name', { passed: true }]]), new Set(), new Set(), practiced)).toBe(true);
-  });
 });
 
 describe('Real songs test-out', () => {
@@ -102,31 +83,4 @@ describe('testedOutCourses', () => {
   it('17/20 fails', () => expect(testedOutCourses(run(same(20), 17)).size).toBe(0));
   it('19 attempts fail', () => expect(testedOutCourses(run(same(19), 19)).size).toBe(0));
   it('a run mixing two courses fails', () => expect(testedOutCourses(run([...same(10), ...Array<string>(10).fill(tpl(1))], 20)).size).toBe(0));
-  it('a failed run (15/20) does not start the first lesson: the plan sends it to its page', () => {
-    const plan = todayPlan(content, run(same(20), 15), 0, 0);
-    expect(plan).toEqual({ items: [], newLessonId: c1!.lessons[0] });
-  });
-  it('skips tested-out lessons for the next lesson and the plan', () => {
-    const out = testedOutCourses(run(same(20), 20));
-    expect(content.courses[0]!.lessons).toContain(nextLessonId(new Map(), new Set(), new Set(), new Set()));
-    const next = nextLessonId(new Map(), new Set(), out, new Set());
-    expect(c1!.lessons).not.toContain(next);
-    expect(c2!.lessons).toContain(next);
-    expect(todayPlan(content, [], 20_000, 0, new Set(), out).newLessonId).toBe(next);
-  });
-  it('adds no new material from a tested-out course, even when its next lesson was practised', () => {
-    const out = run(same(20), 20);
-    const plan = todayPlan(content, out, 20_000, 0, new Set(), testedOutCourses(out));
-    const c1Templates = new Set(c1!.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)!.exercises));
-    expect(plan.items.every((i) => !c1Templates.has(i.templateId))).toBe(true);
-    expect(c1!.lessons).not.toContain(plan.newLessonId);
-  });
-  it('the fallback never reviews a tested-out course', () => {
-    const out = run(same(20), 20);
-    const lessons = c2!.lessons.map((id) => content.lessons.find((l) => l.id === id)!);
-    const log = [...out, ...lessons.flatMap((l) => mastered(l.exercises[0]!, l.skills))];
-    const plan = todayPlan({ ...content, courses: [c1!, c2!] }, log, 20_000 + 30, 0, new Set(), testedOutCourses(out));
-    const c1Templates = new Set(c1!.lessons.flatMap((id) => content.lessons.find((l) => l.id === id)!.exercises));
-    expect(plan.items.some((i) => c1Templates.has(i.templateId))).toBe(false);
-  });
 });

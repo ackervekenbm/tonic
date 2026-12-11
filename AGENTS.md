@@ -24,21 +24,13 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   augmented 4+8; `CHORD_ROMANS[mode]` the numerals true in each mode, which the schema holds chord-id and
   arrangement examples to: major all, minor I IV V vii° ♭VII iv ♭VI i, Mixolydian I ii IV V vi ♭VII iv i, Dorian
   I ii IV V ♭VII i), the seeded RNG, exercise generators
-  (`exercises/degreeId.ts`), the mastery rule (`mastery.ts`: the last 20 answers, 90% right, ear skills in
+  (`exercises/degreeId.ts`), the skill mastery measure (`mastery.ts`, `masteryOf`: the last 20 answers, 90% right, ear skills in
   `MASTERY_KEYS` = 4 keys and 2 timbres, `MasteryClass` `piano` skills (Notes & keyboard's higher or lower and steps,
-  played on piano only) the keys alone, a content test holding every skill to templates that can meet its rule; self-grades weigh 0.5 in accuracy; home or fifth (`home-1-vs-5`) is an ability
-  of its own, `home.1-vs-5` (`HOME_OR_FIFTH`, degree-id's optional `params.skill`: every answer counts for it, no
-  `skillOf`), so the degree skills are only earned among more choices, and its answers logged before as degree 1 or 5
-  (two `params.degrees`, no `skill`) count for it and never for a degree skill (`skillsOf` in `counts`); `todayPlan`
-  stops reviewing it once degrees 1 and 5 are mastered (a stepping stone); that window rule is `passed`, and `mastered` also needs the skill's answers, all of them, on
-  `MASTERY_DAYS` (3) local days, any, not in a row (`days`, by `localDay`, now in `mastery.ts`); no cut-off dates: a rule
-  change applies to every answer at once (beta); a lesson is done (`isLessonDone`, the next lesson opens)
-  on `passed`, while Learn's "Mastered", the full ring, Today's ability lines and the summary's Mastered badge wait for
-  `mastered` (Learn: "Passed · practised on n of 3 days to master it", then "· practise it today" or, once answered today, "· next one tomorrow"; the summary: `components/MasteryChecklist.tsx`, every
-  condition at once (20 answers, 9 in 10 right, for ear skills 4 keys and 2 instruments (`piano` skills the keys only), 3 days), each ticked or
-  "n so far", with one hint on the first still to do, e.g. "Your next session brings in other instruments" when staging
-  will); Today's next line counts both, "n of 20 answers, n of 3 days", over a line saying what mastered takes, keys and
-  instruments included for an ear skill), the review schedule (`review.ts`, starting the day after a pass), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), the week's days (`week.ts`), full-band loops
+  played on piano only) the keys alone, `passed`, and `mastered` also on `MASTERY_DAYS` (3) local days; self-grades weigh 0.5 in accuracy; a content test holds every skill
+  to templates that can meet its rule). It is no longer a lesson's progress (see `lessonProgress.ts` in the web app):
+  skills stay internal, for choosing questions and staging instruments, and for the later weak-spots view (#167). Home or fifth
+  (`home-1-vs-5`) is a skill of its own, `home.1-vs-5` (`HOME_OR_FIFTH`, degree-id's optional `params.skill`: every answer counts for it, no
+  `skillOf`), and its answers logged before as degree 1 or 5 (two `params.degrees`, no `skill`) count for it and never for a degree skill (`skillsOf` in `counts`)), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), the week's days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots placed from home's bass (`loopBassHome`: the highest home at or below both
   home − 12 and MIDI 54, so 40–51 for homes in 52–75) at their nearest −7…+4 half steps (`BASS_SPAN`: IV, V, ♭VI, vi,
@@ -94,10 +86,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   phrase mode-id against the parent), `modes-which` (phrase mode-id with all four)
   and last the song-lab card. `modeSkill` gives one skill per taught pair:
   `mode.major-minor`, `mode.mixolydian` (major vs Mixolydian), `mode.dorian`
-  (minor vs Dorian), any other set `mode.modal`. Today reads a mode lesson as
-  "hear degrees 1, 5, and ♭7 in Mixolydian, and tell major from Mixolydian"; a line
-  leaves out abilities an earlier lesson's line already gave (the borrowed lesson
-  doesn't repeat I, IV and V).
+  (minor vs Dorian), any other set `mode.modal`.
   `chords.ts` (Chords & progressions): `chords-quality` (triad-quality major/minor,
   then all four, taught with `{ triad: { root, quality } }` examples), `chords-diatonic`
   (the `diatonic-chords` figure; chord-id I IV V vi, then with ii; iii and vii°
@@ -116,7 +105,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   parallel = same home, different notes, verify by humming home over the drone; the `check-analyser` card).
   `loadContent` merges the course files in learning order: `notes-keyboard.ts`
   (note names, sharps and flats, higher/lower, half and whole steps), then
-  `finding-home.ts`. Lesson order is the order `nextLessonId` walks. Lesson
+  `finding-home.ts`. Lesson order is the order `nextLesson` walks. Lesson
   examples play a cadence, degrees after a cadence (a rising line, so a 1 after
   7 is home an octave up; `voice: 'bass'` from the bass home, MIDI 40–51, as degree-id plays it), `chords` (any of
   `ROMANS`, each on its own after a cadence, its numeral lit as `romanLabel`), or fixed `notes`
@@ -157,45 +146,61 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `apps/web` — React + Vite, TanStack Router, Lingui (`pnpm --filter @tonic/web
   extract` after changing UI text; `--clean` drops messages no longer in the code; the catalog keeps each message's files but no line numbers, `lineNumbers: false` in
   `lingui.config.ts`, so it only changes when messages do), Tailwind tokens. Attempts are written to a
-  per-user IndexedDB log first and synced to the API (`src/sync/`; records the server rejects on their own are set aside, `synced: 2`, and counted in Profile → Account); mastery is
-  computed on the device from that log (`src/progress/useMastery.ts`). Profile shows progress from the same log (practised skills only, folded by course, rings by `skillProgress` in `useMastery.ts`; `src/progress/history.ts`: practice calendar (`components/PracticeCalendar.tsx`: from the week of the first answer, 4 to 12 weeks, fixed-size
+  per-user IndexedDB log first and synced to the API (`src/sync/`; records the server rejects on their own are set aside, `synced: 2`, and counted in Profile → Account); progress is
+  computed on the device from that log (`src/progress/useProgress.ts`). Profile shows it from the same log (every lesson per course, folded, with Learn's ring and status line from `components/LessonStatus.tsx`; no skill rings; `src/progress/history.ts`: practice calendar (`components/PracticeCalendar.tsx`: from the week of the first answer, 4 to 12 weeks, fixed-size
   cells with month and Mon/Wed/Fri cues, each day's count its tooltip, one picture for assistive tech described by
   "Practised on n days in the last w weeks."), weekly accuracy; Sign out next to the email; Account; Credits) and links to Settings, a route of its own (`/profile/settings`, `routes/settings.tsx`, so the avatar and Profile stay active there; Account stays on Profile with the email and Sign out, as it is about who is signed in, while Settings are this device's: note names, appearance, anchor, tap calibration) with device settings in localStorage (`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). Profile → Account has Change password (current and new, `authClient.changePassword` with `revokeOtherSessions`, rate limited to 5 a minute) and lists, adds and removes passkeys, and `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`, both only when the browser has `PublicKeyCredential`). Before the first question with sound on a device the full `SoundGate` shows `components/AudioCheck.tsx` (a C-major chord, "Did you hear a chord?"); "Yes" sets the flag, `lib/audioCheck.ts`, key `tonic.audioChecked`. Silent kinds (`isSilent` in `usePracticeSession.ts`: note-name, key-signature) skip the gate and the check; their `answer()` (a tap or a key) unlocks sound for the feedback. Tap calibration, `components/TapCalibration.tsx` (12 clicks at 90 bpm, tap area or Space, scored from the 5th: a tap counts within −50…+400 ms of its click (of two, the one nearest it), the offset is the median, needs 6 hits), is asked only where rhythm needs it: `rhythm-beat`'s calibration page and `TapAnswer` on a device with no offset. The offset is `lib/tapOffset.ts` (`getTapOffset`/`setTapOffset`, key `tonic.tapOffsetMs`, per device), also set from Settings → Audio → Calibrate taps. Wherever an offset exists the app says "Calibrated for this device" with Recalibrate, never the raw ms (the calibration's own result names how far before or after the click). `src/progress/seen.ts` tracks lessons seen
-  per user (localStorage, or already practised); unseen lessons open the lesson
-  page first, and warm-up answers are never logged. A warm-up finished or skipped is remembered per user
-  (`warmedUpLessons`, key `tonic.warmedUp.<userId>`, same module); a warm-up left midway resumes at its question (`warmUpAt`/`setWarmUpAt`, key `tonic.warmUpAt.<userId>`, `{ lessonId: index }`, cleared by `markWarmedUp` or when the lesson was practised before; an answered question saves the next index; `usePracticeSession`'s `startAt`, its first question with the cadence); "Skip warm-up" shows (under the header, which still says
-  "Warm-up · doesn't count") only when each of the lesson's templates has the same guided first question as one
-  practised before (`guide` in `routes/practice.tsx`, cached per template: the `COACH` first lines of a question
-  generated from it; ids in the log that aren't content templates, like `song-find-key`, are ignored). Learn folds courses (the next lesson's open, `n of m done`), each lesson card one link
-  to its page with an h3 title, the next lesson marked "Up next" (none once every lesson is done), rings filled by `skillProgress`, its status
-  "Not started" (ring empty) until one of its own templates has an answer, test-outs included, then "Practised" (with
-  "n% right recently" from 5 answers) or, once `isLessonDone`, "Mastered"; a done lesson's ring is full (tested-out
-  ones too); the ring is named "n of m abilities mastered", or "Read" / "Not read yet" for a theory-only lesson. A session summary
-  says per skill how close it is to mastery and offers the next lesson (once this one is done), Practise again and
-  Review the lesson side by side (Review the lesson first and primary when under half the session's graded answers were right), so an iPhone 13 shows every action (from Today: the plan's next lesson or Practise
-  again); under the skills it says how many questions Practise again asks when that differs from this session, and, when a wrong pick in
-  the session counted as a miss for another of its skills (mastery's `counts`), says so; `buildQuestions` never asks the same
-  question twice in a row (`sameQuestion`). A failed test-out lists the lessons its misses came from. A course can be skipped by a test-out ("Skip ahead" in the UI: Learn's button, Today's "Already know …? Skip ahead",
+  per user (localStorage, or the lesson has a run of its own); unseen lessons open the lesson
+  page first. **A lesson's progress** (`src/progress/lessonProgress.ts`): learn (the pages) → practice → test → re-tests →
+  mastered. Every answer carries `params` `run` (one id per run), `runKind` (`practice`, `test`, `retest`, `review`),
+  `lesson` and `runSize`; `runsOf` groups them (a run is `complete` at its size; passed at 9 in 10 of its graded answers,
+  never a practice run) and `lessonProgress` walks a lesson's runs to a `step` (`not-started`, `practising`, `passed`,
+  `mastered`, `done`) with `recent`, `ready`, `retestsDone`, `due` and `nextDay`; answers without run tags count for
+  nothing (progress restarted when this shipped). `useProgress()` (`progress/useProgress.ts`) gives
+  `{ lessons, runs, attempts, today, loaded }`, recomputed at local midnight and when the app returns to the foreground
+  (one timer and listener, `today`; `loaded` waits for the first pull). Practice (`/practice/$lessonId`, `PracticeRun`
+  in `routes/practice.tsx`): rounds of `PRACTICE_SIZE` = 10 questions that never count, never a pass; the first round
+  (no complete practice run yet) is guided, with coach lines and a tap that previews instead of answering, a later one
+  not; its summary offers Take the test (primary once `ready`: the last 10 graded practice answers 9 in 10, and where
+  the test plays other instruments, one of them among them; "Take the test anyway" before) and Practise again. Practice
+  stages instruments per lesson (`runPlan`, `lessonStaged`, `restage` in `practice/plan.ts`): a round plays piano until
+  the lesson's last 10 graded practice answers have 8 right, then every timbre each template offers (piano-only templates
+  stay on piano), so a lesson's first round is piano only and a strong one brings the others into the next; within a
+  round `restage` draws the remaining questions again from their seeds once that rule holds over the earlier answers
+  and this round's together (`earlier`, fixed when the round starts). `stageTimbres`/`stagedTimbres` (per skill, from
+  the whole log, and `restage` without `earlier`) are Skip ahead's staging. A round's guidance and staging, and a
+  check's kind, follow the log until the run's first answer (a pull may land after `loaded`), then hold
+  (`PracticeRun`'s `onAnswer`). The lesson page's actions follow `lessonProgress`: "Take the re-test" / "Take the
+  review" first when `due`; before the pass "Take the test" (first with "Ready for the test? …" once `ready`, else next
+  to Start practice); after the pass, or for a hum-only lesson, Start practice only. A lesson whose course was skipped
+  ahead counts as seen for Practice and its checks (`isLessonSeen`). A passed test says "Next lesson open: <title>."
+  and "Re-test from tomorrow."; the ✕ is named "End practice", "End test", "End re-test" or "End review". A test
+  (`/test/$lessonId`, `routes/check.tsx`, `runPlan` in `plan.ts`): `testSize` = 20 questions of the lesson's graded
+  templates, or fewer where those ask fewer (dictation, tap-beat and cadences: 10); self-graded hum is left out; every
+  instrument; keys spread (`spreadKeys`: at least 4 distinct, none twice in a row); 9 in 10 passes and opens the next
+  lesson, a miss never locks anything (Practise, or Try again). Then two re-tests of `CHECK_SIZE` = 10 questions
+  (`RETEST_GAPS` 1 then 3 days: from the next day, then 3 days after the first re-test's pass; 9 of 10): the lesson is
+  mastered, and reviews follow at `REVIEW_GAPS` 14, 30 then every 60 days; a missed re-test or review comes back the next
+  day. A passed lesson with nothing due shows "Passed. Re-test opens on <weekday>." instead of a test that wouldn't count
+  (`NothingDue`). A hum-only lesson (nothing graded) is done after one complete practice round; a theory-only lesson, once
+  read (seen); a course tested out marks its lessons passed that day. `isPassed` (step passed, mastered or done) is what
+  opens the next lesson (`nextLesson`: the first not passed). Learn folds courses (the next lesson's open, `n of m done`), each lesson card one link
+  to its page with an h3 title, the next lesson marked "Up next" (none once every lesson is passed), a ring and a status
+  line from `components/LessonStatus.tsx` (`LessonRing`, `LessonStatusLine`, shared with Profile): "Not started", "Practising
+  · n of your last 10 right", "Passed · re-test from tomorrow" / "· re-test due" / "· n of 2 re-tests done · next on <day>",
+  "Mastered" (· review due), "Done" (hum-only); a theory-only lesson says "Read" / "Not read yet", ring and line alike. A failed test-out lists the lessons its misses came from. A course can be skipped by a test-out ("Skip ahead" in the UI: Learn's button, Today's "Already know …? Skip ahead",
   "Skipped ahead" on a passed course; code, route and `params.testOut` keep the old name)
   (route `/test-out/$courseId`, full-screen like the player, linked from Learn, and from Today once the learner practises a later course):
   20 questions whose attempts share one `params.testOut` id; `src/progress/testOut.ts` derives the
-  tested-out courses (90% right) from the attempts log, and their lessons count as done. Test-out
-  attempts count for mastery but never make a lesson seen or started (`practicedTemplates`). Today opens with a greeting by first name for the time of day on the device's clock (`greeting` in `routes/today.tsx`: "Up late, Bram?" 0–5 h, then good morning 5–12 h, afternoon 12–18 h, evening 18–24 h; "Good morning." without a name), where a "Today" label used to be. Until the learner's first answer is logged (`attempts` empty), Today is a welcome instead: "Welcome to Tonic.", two lines on what Tonic teaches and how a lesson goes (explanation, a warm-up that doesn't count, practice), "First lesson: <title>" and one button, "Start the first lesson" (its page) or, once seen, "Continue the first lesson"; no week line or next-skill line yet. Otherwise Today's one start label is "Start practice" (an unread lesson opens its page first); its week line says "Practised n days this week" (no weekly target: gamification, if any, comes later), and its secondary links are 44 px targets. Today's plan (due reviews plus the next lesson) is
-  built in `src/practice/plan.ts` and played at the `/session` route. `stageTimbres`
-  (also in `plan.ts`) stages sounds per question, from the attempts at session
-  start (warm-ups too): a question plays piano only while its asked degree's
-  skill has under 10 trials or is under 80%, otherwise any of the template's
-  timbres (before mastery, which needs two). A skill that drops under 80% goes
-  back to piano. Within a session `restage` (also `plan.ts`, called on each next question) draws a piano-only skill's
-  remaining questions again from their seeds on every timbre once the session has 10 of its graded answers at 8 in 10,
-  so a strong first session can meet mastery's two timbres.
+  tested-out courses (90% right) from the attempts log, and their lessons count as passed. Test-out
+  answers carry no run tags, so they never start a lesson. Today opens with a greeting by first name for the time of day on the device's clock (`greeting` in `routes/today.tsx`: "Up late, Bram?" 0–5 h, then good morning 5–12 h, afternoon 12–18 h, evening 18–24 h; "Good morning." without a name), where a "Today" label used to be. Until the learner's first answer is logged (`attempts` empty), Today is a welcome instead: "Welcome to Tonic.", two lines on what Tonic teaches and how a lesson goes (explanation, practice rounds that don't count, a test), "First lesson: <title>" and one button, "Start the first lesson" (its page) or, once seen, "Continue the first lesson"; no week line yet. Otherwise Today is `todayList` (`lessonProgress.ts`): up to 2 due re-tests or reviews, oldest first ("Re-test: <title> · 10 questions", each a link to `/test/$lessonId`), then one primary button for the next lesson's next step, "Read: <title>" (unread), "Practise: <title>" or "Take the test: <title>" (once `ready`); its week line says "Practised n days this week" (no weekly target: gamification, if any, comes later), and its secondary links are 44 px targets.
   The logo (a ringing tuning fork) is `scripts/icon.svg`; `node scripts/icons.mjs` renders it to
   `public/favicon.svg` (also the `Wordmark`'s mark), the PWA icons and `icons/apple-touch-icon.png`, and
   `scripts/banner.html` to the README's `docs/banner.png`; the outputs are committed.
   An installable PWA (`vite-plugin-pwa` in `vite.config.ts`, off in `vite dev`):
   the service worker precaches the app shell, caches `/samples/` on first play
   and never caches `/api`. `src/lib/persist.ts` asks once per device for
-  persistent storage when the first scored session reaches its summary. After the warm-up comes the full session (each template's `questionCount`), never a shorter one: a first session must be able to pass a skill, and "Warm-up done. Next: n questions that count." says its length.
+  persistent storage when the first run (a practice round or a check) reaches its summary.
   After a deploy, `src/lib/staleBuild.ts` reloads once when a lazy chunk of
   the running build is gone (`vite:preloadError`). Offline (the browser says so, or the last sync request failed:
   `useSync` returns `{ pulled, offline }`), the shell header shows a calm "Offline" chip with the count of unsynced
@@ -289,7 +294,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   stamp (a clamped clock). Offline, pushes wait for the next open; a 401 fires `tonic:unauthorized`, which the shell signs out on.
   `components/Keyboard.tsx` is the on-screen piano (names, degrees, lit and marked keys; a pressed key outlined in the accent for `NOW_DURATION`, the engine's `playNow` length, and a 10 ms `navigator.vibrate` where the browser has it, so not on iOS; at least 2.5rem a white key, so one octave fits a phone without scrolling; real piano colours, `--color-key-white`/`--color-key-black`, in both themes; its own stacking context, so keys never cover the tab bar; a lit white key is outlined below the black keys only; it centres the marked or `scrollTo` key by setting its own scroller's `scrollLeft`, never `scrollIntoView`, which also scrolled the player overlay, and `contain-inline-size` keeps its keys from widening a grid it sits in; read-only, the marked key is named by its place among the black keys, "Marked key: white, between the two black keys", never its letter). A keyboard wider than its column (C3–B4 on a phone) shows a small chevron chip at the edge where keys are cut off (`data-edge`, no mask; below the black keys and above
   the names, a tap scrolls that way without taking focus from a key; on its scroller
-  `data-fade`, kept current on scroll, by a `ResizeObserver` and when `from`/`to` change), and `label` names its key group where a page has two (the Song lab's "Drone note" and "Home"). Lesson examples and keyboard figures need no sound pill: an example's Play unlocks audio and plays once the sounds are in (showing "Loading sounds…"; a later Play or leaving the page cancels it), then reads Stop, outlined in the accent, until the sound has died away (`playExample`'s `onEnd`), and any tap on the page unlocks it (pointerdown and click). No page keeps a sound pill: `AnchorPicker` unlocks on any tap and its Play waits for the unlock, and `TapCalibration`'s Start unlocks audio and schedules the clicks only if the engine is then `ready` ("Loading sounds…" meanwhile, Start still tappable, since `unlock()` is safe to repeat); an unlock that leaves the context interrupted, or sound leaving `ready` mid-run (which stops the run), shows "Sound paused — tap Start again". The ♭ ♮ ♯ glyphs, which Inter lacks, come from a Noto Music subset (`public/fonts/noto-music-accidentals.woff2`, OFL, `NotoMusic-OFL.txt`) by `unicode-range` in the sans stack, scaled 125%, with no weight range so bold text synthesises a bold one. The player handles Enter/Space (check), Space (Replay), T (Play tonic) and Enter in the feedback (continue) once in `Player`, ahead of the answer UIs' own keys, and `PracticeRun` takes Esc as ✕ (not from a text field, an open dialog or a key already handled); the continue line says "Tap anywhere to continue" on touch and "Click anywhere or press Enter to continue" on a fine pointer, and the feedback heading's icon is inline, so a wrapped heading keeps it by its first words. The player is a full-height column on a phone (only the prompt scrolls; Replay, the pad and Check stay in view) and a fixed-height prompt above the pad from `sm` up; feedback's badge shows the right degree, the right button gets the accent outline and a wrong pick loses its fill but keeps full-strength text ("✕ Your answer", under the icon when three buttons share a phone row), the rest fade; in a warm-up Check turns primary once something is selected and Enter or Space checks; keys are shown next to the controls on a fine pointer.
+  `data-fade`, kept current on scroll, by a `ResizeObserver` and when `from`/`to` change), and `label` names its key group where a page has two (the Song lab's "Drone note" and "Home"). Lesson examples and keyboard figures need no sound pill: an example's Play unlocks audio and plays once the sounds are in (showing "Loading sounds…"; a later Play or leaving the page cancels it), then reads Stop, outlined in the accent, until the sound has died away (`playExample`'s `onEnd`), and any tap on the page unlocks it (pointerdown and click). No page keeps a sound pill: `AnchorPicker` unlocks on any tap and its Play waits for the unlock, and `TapCalibration`'s Start unlocks audio and schedules the clicks only if the engine is then `ready` ("Loading sounds…" meanwhile, Start still tappable, since `unlock()` is safe to repeat); an unlock that leaves the context interrupted, or sound leaving `ready` mid-run (which stops the run), shows "Sound paused — tap Start again". The ♭ ♮ ♯ glyphs, which Inter lacks, come from a Noto Music subset (`public/fonts/noto-music-accidentals.woff2`, OFL, `NotoMusic-OFL.txt`) by `unicode-range` in the sans stack, scaled 125%, with no weight range so bold text synthesises a bold one. The player handles Enter/Space (check), Space (Replay), T (Play tonic) and Enter in the feedback (continue) once in `Player`, ahead of the answer UIs' own keys, and `PracticeRun` takes Esc as ✕ (not from a text field, an open dialog or a key already handled); the continue line says "Tap anywhere to continue" on touch and "Click anywhere or press Enter to continue" on a fine pointer, and the feedback heading's icon is inline, so a wrapped heading keeps it by its first words. The player is a full-height column on a phone (only the prompt scrolls; Replay, the pad and Check stay in view) and a fixed-height prompt above the pad from `sm` up; feedback's badge shows the right degree, the right button gets the accent outline and a wrong pick loses its fill but keeps full-strength text ("✕ Your answer", under the icon when three buttons share a phone row), the rest fade; in the guided first practice round Check turns primary once something is selected and Enter or Space checks; keys are shown next to the controls on a fine pointer.
   Modes: a degree a mode lowers shows its flat (`degreeLabel`: ♭3, ♭6, ♭7) in
   its number's colour (`--degree-<n>`) and is said "flat 3" (`lib/degree.ts`
   `degreeName`, translated; `skillDegree` for `degree.3.minor`; the player renders its coach and feedback lines through `components/Spoken.tsx`, which hides the ♭ glyph from screen readers and says "flat 3"). `DegreeBadge`
@@ -322,14 +327,14 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `deceptive` V–vi) or `borrowed` (`mixo-vamp`, `minor-iv`, `aeolian-climb`), every choice of a set four chords; a
   random major key (generator v2: home E3–D♯4, 52–75, as modulation) and a bpm from `bpm`, then the engine's `arrangement` in `style` with no melody (loops twice), all in
   the prompt with no cadence first, the drums the same whatever the answer; skills `progression.<id>`, `cadence.<type>`;
-  buttons show the numerals joined by en dashes (each numeral padded evenly, so "I–V" has even gaps) and a name, keys 1–n, and in the warm-up a tap plays that progression
+  buttons show the numerals joined by en dashes (each numeral padded evenly, so "I–V" has even gaps) and a name, keys 1–n, and in the guided round a tap plays that progression
   ("Play"); feedback plays the chosen one then the right one, lighting each numeral by place), `modulation`
   (`exercises/modulation.ts`: `moves` of `up-half`, `up-whole`, `to-relative-minor`, `up-fourth`; a random major key
   (home E3–D♯4) and a bpm from `bpm`, then four bars of I–IV–V–I in it and, a direct change with no pivot chord, four
   bars of the new key's I–IV–V7–I (its V with the ♭7 added, the new key's 4, so up a fourth is not heard as IV of the old key; `MODULATION_RANGE`; `modulationTarget`: +1, +2, +5 half steps major, or −3 minor, so i–iv–V–i), the
   same band, seed and length whatever the move, no melody, all in the prompt; the answer is the move, skills
   `modulation.<move>`, in test-outs; buttons Up a half step / Up a whole step / To the relative minor / Up a fourth,
-  keys 1–n, a warm-up tap plays that move (its "Play" hint gone once answered, as in progression-id); Play tonic plays the first home; the
+  keys 1–n, a practice tap plays that move (its "Play" hint gone once answered, as in progression-id); Play tonic plays the first home; the
   feedback names the move mid-sentence ("it was up a fourth") and both keys ("From C major to F major", `modulationNames`: the new key on the letter
   the interval reaches, F major up a whole step G major, B up a whole step C♯ major, up to seven sharps or flats; past that the first key
   takes its other name, F♯ up a whole step is "G♭ major to A♭ major"; a half step keeps to six at most, else each key keeps its usual
@@ -382,7 +387,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   is coached in place, "steady but about 0.2 s late", with Recalibrate there (the calibration inline, then "Calibrated for
   this device"). The heading reads "Your answer: ✓ Correct". It offers Practise again: a practice
   take of the same groove (the tap area at full width), never answered, so a question keeps one logged answer (a scored question says so next to
-  the button; the warm-up's header already does), then shown as "Practice take: that would pass. …" or "…: not a pass
+  the button; a practice round's header already says nothing counts), then shown as "Practice take: that would pass. …" or "…: not a pass
   yet. …". While it (or a calibration) runs it marks itself `data-busy`, and the player ignores continue and hides its line (`group-has-[[data-busy]]/player`). Targets `beat`,
   `downbeat` (beat 1 from bar 2) and `phrase-end` (each phrase's last note),
   skills `rhythm.<target>`; `testOut: false`, as timing needs a calibrated
@@ -394,26 +399,21 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   the mode's own move, I–IV–V–I (minor i–iv–V–i), Mixolydian I–♭VII–IV–I, Dorian i–IV–i–IV, all with the same timing, Mixolydian with its own melody 1-3-5-3 4-♭7-4-2 6-4-1-4 3-2-♭7-1 (`triad`'s qualities, chords and melody on the question's timbre, the melody 1-3-5-3 4-6-4-6
   5-2-5-2 3-2-7-1; not in content yet), all of it in the prompt so it always
   plays; the answer is the mode, buttons Major/Minor/Mixolydian/Dorian on M/N/X/D; skill `mode.major-minor` for
-  exactly those two, else `mode.modal`; feedback plays it in the chosen mode, then the right one; the coach cue is the ♭7 for major vs Mixolydian, the 6 for minor vs Dorian, else the third; Today names
-  skills that aren't degrees by their content title). A `hum` template with `anchor: true` hums the
-  anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory, so easily mastered: `mel-anchors` is done
-  only once `anchor.tonic-name`, auto-graded in every key, is mastered too).
+  exactly those two, else `mode.modal`; feedback plays it in the chosen mode, then the right one; the coach cue is the ♭7 for major vs Mixolydian, the 6 for minor vs Dorian, else the third). A `hum` template with `anchor: true` hums the
+  anchor itself (no cadence, key `-`, piano; skill `anchor.recall`, theory); `mel-anchors`' test asks only `tonic-name`, auto-graded in every key.
   The learner's anchor is `src/lib/anchor.ts` (per user `tonic.anchor.<userId>`,
   `{ midi, label }`, default A4 = 69), chosen on the `anchor-picker` lesson page
   (`components/AnchorPicker.tsx`, also in Settings);
   `usePracticeSession` writes it into those templates' params as `anchorMidi`
   when it builds the questions, so the log records which anchor was asked. An
   example `{ degrees, anchor: true }` plays the anchor after the degrees. A kind with `selfGraded: true` has `grade` return null,
-  its prompt waits for `reveal()` in the hook, and test-outs and reviews
-  (`plan.ts`) leave it out. Lessons share skills (hum, melody), so a lesson with
-  exercises is done only when its skills are mastered and one of its own
-  templates was practised for real, not in a test-out (`isLessonDone`). `components/CircleOfFifths.tsx` draws the
+  its prompt waits for `reveal()` in the hook, and test-outs, tests and re-tests
+  (`testTemplates`) leave it out. `components/CircleOfFifths.tsx` draws the
   `circle-of-fifths` lesson figure. The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
-  content schema, then give it an `ANSWER_UI` and a `COACH` entry. Skills with
-  `mastery: 'theory'` never fall due for review; a lesson without skills is
-  done once seen.
-- `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`), a Finding home degree question
+  content schema, then give it an `ANSWER_UI` and a `COACH` entry. A lesson without
+  exercises is done once seen.
+- `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`: the first lesson's pages, a guided practice round of 10, its test of 20, "Passed" and the next lesson, then sync and re-login), a Finding home degree question
   (`degree.spec.ts`: cadence, pad preview, keys outside the choices ignored, Enter checks; `sound.ts` records the
   piano notes the page starts),
   an invite link setting a password once, then Change password (`password.spec.ts`: global setup creates its user
@@ -460,11 +460,10 @@ scripts/check-headers.mjs --fix` adds it (files are checked once `git add`ed).
 
 - **Teach before testing.** A learner meets a lesson's theory pages before its
   exercises, and is never dropped into an exercise type nobody explained. New
-  exercise types come with an intro, a guided first question and an unscored
-  warm-up.
+  exercise types come with an intro and a guided first practice round (unscored).
 - Every control in the exercise player must make sense to a first-time user
   (Replay plays the whole question; Play tonic plays home).
-- Progress is described as abilities, never XP or streak pressure.
+- Progress is described per lesson (practising, passed, mastered), never as XP or streak pressure.
 
 ## Working docs stay out of the repo
 

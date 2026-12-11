@@ -5,7 +5,7 @@ import { romanLabel, type ChordIdQuestion } from '@tonic/engine';
 import { Choices } from '../Choices';
 import type { AnswerProps } from '../registry';
 
-/** The template's numerals, as they sound in its mode (♭VII, vii°, minor's i). With `onPreview` (warm-up) a tap previews and selects; Check commits. */
+/** The template's numerals, as they sound in its mode (♭VII, vii°, minor's i). With `onPreview` (practice round) a tap previews and selects; Check commits. */
 export function ChordAnswer({ q, phase, onAnswer, onPreview, onReplay, selected, chosen }: AnswerProps) {
   return (
     <Choices

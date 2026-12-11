@@ -2,16 +2,13 @@
 // All rights reserved.
 
 import { loadContent, type Content } from '@tonic/content';
-import { KIND_REGISTRY, type Mastery } from '@tonic/engine';
+import { KIND_REGISTRY } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 
 export const TEST_OUT_SIZE = 20;
 export const TEST_OUT_PASS = 0.9;
 
 const bundled = loadContent();
-
-/** Templates practised for real: a test-out run doesn't start a lesson, so its theory still comes first. */
-export const practicedTemplates = (attempts: AttemptRecord[]) => new Set(attempts.filter((a) => typeof a.params?.testOut !== 'string').map((a) => a.templateId));
 
 /** A course's exercise templates, in lesson order, each once. */
 export const courseTemplates = (courseId: string, content: Content = bundled): string[] => [
@@ -42,22 +39,4 @@ export function testedOutCourses(attempts: AttemptRecord[], content: Content = b
     if (graded.filter((a) => a.correct).length / graded.length >= TEST_OUT_PASS) out.add(course);
   }
   return out;
-}
-
-/**
- * Done: every skill passed (mastery's window rule; the "Mastered" label also waits for the days; no skills: seen), or its course tested out. Lessons share skills (hum, melody), so a lesson
- * with exercises also needs one of its own practised for real (`practiced`: `practicedTemplates`).
- */
-export function isLessonDone(
-  lesson: { id: string; skills: string[]; exercises: string[] },
-  mastery: Map<string, Pick<Mastery, 'passed'>>,
-  seen: Set<string>,
-  testedOut: Set<string>,
-  practiced: Set<string>,
-  content: Content = bundled,
-): boolean {
-  const course = content.courses.find((c) => c.lessons.includes(lesson.id));
-  if (course && testedOut.has(course.id)) return true;
-  if (!lesson.skills.length) return seen.has(lesson.id);
-  return lesson.skills.every((s) => mastery.get(s)?.passed === true) && (!lesson.exercises.length || lesson.exercises.some((t) => practiced.has(t)));
 }

@@ -38,7 +38,7 @@ const lessonRoute = createRoute({ ...child, path: '/learn/$lessonId' }).lazy(() 
 const practiceRoute = createRoute({ ...child, path: '/practice/$lessonId' }).lazy(() =>
   import('./routes/practice').then((m) => m.Route),
 );
-const sessionRoute = createRoute({ ...child, path: '/session' }).lazy(() => import('./routes/session').then((m) => m.Route));
+const checkRoute = createRoute({ ...child, path: '/test/$lessonId' }).lazy(() => import('./routes/check').then((m) => m.Route));
 const testOutRoute = createRoute({ ...child, path: '/test-out/$courseId' }).lazy(() => import('./routes/testout').then((m) => m.Route));
 const songLabRoute = createRoute({ ...child, path: '/song-lab' }).lazy(() => import('./routes/songlab').then((m) => m.Route));
 const songRoute = createRoute({ ...child, path: '/song-lab/$fingerprint' }).lazy(() => import('./routes/song').then((m) => m.Route));
@@ -54,7 +54,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   setPasswordRoute,
   ...devRoutes,
-  appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, sessionRoute, testOutRoute, songLabRoute, songRoute, profileRoute, settingsRoute]),
+  appRoute.addChildren([todayRoute, learnRoute, lessonRoute, practiceRoute, checkRoute, testOutRoute, songLabRoute, songRoute, profileRoute, settingsRoute]),
 ]);
 
 export const createAppRouter = () =>
