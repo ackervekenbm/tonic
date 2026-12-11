@@ -52,6 +52,12 @@ describe('masteryOf', () => {
     expect(masteryOf(a, 'notes.naturals', 'theory').mastered).toBe(true);
     expect(masteryOf(a, 'notes.naturals').mastered).toBe(false);
   });
+  it('piano class: keys count, a second instrument doesn\'t', () => {
+    const piano = run(20, () => ({ timbre: 'piano' }));
+    expect(masteryOf(piano, 's', 'piano').passed).toBe(true);
+    expect(masteryOf(piano, 's', 'ear').passed).toBe(false);
+    expect(masteryOf(run(20, () => ({ timbre: 'piano', key: 'C:major' })), 's', 'piano').passed).toBe(false);
+  });
   it('20 correct, 4 keys x 2 timbres', () =>
     expect(masteryOf(run(20), 's')).toMatchObject({ mastered: true, accuracy: 1, trials: 20 }));
   it('19 attempts not mastered', () => expect(masteryOf(run(19), 's').mastered).toBe(false));

@@ -235,8 +235,10 @@ describe('timbre staging', () => {
     expect(stagedTimbres(at(10, 0.8), [...ALL])).toEqual([...ALL]);
   });
 
-  it('templates offer all four timbres', () =>
-    content.templates.forEach((t) => 'timbres' in t.params && expect(t.params.timbres).toEqual([...ALL])));
+  it('templates offer all four timbres, but the keyboard course plays piano only', () =>
+    all.templates.forEach(
+      (t) => 'timbres' in t.params && expect(t.params.timbres, t.id).toEqual(['compare-wide', 'compare-close', 'step-size'].includes(t.id) ? ['piano'] : [...ALL]),
+    ));
 
   it('a new skill: only piano', () =>
     heard(stageTimbres(content, [{ templateId: 'deg-1-5-major', count: 20 }], []), 'deg-1-5-major').forEach((t) => expect(t).toEqual(new Set(['piano']))));

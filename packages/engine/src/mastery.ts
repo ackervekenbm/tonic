@@ -23,6 +23,8 @@ export const MASTERY_KEYS = 4;
 const WINDOW = 20;
 /** Mastery is shown over time: a skill needs answers on this many different days, not one long sitting. */
 export const MASTERY_DAYS = 3;
+/** `ear`: keys and 2 instruments count; `piano`: an ear skill heard on piano only (the keyboard course), keys count; `theory`: neither. */
+export type MasteryClass = 'ear' | 'piano' | 'theory';
 const DEGREE_SKILL = /^degree\.[1-7]\.major$/;
 
 // A wrong degree-id answer "d" is also a miss for degree d, so pressing one degree every time can't master it.
@@ -62,12 +64,12 @@ export function weightedAccuracy(list: readonly AttemptRecord[]): number {
 
 /**
  * Passed: the last answers worth 20 (answerWeight), 9 in 10 right, and for ear skills in MASTERY_KEYS keys and 2
- * timbres. Mastered: passed, with the skill answered on MASTERY_DAYS local days (tzOffsetMin = Date#getTimezoneOffset).
+ * timbres (`piano` skills: the keys only). Mastered: passed, with the skill answered on MASTERY_DAYS local days (tzOffsetMin = Date#getTimezoneOffset).
  */
 export function masteryOf(
   attempts: readonly AttemptRecord[],
   skillId: string,
-  cls: 'ear' | 'theory' = 'ear',
+  cls: MasteryClass = 'ear',
   tzOffsetMin = new Date().getTimezoneOffset(),
 ): Mastery {
   const mine = attempts.filter((a) => counts(a, skillId)).sort(byTimeThenId);
@@ -77,7 +79,7 @@ export function masteryOf(
 }
 
 /** The window rule on a skill's answers (sorted, already filtered by `counts`). */
-function passes(mine: readonly AttemptRecord[], cls: 'ear' | 'theory') {
+function passes(mine: readonly AttemptRecord[], cls: MasteryClass) {
   const last: AttemptRecord[] = [];
   let weight = 0;
   for (let i = mine.length - 1; i >= 0 && weight < WINDOW; i--) {
@@ -92,6 +94,6 @@ function passes(mine: readonly AttemptRecord[], cls: 'ear' | 'theory') {
     accuracy,
     keys,
     timbres,
-    passed: weight >= WINDOW && accuracy >= 0.9 && (cls === 'theory' || (keys >= MASTERY_KEYS && timbres >= 2)),
+    passed: weight >= WINDOW && accuracy >= 0.9 && (cls === 'theory' || (keys >= MASTERY_KEYS && (cls === 'piano' || timbres >= 2))),
   };
 }

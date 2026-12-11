@@ -3,8 +3,6 @@
 
 import type { ContentInput } from '../schema';
 
-const timbres = ['piano', 'synth', 'organ', 'pluck'] as const;
-
 export const notesKeyboard: ContentInput = {
   courses: [
     {
@@ -88,7 +86,7 @@ export const notesKeyboard: ContentInput = {
         {
           type: 'text',
           paragraphs: [
-            'Higher or Lower always means the second note compared with the first. The notes can be played on different instruments; listen to the pitch, not the sound.',
+            'Higher or Lower always means the second note compared with the first: is it a key further right on the keyboard, or further left?',
             'Some questions use notes far apart, others notes only a key or two apart.',
           ],
         },
@@ -127,15 +125,16 @@ export const notesKeyboard: ContentInput = {
   templates: [
     { id: 'name-naturals', kind: 'note-name', params: { set: 'naturals', range: [48, 71] }, questionCount: 20 },
     { id: 'name-accidentals', kind: 'note-name', params: { set: 'accidentals', range: [48, 71] }, questionCount: 20 },
-    { id: 'compare-wide', kind: 'compare', params: { intervals: [3, 12], register: [48, 76], timbres: [...timbres] }, questionCount: 10 },
-    { id: 'compare-close', kind: 'compare', params: { intervals: [1, 4], register: [48, 76], timbres: [...timbres] }, questionCount: 10 },
-    { id: 'step-size', kind: 'step-size', params: { register: [48, 76], timbres: [...timbres] }, questionCount: 20 },
+    // Piano only: this course is about the keyboard, so its listening is on the keys it shows.
+    { id: 'compare-wide', kind: 'compare', params: { intervals: [3, 12], register: [48, 76], timbres: ['piano'] }, questionCount: 10 },
+    { id: 'compare-close', kind: 'compare', params: { intervals: [1, 4], register: [48, 76], timbres: ['piano'] }, questionCount: 10 },
+    { id: 'step-size', kind: 'step-size', params: { register: [48, 76], timbres: ['piano'] }, questionCount: 20 },
   ],
   skills: [
     { id: 'notes.naturals', title: 'Name the white keys', mastery: 'theory' },
     { id: 'notes.accidentals', title: 'Name the black keys', mastery: 'theory' },
-    { id: 'pitch.direction', title: 'Hear whether a note goes higher or lower', mastery: 'ear' },
-    { id: 'step.half', title: 'Hear a half step', mastery: 'ear' },
-    { id: 'step.whole', title: 'Hear a whole step', mastery: 'ear' },
+    { id: 'pitch.direction', title: 'Hear whether a note goes higher or lower', mastery: 'piano' },
+    { id: 'step.half', title: 'Hear a half step', mastery: 'piano' },
+    { id: 'step.whole', title: 'Hear a whole step', mastery: 'piano' },
   ],
 };
