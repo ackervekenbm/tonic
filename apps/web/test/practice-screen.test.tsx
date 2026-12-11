@@ -121,7 +121,10 @@ describe('practice screen', () => {
     expect(screen.getByText('Tell home from the fifth')).toBeInTheDocument();
     expect(screen.getAllByText(/right this session/)).toHaveLength(1);
     expect(await screen.findAllByRole('progressbar', { name: /^Towards mastery/ })).toHaveLength(1);
-    expect(screen.getAllByText(/^Answer it (20 times, 9 in 10 right, to master it: \d+ of 20 counted so far|9 in 10 right to master it: about \d in 10 over your last 20)\.$/)).toHaveLength(1);
+    // Every condition at once, each done or counted: nothing waits to be revealed.
+    const lists = screen.getAllByRole('list', { name: /^To master / });
+    expect(lists).toHaveLength(1);
+    for (const c of [/20 answers/, /9 in 10 right/, /4 different keys/, /2 instruments/, /3 different days/]) expect(lists[0]).toHaveTextContent(c);
     expect(screen.getByRole('button', { name: 'Practise again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
     // One ability, so no wrong pick counts against another; Practise again asks as many as this session, so no count.
@@ -229,6 +232,8 @@ describe('practice screen', () => {
     expect(timbres).toHaveLength(20);
     expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeInTheDocument();
     expect(screen.queryByText(/another sound/)).toBeNull();
+    // 20 of 20 with other instruments from the 11th: the checklist ticks them.
+    expect(screen.getByRole('list', { name: /^To master / })).toHaveTextContent(/Done: 2 instruments/);
   });
 
   it('a skill passed in one day says how many days it has, not "Mastered"', async () => {
@@ -239,7 +244,8 @@ describe('practice screen', () => {
     const morning = past(20, 20).map((a, i) => ({ ...a, clientTs: new Date(Date.UTC(2026, 11, 10, 9, 0, i)).toISOString() }));
     await open('/practice/home-1-vs-5', 'practised', morning);
     await playAllHome();
-    expect(await screen.findByText(/^Passed\. Practise it on 3 different days to master it: 2 so far\.$/)).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: /^To master / });
+    expect(list).toHaveTextContent(/To do: 3 different days: 2 so far ?Today counts\. Come back on another day; any day will do\./);
     expect(screen.queryByText('Mastered')).toBeNull();
     expect(screen.queryByText('New skill mastered!')).toBeNull();
   });

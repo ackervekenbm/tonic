@@ -3,13 +3,14 @@
 
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate, useNavigate } from '@tanstack/react-router';
-import { counts, degreeLabel, generate, localDay, MASTERY_DAYS, MASTERY_KEYS, masteryOf, modulationNames, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
+import { counts, degreeLabel, generate, localDay, masteryOf, modulationNames, noteName, reviewOf, type Degree, type Key, type Mastery, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { Award, Check, House, RotateCcw, X } from 'lucide-react';
 import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { isTyping } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
+import { MasteryChecklist } from '../components/MasteryChecklist';
 import { Spoken } from '../components/Spoken';
 import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
@@ -682,8 +683,6 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
   const improved = !!status && status.was.trials >= 5 && trials >= 5 && pct - from >= 5;
   const dueIn = status?.dueIn;
   const towards = Math.round(skillProgress(ms) * 100);
-  const tenths = Math.floor((ms?.accuracy ?? 0) * 10); // never rounds up to the 9 in 10 mastery needs
-  const days = ms?.days ?? 0;
   return (
     <li className="grid gap-2 rounded-2xl bg-surface p-3 ring-1 ring-line sm:gap-3 sm:p-4">
       <div className="flex items-center gap-4">
@@ -741,25 +740,7 @@ function SkillRow({ result: { skillId, correct, total, hummed, nailed, close }, 
           >
             <div className="h-full rounded-full bg-accent" style={{ width: `${towards}%` }} />
           </div>
-          <p className="text-sm text-muted tabular-nums">
-            {trials < 20 ? (
-              <Trans>Answer it 20 times, 9 in 10 right, to master it: {trials} of 20 counted so far.</Trans>
-            ) : ms.accuracy < 0.9 ? (
-              <Trans>Answer it 9 in 10 right to master it: about {tenths} in 10 over your last 20.</Trans>
-            ) : ms.passed ? (
-              // Passed (theory skills have no keys or sounds to check): mastery is shown over time, on different days.
-              <Trans>
-                Passed. Practise it on {MASTERY_DAYS} different days to master it: {days} so far.
-              </Trans>
-            ) : ms.keys < MASTERY_KEYS && ms.timbres < 2 ? (
-              // Keys and sounds aren't the learner's to pick: sessions bring them in, so say what comes, not what to do.
-              <Trans>Nearly there. Next time some questions use other keys and other instruments; get those right too to master it.</Trans>
-            ) : ms.keys < MASTERY_KEYS ? (
-              <Trans>Nearly there. Next time some questions use other keys; get those right too to master it.</Trans>
-            ) : (
-              <Trans>Nearly there. Next time some questions use other instruments, not only piano; get those right too to master it.</Trans>
-            )}
-          </p>
+          <MasteryChecklist mastery={ms} cls={content.skills.find((k) => k.id === skillId)?.mastery ?? 'ear'} title={title} />
         </div>
       )}
     </li>
