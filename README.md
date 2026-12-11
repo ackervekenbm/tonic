@@ -53,7 +53,8 @@ Lessons end with a task to try in the Song lab on music you know.
 - **A welcome on your first visit** says what Tonic teaches and how a lesson goes, with one button into the first lesson.
 - **A daily session** mixes due reviews with the next lesson; Today shows the days you practised this week, never a streak.
 - **Any key, four sounds.** The key changes from question to question. Each skill starts on piano (real samples);
-  synth, organ and pluck join once it's going well. Notes & keyboard stays on piano: it's about the keys.
+  synth, organ and pluck join once it's going well, even partway through a session. Notes & keyboard stays on piano:
+  it's about the keys.
 - **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself.
 - **Mastery** means 20 recent answers, 9 in 10 right, in four keys and two sounds, with the skill practised on three different days. Passing in one sitting opens the next lesson; reviews bring you back for the other days.
 - **Profile** shows your skills by course, a practice calendar and weekly accuracy.
