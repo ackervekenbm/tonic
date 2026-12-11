@@ -24,7 +24,7 @@ import { content, findLesson, isSilent, usePracticeSession } from '../practice/u
 import { isPassed, lessonProgress, PASS, PRACTICE_SIZE, runsOf, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
-import { useMastery } from '../progress/useMastery';
+import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
 
 export type Session = ReturnType<typeof usePracticeSession>;
@@ -112,13 +112,13 @@ export const guide = (id: string): string | null => {
 /** Unread lesson → its page. Then 10-question practice rounds, never scored; the first one (no full round yet) guided. */
 function Practice({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
-  const { practiced, attempts, loaded } = useMastery();
+  const { practiced, runs, attempts, loaded } = useProgress();
   const lesson = findLesson(lessonId)!;
   // Decided once, when the log is read: this round's own answers don't end its guidance.
   const [guided, setGuided] = useState<boolean>();
   const [round, setRound] = useState(0);
   if (loaded && guided === undefined)
-    setGuided(!runsOf(attempts, new Date().getTimezoneOffset(), content).some((r) => r.lesson === lessonId && r.kind === 'practice' && r.complete));
+    setGuided(!runs.some((r) => r.lesson === lessonId && r.kind === 'practice' && r.complete));
   if (!loaded || guided === undefined) return null;
   // Theory only: nothing to practise, the lesson page is the lesson.
   if (!lesson.exercises.length) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;

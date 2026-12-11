@@ -1,14 +1,21 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { masteryOf, type Mastery } from '@tonic/engine';
+import { localDay, masteryOf, type Mastery } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAttemptLog, useFirstPull } from '../components/Shell';
+import { useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
-import { isLessonDone, practicedTemplates } from './testOut';
+import { lessonProgress, runsOf, type LessonProgress, type Run } from './lessonProgress';
+import { seenLessons } from './seen';
+import { isLessonDone, practicedTemplates, testedOutCourses } from './testOut';
 
 export interface Progress {
+  /** Each lesson's own progress, from its tagged runs. */
+  lessons: Map<string, LessonProgress>;
+  runs: Run[];
+  // shortcut: removed in Tasks 5–6
   mastery: Map<string, Mastery>;
   /** Exercise templates with at least one attempt outside a test-out: a lesson is started when one of its own exercises is. */
   practiced: Set<string>;
@@ -17,12 +24,13 @@ export interface Progress {
   loaded: boolean;
 }
 
-/** Mastery per skill, recomputed from the device log whenever it changes. */
-export function useMastery(): Progress {
+/** Each lesson's progress and the skills' mastery, recomputed from the device log whenever it changes. */
+export function useProgress(): Progress {
   const log = useAttemptLog();
   // A new device's log is empty until the first pull lands; only a read after it counts as loaded.
   const pulled = useFirstPull();
-  const [progress, setProgress] = useState<Progress>(() => ({ mastery: new Map(), practiced: new Set(), attempts: [], loaded: false }));
+  const userId = useSession().data?.user.id ?? '';
+  const [base, setProgress] = useState<Omit<Progress, 'lessons' | 'runs'>>(() => ({ mastery: new Map(), practiced: new Set(), attempts: [], loaded: false }));
   useEffect(() => {
     let live = true;
     const load = () =>
@@ -48,6 +56,15 @@ export function useMastery(): Progress {
       off();
     };
   }, [log, pulled]);
+  const progress = useMemo(() => {
+    const tz = new Date().getTimezoneOffset();
+    const runs = runsOf(base.attempts, tz, content);
+    const seen = seenLessons(userId);
+    const out = testedOutCourses(base.attempts, content);
+    const today = localDay(Date.now(), tz);
+    const lessons = new Map(content.lessons.map((l) => [l.id, lessonProgress(l, runs, base.attempts, seen, out, today, content)]));
+    return { ...base, runs, lessons };
+  }, [base, userId]);
   return progress;
 }
 

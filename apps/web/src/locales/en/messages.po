@@ -699,6 +699,10 @@ msgstr "Diminished"
 msgid "Diminished: minor with the top note a half step lower too, tense."
 msgstr "Diminished: minor with the top note a half step lower too, tense."
 
+#: src/routes/learn.tsx
+msgid "Done"
+msgstr "Done"
+
 #: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Doo-wop"
 msgstr "Doo-wop"
@@ -1157,6 +1161,10 @@ msgstr "Marked key: {0}"
 msgid "Mastered"
 msgstr "Mastered"
 
+#: src/routes/learn.tsx
+msgid "Mastered · review due"
+msgstr "Mastered · review due"
+
 #: src/routes/today.tsx
 msgid "Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days."
 msgstr "Mastered takes 20 recent answers, 9 in 10 right, and practice on {MASTERY_DAYS} different days."
@@ -1435,12 +1443,21 @@ msgid "Open the Song lab"
 msgstr "Open the Song lab"
 
 #: src/routes/learn.tsx
-msgid "Passed · practised on {days} of {MASTERY_DAYS} days to master it · next one tomorrow"
-msgstr "Passed · practised on {days} of {MASTERY_DAYS} days to master it · next one tomorrow"
+msgid "Passed"
+msgstr "Passed"
+
+#. placeholder {0}: p.retestsDone
+#: src/routes/learn.tsx
+msgid "Passed · {0} of 2 re-tests done · next on {weekday}"
+msgstr "Passed · {0} of 2 re-tests done · next on {weekday}"
 
 #: src/routes/learn.tsx
-msgid "Passed · practised on {days} of {MASTERY_DAYS} days to master it · practise it today"
-msgstr "Passed · practised on {days} of {MASTERY_DAYS} days to master it · practise it today"
+msgid "Passed · re-test due"
+msgstr "Passed · re-test due"
+
+#: src/routes/learn.tsx
+msgid "Passed · re-test from tomorrow"
+msgstr "Passed · re-test from tomorrow"
 
 #: src/routes/check.tsx
 msgid "Passed: {right} of {total}."
@@ -1571,17 +1588,19 @@ msgstr "Practise"
 msgid "Practise again"
 msgstr "Practise again"
 
-#: src/routes/learn.tsx
-msgid "Practised"
-msgstr "Practised"
-
-#: src/routes/learn.tsx
-msgid "Practised · {pct}% right recently"
-msgstr "Practised · {pct}% right recently"
-
 #: src/routes/today.tsx
 msgid "Practised {done} of 7 days this week"
 msgstr "Practised {done} of 7 days this week"
+
+#: src/routes/learn.tsx
+msgid "Practising"
+msgstr "Practising"
+
+#. placeholder {0}: p.recent.right
+#. placeholder {1}: p.recent.of
+#: src/routes/learn.tsx
+msgid "Practising · {0} of your last {1} right"
+msgstr "Practising · {0} of your last {1} right"
 
 #: src/routes/song.tsx
 msgid "Press T to hear home."

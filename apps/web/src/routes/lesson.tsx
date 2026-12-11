@@ -17,7 +17,7 @@ import { audio, useAudioState } from '../lib/audio';
 import { useSession } from '../lib/auth';
 import { useTapOffset } from '../lib/tapOffset';
 import { markSeen } from '../progress/seen';
-import { useMastery } from '../progress/useMastery';
+import { useProgress } from '../progress/useProgress';
 import { findLesson } from '../practice/usePracticeSession';
 import { useTitle } from '../lib/title';
 
@@ -237,7 +237,7 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   const { t } = useLingui();
   useTitle(lesson?.title ?? t`Not found`);
   const userId = useSession().data?.user.id ?? '';
-  const { loaded } = useMastery();
+  const { loaded } = useProgress();
   const [playing, setPlaying] = useState<{ page: number; lit: string | null } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Bumped by every stop (another Play, leaving the page): a Play still waiting for the sounds then never plays.

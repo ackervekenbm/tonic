@@ -9,7 +9,7 @@ import { v7 } from 'uuid';
 import { split, stageTimbres, type PlanItem } from '../practice/plan';
 import { content } from '../practice/usePracticeSession';
 import { TEST_OUT_PASS, TEST_OUT_SIZE, testedOutCourses, testOutTemplates } from '../progress/testOut';
-import { useMastery } from '../progress/useMastery';
+import { useProgress } from '../progress/useProgress';
 import { FullScreen, PracticeRun } from './practice';
 import { useTitle } from '../lib/title';
 
@@ -25,7 +25,7 @@ function TestOut() {
   const { t } = useLingui();
   const templates = testOutTemplates(courseId);
   useTitle(course && templates.length ? t`Skip ahead: ${course.title}` : t`Not found`);
-  const { attempts, loaded } = useMastery();
+  const { attempts, loaded } = useProgress();
   // One id per run, made when it starts; its attempts carry it as params.testOut.
   const [run, setRun] = useState<{ id: string; items: PlanItem[] }>();
   if (!course || !templates.length)

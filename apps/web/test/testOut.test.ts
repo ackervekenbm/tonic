@@ -6,7 +6,7 @@ import type { AttemptRecord } from '@tonic/shared';
 import { describe, expect, it } from 'vitest';
 import { todayPlan } from '../src/practice/plan';
 import { courseTemplates, isLessonDone, testedOutCourses, testOutTemplates } from '../src/progress/testOut';
-import { nextLessonId } from '../src/progress/useMastery';
+import { nextLessonId } from '../src/progress/useProgress';
 
 const content = loadContent();
 const [c1, c2] = content.courses;

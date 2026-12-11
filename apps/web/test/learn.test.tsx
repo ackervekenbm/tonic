@@ -378,7 +378,7 @@ describe('learn', () => {
     expect(screen.getByText(/does the analyser agree\?/)).toBeInTheDocument();
   });
 
-  it('offers "Skip ahead" per course until it is done; a passed run shows "Skipped ahead" instead of "Not started"', async () => {
+  it('offers "Skip ahead" per course until it is done; a passed run shows "Skipped ahead"', async () => {
     await open('/learn');
     openAll();
     expect(screen.getByRole('link', { name: 'Skip ahead: Notes & keyboard' })).toHaveAttribute('href', '/test-out/notes-keyboard');
@@ -387,102 +387,111 @@ describe('learn', () => {
     await open('/learn', testedOut);
     openAll();
     expect(screen.getByText('Skipped ahead')).toBeInTheDocument();
-    const black = screen.getByRole('link', { name: 'Name the black keys' }).closest('li')!; // done by the test-out: a full ring
-    expect(Number(black.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(0);
+    const black = screen.getByRole('link', { name: 'Name the black keys' }).closest('li')!;
+    expect(black).toHaveTextContent('Passed');
+    expect(Number(black.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(2 * Math.PI * 26 * 0.5);
     expect(screen.queryByRole('link', { name: 'Skip ahead: Notes & keyboard' })).toBeNull();
-    expect(screen.getAllByText('Not started')).toHaveLength(43); // only Finding home's, Melody's, Minor & modes', Chords & progressions' and Real songs' lessons
   });
 
-  it('shows abilities mastered per lesson', async () => {
-    await open('/learn', [...mastered('home.1-vs-5'), ...mastered('degree.1.major', 20, 'deg-1-3-5-major')]);
-    openAll();
-    expect(screen.getByText(/^Practised/)).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: 'The home chord: 1, 3 and 5' }).closest('li')!).getByRole('img', { name: '1 of 3 abilities mastered' })).toBeInTheDocument();
-  });
+  const WHITE = 'Name the white keys';
+  const FULL = 2 * Math.PI * 26;
+  const ringAt = (card: HTMLElement) => 1 - Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset')) / FULL;
+  const card = (name: string) => screen.getByRole('link', { name }).closest('li')!;
+  const DAYMS = 86_400_000;
+  const todayMs = Date.now();
+  /** A tagged run of `lesson` (its first template) on the day `ago` days back, the first `right` of `total` answers right. */
+  const tagged = (id: string, kind: string, lesson: string, ago: number, right: number, total: number): AttemptRecord[] =>
+    Array.from({ length: total }, (_, i) => ({
+      id: `${id}-${String(i).padStart(2, '0')}`,
+      skillIds: ['notes.naturals'],
+      templateId: content.lessons.find((l) => l.id === lesson)!.exercises[0]!,
+      key: 'C:major',
+      timbre: 'piano',
+      correct: i < right,
+      selfGrade: null,
+      params: { run: id, runKind: kind, lesson, runSize: total },
+      clientTs: new Date(todayMs - ago * DAYMS + i * 1000).toISOString(),
+    })) as unknown as AttemptRecord[];
+  const WHITE_ID = 'nk-keyboard';
 
-  it('a lesson whose shared skills are all mastered elsewhere is "Not started" with an empty ring, never "Mastered"', async () => {
-    await open('/learn', [...mastered('degree.1.major'), ...mastered('degree.3.major'), ...mastered('degree.5.major')]);
+  it('shows each lesson\'s own progress: Not started, Practising, Passed, Mastered, with the ring to match', async () => {
+    await open('/learn', tagged('p1', 'practice', WHITE_ID, 0, 8, 10));
     openAll();
-    const card = screen.getByRole('link', { name: 'Hum it, then reveal' }).closest('li')!;
-    expect(card).toHaveTextContent('Not started');
-    expect(card).not.toHaveTextContent('Mastered');
-    expect(Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(2 * Math.PI * 26);
-  });
-
-  it('a lesson passed in one sitting moves on but says "Mastered" only once answered on 3 days', async () => {
-    const at = (day: number) => (a: AttemptRecord, i: number) => ({ ...a, id: `${a.id}-${day}`, clientTs: new Date(Date.UTC(2026, 11, 10 + day, 12, 0, i)).toISOString() });
-    const white = mastered('notes.naturals', 20, 'name-naturals');
-    await open('/learn', white.map(at(0)));
-    openAll();
-    let card = screen.getByRole('link', { name: 'Name the white keys' }).closest('li')!;
-    expect(card).toHaveTextContent('Passed · practised on 1 of 3 days to master it · practise it today');
-    expect(within(card).getByRole('img', { name: '0 of 1 abilities mastered' })).toBeInTheDocument();
-    expect(Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeGreaterThan(0); // not a full ring
-    expect(screen.getByRole('link', { name: 'Name the black keys' }).closest('li')).toHaveTextContent('Up next');
+    expect(card(WHITE)).toHaveTextContent('Practising · 8 of your last 10 right');
+    expect(ringAt(card(WHITE))).toBeCloseTo(0.25);
+    expect(within(card(WHITE)).getByRole('img', { name: 'Practising' })).toBeInTheDocument();
+    expect(card('Name the black keys')).toHaveTextContent('Not started');
     cleanup();
-    // Answered today as well: today has counted, so the next day is tomorrow.
-    await open('/learn', [...white.map(at(0)), { ...white[0]!, id: 'now', clientTs: new Date().toISOString() }]);
+    await open('/learn', tagged('t1', 'test', WHITE_ID, 0, 19, 20));
     openAll();
-    card = screen.getByRole('link', { name: 'Name the white keys' }).closest('li')!;
-    expect(card).toHaveTextContent('Passed · practised on 2 of 3 days to master it · next one tomorrow');
+    expect(card(WHITE)).toHaveTextContent('Passed · re-test from tomorrow');
+    expect(ringAt(card(WHITE))).toBeCloseTo(0.5);
+    expect(within(card(WHITE)).getByRole('img', { name: 'Passed' })).toBeInTheDocument();
     cleanup();
-    await open('/learn', [...white.map(at(0)), ...white.slice(0, 1).map(at(2)), ...white.slice(0, 1).map(at(5))]);
+    await open('/learn', [...tagged('t1', 'test', WHITE_ID, 6, 19, 20), ...tagged('r1', 'retest', WHITE_ID, 5, 10, 10), ...tagged('r2', 'retest', WHITE_ID, 1, 10, 10)]);
     openAll();
-    card = screen.getByRole('link', { name: 'Name the white keys' }).closest('li')!;
-    expect(card).toHaveTextContent('Mastered');
-    expect(Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(0);
+    expect(card(WHITE)).toHaveTextContent('Mastered');
+    expect(ringAt(card(WHITE))).toBeCloseTo(1);
+    expect(within(card(WHITE)).getByRole('img', { name: 'Mastered' })).toBeInTheDocument();
   });
 
-  it('names a theory-only lesson\'s ring "Not read yet" until it is read', async () => {
+  it('says a re-test is due, one is done with the next day named, and a review is due', async () => {
+    await open('/learn', tagged('t1', 'test', WHITE_ID, 2, 19, 20));
+    openAll();
+    expect(card(WHITE)).toHaveTextContent('Passed · re-test due');
+    expect(ringAt(card(WHITE))).toBeCloseTo(0.5);
+    cleanup();
+    await open('/learn', [...tagged('t1', 'test', WHITE_ID, 4, 19, 20), ...tagged('r1', 'retest', WHITE_ID, 0, 10, 10)]);
+    openAll();
+    const day = new Date(todayMs + 3 * DAYMS);
+    const weekday = new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())));
+    expect(card(WHITE)).toHaveTextContent(`Passed · 1 of 2 re-tests done · next on ${weekday}`);
+    expect(ringAt(card(WHITE))).toBeCloseTo(0.75);
+    cleanup();
+    await open('/learn', [...tagged('t1', 'test', WHITE_ID, 40, 19, 20), ...tagged('r1', 'retest', WHITE_ID, 39, 10, 10), ...tagged('r2', 'retest', WHITE_ID, 36, 10, 10)]);
+    openAll();
+    expect(card(WHITE)).toHaveTextContent('Mastered · review due');
+  });
+
+  it('counts "n of m done" by passed lessons and names a hum-only lesson "Done"', async () => {
+    await open('/learn', tagged('t1', 'test', WHITE_ID, 0, 19, 20));
+    expect(screen.getByRole('button', { name: /^Notes & keyboard/ })).toHaveTextContent('1 of 4 done');
+    cleanup();
+    await open('/learn', tagged('p1', 'practice', 'home-hum', 0, 10, 10).map((a) => ({ ...a, correct: null, selfGrade: 'nailed' }) as AttemptRecord));
+    openAll();
+    expect(card('Hum it, then reveal')).toHaveTextContent('Done');
+  });
+
+  it('answers without a lesson run show "Not started", whatever skills they carry', async () => {
+    await open('/learn', mastered('notes.naturals', 20, 'name-naturals'));
+    openAll();
+    expect(card(WHITE)).toHaveTextContent('Not started');
+    expect(card(WHITE)).not.toHaveTextContent('Passed');
+  });
+
+  it('names a theory-only lesson\'s ring "Not read yet" until it is read, then "Read" with a full ring', async () => {
     await open('/learn');
     openAll();
     expect(screen.getAllByRole('img', { name: 'Not read yet' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('img', { name: /^0 of 0/ })).toBeNull();
-  });
-
-  it('says "Practised" after test-out answers alone, with the ring filled to match', async () => {
-    await open('/learn', failedRun);
+    cleanup();
+    const theory = content.lessons.find((l) => !l.exercises.length)!;
+    markSeen('u1', theory.id);
+    await open('/learn');
     openAll();
-    const card = screen.getByRole('link', { name: 'Name the white keys' }).closest('li')!;
-    expect(card).toHaveTextContent(/Practised · \d+% right recently/);
-    expect(Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'))).toBeLessThan(2 * Math.PI * 26);
+    expect(card(theory.title)).toHaveTextContent('Read');
+    expect(ringAt(card(theory.title))).toBeCloseTo(1);
   });
 
   it('gives each lesson card one link, to its page, named by its title', async () => {
-    await open('/learn', mastered('degree.1.major')); // home-1-vs-5 practised, home-1-3-5 never opened
+    await open('/learn');
     openAll();
     expect(screen.getByRole('link', { name: 'Home and the fifth: 1 vs 5' })).toHaveAttribute('href', '/learn/home-1-vs-5');
-    expect(screen.getByRole('link', { name: 'The home chord: 1, 3 and 5' })).toHaveAttribute('href', '/learn/home-1-3-5');
     expect(screen.queryByRole('link', { name: /^(Practice|Start lesson|Learn)\b/ })).toBeNull();
     expect(lessonLinks()).toHaveLength(47);
   });
-
-  it('fills a lesson\'s ring partway as its skills get closer to mastery', async () => {
-    await open('/learn', mastered('home.1-vs-5', 10));
-    openAll();
-    const card = screen.getByRole('link', { name: 'Home and the fifth: 1 vs 5' }).closest('li')!;
-    expect(card).toContainElement(within(card).getByRole('img', { name: '0 of 1 abilities mastered' }));
-    const offset = Number(card.querySelectorAll('circle')[1]!.getAttribute('stroke-dashoffset'));
-    const full = 2 * Math.PI * 26;
-    expect(offset).toBeGreaterThan(0);
-    expect(offset).toBeLessThan(full);
-  });
-
-  it('labels accuracy in words, and a lesson never practised is "Not started" even when it shares skills', async () => {
-    await open('/learn', [...mastered('home.1-vs-5', 10), ...mastered('degree.1.major')]);
-    openAll();
-    expect(screen.getByText('Practised · 100% right recently')).toBeInTheDocument();
-    expect(screen.getAllByText('Not started')).toHaveLength(46); // Notes & keyboard, the later Finding home lessons, Melody, Minor & modes, Chords & progressions, Real songs, and home-1-3-5 shares degree.1 but has no attempts of its own
-    expect(screen.queryByText(/%/, { selector: '[role=img] *' })).toBeNull(); // no unlabelled number in the ring
-  });
-
-  it('shows no percentage until a skill has 5 answers', async () => {
-    await open('/learn', mastered('degree.1.major', 4));
-    openAll();
-    expect(screen.getAllByText('Practised')).toHaveLength(1);
-    expect(screen.queryByText(/right recently/)).toBeNull();
-  });
 });
+
 
 describe('lesson', () => {
   it('renders pages with a way to practice', async () => {

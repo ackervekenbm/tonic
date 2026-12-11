@@ -11,7 +11,7 @@ import { keyId } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
 import { runPlan } from '../src/practice/plan';
 import { buildQuestions, findLesson, sameQuestion, spreadKeys, usePracticeSession } from '../src/practice/usePracticeSession';
-import { skillProgress } from '../src/progress/useMastery';
+import { skillProgress } from '../src/progress/useProgress';
 
 const engine = { getState: () => 'locked', subscribe: () => () => {}, stopAll() {} } as never;
 const log = { add: async () => {}, all: async () => [], subscribe: () => () => {} } as never;

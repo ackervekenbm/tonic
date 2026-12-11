@@ -5,7 +5,6 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
 import type { Lesson } from '@tonic/content';
-import { localDay } from '@tonic/engine';
 import { Fragment, useState } from 'react';
 import { Spoken } from '../components/Spoken';
 import { COACH } from '../exercises/registry';
@@ -13,10 +12,9 @@ import { useSession } from '../lib/auth';
 import { useTitle } from '../lib/title';
 import { runPlan } from '../practice/plan';
 import { content, findLesson } from '../practice/usePracticeSession';
-import { isPassed, lessonProgress, PASS, runsOf, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
+import { isPassed, PASS, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
 import { isLessonSeen, seenLessons } from '../progress/seen';
-import { testedOutCourses } from '../progress/testOut';
-import { useMastery } from '../progress/useMastery';
+import { useProgress } from '../progress/useProgress';
 import { FullScreen, lessonAfter, NotFound, pill, PracticeRun, primary, useProgressAfter, type Session } from './practice';
 
 function CheckPage() {
@@ -29,14 +27,13 @@ function CheckPage() {
 /** A lesson's test, or its re-test or review when one is due. Never for a lesson with nothing graded (hum only). */
 function Check({ lessonId }: { lessonId: string }) {
   const userId = useSession().data?.user.id ?? '';
-  const { practiced, attempts, loaded } = useMastery();
+  const { practiced, attempts, lessons, loaded } = useProgress();
   const lesson = findLesson(lessonId)!;
   // Decided once, when the log is read: this run's own answers don't change what it is.
   const [kind, setKind] = useState<RunKind | LessonProgress>();
   const [round, setRound] = useState(0);
   if (loaded && !kind) {
-    const tz = new Date().getTimezoneOffset();
-    const p = lessonProgress(lesson, runsOf(attempts, tz, content), attempts, seenLessons(userId), testedOutCourses(attempts, content), localDay(Date.now(), tz), content);
+    const p = lessons.get(lessonId)!;
     // Passed with nothing due: another test wouldn't count, so none runs.
     setKind(p.due ?? (isPassed(p) ? p : 'test'));
   }

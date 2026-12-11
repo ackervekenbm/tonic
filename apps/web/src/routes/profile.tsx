@@ -16,7 +16,7 @@ import { Section } from './settings';
 import { content } from '../practice/usePracticeSession';
 import { weeklyAccuracy } from '../progress/history';
 import { SONG_SKILL } from '../songs/songAttempt';
-import { isMastered, skillProgress, useMastery } from '../progress/useMastery';
+import { isMastered, skillProgress, useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
 
 type Credit = { name: string; author: string; license: string; licenseUrl?: string; source?: string; url?: string };
@@ -93,7 +93,7 @@ function SkillGroup({ id, title, mastered, children }: { id: string; title: stri
 }
 
 function Progress() {
-  const { mastery, attempts, loaded } = useMastery();
+  const { mastery, attempts, loaded } = useProgress();
   const { i18n, t } = useLingui();
   if (!loaded) return null;
   if (!attempts.length)

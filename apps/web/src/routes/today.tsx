@@ -12,7 +12,7 @@ import { content, findLesson } from '../practice/usePracticeSession';
 import { todayPlan } from '../practice/plan';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { courseTemplates, testedOutCourses, testOutTemplates } from '../progress/testOut';
-import { isMastered, nextLessonId, useMastery } from '../progress/useMastery';
+import { isMastered, nextLessonId, useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
@@ -25,7 +25,7 @@ export const greeting = (now: Date): 'night' | 'morning' | 'afternoon' | 'evenin
 const titleOf = (skill: string) => content.skills.find((s) => s.id === skill)?.title ?? skill;
 
 function Today() {
-  const { mastery, practiced, attempts, loaded } = useMastery();
+  const { mastery, practiced, attempts, loaded } = useProgress();
   const { i18n, t } = useLingui();
   useTitle(t`Today`);
   const dayInitial = new Intl.DateTimeFormat(i18n.locale, { weekday: 'narrow', timeZone: 'UTC' });
