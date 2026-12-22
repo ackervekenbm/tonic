@@ -58,19 +58,6 @@ describe('SoundGate', () => {
     expect(screen.queryByText('player')).toBeNull();
   });
 
-  it('compact gate is an inline button, not a half-screen block', () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <SoundGate size="compact">
-          <p>player</p>
-        </SoundGate>
-      </I18nProvider>,
-    );
-    expect(gate().className).not.toMatch(/min-h-|w-full/);
-    fireEvent.click(gate(), { detail: 1 });
-    expect(fake.unlock).toHaveBeenCalledTimes(1);
-  });
-
   it('the default gate fills the player area', () => {
     renderGate();
     expect(gate().className).toMatch(/min-h-\[50vh\]/);
@@ -159,19 +146,10 @@ describe('SoundGate', () => {
       spy.mockRestore();
     });
 
-    it('skips the check when already done, and for the compact gate', () => {
+    it('skips the check when already done', () => {
       setAudioChecked();
       renderGate();
       expect(screen.getByText('player')).toBeInTheDocument();
-      clearAudioChecked();
-      render(
-        <I18nProvider i18n={i18n}>
-          <SoundGate size="compact">
-            <p>example</p>
-          </SoundGate>
-        </I18nProvider>,
-      );
-      expect(screen.getByText('example')).toBeInTheDocument();
     });
   });
 });

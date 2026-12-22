@@ -10,11 +10,11 @@ import { DegreeBadge } from '../../components/DegreeBadge';
 import { audio } from '../../lib/audio';
 import { degreeName, octaveName } from '../../lib/degree';
 import type { AnswerProps } from '../registry';
+import { isControl, pill as basePill } from '../../lib/ui';
 
 type Badge = Parameters<typeof DegreeBadge>[0]['degree'];
 type Playing = { row: 'yours' | 'phrase'; index: number } | null;
-const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
-const pill = 'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
+const pill = `${basePill} disabled:opacity-60`;
 const SETTLE_MS = 400; // the second tap of a double tap on Check lands on a Play button
 // The sounding note grows while it sounds; never a black ring, which read as the slot still being selected.
 const grow = 'scale-115';

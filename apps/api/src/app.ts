@@ -28,6 +28,8 @@ export function createApp(deps: { db: Db; auth: AuthPort; logger: pino.Logger })
     }
   });
 
+  // Anyone can post here, signed in or not: without a limit one request could fill the memory.
+  app.use('/api/auth/*', bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: 'payload too large' }, 413) }));
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
   // Hono's /* also matches the bare /api/attempts.

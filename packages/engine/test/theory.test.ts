@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import { KEY_SPELLING, MAJOR_KEYS, cadence, degreeToMidi, fifthsOrder, keyId, keyRelation, keySignature, noteName, stepNames, tonicMidiInRange, triad, type Degree } from '../src/theory';
+import { KEYS, KEY_SPELLING, MAJOR_KEYS, cadence, degreeToMidi, fifthsOrder, keyAccidentals, keyId, keyRelation, keySignature, noteName, scaleOf, stepNames, tonicMidiInRange, triad, type Degree } from '../src/theory';
 
 const C = { tonic: 0, mode: 'major' } as const;
 const Fs = { tonic: 6, mode: 'major' } as const;
@@ -104,4 +104,74 @@ describe('stepNames', () => {
     expect(stepNames(70, 72)).toEqual(['Bb', 'C']); // the plainer pair, not A# to B#
     expect(stepNames(66, 64)).toEqual(['F#', 'E']); // not Gb to Fb
   });
+});
+
+it('spells every key of every mode, and counts any key\'s sharps or flats', () => {
+  expect(Object.fromEntries(Object.entries(KEYS).map(([mode, keys]) => [mode, keys.map((k) => scaleOf(k).join(' '))]))).toMatchInlineSnapshot(`
+    {
+      "dorian": [
+        "C D Eb F G A Bb",
+        "C# D# E F# G# A# B",
+        "D E F G A B C",
+        "Eb F Gb Ab Bb C Db",
+        "E F# G A B C# D",
+        "F G Ab Bb C D Eb",
+        "F# G# A B C# D# E",
+        "G A Bb C D E F",
+        "G# A# B C# D# E# F#",
+        "A B C D E F# G",
+        "Bb C Db Eb F G Ab",
+        "B C# D E F# G# A",
+      ],
+      "major": [
+        "C D E F G A B",
+        "Db Eb F Gb Ab Bb C",
+        "D E F# G A B C#",
+        "Eb F G Ab Bb C D",
+        "E F# G# A B C# D#",
+        "F G A Bb C D E",
+        "F# G# A# B C# D# E#",
+        "G A B C D E F#",
+        "Ab Bb C Db Eb F G",
+        "A B C# D E F# G#",
+        "Bb C D Eb F G A",
+        "B C# D# E F# G# A#",
+      ],
+      "minor": [
+        "C D Eb F G Ab Bb",
+        "C# D# E F# G# A B",
+        "D E F G A Bb C",
+        "Eb F Gb Ab Bb Cb Db",
+        "E F# G A B C D",
+        "F G Ab Bb C Db Eb",
+        "F# G# A B C# D E",
+        "G A Bb C D Eb F",
+        "G# A# B C# D# E F#",
+        "A B C D E F G",
+        "Bb C Db Eb F Gb Ab",
+        "B C# D E F# G A",
+      ],
+      "mixolydian": [
+        "C D E F G A Bb",
+        "C# D# E# F# G# A# B",
+        "D E F# G A B C",
+        "Eb F G Ab Bb C Db",
+        "E F# G# A B C# D",
+        "F G A Bb C D Eb",
+        "F# G# A# B C# D# E",
+        "G A B C D E F",
+        "Ab Bb C Db Eb F Gb",
+        "A B C# D E F# G",
+        "Bb C D Eb F G Ab",
+        "B C# D# E F# G# A",
+      ],
+    }
+  `);
+  const names = [...'CDEFGAB'].flatMap((l) => [`${l}b`, l, `${l}#`]);
+  expect((['major', 'minor'] as const).map((m) => names.map((n) => `${n} ${keyAccidentals(n, m)}`).join(', '))).toMatchInlineSnapshot(`
+    [
+      "Cb 7, C 0, C# 7, Db 5, D 2, D# 9, Eb 3, E 4, E# 11, Fb 8, F 1, F# 6, Gb 6, G 1, G# 8, Ab 4, A 3, A# 10, Bb 2, B 5, B# 12",
+      "Cb 10, C 3, C# 4, Db 8, D 1, D# 6, Eb 6, E 1, E# 8, Fb 11, F 4, F# 3, Gb 9, G 2, G# 5, Ab 7, A 0, A# 7, Bb 5, B 2, B# 9",
+    ]
+  `);
 });
