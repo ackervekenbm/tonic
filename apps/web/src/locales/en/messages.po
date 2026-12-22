@@ -1458,8 +1458,8 @@ msgid "Passed: {title} is done"
 msgstr "Passed: {title} is done"
 
 #: src/routes/check.tsx
-msgid "Passed. Next review on {weekday}."
-msgstr "Passed. Next review on {weekday}."
+msgid "Passed. Next review on {date}."
+msgstr "Passed. Next review on {date}."
 
 #: src/routes/check.tsx
 msgid "Passed. Re-test opens on {weekday}."
