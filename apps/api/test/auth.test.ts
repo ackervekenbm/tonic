@@ -35,6 +35,14 @@ describe('auth', () => {
     expect((await app.request('/api/attempts', { headers })).status).toBe(200);
   });
 
+  it('sign-in hands the session to the cookie only, never to a header a script can read', async () => {
+    const { app, auth } = await makeTestApp();
+    await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    const res = await signInReq(app, 'a@test.local', TEST_PASSWORD);
+    expect(res.headers.getSetCookie().join()).toMatch(/session_token=.*HttpOnly/);
+    expect(res.headers.get('set-auth-token')).toBeNull();
+  });
+
   it('a body over 64 KB is refused, with or without a length', async () => {
     const { app } = await makeTestApp();
     const body = JSON.stringify({ email: 'a@test.local', password: 'x'.repeat(64 * 1024) });

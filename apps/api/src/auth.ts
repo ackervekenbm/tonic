@@ -5,7 +5,6 @@ import { randomBytes } from 'node:crypto';
 import { passkey } from '@better-auth/passkey';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { bearer } from 'better-auth/plugins';
 import type { AuthPort } from './app.js';
 import type { Db } from './db/client.js';
 import * as schema from './db/schema.js';
@@ -28,7 +27,7 @@ export function createAuth(db: Db, opts: { baseURL: string; secret: string }) {
     // Caddy overwrites client XFF and the container publishes no host port, so XFF is trustworthy.
     advanced: { ipAddress: { ipAddressHeaders: ['x-forwarded-for'] } },
     // Registering a passkey requires a session (the plugin default), so sign-up stays closed.
-    plugins: [bearer(), passkey({ rpID: new URL(opts.baseURL).hostname, rpName: 'Tonic', origin: new URL(opts.baseURL).origin, authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' } })],
+    plugins: [passkey({ rpID: new URL(opts.baseURL).hostname, rpName: 'Tonic', origin: new URL(opts.baseURL).origin, authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' } })],
   });
 }
 export type Auth = ReturnType<typeof createAuth>;
