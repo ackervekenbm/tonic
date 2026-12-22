@@ -91,7 +91,12 @@ export function lessonProgress(lesson: Lesson, runs: Run[], attempts: AttemptRec
   const course = content.courses.find((c) => c.lessons.includes(lesson.id));
   const outCourse = course && testedOut.has(course.id) ? course.id : null;
   const none: LessonProgress = { step: 'not-started', recent: null, ready: false, retestsDone: 0, due: null, nextDay: null };
-  if (!lesson.exercises.length) return { ...none, step: seen.has(lesson.id) || outCourse ? 'done' : 'not-started' };
+  if (!lesson.exercises.length) {
+    // `seen` stays on the device; the next lesson with a test, once passed, says as much from the synced log.
+    const next = content.lessons.slice(content.lessons.indexOf(lesson) + 1).find((l) => testTemplates(l, content).length);
+    const nextPassed = !!next && runs.some((r) => r.passed && (r.course ? content.courses.find((c) => c.id === r.course)!.lessons.includes(next.id) : r.lesson === next.id));
+    return { ...none, step: seen.has(lesson.id) || outCourse || nextPassed ? 'done' : 'not-started' };
+  }
 
   const mine = runs.filter((r) => r.lesson === lesson.id);
   const practice = practiceAnswers(lesson, attempts).slice(-PRACTICE_SIZE);
