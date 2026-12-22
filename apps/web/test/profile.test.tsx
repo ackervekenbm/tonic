@@ -2,7 +2,6 @@
 // All rights reserved.
 
 import { I18nProvider } from '@lingui/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttemptRecord } from '@tonic/shared';
@@ -46,9 +45,7 @@ const show = async (attempts: AttemptRecord[], path = '/profile') => {
   });
   render(
     <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <RouterProvider router={router as never} />
-      </QueryClientProvider>
+      <RouterProvider router={router as never} />
     </I18nProvider>,
   );
   await act(async () => {});
