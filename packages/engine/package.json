@@ -10,8 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@tonic/shared": "workspace:*",
-    "tonal": "6.19.1"
+    "@tonic/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

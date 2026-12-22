@@ -1,7 +1,6 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { Key as TonalKey } from 'tonal';
 import type { NoteEvent } from './events';
 
 export type Mode = 'major' | 'minor' | 'mixolydian' | 'dorian';
@@ -35,13 +34,16 @@ const SYLLABLE: Record<string, string> = { C: 'do', D: 're', E: 'mi', F: 'fa', G
 const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
+/** The seven notes from `home`, one per letter. */
+const spell = (home: string, offsets: number[]) => offsets.map((o, i) => spellOnLetter(home, i, spellPc(home) + o));
+
 /** The key's seven notes from home, spelled (A minor: A B C D E F G; G Mixolydian from C major). */
-export function scaleOf(key: Key): string[] {
-  if (key.mode === 'major') return TonalKey.majorKey(KEY_SPELLING[key.tonic]).scale.slice();
-  if (key.mode === 'minor') return TonalKey.minorKey(MINOR_SPELLING[key.tonic]).natural.scale.slice();
-  const i = PARENT_DEGREE[key.mode];
-  const parent = TonalKey.majorKey(KEY_SPELLING[(((key.tonic - MAJOR_OFFSETS[i]!) % 12 + 12) % 12) as PitchClass]).scale;
-  return [...parent.slice(i), ...parent.slice(0, i)];
+export function scaleOf({ tonic, mode }: Key): string[] {
+  if (mode === 'major') return spell(KEY_SPELLING[tonic], MODE_OFFSETS.major);
+  if (mode === 'minor') return spell(MINOR_SPELLING[tonic], MODE_OFFSETS.minor);
+  const i = PARENT_DEGREE[mode];
+  const parent = KEY_SPELLING[((tonic - MAJOR_OFFSETS[i]! + 12) % 12) as PitchClass];
+  return spell(spellOnLetter(parent, i, tonic), MODE_OFFSETS[mode]);
 }
 
 /**
@@ -79,7 +81,7 @@ export function noteName(midi: number, key: Key, style: 'letter' | 'fixed-do'): 
   const pc = ((midi % 12) + 12) % 12;
   const scale = scaleOf(key);
   // Minor's raised 7th (harmonic minor) is the 7th letter sharpened: C# in D minor, not Db.
-  const names = key.mode === 'minor' ? [...scale, TonalKey.minorKey(MINOR_SPELLING[key.tonic]).harmonic.scale[6]!] : scale;
+  const names = key.mode === 'minor' ? [...scale, spellOnLetter(scale[0]!, 6, key.tonic + 11)] : scale;
   const inKey = names.find((n) => spellPc(n) === pc);
   // Out-of-scale notes: flats in flat keys, sharps otherwise.
   const name = inKey ?? ((scale.some((n) => n.includes('b')) ? FLATS : SHARPS)[pc] as string);
@@ -112,7 +114,7 @@ export function stepNames(a: number, b: number): [string, string] {
 
 /** A key's sharps or flats (G# major: 8, a theoretical key); a double sharp or flat in the name counts as past 7. */
 export const keyAccidentals = (name: string, mode: 'major' | 'minor') =>
-  /##|bb/.test(name) ? Infinity : Math.abs((mode === 'major' ? TonalKey.majorKey(name) : TonalKey.minorKey(name)).alteration);
+  /##|bb/.test(name) ? Infinity : spell(name, MODE_OFFSETS[mode]).join('').replace(/[A-G]/g, '').length;
 
 function spellPc(n: string): number {
   const base = SHARPS.indexOf(n[0]!);
