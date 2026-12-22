@@ -82,6 +82,8 @@ The link works once, for 7 days, and the person picks their own password
 (12+ characters), so whoever creates the account never knows it. Forgot it?
 `pnpm user:password you@example.com` signs that account out everywhere, removes
 its passkeys and prints a new link. To change it, open **Profile → Account**.
+Stop `pnpm start` before either `user:` command: the local database is for one
+program at a time, and the command says so if it is still running.
 Everything is kept in the `.data` folder; production runs on Postgres instead
 (see Deployment below).
 
