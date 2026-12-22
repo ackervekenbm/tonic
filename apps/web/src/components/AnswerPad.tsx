@@ -7,10 +7,10 @@ import { Check, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { audio } from '../lib/audio';
 import { degreeName } from '../lib/degree';
+import { isControl } from '../lib/ui';
 
 type Sound = Pick<DegreeIdQuestion, 'key' | 'tonicMidi' | 'timbre'>;
 
-const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 // Keys typed into a text field (a song's title) stay there.
 export const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button'].includes(t.type));
 

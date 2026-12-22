@@ -26,17 +26,15 @@ import { isLessonSeen, seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
 import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
+import { isControl, pill } from '../lib/ui';
 
 export type Session = ReturnType<typeof usePracticeSession>;
 
-export const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 export const primary =
   'inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-95';
 const unlockOnTap = () => {
   if (audio.getState() !== 'ready') audio.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
 };
-const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 
 /** A key's name next to its control, for a mouse and keyboard only; drawn by CSS, so it stays out of the control's text. */
 const Kbd = ({ name, onAccent }: { name: string; onAccent?: boolean }) => (
@@ -619,6 +617,5 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
     </section>
   );
 }
-
 
 export const Route = createLazyRoute('/_app/practice/$lessonId')({ component: PracticePage });

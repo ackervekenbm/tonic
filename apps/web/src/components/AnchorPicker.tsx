@@ -7,9 +7,8 @@ import { useState } from 'react';
 import { ANCHOR_LABEL_MAX, getAnchor, setAnchor, type Anchor } from '../lib/anchor';
 import { audio, useAudioState } from '../lib/audio';
 import { Keyboard } from './Keyboard';
+import { pill } from '../lib/ui';
 
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 // The stored label of each preset (English, as the store's default); shown translated.
 const PRESETS: Anchor[] = [
   { midi: 69, label: 'A, the tuning note' },

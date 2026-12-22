@@ -10,12 +10,13 @@ import { Spoken } from '../components/Spoken';
 import { COACH } from '../exercises/registry';
 import { useSession } from '../lib/auth';
 import { useTitle } from '../lib/title';
+import { pill } from '../lib/ui';
 import { runPlan } from '../practice/plan';
 import { content, findLesson } from '../practice/usePracticeSession';
 import { isPassed, PASS, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { useProgress } from '../progress/useProgress';
-import { FullScreen, lessonAfter, NotFound, pill, PracticeRun, primary, useProgressAfter, type Session } from './practice';
+import { FullScreen, lessonAfter, NotFound, PracticeRun, primary, useProgressAfter, type Session } from './practice';
 
 function CheckPage() {
   const { lessonId } = Route.useParams();
