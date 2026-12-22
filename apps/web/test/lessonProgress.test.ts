@@ -127,6 +127,22 @@ describe('lessonProgress', () => {
     expect(progress(T, [], 100, { seen: [T] }).step).toBe('done');
   });
 
+  it('a theory-only lesson is done on a new device once the next lesson with a test is passed', () => {
+    const T = 'home-major-scale'; // nothing seen here: seen stays on the device it happened on
+    const after = content.lessons.slice(content.lessons.findIndex((l) => l.id === T) + 1).filter((l) => testTemplates(l, content).length);
+    const next = after[0]!.id, size = testSize(after[0]!, content);
+    expect(progress(T, run('t1', 'test', next, 100, size, size, { size }), 100).step).toBe('done');
+    expect(progress(T, run('t1', 'test', next, 100, 0, size, { size }), 100).step).toBe('not-started');
+    expect(progress(T, run('p1', 'practice', next, 100, 10, 10), 100).step).toBe('not-started');
+    // Jumped ahead: these pages were never read.
+    expect(progress(T, run('t1', 'test', after[1]!.id, 100, 20, 20), 100).step).toBe('not-started');
+    // The next course skipped ahead.
+    const course = content.courses.find((c) => c.id === 'chords')!;
+    const tpls = content.lessons.filter((l) => course.lessons.includes(l.id)).flatMap((l) => testTemplates(l, content));
+    const out = Array.from({ length: 20 }, (_, i) => ({ ...ans('x', 'test', L, 100, true), templateId: tpls[i % tpls.length]!, params: { testOut: 'o1' } }));
+    expect(progress('minor-song-lab', out, 100, { testedOut: ['chords'] }).step).toBe('done');
+  });
+
   it('a passed course test-out makes its lessons passed that day', () => {
     const tpls = content.lessons.filter((l) => content.courses[0]!.lessons.includes(l.id)).flatMap((l) => l.exercises);
     const out = Array.from({ length: 20 }, (_, i) => ({ ...ans('x', 'test', L, 100, i < 18), templateId: tpls[i % tpls.length]!, params: { testOut: 'o1' } }));

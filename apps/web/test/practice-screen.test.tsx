@@ -374,6 +374,17 @@ describe('practice screen', () => {
     expect(records).toHaveLength(20); // only the earlier test's
   });
 
+  it('a mastered lesson with no review due gives the date, as it can be weeks away', async () => {
+    const L = 'nk-higher-lower', t = 'compare-wide';
+    await open(`/test/${L}`, 'seen', [
+      ...run(L, t, { kind: 'test', n: 20, daysAgo: 9 }), ...run(L, t, { kind: 'retest', daysAgo: 8 }), ...run(L, t, { kind: 'retest', daysAgo: 4 }),
+    ]);
+    const day = new Date();
+    day.setDate(day.getDate() + 10); // 14 days after the last re-test
+    const date = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long' }).format(day);
+    expect(screen.getByRole('heading', { name: `Passed. Next review on ${date}.` })).toBeInTheDocument();
+  });
+
   it('an answer not saved: practice just says so; a test says it won\'t count', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.spyOn(console, 'error').mockImplementation(() => {});

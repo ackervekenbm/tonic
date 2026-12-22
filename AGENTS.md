@@ -12,7 +12,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
 - `packages/engine` — music theory (`theory.ts`; modes `major`, `minor`,
   `mixolydian`, `dorian` with `MODE_OFFSETS`, `KEYS`/`MINOR_KEYS`, `scaleOf`
   spelling minor by `MINOR_SPELLING` and the modes by their parent major,
-  `degreeLabel`/`degreeSpoken` (`♭3`, "flat 3"), a cadence per mode, voice-led (common tones held, upper voices
+  `degreeLabel` (`♭3`), a cadence per mode, voice-led (common tones held, upper voices
   near home, the bass on the roots): I–IV–V–I, i–iv–V–i, Mixolydian I–♭VII–IV–I, Dorian i–♭VII–IV–i (not i–IV–♭VII, the
   relative major's ii–V–I), generator versions bumped to the voice-led cadence (degree-id, hum, chord-id, tonic-name, mode-id 2, dictation 3, then 4 for its phrase rules; progression-id 2 for its range, and with modulation 2, mode-id 3 and
   tap-beat 2 for the band bass placed from home; fixtures
@@ -132,8 +132,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `/login`; `TONIC_PASSWORD` sets a known password instead, for tests and scripts; `request-password-reset` stays off,
   there is no mail; `reset-password` also signs out every device and removes the passkeys; PGlite in `.data/db`, the auth secret made once in `.data/secret`); the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
-  and only a signed-in user can add one), Drizzle on Postgres
-  or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
+  and only a signed-in user can add one; bodies on `/api/auth/*` ≤ 64 KB, as anyone can post there), Drizzle on Postgres
+  or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`, for one process at a time: `<dir>.lock` holds its pid and `createDb` refuses a folder in use), the attempts
   sync routes, the songs routes (`routes/songs.ts`, table `songs`: per user and
   fingerprint only `title`, `verified_key` and `updated_at`; `GET /api/songs`,
   `PUT /api/songs/:fingerprint` with a strict `SongPut` body ≤ 1 KB that keeps
@@ -182,8 +182,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`RETEST_GAPS` 1 then 3 days: from the next day, then 3 days after the first re-test's pass; 9 of 10): the lesson is
   mastered, and reviews follow at `REVIEW_GAPS` 14, 30 then every 60 days; a missed re-test or review comes back the next
   day. A passed lesson with nothing due shows "Passed. Re-test opens on <weekday>." instead of a test that wouldn't count
-  (`NothingDue`). A hum-only lesson (nothing graded) is done after one complete practice round; a theory-only lesson, once
-  read (seen); a course tested out marks its lessons passed that day. `isPassed` (step passed, mastered or done) is what
+  (a review, weeks away, by its date; `NothingDue`). A hum-only lesson (nothing graded) is done after one complete practice round; a theory-only lesson, once
+  read (seen, or the next lesson with a test passed); a course tested out marks its lessons passed that day. `isPassed` (step passed, mastered or done) is what
   opens the next lesson (`nextLesson`: the first not passed). Learn folds courses (the next lesson's open, `n of m done`), each lesson card one link
   to its page with an h3 title, the next lesson marked "Up next" (none once every lesson is passed), a ring and a status
   line from `components/LessonStatus.tsx` (`LessonRing`, `LessonStatusLine`, shared with Profile): "Not started", "Practising
@@ -297,7 +297,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `data-fade`, kept current on scroll, by a `ResizeObserver` and when `from`/`to` change), and `label` names its key group where a page has two (the Song lab's "Drone note" and "Home"). Lesson examples and keyboard figures need no sound pill: an example's Play unlocks audio and plays once the sounds are in (showing "Loading sounds…"; a later Play or leaving the page cancels it), then reads Stop, outlined in the accent, until the sound has died away (`playExample`'s `onEnd`), and any tap on the page unlocks it (pointerdown and click). No page keeps a sound pill: `AnchorPicker` unlocks on any tap and its Play waits for the unlock, and `TapCalibration`'s Start unlocks audio and schedules the clicks only if the engine is then `ready` ("Loading sounds…" meanwhile, Start still tappable, since `unlock()` is safe to repeat); an unlock that leaves the context interrupted, or sound leaving `ready` mid-run (which stops the run), shows "Sound paused — tap Start again". The ♭ ♮ ♯ glyphs, which Inter lacks, come from a Noto Music subset (`public/fonts/noto-music-accidentals.woff2`, OFL, `NotoMusic-OFL.txt`) by `unicode-range` in the sans stack, scaled 125%, with no weight range so bold text synthesises a bold one. The player handles Enter/Space (check), Space (Replay), T (Play tonic) and Enter in the feedback (continue) once in `Player`, ahead of the answer UIs' own keys, and `PracticeRun` takes Esc as ✕ (not from a text field, an open dialog or a key already handled); the continue line says "Tap anywhere to continue" on touch and "Click anywhere or press Enter to continue" on a fine pointer, and the feedback heading's icon is inline, so a wrapped heading keeps it by its first words. The player is a full-height column on a phone (only the prompt scrolls; Replay, the pad and Check stay in view) and a fixed-height prompt above the pad from `sm` up; feedback's badge shows the right degree, the right button gets the accent outline and a wrong pick loses its fill but keeps full-strength text ("✕ Your answer", under the icon when three buttons share a phone row), the rest fade; in the guided first practice round Check turns primary once something is selected and Enter or Space checks; keys are shown next to the controls on a fine pointer.
   Modes: a degree a mode lowers shows its flat (`degreeLabel`: ♭3, ♭6, ♭7) in
   its number's colour (`--degree-<n>`) and is said "flat 3" (`lib/degree.ts`
-  `degreeName`, translated; `skillDegree` for `degree.3.minor`; the player renders its coach and feedback lines through `components/Spoken.tsx`, which hides the ♭ glyph from screen readers and says "flat 3"). `DegreeBadge`
+  `degreeName`, translated; the player renders its coach and feedback lines through `components/Spoken.tsx`, which hides the ♭ glyph from screen readers and says "flat 3"). `DegreeBadge`
   takes a `mode`; `AnswerPad` and `Keyboard` follow their key's mode, as do the
   dictation slots, coach lines and Today's lines. Lesson examples `cadence`
   (as `{ cadence: true, mode }`), `{ degrees }` and `{ phrase }` take an
@@ -412,7 +412,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `circle-of-fifths` lesson figure. The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. A lesson without
-  exercises is done once seen.
+  exercises is done once seen, or once the next lesson with a test is passed (seen stays on its device, the log syncs).
 - `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`: the first lesson's pages, a guided practice round of 10, its test of 20, "Passed" and the next lesson, then sync and re-login), a Finding home degree question
   (`degree.spec.ts`: cadence, pad preview, keys outside the choices ignored, Enter checks; `sound.ts` records the
   piano notes the page starts),
