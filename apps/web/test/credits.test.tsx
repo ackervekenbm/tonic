@@ -3,7 +3,6 @@
 
 import { I18nProvider } from '@lingui/react';
 import json from '../public/samples/CREDITS.json?raw';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -17,9 +16,7 @@ describe('credits', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(json)));
     render(
       <I18nProvider i18n={i18n}>
-        <QueryClientProvider client={new QueryClient()}>
-          <Credits />
-        </QueryClientProvider>
+        <Credits />
       </I18nProvider>,
     );
     expect(await screen.findByRole('link', { name: 'Salamander Grand Piano V3' })).toHaveAttribute(
