@@ -69,7 +69,7 @@ export const attempts = pgTable(
   'attempts',
   {
     id: uuid('id').primaryKey(),
-    userId: text('user_id').notNull().references(() => user.id),
+    userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
     skillIds: text('skill_ids').array().notNull(),
     templateId: text('template_id').notNull(),
     contentVersion: text('content_version').notNull(),

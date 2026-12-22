@@ -36,6 +36,13 @@
       "when": 1795852961273,
       "tag": "0004_songs",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797975001422,
+      "tag": "0005_delete_user_attempts",
+      "breakpoints": true
     }
   ]
 }
