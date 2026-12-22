@@ -43,6 +43,16 @@ describe('auth', () => {
     expect(res.headers.get('set-auth-token')).toBeNull();
   });
 
+  it('a body over 64 KB is refused, with or without a length', async () => {
+    const { app } = await makeTestApp();
+    const body = JSON.stringify({ email: 'a@test.local', password: 'x'.repeat(64 * 1024) });
+    const post = (extra: RequestInit) =>
+      app.request('/api/auth/sign-in/email', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.2.1.${++ip}` }, ...extra });
+    expect((await post({ body, headers: { 'content-type': 'application/json', 'content-length': String(body.length) } })).status).toBe(413);
+    // Chunked, as a client that hides the size would send it.
+    expect((await post({ body: new Blob([body]).stream(), duplex: 'half' } as RequestInit)).status).toBe(413);
+  });
+
   it('reset password', async () => {
     const { app, auth } = await makeTestApp();
     await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
