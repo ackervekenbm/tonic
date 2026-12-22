@@ -70,6 +70,15 @@
       background-color: var(--color-accent);
     }
   }
+
+  /* The right answer's badge arriving with the feedback. */
+  --animate-pop: pop 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  @keyframes pop {
+    from {
+      transform: scale(0.85);
+      opacity: 0.5;
+    }
+  }
 }
 
 :root {

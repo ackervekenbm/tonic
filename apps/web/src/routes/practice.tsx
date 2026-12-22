@@ -6,7 +6,6 @@ import { createLazyRoute, Link, Navigate, useNavigate } from '@tanstack/react-ro
 import type { Lesson } from '@tonic/content';
 import { degreeLabel, generate, localDay, modulationNames, noteName, type Degree, type Key, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import { Check, House, RotateCcw, X } from 'lucide-react';
-import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { isTyping } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
@@ -67,15 +66,11 @@ function PracticePage() {
 
 export function FullScreen({ children }: { children: ReactNode }) {
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <div className="fixed inset-0 z-30 flex flex-col overflow-x-clip overflow-y-auto bg-bg pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+1.25rem)] pb-[calc(var(--safe-bottom)+1.25rem)] pl-[calc(var(--safe-left)+1.25rem)]">
-          <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
-            {children}
-          </div>
-        </div>
-      </MotionConfig>
-    </LazyMotion>
+    <div className="fixed inset-0 z-30 flex flex-col overflow-x-clip overflow-y-auto bg-bg pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+1.25rem)] pb-[calc(var(--safe-bottom)+1.25rem)] pl-[calc(var(--safe-left)+1.25rem)]">
+      <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -347,14 +342,9 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
       <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
-          <m.div
-            className="shrink-0"
-            initial={{ scale: 0.85, opacity: 0.5 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <div className="shrink-0 animate-pop motion-reduce:animate-none">
             <DegreeBadge degree={Number(q.answer) as Parameters<typeof DegreeBadge>[0]['degree']} size="lg" mode={q.key?.mode} />
-          </m.div>
+          </div>
         )}
         {/* Rendered empty first and filled a frame later: a live region added together with its text may not be announced. */}
         {coached && (
