@@ -43,6 +43,13 @@
       "when": 1797975001422,
       "tag": "0005_delete_user_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797976959883,
+      "tag": "0006_drop_entitlements",
+      "breakpoints": true
     }
   ]
 }

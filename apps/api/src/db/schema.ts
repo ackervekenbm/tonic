@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { bigint, bigserial, boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 // Better Auth core tables (hand-written; reconciled with `auth generate` (better-auth 1.7.20): added its indexes and $onUpdate; kept timestamptz).
 export const user = pgTable('user', {
@@ -102,15 +102,3 @@ export const songs = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.fingerprint] })],
 );
-
-export const entitlementSource = pgEnum('entitlement_source', ['stripe', 'apple', 'google']);
-
-export const entitlements = pgTable('entitlements', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: text('user_id').notNull().references(() => user.id),
-  source: entitlementSource('source').notNull(),
-  product: text('product').notNull(),
-  status: text('status').notNull(),
-  periodEnd: timestamp('period_end', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
