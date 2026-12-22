@@ -14,7 +14,6 @@ export const MODULATION_MOVES: readonly ModulationMove[] = ['up-half', 'up-whole
 export const MODULATION_SHIFT: Record<ModulationMove, number> = { 'up-half': 1, 'up-whole': 2, 'to-relative-minor': -3, 'up-fourth': 5 };
 // Each half is I–IV–V–I: `triad` follows the key's mode, so in minor it is i–iv–V–i (the harmonic V).
 const HALF: Roman[] = ['I', 'IV', 'V', 'I'];
-export const MODULATION_BARS = HALF.length * 2;
 /** Every question's first home sits in E3–D♯4 (`tonicMidiInRange(key, ...MODULATION_RANGE)`), so the new one (−3 … +5) stays in C♯3–G♯4. */
 export const MODULATION_RANGE: [number, number] = [52, 75];
 
