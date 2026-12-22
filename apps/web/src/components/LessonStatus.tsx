@@ -15,7 +15,7 @@ export function LessonRing({ lesson, p }: { lesson: Lesson; p: LessonProgress })
   const label = !lesson.exercises.length
     ? step === 'done' ? t`Read` : t`Not read yet`
     : step === 'not-started' ? t`Not started` : step === 'practising' ? t`Practising` : step === 'passed' ? t`Passed` : step === 'mastered' ? t`Mastered` : t`Done`;
-  return <MasteryRing mastered={0} total={0} progress={fill} label={label} />;
+  return <MasteryRing progress={fill} label={label} />;
 }
 
 /** The line under a lesson's title, agreeing with its ring. */

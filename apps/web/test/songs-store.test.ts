@@ -5,7 +5,7 @@ import { Blob as NodeBlob } from 'node:buffer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decodeSong, peaks, SongError } from '../src/songs/decode';
 import { fingerprint } from '../src/songs/fingerprint';
-import { deleteSong, getSongFile, listSongs, putSong, renameSong, type SongMeta } from '../src/songs/store';
+import { deleteSong, getSong, listSongs, putSong, renameSong, type SongMeta } from '../src/songs/store';
 import { stubDecoder } from './songs-fakes';
 
 // jsdom's Blob doesn't survive IndexedDB's structured clone; Node's does, like a browser's.
@@ -37,7 +37,7 @@ describe('songs store', () => {
     const [a, b] = [user(), user()];
     await putSong(a, meta('fp'), blob([1]));
     expect(await listSongs(b)).toEqual([]);
-    expect(await getSongFile(b, 'fp')).toBeNull();
+    expect(await getSong(b, 'fp')).toBeNull();
   });
 
   it('rename trims and saves; delete removes the file', async () => {
@@ -45,9 +45,9 @@ describe('songs store', () => {
     await putSong(u, meta('fp'), blob([1, 2, 3]));
     await renameSong(u, 'fp', '  New name  ');
     expect((await listSongs(u))[0]!.title).toBe('New name');
-    expect((await getSongFile(u, 'fp'))!.size).toBe(3);
+    expect((await getSong(u, 'fp'))!.file.size).toBe(3);
     await deleteSong(u, 'fp');
-    expect(await getSongFile(u, 'fp')).toBeNull();
+    expect(await getSong(u, 'fp')).toBeNull();
     expect(await listSongs(u)).toEqual([]);
   });
 });

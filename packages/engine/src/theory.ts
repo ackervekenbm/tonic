@@ -66,8 +66,6 @@ export function degreeLabel(key: Key | Mode, d: Degree): string {
   const i = Number(d) - 1;
   return MODE_OFFSETS[mode][i]! < MAJOR_OFFSETS[i]! ? `♭${d}` : d;
 }
-/** A degree as said ("flat 3", "3"); the web translates around it. */
-export const degreeSpoken = (key: Key | Mode, d: Degree): string => degreeLabel(key, d).replace('♭', 'flat ');
 
 export function tonicMidiInRange(key: Key, low: number, high: number): number {
   const m = low + ((key.tonic - low) % 12 + 12) % 12;
