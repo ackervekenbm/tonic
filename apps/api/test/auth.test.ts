@@ -35,6 +35,14 @@ describe('auth', () => {
     expect((await app.request('/api/attempts', { headers })).status).toBe(200);
   });
 
+  it('sign-in hands the session to the cookie only, never to a header a script can read', async () => {
+    const { app, auth } = await makeTestApp();
+    await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    const res = await signInReq(app, 'a@test.local', TEST_PASSWORD);
+    expect(res.headers.getSetCookie().join()).toMatch(/session_token=.*HttpOnly/);
+    expect(res.headers.get('set-auth-token')).toBeNull();
+  });
+
   it('reset password', async () => {
     const { app, auth } = await makeTestApp();
     await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
