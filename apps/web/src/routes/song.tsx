@@ -18,9 +18,9 @@ import type { SongKey } from '../songs/songAttempt';
 import { useAnalysis } from '../songs/useAnalysis';
 import { useSongPlayer } from '../songs/useSongPlayer';
 import { useTitle } from '../lib/title';
+import { isControl, pill as basePill } from '../lib/ui';
 
 const unlock = () => void audio.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
-const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 const TOOLS_INTRO = 'tonic.songTools.intro';
 const KEY_INTRO = 'tonic.findKey.intro';
 const NOTES_INTRO = 'tonic.findNotes.intro';
@@ -28,8 +28,7 @@ const SPEEDS = [1, 0.85, 0.7, 0.5];
 const NUDGE = 0.5; // seconds per arrow on a loop handle when not snapping
 const END_MARGIN = 0.05; // a loop ends this far before the song, so `ended` can't fire before the wrap
 const nearest = (beats: number[], sec: number) => beats.reduce((b, x) => (Math.abs(x - sec) < Math.abs(b - sec) ? x : b));
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
+const pill = `${basePill} disabled:opacity-60`;
 
 const INTROS = [TOOLS_INTRO, KEY_INTRO, NOTES_INTRO];
 // Storage can throw: then an intro is dismissed for this visit only.

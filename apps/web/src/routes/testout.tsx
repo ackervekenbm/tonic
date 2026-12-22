@@ -12,9 +12,9 @@ import { TEST_OUT_PASS, TEST_OUT_SIZE, testedOutCourses, testOutTemplates } from
 import { useProgress } from '../progress/useProgress';
 import { FullScreen, PracticeRun } from './practice';
 import { useTitle } from '../lib/title';
+import { pill } from '../lib/ui';
 
 const shape = 'inline-flex h-11 items-center gap-2 rounded-full px-5 font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
-const pill = `${shape} bg-raised ring-1 ring-line hover:bg-line`;
 // React's autoFocus skips links; a stable ref callback focuses once, on mount.
 const focus = (el: HTMLElement | null) => el?.focus();
 

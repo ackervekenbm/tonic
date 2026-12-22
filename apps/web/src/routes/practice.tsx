@@ -6,7 +6,6 @@ import { createLazyRoute, Link, Navigate, useNavigate } from '@tanstack/react-ro
 import type { Lesson } from '@tonic/content';
 import { degreeLabel, generate, localDay, modulationNames, noteName, type Degree, type Key, type ModulationMove, type Question, modulationTarget } from '@tonic/engine';
 import { Check, House, RotateCcw, X } from 'lucide-react';
-import { domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { isTyping } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
@@ -26,17 +25,15 @@ import { isLessonSeen, seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
 import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
+import { isControl, pill } from '../lib/ui';
 
 export type Session = ReturnType<typeof usePracticeSession>;
 
-export const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 export const primary =
   'inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-95';
 const unlockOnTap = () => {
   if (audio.getState() !== 'ready') audio.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
 };
-const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 
 /** A key's name next to its control, for a mouse and keyboard only; drawn by CSS, so it stays out of the control's text. */
 const Kbd = ({ name, onAccent }: { name: string; onAccent?: boolean }) => (
@@ -69,15 +66,11 @@ function PracticePage() {
 
 export function FullScreen({ children }: { children: ReactNode }) {
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <div className="fixed inset-0 z-30 flex flex-col overflow-x-clip overflow-y-auto bg-bg pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+1.25rem)] pb-[calc(var(--safe-bottom)+1.25rem)] pl-[calc(var(--safe-left)+1.25rem)]">
-          <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
-            {children}
-          </div>
-        </div>
-      </MotionConfig>
-    </LazyMotion>
+    <div className="fixed inset-0 z-30 flex flex-col overflow-x-clip overflow-y-auto bg-bg pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+1.25rem)] pb-[calc(var(--safe-bottom)+1.25rem)] pl-[calc(var(--safe-left)+1.25rem)]">
+      <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -349,14 +342,9 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
       <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
-          <m.div
-            className="shrink-0"
-            initial={{ scale: 0.85, opacity: 0.5 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <div className="shrink-0 animate-pop motion-reduce:animate-none">
             <DegreeBadge degree={Number(q.answer) as Parameters<typeof DegreeBadge>[0]['degree']} size="lg" mode={q.key?.mode} />
-          </m.div>
+          </div>
         )}
         {/* Rendered empty first and filled a frame later: a live region added together with its text may not be announced. */}
         {coached && (
@@ -619,6 +607,5 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
     </section>
   );
 }
-
 
 export const Route = createLazyRoute('/_app/practice/$lessonId')({ component: PracticePage });

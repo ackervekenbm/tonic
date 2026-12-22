@@ -9,12 +9,12 @@ import { TapCalibration } from '../../components/TapCalibration';
 import { audio } from '../../lib/audio';
 import { useTapOffset } from '../../lib/tapOffset';
 import { COACH, type AnswerProps } from '../registry';
+import { pill as basePill } from '../../lib/ui';
 
 const TAIL = 0.6; // s after the groove before scoring, so a late last tap still counts
 const BEATS = 4;
 const link = 'inline-flex h-11 items-center px-2 font-medium text-fg underline underline-offset-2';
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 focus-visible:outline-2 focus-visible:outline-ring';
+const pill = `${basePill} focus-visible:outline-2 focus-visible:outline-ring`;
 
 /** A fresh take for each question: the player keeps one answer component across questions of a kind. */
 export function TapAnswer(props: AnswerProps) {

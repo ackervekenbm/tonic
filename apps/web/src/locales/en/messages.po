@@ -131,10 +131,6 @@ msgstr "{label} is built on 6: a minor chord, the relative minor's home."
 msgid "{label} is built on 7: a diminished chord, tense, leaning home."
 msgstr "{label} is built on 7: a diminished chord, tense, leaning home."
 
-#: src/components/MasteryRing.tsx
-msgid "{mastered} of {total} abilities mastered"
-msgstr "{mastered} of {total} abilities mastered"
-
 #: src/exercises/registry.tsx
 msgid "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
 msgstr "{n, plural, one {{right} of # note right.} other {{right} of # notes right.}}"
@@ -1458,8 +1454,8 @@ msgid "Passed: {title} is done"
 msgstr "Passed: {title} is done"
 
 #: src/routes/check.tsx
-msgid "Passed. Next review on {weekday}."
-msgstr "Passed. Next review on {weekday}."
+msgid "Passed. Next review on {date}."
+msgstr "Passed. Next review on {date}."
 
 #: src/routes/check.tsx
 msgid "Passed. Re-test opens on {weekday}."

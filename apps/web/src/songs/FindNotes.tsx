@@ -13,12 +13,12 @@ import { audio, useAudioState } from '../lib/audio';
 import { useKeyName } from './FindKey';
 import { parseKey, SONG_TEMPLATE, type SongKey } from './songAttempt';
 import { updateSong, type SongMeta } from './store';
+import { pill as basePill } from '../lib/ui';
 
 export const MAX_NOTES = 16;
 const DEGREES: Degree[] = ['1', '2', '3', '4', '5', '6', '7'];
 const REGISTER = [55, 79] as const; // home between G3 and F♯4, so 1–7 sit where most tunes do
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60';
+const pill = `${basePill} disabled:opacity-60`;
 
 /** The learner's most recent "Find the key" answer for this song; Not sure (`A:?`) counts as major. */
 export function lastAnswer(attempts: AttemptRecord[], fingerprint: string): SongKey | null {
