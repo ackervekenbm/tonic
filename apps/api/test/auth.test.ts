@@ -177,6 +177,14 @@ describe('passkeys', () => {
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
   });
 
+  it('migrate leaves no table without code behind it', async () => {
+    const { db } = await makeTestApp();
+    // An array from PGlite's rows or postgres.js's result alike.
+    const res = await db.execute(sql`select table_name from information_schema.tables where table_schema = 'public' order by 1`);
+    const rows = (Array.isArray(res) ? res : (res as { rows: unknown[] }).rows) as { table_name: string }[];
+    expect(rows.map((r) => r.table_name)).toEqual(['account', 'attempts', 'passkey', 'session', 'songs', 'user', 'verification']);
+  });
+
   it('migrate creates the passkey table', async () => {
     const { db } = await makeTestApp();
     await expect(db.execute(sql`select id, user_id, credential_id, public_key, counter, aaguid from passkey`)).resolves.toBeDefined();
