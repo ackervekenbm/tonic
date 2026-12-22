@@ -182,7 +182,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   (`RETEST_GAPS` 1 then 3 days: from the next day, then 3 days after the first re-test's pass; 9 of 10): the lesson is
   mastered, and reviews follow at `REVIEW_GAPS` 14, 30 then every 60 days; a missed re-test or review comes back the next
   day. A passed lesson with nothing due shows "Passed. Re-test opens on <weekday>." instead of a test that wouldn't count
-  (`NothingDue`). A hum-only lesson (nothing graded) is done after one complete practice round; a theory-only lesson, once
+  (a review, weeks away, by its date; `NothingDue`). A hum-only lesson (nothing graded) is done after one complete practice round; a theory-only lesson, once
   read (seen, or the next lesson with a test passed); a course tested out marks its lessons passed that day. `isPassed` (step passed, mastered or done) is what
   opens the next lesson (`nextLesson`: the first not passed). Learn folds courses (the next lesson's open, `n of m done`), each lesson card one link
   to its page with an h3 title, the next lesson marked "Up next" (none once every lesson is passed), a ring and a status

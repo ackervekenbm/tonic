@@ -63,7 +63,9 @@ function Check({ lessonId }: { lessonId: string }) {
 /** A passed lesson with no re-test or review due: when the next one opens. */
 function NothingDue({ lesson, progress: { retestsDone, nextDay } }: { lesson: Lesson; progress: LessonProgress }) {
   const { i18n } = useLingui();
-  const weekday = nextDay !== null ? i18n.date(new Date(nextDay * 86_400_000), { weekday: 'long', timeZone: 'UTC' }) : '';
+  const day = (options: Intl.DateTimeFormatOptions) => (nextDay !== null ? i18n.date(new Date(nextDay * 86_400_000), { ...options, timeZone: 'UTC' }) : '');
+  const weekday = day({ weekday: 'long' });
+  const date = day({ day: 'numeric', month: 'long' }); // a review can be 60 days away
   return (
     <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
       <h1 className="text-2xl font-semibold tracking-tight text-balance">
@@ -72,7 +74,7 @@ function NothingDue({ lesson, progress: { retestsDone, nextDay } }: { lesson: Le
         ) : retestsDone < 2 ? (
           <Trans>Passed. Re-test opens on {weekday}.</Trans>
         ) : (
-          <Trans>Passed. Next review on {weekday}.</Trans>
+          <Trans>Passed. Next review on {date}.</Trans>
         )}
       </h1>
       <div className="flex flex-wrap justify-center gap-3">
