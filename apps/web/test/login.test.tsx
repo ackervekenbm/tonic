@@ -55,6 +55,15 @@ describe('login', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/incorrect/i);
     expect(onSignedIn).not.toHaveBeenCalled();
   });
+
+  it('a server that is down is not a wrong password', async () => {
+    signInEmail.mockResolvedValue({ data: null, error: { status: 502, message: '' } });
+    renderLogin();
+    await userEvent.type(screen.getByLabelText(/email/i), 'ana@example.com');
+    await userEvent.type(screen.getByLabelText(/password/i), 'correct horse battery');
+    await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Can't reach Tonic right now/);
+  });
 });
 
 describe('passkey sign-in', () => {
@@ -85,6 +94,16 @@ describe('passkey sign-in', () => {
     await userEvent.click(button());
     expect(await screen.findByRole('alert')).toHaveTextContent("That passkey didn't work. Use your password instead.");
     expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [502, /^Can't reach Tonic right now/],
+    [429, /^Too many attempts/],
+  ])('a %i is not the passkey\'s fault', async (status, text) => {
+    signInPasskey.mockResolvedValue({ data: null, error: { status, message: '' } });
+    renderLogin();
+    await userEvent.click(button());
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
   });
 
   it('treats AUTH_CANCELLED (a failed verify request) as a failure, not a cancel', async () => {

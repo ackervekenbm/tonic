@@ -4,7 +4,7 @@
 import { count, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createUser, passwordToken, resetPassword } from '../src/auth.js';
-import { passkey, user, verification } from '../src/db/schema.js';
+import { attempts, passkey, user, verification } from '../src/db/schema.js';
 import { makeTestApp, TEST_PASSWORD } from './helpers.js';
 
 let ip = 0;
@@ -33,6 +33,24 @@ describe('auth', () => {
     const headers = await signIn('a@test.local');
     expect(headers.cookie).toContain('session_token');
     expect((await app.request('/api/attempts', { headers })).status).toBe(200);
+  });
+
+  it('sign-in hands the session to the cookie only, never to a header a script can read', async () => {
+    const { app, auth } = await makeTestApp();
+    await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
+    const res = await signInReq(app, 'a@test.local', TEST_PASSWORD);
+    expect(res.headers.getSetCookie().join()).toMatch(/session_token=.*HttpOnly/);
+    expect(res.headers.get('set-auth-token')).toBeNull();
+  });
+
+  it('a body over 64 KB is refused, with or without a length', async () => {
+    const { app } = await makeTestApp();
+    const body = JSON.stringify({ email: 'a@test.local', password: 'x'.repeat(64 * 1024) });
+    const post = (extra: RequestInit) =>
+      app.request('/api/auth/sign-in/email', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.2.1.${++ip}` }, ...extra });
+    expect((await post({ body, headers: { 'content-type': 'application/json', 'content-length': String(body.length) } })).status).toBe(413);
+    // Chunked, as a client that hides the size would send it.
+    expect((await post({ body: new Blob([body]).stream(), duplex: 'half' } as RequestInit)).status).toBe(413);
   });
 
   it('reset password', async () => {
@@ -133,15 +151,20 @@ describe('passkeys', () => {
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
   });
 
-  it("deleting a user deletes their passkeys", async () => {
+  it("deleting a user deletes their passkeys and answers", async () => {
     const { auth, db } = await makeTestApp();
     const u = await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
     await db.insert(passkey).values({
       id: 'pk1', publicKey: 'k', userId: u.id, credentialID: 'c', counter: 0, deviceType: 'singleDevice', backedUp: false,
     });
+    await db.insert(attempts).values({
+      id: '018f0000-0000-7000-8000-000000000001', userId: u.id, skillIds: ['s'], templateId: 't', contentVersion: 'c', generatorVersion: 1, seed: 1, params: {},
+      key: 'C:major', timbre: 'piano', answer: '1', correct: true, latencyMs: 1, clientTs: new Date(),
+    });
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(1);
     await db.delete(user).where(eq(user.id, u.id));
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
+    expect((await db.select({ n: count() }).from(attempts))[0]!.n).toBe(0);
   });
 
   it('reset-password removes the account passkeys', async () => {

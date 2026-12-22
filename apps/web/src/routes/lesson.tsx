@@ -22,11 +22,10 @@ import { markSeen } from '../progress/seen';
 import { useProgress } from '../progress/useProgress';
 import { findLesson } from '../practice/usePracticeSession';
 import { useTitle } from '../lib/title';
+import { pill } from '../lib/ui';
 
 const unlockFailed = (err: unknown) => console.error('audio unlock failed', err);
 const STEP = 0.6; // seconds between melody notes
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
 type Example = {
   label: string;
@@ -39,7 +38,6 @@ type Example = {
 const C_MAJOR = [48, 50, 52, 53, 55, 57, 59, 60];
 // A3 to A4, the same white keys from A.
 const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
-
 
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 /** `loading`: Play was tapped while the sounds load; it plays once they're in. `sounding`: it plays now, so Play is Stop. */
