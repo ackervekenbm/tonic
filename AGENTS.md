@@ -133,7 +133,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   there is no mail; `reset-password` also signs out every device and removes the passkeys; PGlite in `.data/db`, the auth secret made once in `.data/secret`); the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
   and only a signed-in user can add one), Drizzle on Postgres
-  or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
+  or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`, for one process at a time: `<dir>.lock` holds its pid and `createDb` refuses a folder in use), the attempts
   sync routes, the songs routes (`routes/songs.ts`, table `songs`: per user and
   fingerprint only `title`, `verified_key` and `updated_at`; `GET /api/songs`,
   `PUT /api/songs/:fingerprint` with a strict `SongPut` body ≤ 1 KB that keeps
