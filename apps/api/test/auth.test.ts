@@ -4,7 +4,7 @@
 import { count, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createUser, passwordToken, resetPassword } from '../src/auth.js';
-import { passkey, user, verification } from '../src/db/schema.js';
+import { attempts, passkey, user, verification } from '../src/db/schema.js';
 import { makeTestApp, TEST_PASSWORD } from './helpers.js';
 
 let ip = 0;
@@ -143,15 +143,20 @@ describe('passkeys', () => {
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
   });
 
-  it("deleting a user deletes their passkeys", async () => {
+  it("deleting a user deletes their passkeys and answers", async () => {
     const { auth, db } = await makeTestApp();
     const u = await createUser(auth, { email: 'a@test.local', name: 'a', password: TEST_PASSWORD });
     await db.insert(passkey).values({
       id: 'pk1', publicKey: 'k', userId: u.id, credentialID: 'c', counter: 0, deviceType: 'singleDevice', backedUp: false,
     });
+    await db.insert(attempts).values({
+      id: '018f0000-0000-7000-8000-000000000001', userId: u.id, skillIds: ['s'], templateId: 't', contentVersion: 'c', generatorVersion: 1, seed: 1, params: {},
+      key: 'C:major', timbre: 'piano', answer: '1', correct: true, latencyMs: 1, clientTs: new Date(),
+    });
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(1);
     await db.delete(user).where(eq(user.id, u.id));
     expect((await db.select({ n: count() }).from(passkey))[0]!.n).toBe(0);
+    expect((await db.select({ n: count() }).from(attempts))[0]!.n).toBe(0);
   });
 
   it('reset-password removes the account passkeys', async () => {
