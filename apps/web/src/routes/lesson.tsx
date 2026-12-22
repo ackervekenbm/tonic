@@ -39,7 +39,6 @@ const C_MAJOR = [48, 50, 52, 53, 55, 57, 59, 60];
 // A3 to A4, the same white keys from A.
 const A_MINOR = [57, 59, 60, 62, 64, 65, 67, 69];
 
-
 /** One example's play button and badges. Sound and lights are owned by LessonPage, so only one example runs at a time. */
 /** `loading`: Play was tapped while the sounds load; it plays once they're in. `sounding`: it plays now, so Play is Stop. */
 function ExamplePage({ label, play, lit, onPlay, onStop, loading, sounding }: Example & { lit: string | null; onPlay: () => void; onStop: () => void; loading: boolean; sounding: boolean }) {

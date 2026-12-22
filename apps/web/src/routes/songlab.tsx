@@ -14,7 +14,6 @@ import { removeFromAccount, pushSong, syncSongs } from '../sync/songs';
 import { useTitle } from '../lib/title';
 import { pill } from '../lib/ui';
 
-
 type Problem = SongErrorCode | 'no-space' | 'delete-failed' | 'forget-failed';
 
 function SongLab() {

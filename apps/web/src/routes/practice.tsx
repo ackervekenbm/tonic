@@ -618,5 +618,4 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
   );
 }
 
-
 export const Route = createLazyRoute('/_app/practice/$lessonId')({ component: PracticePage });
