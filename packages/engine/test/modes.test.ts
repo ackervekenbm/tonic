@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  KEYS, MINOR_KEYS, MODE_OFFSETS, cadence, degreeLabel, degreeSpoken, degreeToMidi, generateDegreeId, generateDictation, generateHum,
+  KEYS, MINOR_KEYS, MODE_OFFSETS, cadence, degreeLabel, degreeToMidi, generateDegreeId, generateDictation, generateHum,
   KIND_REGISTRY, keyId, keySignature, noteName, scaleOf, triad, type DegreeIdParams, type DictationParams, type HumParams, type Mode,
 } from '../src';
 
@@ -21,8 +21,6 @@ describe('modes in theory', () => {
     expect(degreeLabel('dorian', '6')).toBe('6');
     expect(degreeLabel(Am, '6')).toBe('♭6');
     expect(degreeLabel('major', '7')).toBe('7');
-    expect(degreeSpoken('minor', '3')).toBe('flat 3');
-    expect(degreeSpoken('minor', '5')).toBe('5');
     // Never a sharp: every mode degree is the major one or a half step below.
     (Object.keys(MODE_OFFSETS) as Mode[]).forEach((m) => MODE_OFFSETS[m].forEach((o, i) => expect(MODE_OFFSETS.major[i]! - o).toBeGreaterThanOrEqual(0)));
   });

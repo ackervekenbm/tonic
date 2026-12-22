@@ -71,8 +71,6 @@ export const getSong = (userId: string, fp: string) =>
     return row ? fill(row) : null;
   });
 
-export const getSongFile = async (userId: string, fp: string) => (await getSong(userId, fp))?.file ?? null;
-
 /** A fingerprint already here keeps its record (title included), which is returned. One known from another device takes its title and key. */
 export const putSong = (userId: string, m: Omit<SongMeta, 'updatedAt' | 'syncedAt'>, file: Blob) =>
   changed(withDb(userId, async (db) => {

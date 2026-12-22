@@ -168,15 +168,15 @@ function DevWidgets() {
         <DiatonicChords />
       </Section>
       <Section title="MasteryRing">
-        <MasteryRing mastered={0} total={2} />
-        <MasteryRing mastered={1} total={2} />
-        <MasteryRing mastered={2} total={2} />
+        <MasteryRing progress={0} label="0" />
+        <MasteryRing progress={0.5} label="0.5" />
+        <MasteryRing progress={1} label="1" />
       </Section>
       <Section title="SoundGate">
         {(['locked', 'loading', 'interrupted', 'ready'] as const).map((s) => (
           <div key={s} className="w-full">
             <p className="mb-2 text-sm text-muted">{s}</p>
-            <SoundGate state={s} size="compact">
+            <SoundGate state={s}>
               <span>(children, sound is ready)</span>
             </SoundGate>
           </div>

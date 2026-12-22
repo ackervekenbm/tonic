@@ -17,6 +17,10 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  /** Why a sign-in failed; `wrong` when the server did answer and said no. */
+  const reason = (status: number, wrong: string) =>
+    status >= 500 ? t`Can't reach Tonic right now. Check your connection and try again.` : status === 429 ? t`Too many attempts. Wait a minute and try again.` : wrong;
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -29,7 +33,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
         clearSignOutPending();
         return onSignedIn();
       }
-      setError(res.error.status === 429 ? t`Too many attempts. Wait a minute and try again.` : t`That email or password is incorrect.`);
+      setError(reason(res.error.status, t`That email or password is incorrect.`));
     } catch {
       setError(t`Can't reach Tonic right now. Check your connection and try again.`);
     } finally {
@@ -47,7 +51,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
         clearSignOutPending();
         return onSignedIn();
       }
-      if (!passkeyCancelled(res.error)) setError(t`That passkey didn't work. Use your password instead.`);
+      if (!passkeyCancelled(res.error)) setError(reason(res.error.status, t`That passkey didn't work. Use your password instead.`));
     } catch {
       setError(t`Can't reach Tonic right now. Check your connection and try again.`);
     } finally {

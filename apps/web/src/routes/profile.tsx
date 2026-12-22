@@ -3,10 +3,9 @@
 
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLazyRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight, Settings } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { LessonRing, LessonStatusLine } from '../components/LessonStatus';
 import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession } from '../lib/auth';
@@ -21,15 +20,28 @@ import { useTitle } from '../lib/title';
 
 type Credit = { name: string; author: string; license: string; licenseUrl?: string; source?: string; url?: string };
 
+/** Loads once, and again on `refresh`. `load` is a constant of the module, or it would load on every render. */
+function useLoad<T>(load: () => Promise<T>) {
+  const [state, setState] = useState<{ data?: T; isError: boolean }>({ isError: false });
+  const refresh = useCallback(
+    () => load().then((data) => setState({ data, isError: false }), (err: unknown) => {
+      console.error('profile: load failed', err);
+      setState((s) => ({ ...s, isError: true }));
+    }),
+    [load],
+  );
+  useEffect(() => void refresh(), [refresh]);
+  return { ...state, refresh };
+}
+
+async function loadCredits() {
+  const res = await fetch('/samples/CREDITS.json');
+  if (!res.ok) throw new Error(`credits: ${res.status}`);
+  return (await res.json()) as Record<string, Credit[]>;
+}
+
 export function Credits() {
-  const { data, isError } = useQuery({
-    queryKey: ['credits'],
-    queryFn: async () => {
-      const res = await fetch('/samples/CREDITS.json');
-      if (!res.ok) throw new Error(`credits: ${res.status}`);
-      return (await res.json()) as Record<string, Credit[]>;
-    },
-  });
+  const { data, isError } = useLoad(loadCredits);
   if (isError) return <Trans>Credits could not be loaded.</Trans>;
   if (!data) return null;
   return (
@@ -232,20 +244,17 @@ function ChangePassword() {
 
 type PasskeyRow = { id: string; name?: string | null; createdAt: string | Date };
 
+async function loadPasskeys() {
+  const res = await authClient.passkey.listUserPasskeys();
+  if (res.error) throw new Error(`passkeys: ${res.error.status}`);
+  return res.data as PasskeyRow[];
+}
+
 function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
   const { i18n, t } = useLingui();
-  const queryClient = useQueryClient();
   const [status, setStatus] = useState<'stale' | string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { data: passkeys, isError } = useQuery({
-    queryKey: ['passkeys'],
-    queryFn: async () => {
-      const res = await authClient.passkey.listUserPasskeys();
-      if (res.error) throw new Error(`passkeys: ${res.error.status}`);
-      return res.data as PasskeyRow[];
-    },
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['passkeys'] });
+  const { data: passkeys, isError, refresh } = useLoad(loadPasskeys);
   const date = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
   async function add() {

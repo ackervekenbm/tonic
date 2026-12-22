@@ -15,13 +15,13 @@ import { foldModes, gradeSong, keyString, parseKey, songAttempt, spell, type Ans
 import { pushSong } from '../sync/songs';
 import { updateSong, type SongMeta } from './store';
 import type { Analysis } from './useAnalysis';
+import { pill as basePill } from '../lib/ui';
 
 const FROM = 60; // C4: an octave apart from the drone's keyboard
 const SECOND_MIN = 0.15; // a runner-up less likely than this isn't worth naming
 const MODES_COURSE = content.courses.find((c) => c.id === 'minor-modes')!.title;
 const SYLLABLE: Record<string, string> = { C: 'do', D: 're', E: 'mi', F: 'fa', G: 'sol', A: 'la', B: 'si' };
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95 disabled:opacity-60 aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:disabled:opacity-100';
+const pill = `${basePill} disabled:opacity-60 aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:disabled:opacity-100`;
 
 /** "A minor", "re♭ major": the key's usual spelling in the notation setting. */
 export function useKeyName() {

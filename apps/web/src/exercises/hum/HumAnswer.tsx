@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from '../../components/Keyboard';
 import { Choices } from '../Choices';
 import type { AnswerProps } from '../registry';
+import { isControl } from '../../lib/ui';
 
-const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
 const shape = 'inline-flex h-14 items-center justify-center rounded-full px-6 text-lg font-medium transition-transform duration-[var(--dur-fast)] active:scale-95 disabled:opacity-60';
 const pill = `${shape} bg-raised ring-1 ring-line hover:bg-line`;
 
