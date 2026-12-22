@@ -132,7 +132,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `/login`; `TONIC_PASSWORD` sets a known password instead, for tests and scripts; `request-password-reset` stays off,
   there is no mail; `reset-password` also signs out every device and removes the passkeys; PGlite in `.data/db`, the auth secret made once in `.data/secret`); the passkey plugin
   stores WebAuthn credentials in the `passkey` table, rpID = `BASE_URL` host,
-  and only a signed-in user can add one), Drizzle on Postgres
+  and only a signed-in user can add one; bodies on `/api/auth/*` ≤ 64 KB, as anyone can post there), Drizzle on Postgres
   or PGlite (`DATABASE_URL=postgres://…` or `pglite://<dir>`), the attempts
   sync routes, the songs routes (`routes/songs.ts`, table `songs`: per user and
   fingerprint only `title`, `verified_key` and `updated_at`; `GET /api/songs`,
