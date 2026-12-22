@@ -183,7 +183,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   mastered, and reviews follow at `REVIEW_GAPS` 14, 30 then every 60 days; a missed re-test or review comes back the next
   day. A passed lesson with nothing due shows "Passed. Re-test opens on <weekday>." instead of a test that wouldn't count
   (`NothingDue`). A hum-only lesson (nothing graded) is done after one complete practice round; a theory-only lesson, once
-  read (seen); a course tested out marks its lessons passed that day. `isPassed` (step passed, mastered or done) is what
+  read (seen, or the next lesson with a test passed); a course tested out marks its lessons passed that day. `isPassed` (step passed, mastered or done) is what
   opens the next lesson (`nextLesson`: the first not passed). Learn folds courses (the next lesson's open, `n of m done`), each lesson card one link
   to its page with an h3 title, the next lesson marked "Up next" (none once every lesson is passed), a ring and a status
   line from `components/LessonStatus.tsx` (`LessonRing`, `LessonStatusLine`, shared with Profile): "Not started", "Practising
@@ -412,7 +412,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `circle-of-fifths` lesson figure. The player, plan and progress only go through these. To add a
   kind: add it to `Kind`, register its generator, add its template to the
   content schema, then give it an `ANSWER_UI` and a `COACH` entry. A lesson without
-  exercises is done once seen.
+  exercises is done once seen, or once the next lesson with a test is passed (seen stays on its device, the log syncs).
 - `e2e/` — Playwright against the built server: the whole flow (`practice.spec.ts`: the first lesson's pages, a guided practice round of 10, its test of 20, "Passed" and the next lesson, then sync and re-login), a Finding home degree question
   (`degree.spec.ts`: cadence, pad preview, keys outside the choices ignored, Enter checks; `sound.ts` records the
   piano notes the page starts),
