@@ -22,11 +22,10 @@ import { markSeen } from '../progress/seen';
 import { useProgress } from '../progress/useProgress';
 import { findLesson } from '../practice/usePracticeSession';
 import { useTitle } from '../lib/title';
+import { pill } from '../lib/ui';
 
 const unlockFailed = (err: unknown) => console.error('audio unlock failed', err);
 const STEP = 0.6; // seconds between melody notes
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
 type Example = {
   label: string;

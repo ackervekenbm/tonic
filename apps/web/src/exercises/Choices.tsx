@@ -5,8 +5,7 @@ import { Trans } from '@lingui/react/macro';
 import { Check, X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { AnswerProps } from './registry';
-
-const isControl = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea');
+import { isControl } from '../lib/ui';
 
 /**
  * Big answer buttons that commit on tap. Keys: 1–n answer, or a choice's own `key` letter; with two choices ←/→ too; Space replays (`replay`).

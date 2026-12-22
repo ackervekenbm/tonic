@@ -12,9 +12,8 @@ import { fingerprint } from '../songs/fingerprint';
 import { deleteSong, getSong, isDirty, listRemote, listSongs, putSong, TITLE_MAX, type RemoteSong, type SongMeta } from '../songs/store';
 import { removeFromAccount, pushSong, syncSongs } from '../sync/songs';
 import { useTitle } from '../lib/title';
+import { pill } from '../lib/ui';
 
-const pill =
-  'inline-flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-medium ring-1 ring-line transition-transform duration-[var(--dur-fast)] hover:bg-line active:scale-95';
 
 type Problem = SongErrorCode | 'no-space' | 'delete-failed' | 'forget-failed';
 
