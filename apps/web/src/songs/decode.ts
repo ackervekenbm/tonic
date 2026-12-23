@@ -13,9 +13,35 @@ export class SongError extends Error {
   }
 }
 
+// WAV, FLAC and MP4 store their length. For an MP3 (or raw AAC) the browser may only guess it from the first frames: a
+// 5-minute file read as 49. No such file under 10 minutes passes this size, at 320 kbps.
+const STORES_LENGTH = /wav|flac|mp4|m4a/;
+const MAX_MP3_BYTES = (MAX_SECONDS * 320_000) / 8;
+const HEADER_MS = 2000;
+
+/** The length the file's header gives, in seconds; NaN when the browser has none to give in time. */
+function headerSeconds(file: Blob): Promise<number> {
+  return new Promise((resolve) => {
+    const el = document.createElement('audio');
+    const url = URL.createObjectURL(file);
+    const done = () => {
+      clearTimeout(timer);
+      resolve(el.duration);
+      el.removeAttribute('src');
+      URL.revokeObjectURL(url);
+    };
+    const timer = setTimeout(done, HEADER_MS);
+    el.onloadedmetadata = el.onerror = done;
+    el.preload = 'metadata';
+    el.src = url;
+  });
+}
+
 /** The file as mono at 11025 Hz, for the waveform now and the analyser later. Playback streams the file itself. */
 export async function decodeSong(file: Blob): Promise<{ samples: Float32Array; sr: typeof SR; durationSec: number }> {
   if (file.size > MAX_BYTES) throw new SongError('too-big');
+  // Decoding an hour of audio takes hundreds of MB, so a song surely too long stops here; near the limit the exact check below decides.
+  if ((await headerSeconds(file)) > MAX_SECONDS + 5 && (STORES_LENGTH.test(file.type) || file.size > MAX_MP3_BYTES)) throw new SongError('too-long');
   // Older WebKit refuses offline contexts under 22050 Hz: decode at twice the rate and halve it below.
   let rate: number = SR;
   let probe: OfflineAudioContext;
