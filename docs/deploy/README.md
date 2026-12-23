@@ -1,7 +1,7 @@
 # Deploying Tonic
 
 `docs/deploy/compose.yml` is the OMV stack `tonic` (paste unchanged; OMV fills in `CHANGE_TO_COMPOSE_DATA_PATH`).
-Passwords must be URL-safe (`openssl rand -hex 24`). Secrets (`POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`) go only in the stack's Environment box; see `.env.example`.
+Passwords must be URL-safe (`openssl rand -hex 24`). `BASE_URL` and the secrets (`POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`) go only in the stack's Environment box; see `.env.example`.
 
 - Image: `ghcr.io/ackervekenbm/tonic:latest` (linux/arm64), published by `.github/workflows/docker.yml` on merge to `main`. The image is private; the NAS needs `docker login ghcr.io` with a `read:packages` token.
 - No host port is published: Caddy reaches `tonic:8080` over the `proxy` network. The login rate limiter trusts `X-Forwarded-For`, which only Caddy may set, so there is deliberately no plain-HTTP fallback.
