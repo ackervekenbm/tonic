@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { KeyAnalysis } from '@tonic/engine';
+import { analyseKey, type KeyAnalysis } from '@tonic/engine';
 import { AttemptRecord } from '@tonic/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -138,6 +138,13 @@ describe('Find the key', () => {
     await check();
     expect(screen.getByText('Likely A minor')).toBeInTheDocument();
     expect(screen.queryByText(/could be/)).toBeNull();
+  });
+
+  it('a silent song has no candidates at all: still "No clear key"', async () => {
+    show(done(analyseKey(new Float32Array(20 * 11025), 11025)));
+    answer('A4', 'Minor');
+    await check();
+    expect(screen.getByText('No clear key: trust your ear here')).toBeInTheDocument();
   });
 
   it('No clear key: trust your ear here', async () => {
