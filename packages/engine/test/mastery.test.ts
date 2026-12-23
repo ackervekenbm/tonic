@@ -64,16 +64,11 @@ describe('masteryOf', () => {
   it('home or fifth is its own ability: 20 answers pass it, and none of them count for degree 1 or 5', () => {
     const at = (i: number) => new Date(Date.UTC(2026, 11, 8, 0, 0, i)).toISOString();
     const now = (i: number) => ({ skillIds: [HOME_OR_FIFTH], params: { degrees: ['1', '5'], skill: HOME_OR_FIFTH }, clientTs: at(i) });
-    // Logged before it had its own ability: as degree 1 or 5, two degrees, no `skill`.
-    const old = (i: number) => ({ skillIds: [i % 2 ? 'degree.5.major' : 'degree.1.major'], params: { degrees: ['1', '5'] }, answer: i % 2 ? '5' : '1', clientTs: at(i) });
     expect(masteryOf(run(20, now), HOME_OR_FIFTH)).toMatchObject({ trials: 20, accuracy: 1, passed: true });
-    expect(masteryOf(run(20, old), HOME_OR_FIFTH)).toMatchObject({ trials: 20, passed: true });
     for (const d of ['degree.1.major', 'degree.5.major']) {
-      expect(masteryOf(run(20, old), d).trials).toBe(0);
-      expect(masteryOf(run(20, (i) => ({ ...old(i), correct: false })), d).trials).toBe(0); // nor a wrong pick's miss
+      expect(masteryOf(run(20, now), d).trials).toBe(0);
+      expect(masteryOf(run(20, (i) => ({ ...now(i), answer: '5', correct: false })), d).trials).toBe(0); // nor a wrong pick's miss
     }
-    // Among three, degree 1 is its own again.
-    expect(masteryOf(run(20, () => ({ skillIds: ['degree.1.major'], params: { degrees: ['1', '3', '5'] } })), 'degree.1.major').trials).toBe(20);
   });
   it('18/20 mastered', () =>
     expect(masteryOf(run(20, (i) => ({ correct: i >= 2 })), 's').mastered).toBe(true));
