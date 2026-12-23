@@ -58,6 +58,7 @@ services:
       - sh
       - -c
       - |
+        [ -e /backups/.since ] || touch /backups/.since
         while true; do
           now=$$(date +%s); next=$$(date -d "03:30" +%s)
           [ "$$next" -le "$$now" ] && next=$$((next + 86400))
@@ -72,6 +73,13 @@ services:
             rm -f $$f.tmp
           fi
         done
+    # Unhealthy when the newest dump is over 26 hours old. A new install has none yet:
+    # .since, made once, gives it 26 hours too (start_period would restart with the container).
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups \\( -name 'tonic-*.dump' -o -name .since \\) -mmin -1560 | grep -q ."]
+      interval: 5m
+      timeout: 10s
+      retries: 1
     logging: *log
     restart: unless-stopped
 
