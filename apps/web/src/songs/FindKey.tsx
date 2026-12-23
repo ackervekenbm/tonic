@@ -273,6 +273,13 @@ function OpinionLine({ analysis, keyName }: { analysis: Analysis; keyName: (k: S
         <Trans>Couldn't find the key this time. Trust your ear here.</Trans>
       </p>
     );
+  // Before the candidates: a silent song has none.
+  if (!k.clear)
+    return (
+      <p className="text-lg">
+        <Trans>No clear key: trust your ear here</Trans>
+      </p>
+    );
   const [first, second] = k.candidates as [KeyGuess, KeyGuess | undefined];
   const likely = keyName(first);
   const other = second && keyName(second);
@@ -280,9 +287,7 @@ function OpinionLine({ analysis, keyName }: { analysis: Analysis; keyName: (k: S
   const relation = second && `${keyRelation(first, second)}-${second.mode}`;
   return (
     <p className="text-lg">
-      {!k.clear ? (
-        <Trans>No clear key: trust your ear here</Trans>
-      ) : second && second.confidence >= SECOND_MIN ? (
+      {second && second.confidence >= SECOND_MIN ? (
         relation === 'relative-major' ? (
           <Trans>Likely {likely}; could be {other}, its relative major: same notes, different home.</Trans>
         ) : relation === 'relative-minor' ? (
