@@ -12,12 +12,12 @@ import { getNotation, type Notation } from '../lib/notation';
 const BLACK = new Set([1, 3, 6, 8, 10]);
 const C_MAJOR: Key = { tonic: 0, mode: 'major' };
 const glyphs = (s: string) => s.replace('#', '♯').replace('b', '♭');
-// Scientific pitch (60 = C4), for the accessible name only.
 /** A key's name with no key context: black keys with both spellings ("C♯ / D♭", "do♯ / re♭"). */
 export const pitchName = (m: number, style: Notation) =>
   BLACK.has(m % 12)
     ? `${glyphs(noteName(m, { tonic: 7, mode: 'major' }, style))} / ${glyphs(noteName(m, { tonic: 5, mode: 'major' }, style))}`
     : noteName(m, C_MAJOR, style);
+// Scientific pitch (60 = C4), for the accessible name only.
 const withOctave = (name: string, m: number) => name.replace(/^([A-Za-z]+[♯♭]?)/, `$1${Math.floor(m / 12) - 1}`);
 
 /**
