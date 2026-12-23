@@ -30,7 +30,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   to templates that can meet its rule). It is no longer a lesson's progress (see `lessonProgress.ts` in the web app):
   skills stay internal, for choosing questions and staging instruments, and for the later weak-spots view (#167). Home or fifth
   (`home-1-vs-5`) is a skill of its own, `home.1-vs-5` (`HOME_OR_FIFTH`, degree-id's optional `params.skill`: every answer counts for it, no
-  `skillOf`), and its answers logged before as degree 1 or 5 (two `params.degrees`, no `skill`) count for it and never for a degree skill (`skillsOf` in `counts`)), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), the week's days (`week.ts`), full-band loops
+  `skillOf`)), the beat grid, tap scoring and tap calibration (`rhythm.ts`: `beatGrid`, `scoreTaps`, `calibrateOffset`), the week's days (`week.ts`), full-band loops
   (`arrangement.ts`: `arrangement({ key, progression, bpm, bars, style: 'pop' | 'ballad', melody?, seed, tonicMidi, timbres? })`,
   one chord a bar through `triad`, bass roots placed from home's bass (`loopBassHome`: the highest home at or below both
   home − 12 and MIDI 54, so 40–51 for homes in 52–75) at their nearest −7…+4 half steps (`BASS_SPAN`: IV, V, ♭VI, vi,

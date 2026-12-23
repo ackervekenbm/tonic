@@ -30,20 +30,14 @@ const DEGREE_SKILL = /^degree\.[1-7]\.major$/;
 /** Home or fifth's own ability: a degree-id template between two degrees (`params.skill`). */
 export const HOME_OR_FIFTH = 'home.1-vs-5';
 
-// Before it had its own ability, home or fifth logged its answers as degree.1/degree.5.major (two `degrees`, no
-// `skill`): they are home or fifth's, never the degree skills', which are asked among more choices.
-const skillsOf = (a: AttemptRecord) =>
-  a.skillIds.some((s) => DEGREE_SKILL.test(s)) && Array.isArray(a.params?.degrees) && a.params.degrees.length === 2 && !a.params.skill ? [HOME_OR_FIFTH] : a.skillIds;
-
 // A wrong degree-id answer "d" is also a miss for degree d, so pressing one degree every time can't master it.
 // Derived from the record (skill shape + answer), so no stored field changes. Other kinds log the same rule as
 // `params.skillOf` (answer → skill).
 export const counts = (a: AttemptRecord, skillId: string) => {
-  const skills = skillsOf(a);
   return (
-    skills.includes(skillId) ||
+    a.skillIds.includes(skillId) ||
     (a.correct === false &&
-      ((skills.some((s) => DEGREE_SKILL.test(s)) && `degree.${a.answer}.major` === skillId) ||
+      ((a.skillIds.some((s) => DEGREE_SKILL.test(s)) && `degree.${a.answer}.major` === skillId) ||
         (a.params?.skillOf as Record<string, unknown> | undefined)?.[a.answer] === skillId))
   );
 };
