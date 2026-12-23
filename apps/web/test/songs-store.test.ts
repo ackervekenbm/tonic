@@ -66,6 +66,29 @@ describe('decodeSong', () => {
     expect(await code(decodeSong(blob([1])))).toBe('too-long');
   });
 
+  it('an hour-long song is too-long by its header, without being decoded', async () => {
+    const made = stubDecoder({ duration: 3600 });
+    expect(await code(decodeSong(new Blob(['x'], { type: 'audio/wav' })))).toBe('too-long');
+    expect(made).toHaveLength(0);
+  });
+
+  it("an MP3's header can be far off: only one too big to be under 10 minutes is refused by it", async () => {
+    stubDecoder({ duration: 300, header: 2974 }); // measured in Chromium: a variable-bitrate MP3 with a quiet start
+    expect(await decodeSong(new Blob(['x'], { type: 'audio/mpeg' }))).toMatchObject({ durationSec: 300 });
+    const made = stubDecoder({ duration: 1500 });
+    expect(await code(decodeSong({ size: 25_000_000, type: 'audio/mpeg' } as Blob))).toBe('too-long');
+    expect(made).toHaveLength(0);
+  });
+
+  it('a header that never answers is not waited for: the song is decoded', async () => {
+    vi.useFakeTimers();
+    stubDecoder({ duration: 2, header: null });
+    const out = decodeSong(blob([1]));
+    await vi.advanceTimersByTimeAsync(2000);
+    vi.useRealTimers();
+    expect(await out).toMatchObject({ durationSec: 2 });
+  });
+
   it('a file that does not decode is unreadable', async () => {
     stubDecoder({ fail: true });
     expect(await code(decodeSong(blob([1])))).toBe('unreadable');

@@ -278,11 +278,11 @@ describe('song lab', () => {
 describe('song page', () => {
   beforeEach(async () => {
     session.id = `u${++seq}`;
+    stubDecoder({ duration: 2 });
     fakeMedia();
     detach.mockClear();
     workers.length = 0;
     vi.stubGlobal('Worker', FakeWorker);
-    stubDecoder({ duration: 2 });
     await putSong(session.id, meta('fp', 'Tune'), file('a'));
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -313,6 +313,7 @@ describe('song page', () => {
     await play();
     expect(el.play).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    revokeObjectURL.mockClear(); // the length check freed its own
     await act(() => router.navigate({ to: '/song-lab' }));
     expect(el.pause).toHaveBeenCalled();
     expect(el.paused).toBe(true);
@@ -405,10 +406,10 @@ describe('song tools', () => {
   const frames: FrameRequestCallback[] = [];
   beforeEach(async () => {
     session.id = `u${++seq}`;
+    stubDecoder({ duration: 2 });
     fakeMedia();
     workers.length = 0;
     vi.stubGlobal('Worker', FakeWorker);
-    stubDecoder({ duration: 2 });
     frames.length = 0;
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
     vi.stubGlobal('cancelAnimationFrame', () => {});

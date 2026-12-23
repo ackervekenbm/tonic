@@ -101,7 +101,7 @@ export const findingHome: ContentInput = {
           type: 'text',
           paragraphs: [
             'There is no microphone: you judge yourself, honestly. Nailed it if you were on the note, Close if you were near, Missed if you were somewhere else.',
-            'An honest Missed teaches you more than a hopeful Nailed it. Your self-grades count towards the same skills as the listening exercises, at half the weight.',
+            'An honest Missed teaches you more than a hopeful Nailed it.',
           ],
         },
         { type: 'example', label: 'The chords, then degrees 1, 3 and 5: hum along', play: { degrees: ['1', '3', '5'], keys: 2 } },

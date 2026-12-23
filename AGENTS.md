@@ -211,7 +211,7 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   `useSession` then reports signed out (never the fallback user) and retries it once per mount when online.
   `src/songs/` is the Song lab's device-only library: songs the learner opens
   (≤ 50 MB checked before reading, then fingerprinted: a file already stored is
-  not decoded again; `decode.ts`: ≤ 600 s, decoded to mono at 11025 Hz in an
+  not decoded again; `decode.ts`: ≤ 600 s, refused by the header's length before decoding where that can be trusted (an MP3 only over 24 MB, as its header may be a guess), decoded to mono at 11025 Hz in an
   `OfflineAudioContext`, or at 22050 Hz halved where older WebKit refuses
   11025; `SongError` `too-big`/`too-long`/`unreadable`; `peaks()` gives 600
   min/max pairs for the waveform) live in the per-user IndexedDB
