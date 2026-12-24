@@ -50,9 +50,9 @@ Lessons end with a task to try in the Song lab on music you know.
 <summary><strong>Practice and settings</strong></summary>
 
 - **Today greets you by name** for the time of day ("Good morning, Bram.", or "Up late, Bram?" after midnight).
-- **A welcome on your first visit** says what Tonic teaches and how a lesson goes, with one button into the first lesson.
-- **Today** lists the re-tests and reviews that are due, then one button for the next step of the next lesson: read it,
-  practise it, or take its test. It shows the days you practised this week, never a streak.
+- **A welcome on your first visit** says what Tonic teaches and how a lesson goes, with one way into the first lesson.
+- **Today** is one list: every re-test and review that's due, then the next step of the next lesson (read it, practise
+  it, or take its test). Tap a row to start. It shows the days you practised this week, never a streak.
 - **How a lesson goes.** Read it, then practise in rounds of 10 questions that don't count (the first round is guided).
   The lesson's page offers its test (any time), or the re-test or review that's due. When you're ready, take the test: 20 questions, 9 in 10 right to pass, and the next lesson opens. Two short re-tests
   of 10 questions follow (the next day, then three days later) and the lesson is mastered; reviews then come back after

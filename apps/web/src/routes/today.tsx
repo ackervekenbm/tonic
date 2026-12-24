@@ -3,8 +3,9 @@
 
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { createLazyRoute, Link } from '@tanstack/react-router';
+import { createLazyRoute, Link, type LinkProps } from '@tanstack/react-router';
 import { practiceDays, weekDays } from '@tonic/engine';
+import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
@@ -19,6 +20,27 @@ export const greeting = (now: Date): 'night' | 'morning' | 'afternoon' | 'evenin
   const h = now.getHours();
   return h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
 };
+
+/** One thing to start: its name, what it is, and a round arrow. The whole row is the link. */
+function Row({ title, detail, ...link }: { title: string; detail: string } & Pick<LinkProps, 'to' | 'params'>) {
+  return (
+    <li>
+      <Link
+        {...link}
+        aria-label={`${title}, ${detail}`}
+        className="flex min-h-11 items-center gap-4 p-4 transition-colors duration-[var(--dur-fast)] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{title}</span>
+          <span className="block text-sm text-muted">{detail}</span>
+        </span>
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+          <ArrowRight className="size-5" />
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 function Today() {
   const { lessons, today, runs, attempts, loaded } = useProgress();
@@ -47,8 +69,6 @@ function Today() {
   const practiced = new Set(runs.map((r) => r.lesson));
   const offerTestOut =
     !!skipCourse && testOutTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => c.lessons.some((id) => practiced.has(id)));
-  const skipTitle = skipCourse?.title;
-  const btn = 'mt-10 inline-flex h-14 items-center rounded-full bg-accent px-8 text-lg font-semibold text-on-accent transition-transform duration-[var(--dur-fast)] active:scale-[0.98]';
   return (
     <section className="pt-6 lg:pt-0">
       <p className="text-lg text-muted">{hello}</p>
@@ -66,51 +86,40 @@ function Today() {
           <p>
             <Trans>Each lesson begins with a short explanation you can listen to, then practice rounds that don't count, then a test.</Trans>
           </p>
-          {nextLesson && <p className="mt-6 font-medium text-fg">{t`First lesson: ${nextLesson.title}`}</p>}
         </div>
       )}
-      {loaded && !welcome && (checks.length > 0 || !next) && (
-        <ul className="mt-8 grid max-w-prose gap-2">
-          {checks.map((c) => {
-            const title = findLesson(c.lesson)?.title ?? c.lesson;
-            return (
-              <li key={c.lesson}>
-                <Link to="/test/$lessonId" params={{ lessonId: c.lesson }} className="inline-flex min-h-11 items-center text-lg font-medium underline">
-                  {c.kind === 'retest' ? <Trans>Re-test: {title} · {CHECK_SIZE} questions</Trans> : <Trans>Review: {title} · {CHECK_SIZE} questions</Trans>}
-                </Link>
-              </li>
-            );
-          })}
-          {checks.length === 0 && (
-            <li className="text-lg text-muted">
-              <Trans>Everything's passed. Practise any lesson from Learn.</Trans>
-            </li>
+      {loaded && checks.length === 0 && !next && (
+        <p className="mt-8 text-lg text-muted">
+          <Trans>Everything's passed. Practise any lesson from Learn.</Trans>
+        </p>
+      )}
+      {loaded && (checks.length > 0 || next) && (
+        <ul className="mt-8 divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+          {checks.map((c) => (
+            <Row
+              key={c.lesson}
+              to="/test/$lessonId"
+              params={{ lessonId: c.lesson }}
+              title={findLesson(c.lesson)?.title ?? c.lesson}
+              detail={c.kind === 'retest' ? t`Re-test · ${CHECK_SIZE} questions` : t`Review · ${CHECK_SIZE} questions`}
+            />
+          ))}
+          {next && nextLesson && (
+            <Row
+              to={next.action === 'read' ? '/learn/$lessonId' : next.action === 'test' ? '/test/$lessonId' : '/practice/$lessonId'}
+              params={{ lessonId: next.lesson }}
+              title={nextLesson.title}
+              detail={
+                welcome
+                  ? next.action === 'read' ? t`Start the first lesson` : t`Continue the first lesson`
+                  : next.action === 'read' ? t`Read` : next.action === 'test' ? t`Test` : t`Practise`
+              }
+            />
+          )}
+          {offerTestOut && (
+            <Row to="/test-out/$courseId" params={{ courseId: skipCourse.id }} title={skipCourse.title} detail={t`Already know this? Skip ahead`} />
           )}
         </ul>
-      )}
-      {loaded && next && nextLesson && (
-        <Link
-          to={next.action === 'read' ? '/learn/$lessonId' : next.action === 'test' ? '/test/$lessonId' : '/practice/$lessonId'}
-          params={{ lessonId: next.lesson }}
-          className={welcome || checks.length > 0 ? btn.replace('mt-10', 'mt-3') : btn}
-        >
-          {welcome ? (
-            next.action === 'read' ? <Trans>Start the first lesson</Trans> : <Trans>Continue the first lesson</Trans>
-          ) : next.action === 'read' ? (
-            <Trans>Read: {nextLesson.title}</Trans>
-          ) : next.action === 'test' ? (
-            <Trans>Take the test: {nextLesson.title}</Trans>
-          ) : (
-            <Trans>Practise: {nextLesson.title}</Trans>
-          )}
-        </Link>
-      )}
-      {loaded && offerTestOut && (
-        <p className="mt-2">
-          <Link to="/test-out/$courseId" params={{ courseId: skipCourse.id }} className="inline-flex min-h-11 items-center text-muted underline">
-            <Trans>Already know {skipTitle}? Skip ahead</Trans>
-          </Link>
-        </p>
       )}
       {loaded && !welcome && (
         <div className="mt-10">

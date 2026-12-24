@@ -119,9 +119,8 @@ describe('today', () => {
     await open('/');
     expect(screen.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeInTheDocument();
     expect(screen.getByText(/practice rounds that don't count/)).toBeInTheDocument();
-    // An unread lesson starts on its page, named on the button.
-    expect(screen.getByText('First lesson: Name the white keys')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start the first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
+    // An unread lesson starts on its page, named on the row.
+    expect(screen.getByRole('link', { name: 'Name the white keys, Start the first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
     expect(screen.queryByRole('link', { name: 'Start practice' })).toBeNull();
     // Nothing to count yet: no week, no "0 of 20 answers", no capability.
     expect(screen.queryByText(/this week/)).toBeNull();
@@ -132,20 +131,20 @@ describe('today', () => {
   it('a new learner who opened the first lesson continues it', async () => {
     markSeen('u1', 'nk-keyboard');
     await open('/');
-    expect(screen.getByRole('link', { name: 'Continue the first lesson' })).toHaveAttribute('href', '/practice/nk-keyboard');
+    expect(screen.getByRole('link', { name: 'Name the white keys, Continue the first lesson' })).toHaveAttribute('href', '/practice/nk-keyboard');
   });
 
   it('after the first answer, Today is the usual one', async () => {
     await open('/', mastered('notes.naturals', 1, 'name-naturals'));
     expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Read: / })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /, Read$/ })).toBeInTheDocument();
     expect(screen.queryByText(/Welcome/)).toBeNull();
   });
 
   it('a learner with only Finding home attempts is offered to test out of Notes & keyboard; a new user is not', async () => {
     await open('/', run('p1', 'practice', 'home-1-vs-5', 0, 10, 10));
-    expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveAttribute('href', '/test-out/notes-keyboard');
-    expect(screen.getByRole('link', { name: 'Already know Notes & keyboard? Skip ahead' })).toHaveClass('min-h-11'); // a 44 px target
+    expect(screen.getByRole('link', { name: 'Notes & keyboard, Already know this? Skip ahead' })).toHaveAttribute('href', '/test-out/notes-keyboard');
+    expect(screen.getByRole('link', { name: 'Notes & keyboard, Already know this? Skip ahead' })).toHaveClass('min-h-11'); // a 44 px target
     cleanup();
     await open('/');
     expect(screen.queryByRole('link', { name: /Skip ahead/ })).toBeNull();
@@ -156,7 +155,7 @@ describe('today', () => {
 
   it('after a failed test-out the first lesson still starts on its theory page', async () => {
     await open('/', failedRun);
-    expect(screen.getByRole('link', { name: 'Read: Name the white keys' })).toHaveAttribute('href', '/learn/nk-keyboard');
+    expect(screen.getByRole('link', { name: 'Name the white keys, Read' })).toHaveAttribute('href', '/learn/nk-keyboard');
     cleanup();
     await open('/learn', failedRun);
     expect(screen.getByRole('link', { name: 'Name the white keys' })).toHaveAttribute('href', '/learn/nk-keyboard');
@@ -170,38 +169,37 @@ describe('today', () => {
   it('shows no start button until progress is known (the first pull from the server included)', async () => {
     await open('/', [], false);
     expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^(Start|Learn)/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /, (Read|Practise|Test|Start the first lesson)$/ })).toBeNull();
   });
 
   it('lists the next step: read an unread lesson, practise a started one, take the test once ready', async () => {
     await open('/', mastered('home.1-vs-5', 1));
-    const next = screen.getByRole('link', { name: /^Read: / });
+    const next = screen.getByRole('link', { name: /, Read$/ });
     expect(next).toHaveAttribute('href', '/learn/nk-keyboard');
     cleanup();
     markSeen('u1', 'nk-keyboard');
     await open('/', run('p1', 'practice', 'nk-keyboard', 0, 8, 10));
-    expect(screen.getByRole('link', { name: 'Practise: Name the white keys' })).toHaveAttribute('href', '/practice/nk-keyboard');
+    expect(screen.getByRole('link', { name: 'Name the white keys, Practise' })).toHaveAttribute('href', '/practice/nk-keyboard');
     cleanup();
     await open('/', run('p1', 'practice', 'nk-keyboard', 0, 10, 10));
-    expect(screen.getByRole('link', { name: 'Take the test: Name the white keys' })).toHaveAttribute('href', '/test/nk-keyboard');
+    expect(screen.getByRole('link', { name: 'Name the white keys, Test' })).toHaveAttribute('href', '/test/nk-keyboard');
     expect(screen.queryByText(/You can|Mastered takes|Next: /)).toBeNull();
   });
 
-  it('lists due re-tests and reviews, oldest first and at most two, above the next step', async () => {
+  it('lists due re-tests and reviews, oldest first, above the next step, all in one list of the same rows', async () => {
     const ids = ['nk-keyboard', 'nk-accidentals', 'nk-higher-lower'].map((id) => content.lessons.find((l) => l.id === id)!.id);
     const passed = ids.flatMap((id, i) => run(`t${i}`, 'test', id, 10 - i, 19, 20));
     await open('/', passed);
-    const rows = screen.getAllByRole('link', { name: /^Re-test: / });
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveAttribute('href', `/test/${ids[0]}`);
-    expect(rows[1]).toHaveAttribute('href', `/test/${ids[1]}`);
-    expect(rows[0]).toHaveTextContent(/· 10 questions$/);
+    const rows = screen.getAllByRole('link', { name: /, (Re-test · 10 questions|Read)$/ });
+    expect(rows.map((r) => r.getAttribute('href'))).toEqual([...ids.map((id) => `/test/${id}`), `/learn/${content.lessons[3]!.id}`]);
+    expect(new Set(rows.map((r) => r.className)).size).toBe(1);
+    expect(new Set(rows.map((r) => r.closest('ul'))).size).toBe(1);
     expect(rows[0]).toHaveClass('min-h-11');
   });
 
   it('a review is named a review', async () => {
     await open('/', [...run('t1', 'test', 'nk-keyboard', 40, 19, 20), ...run('r1', 'retest', 'nk-keyboard', 39, 10, 10), ...run('r2', 'retest', 'nk-keyboard', 36, 10, 10)]);
-    expect(screen.getByRole('link', { name: /^Review: Name the white keys · 10 questions$/ })).toHaveAttribute('href', '/test/nk-keyboard');
+    expect(screen.getByRole('link', { name: 'Name the white keys, Review · 10 questions' })).toHaveAttribute('href', '/test/nk-keyboard');
   });
 
   it('with every lesson passed and nothing due: says so, no start button', async () => {
@@ -209,18 +207,18 @@ describe('today', () => {
     content.lessons.forEach((l) => markSeen('u1', l.id));
     await open('/', all);
     expect(screen.getByText("Everything's passed. Practise any lesson from Learn.")).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^(Read|Practise|Take the test)/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /, (Read|Practise|Test)$/ })).toBeNull();
   });
 
   it('recomputes what is due when the local day changes', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date(2026, 5, 10, 23, 0) });
     try {
       await open('/', run('t1', 'test', 'nk-keyboard', 0, 19, 20));
-      expect(screen.queryByRole('link', { name: /^Re-test: / })).toBeNull();
+      expect(screen.queryByRole('link', { name: /, Re-test/ })).toBeNull();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2 * 3_600_000);
       });
-      expect(screen.getByRole('link', { name: /^Re-test: Name the white keys/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /^Name the white keys, Re-test/ })).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

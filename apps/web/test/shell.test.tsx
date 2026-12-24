@@ -167,9 +167,9 @@ describe('app shell', () => {
     renderAt('/', fetchFn);
     expect(await screen.findByRole('heading', { name: 'Ready when you are.' })).toBeInTheDocument();
     await settle();
-    expect(screen.queryByRole('link', { name: /^(Start|Learn the)/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /, (Read|Practise|Test|Start the first lesson)$/ })).toBeNull();
     release();
-    expect(await screen.findByRole('link', { name: /^Practise: / })).toHaveAttribute('href', '/practice/nk-keyboard');
+    expect(await screen.findByRole('link', { name: /, Practise$/ })).toHaveAttribute('href', '/practice/nk-keyboard');
   });
 
   it('practice opened directly waits for the first pull, then starts its first round', async () => {

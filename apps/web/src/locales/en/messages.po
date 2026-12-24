@@ -358,13 +358,13 @@ msgstr "All {n} notes right: you heard every step from home."
 msgid "All songs"
 msgstr "All songs"
 
-#: src/routes/today.tsx
-msgid "Already know {skipTitle}? Skip ahead"
-msgstr "Already know {skipTitle}? Skip ahead"
-
 #: src/routes/testout.tsx
 msgid "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
 msgstr "Already know this? Answer {size} questions from this course. Get {pass} right and the whole course is marked done. You can always open its lessons later."
+
+#: src/routes/today.tsx
+msgid "Already know this? Skip ahead"
+msgstr "Already know this? Skip ahead"
 
 #: src/routes/lesson.tsx
 msgid "Answer Find the key yourself, then Check: does the analyser agree? If it names another key, hum both homes over the drone."
@@ -793,11 +793,6 @@ msgstr "Find your song's first note on the keyboard: tap keys until one matches 
 #: src/routes/song.tsx
 msgid "Finding the beat…"
 msgstr "Finding the beat…"
-
-#. placeholder {0}: nextLesson.title
-#: src/routes/today.tsx
-msgid "First lesson: {0}"
-msgstr "First lesson: {0}"
 
 #: src/exercises/tap-beat/TapAnswer.tsx
 msgid "First, calibrate your taps for this device."
@@ -1566,6 +1561,7 @@ msgid "Practice takes don't count: your first take is your answer."
 msgstr "Practice takes don't count: your first take is your answer."
 
 #: src/routes/check.tsx
+#: src/routes/today.tsx
 msgid "Practise"
 msgstr "Practise"
 
@@ -1573,11 +1569,6 @@ msgstr "Practise"
 #: src/routes/practice.tsx
 msgid "Practise again"
 msgstr "Practise again"
-
-#. placeholder {0}: nextLesson.title
-#: src/routes/today.tsx
-msgid "Practise: {0}"
-msgstr "Practise: {0}"
 
 #: src/routes/today.tsx
 msgid "Practised {done} of 7 days this week"
@@ -1608,6 +1599,10 @@ msgstr "Profile"
 msgid "Progress"
 msgstr "Progress"
 
+#: src/routes/today.tsx
+msgid "Re-test · {CHECK_SIZE} questions"
+msgstr "Re-test · {CHECK_SIZE} questions"
+
 #: src/routes/practice.tsx
 msgid "Re-test · {n}/{total}"
 msgstr "Re-test · {n}/{total}"
@@ -1620,18 +1615,10 @@ msgstr "Re-test 2 opens on {weekday}."
 msgid "Re-test from tomorrow."
 msgstr "Re-test from tomorrow."
 
-#: src/routes/today.tsx
-msgid "Re-test: {title} · {CHECK_SIZE} questions"
-msgstr "Re-test: {title} · {CHECK_SIZE} questions"
-
 #: src/components/LessonStatus.tsx
+#: src/routes/today.tsx
 msgid "Read"
 msgstr "Read"
-
-#. placeholder {0}: nextLesson.title
-#: src/routes/today.tsx
-msgid "Read: {0}"
-msgstr "Read: {0}"
 
 #: src/routes/songlab.tsx
 msgid "Reading the song…"
@@ -1695,13 +1682,13 @@ msgstr "Replay"
 msgid "Reveal"
 msgstr "Reveal"
 
+#: src/routes/today.tsx
+msgid "Review · {CHECK_SIZE} questions"
+msgstr "Review · {CHECK_SIZE} questions"
+
 #: src/routes/practice.tsx
 msgid "Review · {n}/{total}"
 msgstr "Review · {n}/{total}"
-
-#: src/routes/today.tsx
-msgid "Review: {title} · {CHECK_SIZE} questions"
-msgstr "Review: {title} · {CHECK_SIZE} questions"
 
 #: src/exercises/registry.tsx
 msgid "right on time"
@@ -1886,11 +1873,6 @@ msgstr "Take the test"
 msgid "Take the test anyway"
 msgstr "Take the test anyway"
 
-#. placeholder {0}: nextLesson.title
-#: src/routes/today.tsx
-msgid "Take the test: {0}"
-msgstr "Take the test: {0}"
-
 #: src/components/TapCalibration.tsx
 #: src/exercises/tap-beat/TapAnswer.tsx
 msgid "Tap"
@@ -1967,6 +1949,10 @@ msgstr "Tap your answer. Replay plays it all again; Play tonic plays home."
 #: src/routes/settings.tsx
 msgid "Taps not calibrated yet"
 msgstr "Taps not calibrated yet"
+
+#: src/routes/today.tsx
+msgid "Test"
+msgstr "Test"
 
 #: src/routes/practice.tsx
 msgid "Test · {n}/{total}"

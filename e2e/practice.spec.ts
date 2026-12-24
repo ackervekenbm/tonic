@@ -62,7 +62,7 @@ test('practice, test, sync and re-login keep progress', async ({ page }) => {
   await login(page);
   // A new learner is welcomed, with one way into the first lesson's page.
   await expect(page.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeVisible();
-  await page.getByRole('link', { name: 'Start the first lesson' }).click();
+  await page.getByRole('link', { name: /Start the first lesson$/ }).click();
   await page.waitForURL(/\/learn\/nk-keyboard$/);
   await page.getByRole('link', { name: 'Start practice' }).click();
   // The first practice round, guided and unscored. Naming keys is silent: no sound gate or audio check before it.
@@ -82,7 +82,7 @@ test('practice, test, sync and re-login keep progress', async ({ page }) => {
 
   // The end screen has the tab bar. Today now offers the next lesson, not the one just passed.
   await page.getByRole('link', { name: 'Today', exact: true }).click();
-  await expect(page.getByRole('link', { name: /^(Read|Practise): / })).not.toHaveAttribute('href', /nk-keyboard$/);
+  await expect(page.getByRole('link', { name: /, (Read|Practise)$/ })).not.toHaveAttribute('href', /nk-keyboard$/);
 
   // The outbox flushes on a debounce; reload also triggers a flush on load.
   await page.reload();
