@@ -31,7 +31,7 @@ export function TabBar() {
                   aria-hidden
                   className="absolute -inset-x-3 -inset-y-1 scale-75 rounded-full bg-accent opacity-0 transition-[opacity,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] group-data-[status=active]:scale-100 group-data-[status=active]:opacity-100 lg:hidden"
                 />
-                <Icon aria-hidden className="relative size-5 group-data-[status=active]:text-on-accent" strokeWidth={2} />
+                <Icon aria-hidden className="relative size-5 group-data-[status=active]:text-on-accent lg:group-data-[status=active]:text-fg" strokeWidth={2} />
               </span>
               {label}
             </Link>
