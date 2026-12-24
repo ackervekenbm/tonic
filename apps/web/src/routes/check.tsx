@@ -16,7 +16,7 @@ import { content, findLesson } from '../practice/usePracticeSession';
 import { isPassed, PASS, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
 import { isLessonSeen, seenLessons } from '../progress/seen';
 import { useProgress } from '../progress/useProgress';
-import { FullScreen, lessonAfter, NotFound, PracticeRun, primary, useProgressAfter, type Session } from './practice';
+import { EndNav, FullScreen, lessonAfter, NotFound, PracticeRun, primary, useProgressAfter, type Session } from './practice';
 
 function CheckPage() {
   const { lessonId } = Route.useParams();
@@ -39,7 +39,13 @@ function Check({ lessonId }: { lessonId: string }) {
   const kind = lock ?? p.due ?? (isPassed(p) ? p : 'test');
   if (!testTemplates(lesson, content).length || !isLessonSeen(lesson, seenLessons(userId), runs))
     return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
-  if (typeof kind !== 'string') return <NothingDue lesson={lesson} progress={kind} />;
+  if (typeof kind !== 'string')
+    return (
+      <>
+        <NothingDue lesson={lesson} progress={kind} />
+        <EndNav />
+      </>
+    );
   return (
     <PracticeRun
       key={`${round}:${kind}`}

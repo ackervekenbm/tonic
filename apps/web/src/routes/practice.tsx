@@ -12,6 +12,7 @@ import { DegreeBadge } from '../components/DegreeBadge';
 import { Spoken } from '../components/Spoken';
 import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
+import { TabBar } from '../components/TabBar';
 import { ANSWER_UI, COACH, SOUND } from '../exercises/registry';
 import { audio } from '../lib/audio';
 import { getAnchor } from '../lib/anchor';
@@ -73,6 +74,16 @@ export function FullScreen({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/** The tab bar, back once no question is running: the bottom bar on phones, the sidebar's place from 1024 px. */
+export const EndNav = () => (
+  <>
+    <div aria-hidden className="h-[var(--tabbar-h)] shrink-0 lg:hidden" />
+    <div className="lg:fixed lg:top-20 lg:left-[var(--safe-left)]">
+      <TabBar />
+    </div>
+  </>
+);
 
 export function NotFound() {
   return (
@@ -231,7 +242,10 @@ export function PracticeRun({
         </p>
       )}
       {s.phase === 'summary' ? (
-        summary(s)
+        <>
+          {summary(s)}
+          <EndNav />
+        </>
       ) : (
         // min-h-0 down to the player, so it fits the screen: the pad stays in view and only the prompt scrolls.
         <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6">

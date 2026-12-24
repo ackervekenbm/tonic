@@ -302,6 +302,16 @@ describe('practice screen', () => {
     expect(screen.getByText('Test · 1/20')).toBeInTheDocument();
   });
 
+  it('the tab bar is away during a run and back at its end', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen');
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    await answerHigher(10);
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/');
+  });
+
   it('a re-test, once due, asks 10', async () => {
     await open('/test/nk-higher-lower', 'seen', run('nk-higher-lower', 'compare-wide', { kind: 'test', n: 20, daysAgo: 2 }));
     expect(screen.getByText('Re-test · 1/10')).toBeInTheDocument();
@@ -369,6 +379,7 @@ describe('practice screen', () => {
     expect(screen.getByRole('heading', { name: /^Passed\. Re-test opens on \w+day\.$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Learn' }).className).toContain('bg-accent');
     expect(screen.getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '/practice/nk-higher-lower');
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/');
     expect(screen.queryByText(/^Test ·/)).toBeNull();
     await act(async () => {});
     expect(records).toHaveLength(20); // only the earlier test's
