@@ -174,7 +174,8 @@ A pnpm monorepo (Node 22, TypeScript, ESM):
   review" first when `due`; before the pass "Take the test" (first with "Ready for the test? …" once `ready`, else next
   to Start practice); after the pass, or for a hum-only lesson, Start practice only. A lesson whose course was skipped
   ahead counts as seen for Practice and its checks (`isLessonSeen`). A passed test says "Next lesson open: <title>."
-  and "Re-test from tomorrow."; the ✕ is named "End practice", "End test", "End re-test" or "End review". A test
+  and "Re-test from tomorrow."; the ✕ is named "End practice", "End test", "End re-test" or "End review". The tab bar is
+  away while a run asks questions and back on its end screen (`EndNav`, also when nothing is due). A test
   (`/test/$lessonId`, `routes/check.tsx`, `runPlan` in `plan.ts`): `testSize` = 20 questions of the lesson's graded
   templates, or fewer where those ask fewer (dictation, tap-beat and cadences: 10); self-graded hum is left out; every
   instrument; keys spread (`spreadKeys`: at least 4 distinct, none twice in a row); 9 in 10 passes and opens the next

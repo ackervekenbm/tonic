@@ -80,8 +80,8 @@ test('practice, test, sync and re-login keep progress', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Passed: 20 of 20.' })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Next lesson: / })).toBeVisible();
 
-  // Today now offers the next lesson, not the one just passed.
-  await page.goto('/');
+  // The end screen has the tab bar. Today now offers the next lesson, not the one just passed.
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
   await expect(page.getByRole('link', { name: /^(Read|Practise): / })).not.toHaveAttribute('href', /nk-keyboard$/);
 
   // The outbox flushes on a debounce; reload also triggers a flush on load.

@@ -118,7 +118,7 @@ function SignedIn({ userId, email, log }: { userId: string; email: string; log: 
   const fullScreen = useLocation({ select: (l) => /^\/(practice|test|test-out)\//.test(l.pathname) });
   return (
     <AttemptLogContext.Provider value={value}>
-      {/* The exercise player, tests and test-outs are full-screen: no chrome behind them to tab into or be announced (WCAG 2.4.3, 2.4.11). */}
+      {/* The exercise player, tests and test-outs are full-screen: no chrome behind them to tab into or be announced (WCAG 2.4.3, 2.4.11). Their end screens bring the tab bar back (`EndNav`). */}
       {fullScreen ? (
         <main id="main">
           <Outlet />
