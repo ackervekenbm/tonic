@@ -12,7 +12,7 @@ Fixes #
   - [ ] Tests added or updated
 - [ ] 📖 Docs updated, or not affected
   - [ ] README
-  - [ ] AGENTS.md
+  - [ ] AGENTS.md and `docs/agents/`
   - [ ] `docs/deploy/README.md`
 - [ ] 🎓 Learners are never dropped into exercises they have not been taught
 - [ ] 🔒 Nothing private

@@ -112,8 +112,9 @@ published privately to `ghcr.io/ackervekenbm/tonic` once CI passes on `main`.
 <summary><strong>Development</strong></summary>
 
 A pnpm monorepo on Node 22: the music engine and content in `packages/`, the
-API and web app in `apps/`. See [AGENTS.md](AGENTS.md) for the layout, the
-checks every change runs and the PR workflow.
+API and web app in `apps/`. See [AGENTS.md](AGENTS.md) for the
+checks every change runs and the rules, with links to a file per topic in
+[`docs/agents/`](docs/agents/).
 
 **Key analyser on real songs** (local only, nothing is committed or uploaded):
 put audio files and a `labels.csv` (`file,tonic,mode`, e.g. `song1.mp3,A,minor`)
