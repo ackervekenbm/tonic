@@ -10,9 +10,9 @@ const p = (over: Partial<LessonProgress>): LessonProgress => ({ step: 'not-start
 const passed = (nextDay: number, due: LessonProgress['due'] = 'retest') => p({ step: 'passed', due, nextDay });
 
 describe('todayList', () => {
-  it('lists at most two due checks, oldest first', () => {
+  it('lists every due check, oldest first', () => {
     const m = new Map([[a, passed(30)], [b, passed(10, 'review')], [c, passed(20)], [d, p({})]]);
-    expect(todayList(content, m).checks).toEqual([{ lesson: b, kind: 'review' }, { lesson: c, kind: 'retest' }]);
+    expect(todayList(content, m).checks).toEqual([{ lesson: b, kind: 'review' }, { lesson: c, kind: 'retest' }, { lesson: a, kind: 'retest' }]);
   });
 
   it('the next step: read when unseen, test when ready, else practise; null once all are passed', () => {
