@@ -17,7 +17,7 @@ pnpm build && pnpm e2e                      # e2e needs: pnpm exec playwright in
 ## Always
 
 - **Issue first, then a branch and a PR.** `main` is protected; never push to it and **never merge your own PR**.
-  See [workflow](docs/agents/workflow.md) before the first commit.
+  See [git workflow](docs/agents/git-workflow.md) before the first commit.
 - **All rights reserved.** Never add a licence without the owner. New `.ts`, `.tsx`, `.js`, `.mjs` and `.css` files need
   the copyright header: `git add` them, then `node scripts/check-headers.mjs --fix`.
 - **Teach before testing.** A learner meets a lesson's theory pages before its exercises, and is never dropped into an
@@ -38,6 +38,8 @@ pnpm build && pnpm e2e                      # e2e needs: pnpm exec playwright in
 | [API](docs/agents/api.md) | `apps/api`: accounts, passkeys, sync routes; `packages/shared`: the schemas |
 | [Web app](docs/agents/web.md) | `apps/web`: progress, tests, Today, Learn, player, keyboard, settings, offline |
 | [Song lab](docs/agents/song-lab.md) | Songs on the device, analysis, Find the key, Find notes, song sync |
-| [Testing](docs/agents/testing.md) | Unit and e2e tests, CI |
-| [Workflow](docs/agents/workflow.md) | Issues, PRs, commits, README upkeep, dependencies |
+| [Testing](docs/agents/testing.md) | Unit and e2e tests |
+| [Git workflow](docs/agents/git-workflow.md) | Issues, PRs, commits, copyright headers |
+| [Documentation](docs/agents/documentation.md) | README and docs upkeep, plans and mockups |
+| [Build and release](docs/agents/build-and-release.md) | CI, the Docker image, dependencies |
 | [Deployment](docs/deploy/README.md) | The server stack, secrets, backups and restore |

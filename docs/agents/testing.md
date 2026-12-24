@@ -2,14 +2,6 @@
 
 Unit tests are vitest projects in each package's `test/` folder; `e2e/` is Playwright against the built server.
 
-## CI
-
-- `.github/workflows/ci.yml` runs on every PR and push: `check` (typecheck, lint, test, build, e2e) and `api-postgres`
-  (the API suite against a real Postgres).
-- `.github/workflows/docker.yml` runs on every PR: `smoke` (build the image, boot it, probe `/healthz`, non-root, SPA,
-  `sw.js` precaching `index.html` and the entry script) and an `arm64` build.
-- After `ci` passes on `main` it pushes `ghcr.io/ackervekenbm/tonic:latest` and `:sha-<sha7>`. The image is **private**.
-
 ## End-to-end specs
 
 - `practice.spec.ts`: the whole flow. The first lesson's pages, a guided practice round of 10, its test of 20, "Passed"
