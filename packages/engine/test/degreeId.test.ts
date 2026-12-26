@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { generateDegreeId, gradeChoice, resolution, keyId, type DegreeIdParams, type DegreeIdQuestion } from '../src';
 
@@ -10,8 +10,8 @@ const gen = (seed: number) => generateDegreeId('t', params, seed);
 
 describe('degreeId', () => {
   it('deterministic', () => expect(gen(7)).toEqual(gen(7)));
-  it('answer in degrees, keys random', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 200 }), (s) => params.degrees.includes(gen(s).answer)));
+  it('answer in degrees, keys random', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 200 }), (s) => params.degrees.includes(gen(s).answer)));
     const ids = new Set(Array.from({ length: 200 }, (_, i) => keyId(gen(i + 1).key)));
     expect(ids.size).toBeGreaterThanOrEqual(8);
   });
