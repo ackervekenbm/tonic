@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createRng } from '../src/rng';
 
 describe('rng', () => {
@@ -13,8 +13,8 @@ describe('rng', () => {
     expect(seq(a)).toEqual(seq(b));
   });
 
-  it('int stays in range', () => {
-    fc.assert(
+  it('int stays in range', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 0xffffffff }),
         fc.integer({ min: -50, max: 50 }),
