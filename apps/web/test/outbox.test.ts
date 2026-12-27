@@ -154,7 +154,7 @@ describe('pullAttempts', () => {
       urls.push(url);
       return json(pages[new URL(url, 'http://x').searchParams.get('cursor') ?? 'none']);
     });
-    expect(await pullAttempts(log, fetchFn as unknown as typeof fetch)).toBe('ok');
+    expect(await pullAttempts(log, fetchFn as unknown as typeof fetch, 'ana')).toBe('ok');
     expect(urls).toEqual(['/api/attempts?limit=500', '/api/attempts?limit=500&cursor=500']);
     expect(await log.getCursor()).toBe('501');
     expect((await log.all()).length).toBe(501);
@@ -164,7 +164,7 @@ describe('pullAttempts', () => {
   it('reports unauthorized on 401', async () => {
     const log = await freshLog();
     const fetchFn = vi.fn(async () => json({ error: 'unauthorized' }, 401));
-    expect(await pullAttempts(log, fetchFn as unknown as typeof fetch)).toBe('unauthorized');
+    expect(await pullAttempts(log, fetchFn as unknown as typeof fetch, 'ana')).toBe('unauthorized');
   });
 });
 

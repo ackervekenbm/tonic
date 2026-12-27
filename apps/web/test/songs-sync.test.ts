@@ -31,6 +31,16 @@ describe('songs sync', () => {
     expect(server.calls.filter((c) => c.method === 'PUT')).toHaveLength(1);
   });
 
+  it('every call names the user, so the API can refuse it under another session', async () => {
+    const server = fakeSongsServer();
+    const u = device();
+    await add(u);
+    await syncSongs(u);
+    await removeFromAccount(u, FP);
+    const sent = server.fetch.mock.calls.map(([, init]) => [init?.method ?? 'GET', new Headers(init?.headers).get('x-tonic-user')]);
+    expect(sent).toEqual([['PUT', u], ['GET', u], ['DELETE', u]]);
+  });
+
   it('a newer local title is pushed', async () => {
     const server = fakeSongsServer();
     const u = device();

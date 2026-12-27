@@ -7,12 +7,12 @@ import { getAttempts, PULL_LIMIT, postAttempts } from '../lib/api';
 import { flushOutbox, type AttemptLog, type FlushStatus } from './outbox';
 
 /** Pulls attempts uploaded since the stored cursor (by any device) into the log. */
-export async function pullAttempts(log: AttemptLog, f: typeof fetch): Promise<FlushStatus> {
+export async function pullAttempts(log: AttemptLog, f: typeof fetch, userId: string): Promise<FlushStatus> {
   let cursor = await log.getCursor();
   for (;;) {
     let res: Response;
     try {
-      res = await getAttempts(f, cursor);
+      res = await getAttempts(f, userId, cursor);
     } catch {
       return 'offline';
     }
@@ -36,10 +36,13 @@ const DEBOUNCE_MS = 2000;
  */
 export function useSync({
   log,
+  userId,
   fetch: f = fetch,
   onUnauthorized,
 }: {
   log: AttemptLog;
+  /** Whose log it is: the API refuses it under another user's session. */
+  userId: string;
   fetch?: typeof fetch;
   onUnauthorized: () => void;
 }) {
@@ -67,7 +70,7 @@ export function useSync({
     const flush = () => {
       if (stopped) return;
       if (running) return void (again = true);
-      running = flushOutbox(log, postAttempts(f))
+      running = flushOutbox(log, postAttempts(f, userId))
         .then((r) => handle(r.status, r.sent > 0 || r.status !== 'ok'), fail)
         .finally(() => {
           running = null;
@@ -82,7 +85,7 @@ export function useSync({
     const pull = () => {
       if (stopped || pulling) return;
       pulling = true;
-      void pullAttempts(log, f)
+      void pullAttempts(log, f, userId)
         .then(handle, fail)
         .finally(() => {
           pulling = false;
@@ -116,6 +119,6 @@ export function useSync({
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [log, f]);
+  }, [log, f, userId]);
   return { pulled, offline };
 }

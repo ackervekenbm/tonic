@@ -61,6 +61,31 @@ describe('api', () => {
     expect(await a.json()).toEqual({ error: 'unauthorized' });
   });
 
+  it('refuses attempts and songs requests made for another user than the session', async () => {
+    const { app, db, signIn } = await makeTestApp();
+    const [a, b] = [await signIn('a@test.local'), await signIn('b@test.local')];
+    const ids = Object.fromEntries((await db.select().from(user)).map((u) => [u.email, u.id]));
+    const fp = 'a'.repeat(64);
+    const song = JSON.stringify({ title: 'Song', verifiedKey: null, updatedAt: '2026-01-01T00:00:00.000Z' });
+    const calls = (headers: Record<string, string>) =>
+      [
+        ['/api/attempts/batch', { method: 'POST', headers, body: JSON.stringify({ attempts: [attempt(1)] }) }],
+        ['/api/attempts', { headers }],
+        [`/api/songs/${fp}`, { method: 'PUT', headers, body: song }],
+        ['/api/songs', { headers }],
+        [`/api/songs/${fp}`, { method: 'DELETE', headers }],
+      ] as const;
+    const statuses = async (headers: Record<string, string>) => {
+      const out = [];
+      for (const [path, init] of calls(headers)) out.push((await app.request(path, init)).status);
+      return out;
+    };
+    expect(await statuses({ ...b, 'x-tonic-user': ids['a@test.local']! })).toEqual([401, 401, 401, 401, 401]);
+    expect((await db.select({ n: count() }).from(attempts))[0]!.n).toBe(0);
+    expect(await statuses({ ...a, 'x-tonic-user': ids['a@test.local']! })).toEqual([200, 200, 200, 200, 204]);
+    expect(await statuses(b)).toEqual([200, 200, 200, 200, 204]); // a client from before the header
+  });
+
   it('batch is idempotent', async () => {
     const { post, db } = await setup();
     const body = { attempts: [1, 2, 3].map(attempt) };
