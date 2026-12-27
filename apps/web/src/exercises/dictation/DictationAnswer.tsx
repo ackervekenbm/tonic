@@ -171,7 +171,7 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
           aria-current={active === i || undefined}
           disabled={!answering}
           onClick={() => setRewrite(i)}
-          className={`grid size-11 place-items-center rounded-xl ${active === i ? 'ring-2 ring-fg ring-offset-2 ring-offset-bg' : ''} ${d ? '' : 'border-2 border-dashed border-line'}`}
+          className={`grid size-11 place-items-center rounded-xl ${active === i ? 'ring-2 ring-fg ring-offset-2 ring-offset-bg' : ''} ${d ? '' : 'border-2 border-dashed border-field-line'}`}
         >
           {d && badge(mode, d)}
         </button>
@@ -221,7 +221,7 @@ function Dictation({ q: question, phase, onAnswer, onReplay, onTonic, chosen, li
             <Delete aria-hidden className="size-4" />
             <Trans>Backspace</Trans>
           </button>
-          <button type="button" className={`${pill} bg-accent text-on-accent ring-0 hover:bg-accent`} disabled={!answering || !full} onClick={check}>
+          <button type="button" className={`${pill} bg-accent! text-on-accent! ring-0! hover:bg-accent!`} disabled={!answering || !full} onClick={check}>
             <Trans>Check</Trans>
           </button>
         </div>

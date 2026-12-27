@@ -2,12 +2,13 @@
 // All rights reserved.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyTheme, getTheme, setTheme } from '../src/lib/theme';
+import { applyTheme, getStyle, getTheme, setStyle, setTheme } from '../src/lib/theme';
 
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.style;
 });
 
 describe('theme', () => {
@@ -58,6 +59,11 @@ describe('theme', () => {
     expect(metas.map((m) => m.content)).toEqual(['#0b0b0d', '#0b0b0d']);
     setTheme('system');
     expect(metas.map((m) => m.content)).toEqual(['#0b0b0d', '#fafaf7']);
+    setStyle('vinyl');
+    expect(document.documentElement.dataset.style).toBe('vinyl');
+    expect(metas.map((m) => m.content)).toEqual(['#130d08', '#f6efe3']);
+    localStorage.setItem('tonic.style', 'neon');
+    expect(getStyle()).toBe('lime');
     for (const m of metas) m.remove();
   });
 });

@@ -1089,6 +1089,10 @@ msgstr "Likely {likely}; could be {other}, its relative major: same notes, diffe
 msgid "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 msgstr "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 
+#: src/routes/settings.tsx
+msgid "Lime"
+msgstr "Lime"
+
 #: src/routes/practice.tsx
 msgid "Listen…"
 msgstr "Listen…"
@@ -1198,6 +1202,10 @@ msgstr "Mastered · review due"
 #: src/routes/check.tsx
 msgid "Mastered."
 msgstr "Mastered."
+
+#: src/routes/settings.tsx
+msgid "Midnight"
+msgstr "Midnight"
 
 #: src/components/DiatonicChords.tsx
 #: src/exercises/registry.tsx
@@ -1887,6 +1895,10 @@ msgid "Stop"
 msgstr "Stop"
 
 #: src/routes/settings.tsx
+msgid "Style"
+msgstr "Style"
+
+#: src/routes/settings.tsx
 msgid "System"
 msgstr "System"
 
@@ -2243,6 +2255,10 @@ msgstr "Use at least 12 characters."
 #: src/exercises/hum/HumAnswer.tsx
 msgid "Use the keyboard instead"
 msgstr "Use the keyboard instead"
+
+#: src/routes/settings.tsx
+msgid "Vinyl"
+msgstr "Vinyl"
 
 #: src/components/DronePicker.tsx
 msgid "Volume"

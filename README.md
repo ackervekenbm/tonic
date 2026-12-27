@@ -62,7 +62,7 @@ Lessons end with a task to try in the Song lab on music you know.
   it's about the keys.
 - **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself. A hum-only lesson is done after one round.
 - **Profile** shows every lesson by course with the same rings as Learn, a practice calendar and weekly accuracy.
-- **Settings** (this device): note names, light or dark, your anchor note and tap calibration. **About** shows which
+- **Settings** (this device): note names, light or dark, a style (Lime, Vinyl or Midnight), your anchor note and tap calibration. **About** shows which
   build you have, with links to the source and to report an issue.
 - **Keyboard shortcuts** on a computer: 1–7 to answer, Space to replay, T for the tonic, Enter to go on, Esc to leave.
 

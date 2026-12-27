@@ -61,6 +61,7 @@
   /* A real piano in both themes: white keys light, black keys dark (not overridden by the light theme). */
   --color-key-white: #f7f7f2;
   --color-key-black: #16161a;
+  --color-key-accent: #4a710a; /* on a white key, which stays white in the dark */
 
   /* One flash per calibration click (keyed remount restarts it). */
   --animate-beat: beat 150ms ease-out;
@@ -137,11 +138,54 @@
   }
 }
 
+/* The other styles from Settings (lib/theme.ts): light, then dark. What they leave out stays as it is above. */
+:root[data-style='vinyl'] {
+  --color-bg: light-dark(#f6efe3, #130d08);
+  --color-surface: light-dark(#fffdf8, #1e1610);
+  --color-raised: light-dark(#ece2d2, #2a2018);
+  --color-line: light-dark(#e0d3bf, #3a2d22);
+  --color-field-line: light-dark(#8a7a66, #8a7868);
+  --color-fg: light-dark(#26180d, #f8efe4);
+  --color-muted: light-dark(#685645, #b7a493);
+  --color-accent: light-dark(#a4420c, #ff9f57);
+  --color-on-accent: light-dark(#ffffff, #2b1202);
+  --color-ring: light-dark(#a4420c, #ff9f57);
+  --color-danger: light-dark(#8f0f55, #ff6fa8); /* away from the orange accent */
+  --color-key-accent: #a4420c;
+}
+:root[data-style='midnight'] {
+  --color-bg: light-dark(#eceefb, #080b1c);
+  --color-surface: light-dark(#ffffff, #11152c);
+  --color-raised: light-dark(#dfe2f6, #1a2040);
+  --color-line: light-dark(#cfd4ee, #282f55);
+  --color-field-line: light-dark(#7780a5, #747da8);
+  --color-fg: light-dark(#141833, #eef0ff);
+  --color-muted: light-dark(#505878, #a3abd0);
+  --color-accent: light-dark(#4a3bc4, #b3a6ff);
+  --color-on-accent: light-dark(#ffffff, #150c4a);
+  --color-ring: light-dark(#4a3bc4, #b3a6ff);
+  --color-key-accent: #4a3bc4;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;
     --dur-base: 0ms;
     --dur-slow: 0ms;
+  }
+}
+
+/* In the style picker: half light, half dark, each with a dot of its accent. */
+@layer components {
+  .swatch {
+    flex: none;
+    width: 3.5rem;
+    height: 2rem;
+    border: 1px solid var(--color-field-line);
+    border-radius: 0.5rem;
+    background:
+      radial-gradient(circle at 25% 50%, var(--on-light) 0.4rem, transparent 0.45rem), radial-gradient(circle at 75% 50%, var(--on-dark) 0.4rem, transparent 0.45rem),
+      linear-gradient(90deg, var(--light) 50%, var(--dark) 50%);
   }
 }
 
@@ -170,5 +214,19 @@
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/* Forced colours drop rings and gradients, which are all that show the chosen option and the swatches.
+   Outside the layers, so no utility wins from it. */
+@media (forced-colors: active) {
+  .swatch {
+    forced-color-adjust: none;
+  }
+  label:has(> input[type='radio'].sr-only) {
+    border: 1px solid ButtonBorder;
+  }
+  label:has(> input[type='radio'].sr-only:checked) {
+    border: 3px solid Highlight;
   }
 }

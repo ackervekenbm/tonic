@@ -109,7 +109,7 @@ export function AnswerPad({
           >
             <span className={`${compact ? 'text-3xl' : 'text-4xl sm:text-6xl'} font-semibold tabular-nums leading-none`}>{degreeLabel(sound.key, d)}</span>
             {isCorrect && (
-              <span className="flex items-center gap-1 text-sm font-semibold">
+              <span className="flex items-center gap-1 text-sm font-semibold max-sm:gap-0.5 max-sm:text-xs">
                 <Check aria-hidden className="size-4" strokeWidth={3} />
                 {/* The status already says Correct when it was the learner's pick. */}
                 {chosen !== d && (
@@ -120,7 +120,7 @@ export function AnswerPad({
               </span>
             )}
             {isWrong && (
-              <span className="flex items-center gap-1 text-sm font-semibold">
+              <span className="flex items-center gap-1 text-sm font-semibold max-sm:gap-0.5 max-sm:text-xs">
                 <X aria-hidden className="size-4" strokeWidth={3} />
                 <span className={narrow}>
                   <Trans>Your answer</Trans>
