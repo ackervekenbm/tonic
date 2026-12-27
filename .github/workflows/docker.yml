@@ -78,7 +78,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
-        run: echo "sha=$(echo '${{ env.SHA }}' | cut -c1-7)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(echo '${{ env.SHA }}' | cut -c1-7)" >> "$GITHUB_OUTPUT"
+          echo "time=$(git log -1 --format=%cI)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -87,5 +89,9 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:sha-${{ steps.meta.outputs.sha }}
+          build-args: |
+            COMMIT_SHA=${{ env.SHA }}
+            BUILD_TIME=${{ steps.meta.outputs.time }}
+            GITHUB_REPOSITORY=${{ github.repository }}
           cache-from: type=gha,scope=arm64
           cache-to: type=gha,scope=arm64,mode=max

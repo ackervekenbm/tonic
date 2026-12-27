@@ -3,6 +3,10 @@ ENV CI=true
 RUN corepack enable
 WORKDIR /app
 COPY . .
+# Build facts for Settings → About; a local build shows "Development build".
+ARG COMMIT_SHA
+ARG BUILD_TIME
+ARG GITHUB_REPOSITORY
 RUN pnpm install --frozen-lockfile && pnpm build
 # Drop dev dependencies in place so the runtime stage copies only what runs.
 RUN pnpm install --frozen-lockfile --prod

@@ -123,6 +123,62 @@ function AudioSetting() {
   );
 }
 
+const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
+    {children}
+  </a>
+);
+
+/** The build, and where to find the source, report a problem and who made it. */
+export function About({ sha = __BUILD_SHA__, time = __BUILD_TIME__ }: { sha?: string; time?: string }) {
+  const gh = `https://github.com/${__REPO__}`;
+  const owner = __REPO__.split('/')[0]!;
+  const built = time && new Date(time).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <dl className="grid grid-cols-[max-content_1fr] items-center gap-x-6 [&>dd]:flex [&>dd]:min-h-11 [&>dd]:flex-wrap [&>dd]:items-center [&>dt]:text-muted">
+      <dt>
+        <Trans>Build</Trans>
+      </dt>
+      <dd>
+        {sha === 'dev' ? (
+          <Trans>Development build</Trans>
+        ) : (
+          <>
+            <Ext href={`${gh}/commit/${sha}`}>{sha.slice(0, 7)}</Ext>
+            {built && <span className="whitespace-pre"> · {built}</span>}
+          </>
+        )}
+      </dd>
+      <dt>
+        <Trans>Source</Trans>
+      </dt>
+      <dd>
+        <Ext href={gh}>{__REPO__}</Ext>
+      </dd>
+      <dt>
+        <Trans>Feedback</Trans>
+      </dt>
+      <dd>
+        <Ext href={`${gh}/issues`}>
+          <Trans>Report an issue</Trans>
+        </Ext>
+      </dd>
+      <dt>
+        <Trans>Made by</Trans>
+      </dt>
+      <dd>
+        <Ext href={`https://github.com/${owner}`}>{owner}</Ext>
+      </dd>
+      <dt>
+        <Trans>Licence</Trans>
+      </dt>
+      <dd>
+        <Trans>All rights reserved</Trans>
+      </dd>
+    </dl>
+  );
+}
+
 /** This device's settings, apart from progress and the account on Profile. */
 function Settings() {
   const { t } = useLingui();
@@ -148,6 +204,9 @@ function Settings() {
         <div className="mt-6">
           <AudioSetting />
         </div>
+      </Section>
+      <Section title={<Trans>About</Trans>}>
+        <About />
       </Section>
     </div>
   );
