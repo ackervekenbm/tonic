@@ -29,6 +29,8 @@ Keep that in mind when judging impact:
   ID is the host of `BASE_URL`. Sign-up stays disabled: a passkey can only be
   added to an existing account by someone already signed in to it (with a
   session from the last day), and the password always remains as a fallback.
+- **Not inside another page.** Browsers refuse to show it in a frame on any site, so no page can steer a signed-in
+  user's clicks into it.
 - **Behind a proxy only.** The rate limiter trusts `X-Forwarded-For`, which only
   Caddy may set, so the container publishes no host port.
 - **Secrets** (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`) come only from the

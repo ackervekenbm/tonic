@@ -41,6 +41,11 @@ async function setup() {
 }
 
 describe('api', () => {
+  it('refuses to be shown inside another page, on sign-in answers too', async () => {
+    const { app } = await makeTestApp();
+    for (const path of ['/healthz', '/api/auth/get-session', '/api/attempts'])
+      expect((await app.request(path)).headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+  });
   it('healthz ok', async () => {
     const { app } = await setup();
     const res = await app.request('/healthz');
