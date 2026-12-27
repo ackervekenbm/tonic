@@ -4,11 +4,13 @@ For dependencies, CI and the Docker image.
 
 ## CI
 
-- `.github/workflows/ci.yml` runs on every PR and push: `check` (typecheck, lint, test, build, e2e) and `api-postgres`
+- `.github/workflows/ci.yml` runs on every PR and on `main`: `check` (typecheck, lint, test, build, e2e) and `api-postgres`
   (the API suite against a real Postgres).
 - `.github/workflows/docker.yml` runs on every PR: `smoke` (build the image, boot it, probe `/healthz`, non-root, SPA,
   `sw.js` precaching `index.html` and the entry script) and an `arm64` build.
 - After `ci` passes on `main` it pushes `ghcr.io/ackervekenbm/tonic:latest` and `:sha-<sha7>`. The image is **private**.
+- Actions are pinned by commit SHA (version in a comment) and the Docker base image by digest; Dependabot bumps both.
+  CodeQL (default setup) scans every PR.
 
 ## Dependencies
 

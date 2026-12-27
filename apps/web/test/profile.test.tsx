@@ -25,7 +25,7 @@ import { i18n } from '../src/i18n';
 import { content } from '../src/practice/usePracticeSession';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { Route } from '../src/routes/profile';
-import { Route as SettingsRoute } from '../src/routes/settings';
+import { About, Route as SettingsRoute } from '../src/routes/settings';
 import { getTheme } from '../src/lib/theme';
 import { clearTapOffset, setTapOffset } from '../src/lib/tapOffset';
 
@@ -279,5 +279,24 @@ describe('profile sign-out', () => {
     await userEvent.click(signOuts.at(-1)!);
     expect(pk.signOut).toHaveBeenCalled();
     await waitFor(() => expect(pk.navigate).toHaveBeenCalledWith({ to: '/login', replace: true }));
+  });
+});
+
+describe('About', () => {
+  const about = (props: { sha?: string; time?: string }) =>
+    render(
+      <I18nProvider i18n={i18n}>
+        <About {...props} />
+      </I18nProvider>,
+    );
+  it('links the build to its commit, with its date', () => {
+    about({ sha: '0123456789abcdef', time: '2026-12-24T12:00:00Z' });
+    expect(screen.getByRole('link', { name: '0123456' })).toHaveAttribute('href', 'https://github.com/ackervekenbm/tonic/commit/0123456789abcdef');
+    expect(screen.getByText(/2026/)).toBeInTheDocument();
+  });
+  it('says so for a local build', () => {
+    about({ sha: 'dev', time: '' });
+    expect(screen.getByText('Development build')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Report an issue' })).toHaveAttribute('href', 'https://github.com/ackervekenbm/tonic/issues');
   });
 });

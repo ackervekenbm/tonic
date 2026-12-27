@@ -329,6 +329,10 @@ msgstr "a whole step"
 msgid "A, the tuning note"
 msgstr "A, the tuning note"
 
+#: src/routes/settings.tsx
+msgid "About"
+msgstr "About"
+
 #: src/routes/profile.tsx
 msgid "Account"
 msgstr "Account"
@@ -353,6 +357,10 @@ msgstr "Aeolian climb: ♭VI then ♭VII climb back up to home."
 #: src/exercises/registry.tsx
 msgid "All {n} notes right: you heard every step from home."
 msgstr "All {n} notes right: you heard every step from home."
+
+#: src/routes/settings.tsx
+msgid "All rights reserved"
+msgstr "All rights reserved"
 
 #: src/routes/song.tsx
 msgid "All songs"
@@ -439,6 +447,10 @@ msgstr "Backspace"
 #: src/components/Keyboard.tsx
 msgid "Black key"
 msgstr "Black key"
+
+#: src/routes/settings.tsx
+msgid "Build"
+msgstr "Build"
 
 #: src/routes/lesson.tsx
 msgid "C major, from C3 up to C4: whole, whole, half, whole, whole, whole, half (W W H W W W H)."
@@ -670,6 +682,10 @@ msgstr "Delete {0}"
 msgid "Delete {0} from this device?"
 msgstr "Delete {0} from this device?"
 
+#: src/routes/settings.tsx
+msgid "Development build"
+msgstr "Development build"
+
 #: src/components/AudioCheck.tsx
 msgid "Did you hear a chord?"
 msgstr "Did you hear a chord?"
@@ -761,6 +777,10 @@ msgstr "Everything's passed. Practise any lesson from Learn."
 #: src/exercises/dictation/DictationAnswer.tsx
 msgid "extra"
 msgstr "extra"
+
+#: src/routes/settings.tsx
+msgid "Feedback"
+msgstr "Feedback"
 
 #: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Fifties with ii"
@@ -1038,6 +1058,10 @@ msgid "Letters"
 msgstr "Letters"
 
 #: src/routes/settings.tsx
+msgid "Licence"
+msgstr "Licence"
+
+#: src/routes/settings.tsx
 msgid "Light"
 msgstr "Light"
 
@@ -1120,6 +1144,10 @@ msgstr "lower"
 #: src/exercises/compare/CompareAnswer.tsx
 msgid "Lower"
 msgstr "Lower"
+
+#: src/routes/settings.tsx
+msgid "Made by"
+msgstr "Made by"
 
 #: src/components/TabBar.tsx
 msgid "Main"
@@ -1678,6 +1706,10 @@ msgstr "Removes its title and verified key from your account, and the file from 
 msgid "Replay"
 msgstr "Replay"
 
+#: src/routes/settings.tsx
+msgid "Report an issue"
+msgstr "Report an issue"
+
 #: src/exercises/hum/HumAnswer.tsx
 msgid "Reveal"
 msgstr "Reveal"
@@ -1818,6 +1850,10 @@ msgstr "Sound paused — tap Start again"
 #: src/components/SoundGate.tsx
 msgid "Sound paused — tap to resume"
 msgstr "Sound paused — tap to resume"
+
+#: src/routes/settings.tsx
+msgid "Source"
+msgstr "Source"
 
 #: src/routes/song.tsx
 msgid "Speed"
