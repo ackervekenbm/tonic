@@ -18,6 +18,12 @@ export function createApp(deps: { db: Db; auth: AuthPort; logger: pino.Logger })
   const { db, auth, logger } = deps;
   const app = new OpenAPIHono<Env>();
 
+  // A page that frames the app could steer a signed-in user's clicks into it (clickjacking).
+  app.use('*', async (c, next) => {
+    await next();
+    c.header('Content-Security-Policy', "frame-ancestors 'none'");
+  });
+
   app.get('/healthz', async (c) => {
     try {
       await db.execute(sql`select 1`);
