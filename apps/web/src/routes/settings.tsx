@@ -160,7 +160,7 @@ export function About({ sha = __BUILD_SHA__, time = __BUILD_TIME__ }: { sha?: st
         <Trans>Feedback</Trans>
       </dt>
       <dd>
-        <Ext href={`${gh}/issues`}>
+        <Ext href={`${gh}/issues/new?template=bug.yml&version=${sha}`}>
           <Trans>Report an issue</Trans>
         </Ext>
       </dd>

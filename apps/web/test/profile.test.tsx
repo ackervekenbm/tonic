@@ -297,6 +297,6 @@ describe('About', () => {
   it('says so for a local build', () => {
     about({ sha: 'dev', time: '' });
     expect(screen.getByText('Development build')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Report an issue' })).toHaveAttribute('href', 'https://github.com/ackervekenbm/tonic/issues');
+    expect(screen.getByRole('link', { name: 'Report an issue' })).toHaveAttribute('href', 'https://github.com/ackervekenbm/tonic/issues/new?template=bug.yml&version=dev');
   });
 });
