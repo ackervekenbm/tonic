@@ -3,7 +3,8 @@
 
 import { bigint, bigserial, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
-// Better Auth core tables (hand-written; reconciled with `auth generate` (better-auth 1.7.20): added its indexes and $onUpdate; kept timestamptz).
+// Better Auth core tables (hand-written; reconciled with `pnpm dlx auth generate` at better-auth 1.7.20, columns compared again at 1.7.31):
+// added its indexes and $onUpdate; kept timestamptz.
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
