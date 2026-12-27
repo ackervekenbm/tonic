@@ -62,7 +62,7 @@ Lessons end with a task to try in the Song lab on music you know.
   it's about the keys.
 - **Hum it, then reveal.** Sing the asked note, hear the answer and grade yourself. A hum-only lesson is done after one round.
 - **Profile** shows every lesson by course with the same rings as Learn, a practice calendar and weekly accuracy.
-- **Settings** (this device): note names, light or dark, your anchor note and tap calibration. **About** shows which
+- **Settings** (this device): note names, light or dark, a style (Lime, Vinyl or Midnight), your anchor note and tap calibration. **About** shows which
   build you have, with links to the source and to report an issue.
 - **Keyboard shortcuts** on a computer: 1–7 to answer, Space to replay, T for the tonic, Enter to go on, Esc to leave.
 
@@ -75,6 +75,15 @@ Lessons end with a task to try in the Song lab on music you know.
     <td align="center"><img src="docs/screenshots/today-phone.png" width="250" alt="Today on a phone: a re-test, the next lesson and the days practised this week"><br><sub>Today</sub></td>
     <td align="center"><img src="docs/screenshots/learn-phone.png" width="250" alt="Learn on a phone: the lessons of a course with their progress rings"><br><sub>Learn</sub></td>
     <td align="center"><img src="docs/screenshots/practice-phone-dark.png" width="250" alt="A practice question in dark mode: which degree was it, 1, 3 or 5"><br><sub>Practice, dark mode</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/style-vinyl.png" width="205" alt="Today on a phone in the Vinyl style"><br><sub>Vinyl</sub></td>
+    <td align="center"><img src="docs/screenshots/style-vinyl-dark.png" width="205" alt="Learn on a phone in the Vinyl style in dark mode"><br><sub>Vinyl, dark</sub></td>
+    <td align="center"><img src="docs/screenshots/style-midnight.png" width="205" alt="Today on a phone in the Midnight style"><br><sub>Midnight</sub></td>
+    <td align="center"><img src="docs/screenshots/style-midnight-dark.png" width="205" alt="Learn on a phone in the Midnight style in dark mode"><br><sub>Midnight, dark</sub></td>
   </tr>
 </table>
 

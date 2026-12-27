@@ -3,7 +3,7 @@
 
 // Regenerates the README screenshots in docs/screenshots/ with a made-up learner, in a temporary database:
 //   pnpm build && node scripts/screenshots.mjs
-/* global fetch, URL */
+/* global fetch, localStorage, URL */
 import { execFileSync, spawn } from 'node:child_process';
 import console from 'node:console';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -90,14 +90,19 @@ try {
   if (!sent.startsWith('200')) throw new Error(`The made-up answers were refused: ${sent}`);
   const { cookies } = await first.storageState();
 
-  for (const [name, path, device, colorScheme, open] of [
+  for (const [name, path, device, colorScheme, open, style = 'lime'] of [
     ['today-phone', '/', PHONE, 'light'],
     ['learn-phone', '/learn', PHONE, 'light'],
     ['practice-phone-dark', '/practice/home-1-3-5', PHONE, 'dark', startPractice],
     ['today-desktop', '/', DESKTOP, 'dark'],
+    ['style-vinyl', '/', PHONE, 'light', undefined, 'vinyl'],
+    ['style-vinyl-dark', '/learn', PHONE, 'dark', undefined, 'vinyl'],
+    ['style-midnight', '/', PHONE, 'light', undefined, 'midnight'],
+    ['style-midnight-dark', '/learn', PHONE, 'dark', undefined, 'midnight'],
   ]) {
     const context = await browser.newContext({ ...device, colorScheme, reducedMotion: 'reduce', timezoneId: 'Europe/Brussels' });
     await context.addCookies(cookies);
+    await context.addInitScript((id) => localStorage.setItem('tonic.style', id), style);
     const page = await context.newPage();
     await page.goto(APP + path, { waitUntil: 'networkidle' });
     await sleep(1000);

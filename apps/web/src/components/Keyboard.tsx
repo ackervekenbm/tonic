@@ -184,10 +184,10 @@ export function Keyboard({
         }}
         data-lit={isLit || undefined}
         data-sounding={isSounding || undefined}
-        className={`flex flex-col items-center justify-end gap-1 pb-2 text-xs font-medium select-none ${
+        className={`flex flex-col items-center justify-end gap-1 pb-2 text-xs font-medium select-none focus-visible:outline-3 focus-visible:-outline-offset-5 ${
           black
-            ? 'absolute top-0 z-10 h-3/5 rounded-b-md bg-key-black text-key-white'
-            : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-key-white text-key-black ring-1 ring-black/15'
+            ? 'absolute top-0 z-10 h-3/5 rounded-b-md bg-key-black text-key-white focus-visible:outline-key-white'
+            : 'relative h-full min-w-10 flex-1 rounded-b-lg bg-key-white text-key-black ring-1 ring-black/15 focus-visible:outline-key-black'
         } ${(isSounding || (isLit && !d)) && black ? 'ring-4 ring-accent ring-offset-2 ring-offset-bg' : ''} ${isLit && d ? 'text-on-degree' : ''}`}
         style={{
           touchAction: 'manipulation',
@@ -202,7 +202,7 @@ export function Keyboard({
         }}
       >
         {/* A sounding white key's outline frames only the part below the black keys, so it never turns L-shaped. */}
-        {isSounding && !black && <span aria-hidden className="pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ring-accent" />}
+        {isSounding && !black && <span aria-hidden className="pointer-events-none absolute inset-x-1 top-[62%] bottom-1 rounded-md ring-4 ring-key-accent" />}
         {marked === m && <span aria-hidden className="size-2 rounded-full bg-current" />}
         {labels === 'names' && !black && <span aria-hidden>{nameOf(m)}</span>}
         {labels === 'names' && black && blackNames && (
