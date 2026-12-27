@@ -78,6 +78,15 @@ Lessons end with a task to try in the Song lab on music you know.
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/style-vinyl.png" width="205" alt="Today on a phone in the Vinyl style"><br><sub>Vinyl</sub></td>
+    <td align="center"><img src="docs/screenshots/style-vinyl-dark.png" width="205" alt="Learn on a phone in the Vinyl style in dark mode"><br><sub>Vinyl, dark</sub></td>
+    <td align="center"><img src="docs/screenshots/style-midnight.png" width="205" alt="Today on a phone in the Midnight style"><br><sub>Midnight</sub></td>
+    <td align="center"><img src="docs/screenshots/style-midnight-dark.png" width="205" alt="Learn on a phone in the Midnight style in dark mode"><br><sub>Midnight, dark</sub></td>
+  </tr>
+</table>
+
 <p align="center">
   <img src="docs/screenshots/today-desktop.png" width="900" alt="Tonic on a desktop in dark mode: Today">
 </p>
