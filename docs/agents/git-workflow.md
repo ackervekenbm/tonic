@@ -15,7 +15,7 @@ How a change gets from an idea to `main`.
   through a PR and a **squash merge** (the only merge method).
 - Required checks: `check`, `api-postgres` and `smoke`, on a branch that is up to date with `main` (the PR's **Update
   branch** button, or merging `main` in).
-- Merge your own PR only when the maintainer asks; otherwise leave it open once it is ready. When asked, use
+- Merge your own PR only when the maintainer asks; otherwise hand it over once it is ready. When asked, use
   `gh pr merge --squash` after the required checks pass.
 - Every PR body follows `.github/pull_request_template.md`, also with `gh pr create --body`: tick what is done, tick and
   ~~strike through~~ what does not apply, and drop "After merge" when there is nothing to do.
