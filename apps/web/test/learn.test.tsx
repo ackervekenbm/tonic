@@ -122,6 +122,7 @@ describe('today', () => {
     // An unread lesson starts on its page, named on the row.
     expect(screen.getByRole('link', { name: 'Name the white keys, Start the first lesson' })).toHaveAttribute('href', '/learn/nk-keyboard');
     expect(screen.queryByRole('link', { name: 'Start practice' })).toBeNull();
+    expect(within(screen.getByRole('group', { name: 'Pick a style' })).getAllByRole('radio')).toHaveLength(3);
     // Nothing to count yet: no week, no "0 of 20 answers", no capability.
     expect(screen.queryByText(/this week/)).toBeNull();
     expect(screen.queryByText(/of 20 answers/)).toBeNull();

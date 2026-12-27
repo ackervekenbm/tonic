@@ -128,7 +128,8 @@ practice only.
 **Settings** (`/profile/settings`, `routes/settings.tsx`) is a route of its own under Profile, so the avatar and Profile stay active
 there. It holds this device's settings: note names, appearance, style, anchor, tap calibration. They are kept in localStorage
 (`src/lib/theme.ts`, keys `tonic.theme` and `tonic.style`, applied before first paint by `public/theme-init.js`). Each style is a `:root[data-style='…']`
-block with `light-dark()` colours in `src/styles/tokens.css`, listed in `theme.ts` and in `theme-init.js`; `test/styles.test.ts` checks
+block with `light-dark()` colours in `src/styles/tokens.css`, listed in `theme.ts` and in `theme-init.js`; `StyleSetting` is also on Today until
+the first answer. `test/styles.test.ts` checks
 their contrast. The degree and key colours are the same in every style, except
 `--color-key-accent`, the accent on a white key. In each style danger must stay apart from the accent, which also means "right". It ends with **About**: constants from
 `vite.config.ts`, filled by the image build's `COMMIT_SHA`, `BUILD_TIME` and `GITHUB_REPOSITORY` args.

@@ -7,6 +7,7 @@ import { createLazyRoute, Link, type LinkProps } from '@tanstack/react-router';
 import { practiceDays, weekDays } from '@tonic/engine';
 import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
+import { StyleSetting } from '../components/StyleSetting';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
 import { CHECK_SIZE, todayList } from '../progress/lessonProgress';
@@ -120,6 +121,11 @@ function Today() {
             <Row to="/test-out/$courseId" params={{ courseId: skipCourse.id }} title={skipCourse.title} detail={t`Already know this? Skip ahead`} />
           )}
         </ul>
+      )}
+      {welcome && (
+        <div className="mt-10">
+          <StyleSetting welcome />
+        </div>
       )}
       {loaded && !welcome && (
         <div className="mt-10">
