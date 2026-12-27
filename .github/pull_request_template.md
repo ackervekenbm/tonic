@@ -15,6 +15,7 @@ Fixes #
   - [ ] AGENTS.md and `docs/agents/`
   - [ ] `docs/deploy/README.md`
 - [ ] 🎓 Learners are never dropped into exercises they have not been taught
+- [ ] 🎨 README banner and screenshots up to date
 - [ ] 🔒 Nothing private
   - [ ] Made-up data only
   - [ ] No API keys or secrets

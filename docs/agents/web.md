@@ -191,3 +191,8 @@ there. It holds this device's settings: note names, appearance, anchor, tap cali
 - `DegreeBadge` takes a `mode`; `AnswerPad` and `Keyboard` follow their key's mode, as do the dictation slots and coach lines.
 - The ♭ ♮ ♯ glyphs, which Inter lacks, come from a Noto Music subset (`public/fonts/noto-music-accidentals.woff2`, OFL,
   `NotoMusic-OFL.txt`) by `unicode-range` in the sans stack, scaled 125%, with no weight range so bold text synthesises a bold one.
+
+## Screenshots
+
+The README screenshots in `docs/screenshots/` come from `scripts/screenshots.mjs` (after `pnpm build`).
+The data is made up: never put your own in them. Run it again when a screen in them changes.

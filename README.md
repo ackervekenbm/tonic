@@ -67,6 +67,20 @@ Lessons end with a task to try in the Song lab on music you know.
 
 </details>
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/today-phone.png" width="250" alt="Today on a phone: a re-test, the next lesson and the days practised this week"><br><sub>Today</sub></td>
+    <td align="center"><img src="docs/screenshots/learn-phone.png" width="250" alt="Learn on a phone: the lessons of a course with their progress rings"><br><sub>Learn</sub></td>
+    <td align="center"><img src="docs/screenshots/practice-phone-dark.png" width="250" alt="A practice question in dark mode: which degree was it, 1, 3 or 5"><br><sub>Practice, dark mode</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/today-desktop.png" width="900" alt="Tonic on a desktop in dark mode: Today">
+</p>
+
 ## Running it
 
 You need [Node 22](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
