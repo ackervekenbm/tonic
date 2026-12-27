@@ -76,8 +76,9 @@ server or the service-worker cache.**
 
 ## Song sync (`src/sync/songs.ts`)
 
-- It sends only `title`, `verifiedKey` and `updatedAt` (set on rename and verify/clear). A newly opened file has `NEVER`, the
-  epoch, so it never overwrites another device's title or key.
+- It sends only `title`, `verifiedKey` and `updatedAt` (set on rename and verify/clear, always later than the version it
+  replaces, so a slow device clock can't lose the change). A newly opened file has `NEVER`, the epoch, so it never overwrites
+  another device's title or key.
 - `pushSong` PUTs a record whose `updatedAt` is past its `syncedAt` after each change. `syncSongs` on Song lab open pushes every
   such record, then GETs the list. A newer server row wins (title and key together).
 - Rows without a file here go to the `remote` store and show as "Saved in your account: open the file here to use it" ("Forget
