@@ -42,9 +42,9 @@ export const counts = (a: AttemptRecord, skillId: string) => {
   );
 };
 
-// shortcut: past attempts use today's UTC offset, so a daylight-saving change can move a late-evening attempt to the next day; store the offset per attempt if that matters
-/** Local day number of a timestamp (tzOffsetMin = Date#getTimezoneOffset). */
-export const localDay = (ms: number, tzOffsetMin: number) => Math.floor((ms - tzOffsetMin * 60_000) / 86_400_000);
+// Days follow this device's current time zone, so travel can still move one.
+/** Local day number of a timestamp (tzOffsetMin = Date#getTimezoneOffset, by default the offset at that time). */
+export const localDay = (ms: number, tzOffsetMin = new Date(ms).getTimezoneOffset()) => Math.floor((ms - tzOffsetMin * 60_000) / 86_400_000);
 
 export const byTimeThenId = (a: AttemptRecord, b: AttemptRecord) =>
   Date.parse(a.clientTs) - Date.parse(b.clientTs) || (a.id < b.id ? -1 : 1);
@@ -63,13 +63,13 @@ export function weightedAccuracy(list: readonly AttemptRecord[]): number {
 
 /**
  * Passed: the last 20 answers, 9 in 10 right, and for ear skills in MASTERY_KEYS keys and 2
- * timbres (`piano` skills: the keys only). Mastered: passed, with the skill answered on MASTERY_DAYS local days (tzOffsetMin = Date#getTimezoneOffset).
+ * timbres (`piano` skills: the keys only). Mastered: passed, with the skill answered on MASTERY_DAYS local days (tzOffsetMin: see localDay).
  */
 export function masteryOf(
   attempts: readonly AttemptRecord[],
   skillId: string,
   cls: MasteryClass = 'ear',
-  tzOffsetMin = new Date().getTimezoneOffset(),
+  tzOffsetMin?: number,
 ): Mastery {
   const mine = attempts.filter((a) => counts(a, skillId)).sort(byTimeThenId);
   const passed = passes(mine, cls);
