@@ -1089,7 +1089,7 @@ msgstr "Likely {likely}; could be {other}, its relative major: same notes, diffe
 msgid "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 msgstr "Likely {likely}; could be {other}, its relative minor: same notes, different home."
 
-#: src/routes/settings.tsx
+#: src/components/StyleSetting.tsx
 msgid "Lime"
 msgstr "Lime"
 
@@ -1203,7 +1203,7 @@ msgstr "Mastered · review due"
 msgid "Mastered."
 msgstr "Mastered."
 
-#: src/routes/settings.tsx
+#: src/components/StyleSetting.tsx
 msgid "Midnight"
 msgstr "Midnight"
 
@@ -1524,6 +1524,10 @@ msgstr "Pause the song"
 #: src/routes/lesson.tsx
 msgid "Pick a song you know well. Loop its chorus, find home with the drone and hum it, listen for the mode, then answer Find the key and Check."
 msgstr "Pick a song you know well. Loop its chorus, find home with the drone and hum it, listen for the mode, then answer Find the key and Check."
+
+#: src/components/StyleSetting.tsx
+msgid "Pick a style"
+msgstr "Pick a style"
 
 #: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Plagal"
@@ -1894,7 +1898,7 @@ msgstr "Still listening to the song…"
 msgid "Stop"
 msgstr "Stop"
 
-#: src/routes/settings.tsx
+#: src/components/StyleSetting.tsx
 msgid "Style"
 msgstr "Style"
 
@@ -2256,7 +2260,7 @@ msgstr "Use at least 12 characters."
 msgid "Use the keyboard instead"
 msgstr "Use the keyboard instead"
 
-#: src/routes/settings.tsx
+#: src/components/StyleSetting.tsx
 msgid "Vinyl"
 msgstr "Vinyl"
 
@@ -2397,6 +2401,10 @@ msgstr "Yes"
 #: src/components/AudioCheck.tsx
 msgid "Yes, I hear it now"
 msgstr "Yes, I hear it now"
+
+#: src/components/StyleSetting.tsx
+msgid "You can change it later in Settings, under Profile."
+msgstr "You can change it later in Settings, under Profile."
 
 #: src/songs/FindKey.tsx
 msgid "You marked this song as {name}."
