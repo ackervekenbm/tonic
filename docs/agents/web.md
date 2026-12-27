@@ -127,7 +127,8 @@ practice only.
 
 **Settings** (`/profile/settings`, `routes/settings.tsx`) is a route of its own under Profile, so the avatar and Profile stay active
 there. It holds this device's settings: note names, appearance, anchor, tap calibration. They are kept in localStorage
-(`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`).
+(`src/lib/theme.ts`, key `tonic.theme`, applied before first paint by `public/theme-init.js`). It ends with **About**: constants from
+`vite.config.ts`, filled by the image build's `COMMIT_SHA`, `BUILD_TIME` and `GITHUB_REPOSITORY` args.
 
 ## The player
 

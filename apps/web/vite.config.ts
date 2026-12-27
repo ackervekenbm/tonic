@@ -15,7 +15,15 @@ const api = 'http://localhost:8080';
 const configPath = fileURLToPath(new URL('./lingui.config.ts', import.meta.url));
 const linguiConfig = getConfig({ configPath });
 
+// Build facts for Settings → About. The image build passes them; a local build shows "development build".
+const build = {
+  __BUILD_SHA__: JSON.stringify(process.env.COMMIT_SHA || 'dev'),
+  __BUILD_TIME__: JSON.stringify(process.env.BUILD_TIME || ''),
+  __REPO__: JSON.stringify(process.env.GITHUB_REPOSITORY || 'ackervekenbm/tonic'),
+};
+
 export default defineConfig({
+  define: build,
   plugins: [
     react(),
     babel({ plugins: [['@lingui/babel-plugin-lingui-macro', { linguiConfig }]] }),
