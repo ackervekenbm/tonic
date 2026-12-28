@@ -138,10 +138,11 @@ their contrast. The degree and key colours are the same in every style, except
 
 - `Player` handles the keys once, ahead of the answer UIs' own: Enter/Space (check), Space (Replay), T (Play tonic) and Enter in the
   feedback (continue). `PracticeRun` takes Esc as ✕ (not from a text field, an open dialog or a key already handled). Keys are shown
-  next to the controls on a fine pointer.
+  next to the controls on a fine pointer, from `sm` up.
 - The continue line says "Tap anywhere to continue" on touch and "Click anywhere or press Enter to continue" on a fine pointer.
 - On a phone it is a full-height column (only the prompt scrolls; Replay, the pad and Check stay in view), and a fixed-height prompt
-  above the pad from `sm` up.
+  above the pad from `sm` up. A low screen (600 px or less) keeps the phone's column, and there, as on a phone, the guide sits below
+  the question. An overflowing prompt is a tab stop, so the keyboard can scroll it.
 - Feedback: the badge shows the right degree, the right button gets the accent outline, and a wrong pick loses its fill but keeps
   full-strength text ("✕ Your answer", under the icon when three buttons share a phone row); the rest fade. The heading's icon is
   inline, so a wrapped heading keeps it by its first words.
@@ -185,7 +186,8 @@ their contrast. The degree and key colours are the same in every style, except
   letter.
 - Wider than its column (C3–B4 on a phone), it shows a small chevron chip at the edge where keys are cut off (`data-edge`, no mask;
   below the black keys and above the names; a tap scrolls that way without taking focus from a key). `data-fade` on its scroller is
-  kept current on scroll, by a `ResizeObserver` and when `from`/`to` change.
+  kept current on scroll, by a `ResizeObserver` and when `from`/`to` change. A read-only piano that scrolls is a tab stop. The
+  chevron's scroll is smooth unless motion is reduced.
 - `label` names its key group where a page has two (the Song lab's "Drone note" and "Home").
 
 ## Degrees and accidentals
