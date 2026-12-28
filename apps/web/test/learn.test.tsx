@@ -24,7 +24,7 @@ vi.mock('../src/components/Shell', () => ({
 import { I18nProvider } from '@lingui/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { i18n } from '../src/i18n';
-import { Route as Learn } from '../src/routes/learn';
+import { _resetToggled, Route as Learn } from '../src/routes/learn';
 import { Route as Lesson, playExample } from '../src/routes/lesson';
 import { greeting, Route as Today } from '../src/routes/today';
 import { _resetSeen, markSeen } from '../src/progress/seen';
@@ -173,6 +173,21 @@ describe('today', () => {
     expect(screen.queryByRole('link', { name: /, (Read|Practise|Test|Start the first lesson)$/ })).toBeNull();
   });
 
+  it('says it is loading when progress takes more than half a second', async () => {
+    vi.useFakeTimers();
+    try {
+      await open('/', [], false);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement(); // a quick load shows no flash
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+      cleanup();
+      await open('/');
+      expect(screen.queryByRole('status')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lists the next step: read an unread lesson, practise a started one, take the test once ready', async () => {
     await open('/', mastered('home.1-vs-5', 1));
     const next = screen.getByRole('link', { name: /, Read$/ });
@@ -245,11 +260,12 @@ describe('today practice days', () => {
 });
 
 // Every lesson card's one link, courses unfolded first.
-const openAll = () => screen.getAllByRole('button', { expanded: false }).forEach((b) => fireEvent.click(b));
+const openAll = () => screen.queryAllByRole('button', { expanded: false }).forEach((b) => fireEvent.click(b));
 const lessonLinks = () => screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/learn/'));
 
 describe('learn', () => {
   beforeEach(() => {
+    _resetToggled();
     localStorage.clear();
     _resetSeen();
   });
@@ -259,6 +275,38 @@ describe('learn', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
       ['Notes & keyboard', 'Finding home', 'Melody', 'Minor & modes', 'Chords & progressions', 'Real songs'].map((c, i) => `${c}0 of ${[4, 10, 9, 13, 7, 4][i]} done`),
     );
+  });
+
+  it('keeps the courses opened by hand when coming back to Learn, for that user only', async () => {
+    const course = () => screen.getByRole('button', { name: /^Finding home/ });
+    await open('/learn');
+    fireEvent.click(course());
+    cleanup();
+    await open('/learn');
+    expect(course()).toHaveAttribute('aria-expanded', 'true');
+    cleanup();
+    // Also before progress has loaded, the next lesson's course included: the page keeps its height, so its scroll position.
+    await open('/learn', [], false);
+    expect(course()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Notes & keyboard/ })).toHaveAttribute('aria-expanded', 'true');
+    cleanup();
+    user.id = 'u2';
+    try {
+      await open('/learn');
+      expect(course()).toHaveAttribute('aria-expanded', 'false');
+    } finally {
+      user.id = 'u1';
+    }
+  });
+
+  it('a course only peeked at still opens when its turn comes', async () => {
+    const course = () => screen.getByRole('button', { name: /^Finding home/ });
+    await open('/learn');
+    fireEvent.click(course());
+    fireEvent.click(course());
+    cleanup();
+    await open('/learn', testedOut); // Notes & keyboard is done
+    expect(course()).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('folds every course but the next lesson\'s, which is marked; a course opens and closes', async () => {

@@ -20,7 +20,7 @@ export function TonicNameAnswer({ q, phase, onAnswer, lit }: AnswerProps) {
       labels="names"
       marked={phase === 'feedback' ? midiOf(q.answer) : undefined}
       lit={lit ? [midiOf(lit)] : []}
-      onKey={(m) => phase === 'answering' && onAnswer(PC_NAMES[m % 12]!)}
+      onKey={phase === 'answering' ? (m) => onAnswer(PC_NAMES[m % 12]!) : undefined}
     />
   );
 }

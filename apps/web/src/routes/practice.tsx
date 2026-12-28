@@ -9,6 +9,7 @@ import { Check, House, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { isTyping } from '../components/AnswerPad';
 import { DegreeBadge } from '../components/DegreeBadge';
+import { Loading } from '../components/Loading';
 import { Spoken } from '../components/Spoken';
 import { useAttemptLog } from '../components/Shell';
 import { SoundGate } from '../components/SoundGate';
@@ -121,7 +122,7 @@ function Practice({ lessonId }: { lessonId: string }) {
   const [round, setRound] = useState(0);
   // Guidance and sounds follow the log until the round's first answer (a pull may land after it opens), then hold.
   const [lock, setLock] = useState<{ guided: boolean; staged: boolean }>();
-  if (!loaded) return null;
+  if (!loaded) return <Loading />;
   // Theory only: nothing to practise, the lesson page is the lesson.
   if (!lesson.exercises.length) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
   if (!isLessonSeen(lesson, seenLessons(userId), runs)) return <Navigate to="/learn/$lessonId" params={{ lessonId }} replace />;
@@ -344,8 +345,13 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
         run(check);
       } else if (e.key === ' ' && replayOn && !isControl(e.target)) run(replay);
       else if (e.key.toLowerCase() === 't' && tonic) run(playTonic);
-      // "Press Enter to continue", wherever focus went (a feedback control that unmounted).
-      else if (e.key === 'Enter' && feedback && !isControl(e.target)) run(next);
+      // "Press Enter to continue", wherever focus went (a feedback control that unmounted, the answer that was clicked).
+      else if (e.key === 'Enter' && feedback && (!isControl(e.target) || (e.target as HTMLElement).closest('[aria-disabled="true"]')))
+        run(() => {
+          // The next question can reuse the clicked button: a second or held Enter there would answer it.
+          (document.activeElement as HTMLElement | null)?.blur();
+          next();
+        });
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);

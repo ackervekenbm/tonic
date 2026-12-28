@@ -22,7 +22,8 @@ React + Vite, TanStack Router, Lingui, Tailwind tokens; an installable PWA. The 
   own are set aside, `synced: 2`, and counted in Profile → Account.
 - Progress is computed on the device from that log. `useProgress()` (`src/progress/useProgress.ts`) gives
   `{ lessons, runs, attempts, today, loaded }`, recomputed at local midnight and when the app returns to the foreground (one timer
-  and listener, `today`; `loaded` waits for the first pull).
+  and listener, `today`; `loaded` waits for the first pull). Until `loaded`, a page that would be blank shows `<Loading />`;
+  Learn and the lesson page show the rest of their content.
 - Offline (the browser says so, or the last sync request failed: `useSync` returns `{ pulled, offline }`), the shell header shows
   a calm "Offline" chip with the count of unsynced attempts (`unsyncedCount`) and dirty songs.
 - Offline the session check fails, so `useSession` (`src/lib/auth.ts`) falls back to the last signed-in user kept in localStorage

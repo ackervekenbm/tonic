@@ -8,6 +8,7 @@ import { ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { PracticeCalendar } from '../components/PracticeCalendar';
 import { LessonRing, LessonStatusLine } from '../components/LessonStatus';
+import { Loading } from '../components/Loading';
 import { authClient, passkeyCancelled, signOut as signOutEverywhere, useSession } from '../lib/auth';
 import { useAttemptLog } from '../components/Shell';
 import { field } from './login';
@@ -103,7 +104,7 @@ function CourseGroup({ id, title, done, children }: { id: string; title: string;
 function Progress() {
   const { lessons: progress, attempts, loaded } = useProgress();
   const { i18n, t } = useLingui();
-  if (!loaded) return null;
+  if (!loaded) return <Loading />;
   if (!attempts.length)
     return (
       <p className="text-muted">

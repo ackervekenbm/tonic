@@ -30,7 +30,8 @@ const pull = (more: unknown[]) => act(async () => {
   records.push(...more);
   listeners.forEach((fn) => fn());
 });
-vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
+const sync = vi.hoisted(() => ({ pulled: true }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => sync.pulled }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 
 import { I18nProvider } from '@lingui/react';
@@ -105,6 +106,19 @@ describe('practice screen', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it.each(['practice', 'test'])('a %s says it is loading while the first pull takes its time', async (page) => {
+    sync.pulled = false;
+    vi.useFakeTimers();
+    try {
+      await open(`/${page}/home-1-vs-5`);
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    } finally {
+      sync.pulled = true;
+      vi.useRealTimers();
+    }
   });
 
   it('unknown lesson shows a way back to Learn', async () => {
@@ -244,6 +258,20 @@ describe('practice screen', () => {
     await act(async () => {});
   };
   const coachRegion = () => document.querySelector('[aria-live="polite"]');
+
+  it('Enter continues while the clicked answer still has the focus', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/test/nk-higher-lower', 'seen');
+    await prompt();
+    const higher = screen.getByRole('button', { name: 'Higher' });
+    fireEvent.pointerDown(higher, { button: 0 });
+    higher.focus(); // what the browser does next, after the continue button took it
+    await settle();
+    fireEvent.keyDown(higher, { key: 'Enter' });
+    expect(await screen.findByText('Test · 2/20')).toBeInTheDocument();
+    expect(higher).not.toHaveFocus(); // or a second Enter would answer question 2 with it
+  });
 
   it('the first practice round is guided and 10 long, logged as a practice run', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

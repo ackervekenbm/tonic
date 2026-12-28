@@ -58,6 +58,15 @@ describe('tonic-name', () => {
     expect(playNow).not.toHaveBeenCalled();
   });
 
+  it('in the feedback the keys are off, so Enter on the clicked one continues (the player checks aria-disabled)', () => {
+    const q = tonicName(1);
+    const onAnswer = ui(q, { phase: 'feedback', chosen: 'D', correct: true });
+    const keys = screen.getAllByRole('button');
+    for (const k of keys) expect(k).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.pointerDown(keys[4]!, { button: 0 });
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
   it('explains home from the anchor: up to six half steps above, else below', () => {
     expect(COACH['tonic-name'].explain(tonicName(1, 60), 'D')).toBe('Home was D: two half steps above C.');
     expect(COACH['tonic-name'].explain(tonicName(1, 69), 'F')).toBe('Home was F: four half steps below A.');
