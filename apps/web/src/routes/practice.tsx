@@ -248,7 +248,7 @@ export function PracticeRun({
         </>
       ) : (
         // min-h-0 down to the player, so it fits the screen: the pad stays in view and only the prompt scrolls.
-        <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6">
+        <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6 sm:[@media(max-height:600px)]:mt-2">
           {isSilent(s.question) ? (
             // Nothing plays until the answer, so no gate: the answer's tap unlocks sound for its feedback note.
             <div className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
@@ -370,9 +370,9 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
     // its side) keeps the phone's column.
     <div className="group/player flex min-h-0 flex-1 flex-col sm:justify-center-safe" onPointerDownCapture={() => setByPointer(true)} onPointerDown={() => feedback && next()}>
       <div ref={prompt} tabIndex={scrolls ? 0 : undefined} className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
-        {/* The right answer, never the pick: feedback leads with what it was. */}
+        {/* The right answer, never the pick: feedback leads with what it was. No room for it on a phone on its side, where the text says it. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
-          <div className="shrink-0 animate-pop motion-reduce:animate-none">
+          <div className="shrink-0 animate-pop motion-reduce:animate-none sm:[@media(max-height:600px)]:hidden">
             <DegreeBadge degree={Number(q.answer) as Parameters<typeof DegreeBadge>[0]['degree']} size="lg" mode={q.key?.mode} />
           </div>
         )}

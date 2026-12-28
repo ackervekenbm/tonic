@@ -107,7 +107,7 @@ export function AnswerPad({
             } ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : selects && selected === d && correct === undefined ? 'ring-4 ring-fg ring-offset-4 ring-offset-bg' : ''}`}
             style={{ backgroundColor: `var(--degree-${d})`, touchAction: 'manipulation' }}
           >
-            <span className={`${compact ? 'text-3xl' : 'text-4xl sm:text-6xl'} font-semibold tabular-nums leading-none`}>{degreeLabel(sound.key, d)}</span>
+            <span className={`${compact ? 'text-3xl' : 'text-4xl sm:text-6xl sm:[@media(max-height:600px)]:text-3xl'} font-semibold tabular-nums leading-none`}>{degreeLabel(sound.key, d)}</span>
             {isCorrect && (
               <span className="flex items-center gap-1 text-sm font-semibold max-sm:gap-0.5 max-sm:text-xs">
                 <Check aria-hidden className="size-4" strokeWidth={3} />
