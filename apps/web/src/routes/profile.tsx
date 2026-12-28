@@ -323,7 +323,7 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
         </ul>
       )}
       {isError && (
-        <p className="mt-4 text-sm">
+        <p className="mt-4 text-sm text-danger">
           <Trans>Couldn't load your passkeys.</Trans>
         </p>
       )}

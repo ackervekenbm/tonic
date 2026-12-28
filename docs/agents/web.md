@@ -124,7 +124,8 @@ practice only.
 - Sign out next to the email; Credits; Account, which stays here as it is about who is signed in: Change password (current and new,
   `authClient.changePassword` with `revokeOtherSessions`, rate limited to 5 a minute), and listing, adding and removing passkeys.
 - `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`). Both passkey parts show only when the browser has
-  `PublicKeyCredential`. A password or passkey request that can't reach the server says "Can't reach Tonic right now.".
+  `PublicKeyCredential`. Changing the password, or adding or removing a passkey, says "Can't reach Tonic right now." when
+  the server can't be reached.
 
 **Settings** (`/profile/settings`, `routes/settings.tsx`) is a route of its own under Profile, so the avatar and Profile stay active
 there. It holds this device's settings: note names, appearance, style, anchor, tap calibration. They are kept in localStorage
