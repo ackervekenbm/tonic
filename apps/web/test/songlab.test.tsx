@@ -210,7 +210,7 @@ describe('song lab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Newer' }));
     await waitFor(() => expect(screen.queryByRole('link', { name: /Newer/ })).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('link', { name: /Older/ })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('link', { name: /Older/ })).toHaveFocus());
     fireEvent.click(screen.getByRole('button', { name: 'Delete Older' }));
     await waitFor(() => expect(screen.getByLabelText('Open a song')).toHaveFocus());
     expect(await listSongs(session.id)).toEqual([]);
