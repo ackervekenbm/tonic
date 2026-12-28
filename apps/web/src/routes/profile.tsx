@@ -177,6 +177,8 @@ function ChangePassword() {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const changed = t`Password changed. Your other devices are signed out.`;
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -191,7 +193,7 @@ function ChangePassword() {
       });
       if (!res.error) {
         form.reset();
-        return setStatus(t`Password changed. Your other devices are signed out.`);
+        return setStatus(changed);
       }
       const { code, status } = res.error as { code?: string; status: number };
       setStatus(
@@ -235,7 +237,7 @@ function ChangePassword() {
       >
         <Trans>Change password</Trans>
       </button>
-      <p role="status" className="text-sm">
+      <p role="status" className={`text-sm ${status && status !== changed ? 'text-danger' : ''}`}>
         {status}
       </p>
     </form>
@@ -256,11 +258,19 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const { data: passkeys, isError, refresh } = useLoad(loadPasskeys);
   const date = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const offline = t`Can't reach Tonic right now. Check your connection and try again.`;
 
   async function add() {
     setStatus(null);
     setBusy(true);
-    const res = await authClient.passkey.addPasskey().finally(() => setBusy(false));
+    let res;
+    try {
+      res = await authClient.passkey.addPasskey();
+    } catch {
+      return setStatus(offline);
+    } finally {
+      setBusy(false);
+    }
     if (!res?.error) return refresh();
     const error: { code?: string; status: number } = res.error;
     if (error.code === 'SESSION_NOT_FRESH') return setStatus('stale');
@@ -271,8 +281,12 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
   async function remove(id: string) {
     if (!confirm(t`Remove this passkey? You can still sign in with your password.`)) return;
     setStatus(null);
-    const res = await authClient.passkey.deletePasskey({ id });
-    if (res.error) setStatus(t`Couldn't remove the passkey. Try again.`);
+    try {
+      const res = await authClient.passkey.deletePasskey({ id });
+      if (res.error) setStatus(t`Couldn't remove the passkey. Try again.`);
+    } catch {
+      return setStatus(offline);
+    }
     await refresh();
   }
 

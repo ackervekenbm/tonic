@@ -1,9 +1,11 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // All rights reserved.
 
-import { Trans } from '@lingui/react/macro';
-import { createRootRoute, createRoute, createRouter, Outlet, type ErrorComponentProps } from '@tanstack/react-router';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { createRootRoute, createRoute, createRouter, Link, Outlet, type ErrorComponentProps } from '@tanstack/react-router';
 import { Shell } from './components/Shell';
+import { useTitle } from './lib/title';
+import { pill } from './lib/ui';
 
 function RouteError({ reset }: ErrorComponentProps) {
   return (
@@ -18,7 +20,30 @@ function RouteError({ reset }: ErrorComponentProps) {
   );
 }
 
-const rootRoute = createRootRoute({ component: Outlet });
+function NotFound() {
+  const { t } = useLingui();
+  useTitle(t`Not found`);
+  return (
+    <section className="grid min-h-[50dvh] place-content-center justify-items-center gap-5 px-5 text-center">
+      <h1 className="text-xl font-semibold">
+        <Trans>We couldn't find that page.</Trans>
+      </h1>
+      <Link to="/" className={pill}>
+        <Trans>Back to Today</Trans>
+      </Link>
+    </section>
+  );
+}
+
+// An address that matches no route renders outside the signed-in shell, so it brings its own landmark.
+const rootRoute = createRootRoute({
+  component: Outlet,
+  notFoundComponent: () => (
+    <main>
+      <NotFound />
+    </main>
+  ),
+});
 
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login' }).lazy(() =>
   import('./routes/login').then((m) => m.Route),
@@ -58,7 +83,7 @@ const routeTree = rootRoute.addChildren([
 ]);
 
 export const createAppRouter = () =>
-  createRouter({ routeTree, defaultErrorComponent: RouteError, defaultPreload: 'intent' });
+  createRouter({ routeTree, defaultErrorComponent: RouteError, defaultNotFoundComponent: NotFound, defaultPreload: 'intent' });
 
 declare module '@tanstack/react-router' {
   interface Register {

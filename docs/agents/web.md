@@ -9,7 +9,8 @@ React + Vite, TanStack Router, Lingui, Tailwind tokens; an installable PWA. The 
   keeps each message's files but no line numbers (`lineNumbers: false` in `lingui.config.ts`), so it only changes when messages
   do.
 - Each route names the tab with `useTitle` (`src/lib/title.ts`): "<page> · Tonic", translated, the lesson's title on its page
-  and player, "Not found · Tonic" for a missing lesson, course or song.
+  and player, "Not found · Tonic" for a missing lesson, course or song, and for an address that matches no route
+  (`router.tsx`: "We couldn't find that page." with a link to Today, signed in or out).
 - `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - The logo (a ringing tuning fork) is `scripts/icon.svg`. `node scripts/icons.mjs` renders it to `public/favicon.svg` (also the
   `Wordmark`'s mark), the PWA icons and `icons/apple-touch-icon.png`, and `scripts/banner.html` to the README's
@@ -123,7 +124,7 @@ practice only.
 - Sign out next to the email; Credits; Account, which stays here as it is about who is signed in: Change password (current and new,
   `authClient.changePassword` with `revokeOtherSessions`, rate limited to 5 a minute), and listing, adding and removing passkeys.
 - `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`). Both passkey parts show only when the browser has
-  `PublicKeyCredential`.
+  `PublicKeyCredential`. A password or passkey request that can't reach the server says "Can't reach Tonic right now.".
 
 **Settings** (`/profile/settings`, `routes/settings.tsx`) is a route of its own under Profile, so the avatar and Profile stay active
 there. It holds this device's settings: note names, appearance, style, anchor, tap calibration. They are kept in localStorage

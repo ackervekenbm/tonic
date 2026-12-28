@@ -167,6 +167,8 @@ function SongView({ song, file, userId }: { song: SongMeta; file: Blob; userId: 
         <ArrowLeft aria-hidden className="size-4" />
         <Trans>All songs</Trans>
       </Link>
+      {/* The page's heading; the field below shows the title, so only assistive tech needs it. */}
+      <h1 className="sr-only">{title.trim() || song.title}</h1>
       {/* A field, not a heading: framed, with a pencil, so it reads as editable. */}
       <label className="flex min-w-0 items-center gap-3 rounded-xl bg-surface px-3 ring-1 ring-line focus-within:outline-2 focus-within:outline-ring">
         <input
