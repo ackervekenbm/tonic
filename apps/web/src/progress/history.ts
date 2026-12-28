@@ -11,7 +11,7 @@ export interface Cell {
 }
 
 /** `weeks` Monday-first weeks ending with the one containing `today`; days after today are flagged `future`. */
-export function calendarWeeks(attempts: readonly AttemptRecord[], today: number, tzOffsetMin: number, weeks = 12): Cell[][] {
+export function calendarWeeks(attempts: readonly AttemptRecord[], today: number, tzOffsetMin?: number, weeks = 12): Cell[][] {
   const counts = new Map<number, number>();
   for (const a of attempts) {
     const d = localDay(Date.parse(a.clientTs), tzOffsetMin);
@@ -30,7 +30,7 @@ export function calendarWeeks(attempts: readonly AttemptRecord[], today: number,
 export const bucket = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 20 ? 2 : 3);
 
 /** Correct share (graded attempts only, unweighted; self-graded ones are ignored) for the last `n` weeks that have attempts, oldest first. */
-export function weeklyAccuracy(attempts: readonly AttemptRecord[], tzOffsetMin: number, n = 8): { monday: number; pct: number }[] {
+export function weeklyAccuracy(attempts: readonly AttemptRecord[], tzOffsetMin?: number, n = 8): { monday: number; pct: number }[] {
   const by = new Map<number, { right: number; all: number }>();
   for (const a of attempts) {
     if (a.correct === null) continue;
