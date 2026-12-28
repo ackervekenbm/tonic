@@ -59,7 +59,7 @@ export function DronePicker({ note }: { note?: { pc: PitchClass } | null }) {
             value={volume}
             aria-label={t`Drone volume`}
             aria-valuetext={`${volume}%`}
-            className="h-11"
+            className="h-11 accent-accent"
             onChange={(e) => {
               const v = Number(e.target.value);
               setVolume(v);

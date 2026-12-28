@@ -12,6 +12,8 @@ export const USER = { email: 'e2e@tonic.test', name: 'E2E', password: 'e2e-passw
 export const OFFLINE_USER = { email: 'offline@tonic.test', name: 'Offline', password: USER.password };
 export const LAYOUT_USER = { email: 'layout@tonic.test', name: 'Layout', password: USER.password };
 export const DEGREE_USER = { email: 'degree@tonic.test', name: 'Degree', password: USER.password };
+// A very long name and email, the worst case for narrow screens.
+export const WIDE_USER = { email: 'wolfeschlegelsteinhausenbergerdorff.featherstonehaugh.maximiliana@a-really-long-domain-name.example.test', name: 'Wolfeschlegelsteinhausenbergerdorff', password: USER.password };
 // Created without a password: the spec opens the printed link, as an invited learner would.
 export const INVITED_USER = { email: 'invited@tonic.test', name: 'Invited' };
 
@@ -27,7 +29,7 @@ export default async function globalSetup() {
     PORT: String(PORT),
     STATIC_DIR: join(root, 'apps/web/dist'),
   };
-  for (const u of [USER, OFFLINE_USER, LAYOUT_USER, DEGREE_USER])
+  for (const u of [USER, OFFLINE_USER, LAYOUT_USER, DEGREE_USER, WIDE_USER])
     execFileSync('node', ['apps/api/dist/cli.js', 'create-user', '--email', u.email, '--name', u.name], {
       cwd: root,
       env: { ...env, TONIC_PASSWORD: USER.password },

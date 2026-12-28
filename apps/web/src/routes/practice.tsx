@@ -26,7 +26,7 @@ import { isLessonSeen, seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
 import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
-import { isControl, pill } from '../lib/ui';
+import { focusOnMount, isControl, pill } from '../lib/ui';
 
 export type Session = ReturnType<typeof usePracticeSession>;
 
@@ -88,9 +88,9 @@ export const EndNav = () => (
 export function NotFound() {
   return (
     <div className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-      <p className="text-xl font-semibold">
+      <h1 className="text-xl font-semibold">
         <Trans>We couldn't find that lesson.</Trans>
-      </p>
+      </h1>
       <Link to="/learn" className={pill}>
         <Trans>Back to Learn</Trans>
       </Link>
@@ -357,7 +357,19 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
     // height and the two stay together in the middle, so the pad never moves between phases; a short screen (a phone on
     // its side) keeps the phone's column.
-    <div className="group/player flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDownCapture={() => setByPointer(true)} onPointerDown={() => feedback && next()}>
+    <div
+      className="group/player flex min-h-0 flex-1 flex-col sm:justify-center"
+      onPointerDownCapture={() => setByPointer(true)}
+      onPointerDown={(e) => {
+        if (!feedback) return;
+        next();
+        if (s.index + 1 < s.total) return;
+        // This tap ended the run: it mustn't go on to move focus off the result's heading (mousedown), or to click
+        // whatever the result has under the finger (the click after a touch).
+        e.preventDefault();
+        e.target.addEventListener('touchend', (t) => t.preventDefault(), { once: true });
+      }}
+    >
       <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
@@ -538,7 +550,7 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
   if (!testTemplates(lesson, content).length)
     return (
       <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 ref={focusOnMount} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
           <Trans>Lesson done.</Trans>
         </h1>
         {next && (
@@ -551,7 +563,7 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
     );
   if (!after) return null;
   const heading = (
-    <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
+    <h1 ref={focusOnMount} tabIndex={-1} className="text-2xl font-semibold tracking-tight tabular-nums outline-none">
       <Trans>
         {right} of {graded} right.
       </Trans>

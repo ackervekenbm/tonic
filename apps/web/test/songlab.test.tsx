@@ -340,10 +340,12 @@ describe('song page', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Play' }), { key: ' ', code: 'Space' });
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space', repeat: true });
     expect(el.play).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only');
     fireEvent.change(title, { target: { value: '  Better  ' } });
     fireEvent.keyDown(title, { key: 'Enter' });
     await act(async () => {});
     expect((await listSongs(session.id))[0]!.title).toBe('Better');
+    expect(screen.getByRole('heading', { level: 1, name: 'Better' })).toBeInTheDocument();
     await act(async () => void fireEvent.keyDown(document.body, { key: ' ', code: 'Space' }));
     expect(el.play).toHaveBeenCalledTimes(1);
     await act(async () => void fireEvent.keyDown(document.body, { key: ' ', code: 'Space' }));

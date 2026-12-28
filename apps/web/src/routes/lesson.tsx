@@ -286,9 +286,9 @@ function LessonPage({ lessonId }: { lessonId: string }) {
   if (!lesson)
     return (
       <section className="grid min-h-[50dvh] place-content-center justify-items-center gap-5 text-center">
-        <p className="text-xl font-semibold">
+        <h1 className="text-xl font-semibold">
           <Trans>We couldn't find that lesson.</Trans>
-        </p>
+        </h1>
         <Link to="/learn" className={pill}>
           <Trans>Back to Learn</Trans>
         </Link>
