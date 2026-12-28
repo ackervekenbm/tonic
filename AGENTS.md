@@ -16,8 +16,8 @@ pnpm build && pnpm e2e                      # e2e needs: pnpm exec playwright in
 
 ## Always
 
-- **Issue first, then a branch and a PR.** `main` is protected; never push to it and **never merge your own PR**.
-  See [git workflow](docs/agents/git-workflow.md) before the first commit.
+- **Issue first, then a branch and a PR.** See [git workflow](docs/agents/git-workflow.md) before the first commit.
+- Never push to `main`, and merge your own PR only when the maintainer asks.
 - **All rights reserved.** Never add a licence without the owner. New `.ts`, `.tsx`, `.js`, `.mjs` and `.css` files need
   the copyright header: `git add` them, then `node scripts/check-headers.mjs --fix`.
 - **Teach before testing.** A learner meets a lesson's theory pages before its exercises, and is never dropped into an
