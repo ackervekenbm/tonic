@@ -184,6 +184,16 @@ describe('audio engine', () => {
     vi.useRealTimers();
   });
 
+  it('a note before unlock() starts no load: only unlock() opens the sound gate', () => {
+    const { ctx } = fakeContext();
+    const fetchBuffer = vi.fn(async () => new ArrayBuffer(8));
+    const engine = make(ctx, fetchBuffer);
+    engine.playNow(60, 'piano');
+    engine.play([{ midi: 60, time: 0, duration: 0.5, velocity: 1 }], 'piano');
+    expect(engine.getState()).toBe('locked');
+    expect(fetchBuffer).not.toHaveBeenCalled();
+  });
+
   it('unlock() does not wait for a later round of loading', async () => {
     vi.useFakeTimers();
     const { ctx } = fakeContext();
