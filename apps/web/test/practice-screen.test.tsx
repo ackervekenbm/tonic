@@ -230,6 +230,7 @@ describe('practice screen', () => {
     await settle();
     fireEvent.keyDown(higher, { key: 'Enter' });
     expect(await screen.findByText('Test · 2/20')).toBeInTheDocument();
+    expect(higher).not.toHaveFocus(); // or a second Enter would answer question 2 with it
   });
 
   it('the first practice round is guided and 10 long, logged as a practice run', async () => {
