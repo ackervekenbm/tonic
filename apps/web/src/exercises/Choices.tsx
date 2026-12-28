@@ -74,13 +74,13 @@ export function Choices({
             data-result={isCorrect ? 'right' : isWrong ? 'wrong' : undefined}
             // Feedback: the right one gets the success outline, a wrong pick loses its fill (its text stays readable), the
             // rest fade.
-            className={`relative flex min-h-18 flex-col items-center justify-center gap-1 rounded-3xl px-2 py-2 text-2xl font-semibold transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 sm:min-h-24 ${
+            className={`relative flex min-h-18 flex-col items-center justify-center gap-1 rounded-3xl px-2 py-2 text-2xl font-semibold transition-[transform,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] select-none active:scale-95 sm:min-h-24 sm:[@media(max-height:600px)]:min-h-16 ${
               isWrong ? 'bg-transparent' : 'bg-raised'
             } ${feedback && !isCorrect && !isWrong ? 'opacity-30' : disabled && !feedback ? 'opacity-60' : ''} ${isCorrect ? 'ring-4 ring-accent ring-offset-4 ring-offset-bg' : isWrong ? 'ring-2 ring-danger' : selected === id && !feedback ? 'ring-4 ring-fg' : 'ring-1 ring-line'}`}
             style={{ touchAction: 'manipulation' }}
           >
-            {/* Its key, for a mouse and keyboard; drawn by CSS, so it stays out of the button's text. */}
-            <span aria-hidden data-key={shortcut} className="absolute top-2 right-3 hidden text-xs font-medium text-muted after:content-[attr(data-key)] pointer-fine:block" />
+            {/* Its key, for a mouse and keyboard from `sm` up (at 320 px it covers the label); drawn by CSS, so it stays out of the button's text. */}
+            <span aria-hidden data-key={shortcut} className="absolute top-2 right-3 hidden text-xs font-medium text-muted after:content-[attr(data-key)] sm:pointer-fine:block" />
             <span>{label}</span>
             {isCorrect && (
               <span className={status}>
