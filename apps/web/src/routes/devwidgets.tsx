@@ -191,7 +191,7 @@ function DevWidgets() {
         <AudioCheck onDone={noop} />
       </Section>
       <Section title="PracticeCalendar">
-        <PracticeCalendar attempts={attempts} tzOffsetMin={-new Date().getTimezoneOffset()} />
+        <PracticeCalendar attempts={attempts} />
       </Section>
     </main>
   );
