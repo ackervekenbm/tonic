@@ -63,7 +63,7 @@ export function spreadKeys(qs: Question[], redraw: (i: number) => Question, min 
   const seen = new Set<string>();
   out.forEach((q, i) => {
     if (!k(q)) return;
-    const bad = (q: Question) => k(q) === k(out[i - 1]) || (seen.size < min && seen.has(k(q)!)) || (i > 0 && sameQuestion(out[i - 1]!, q));
+    const bad = (q: Question) => k(q) === k(out[i - 1]) || (seen.size < min && seen.has(k(q)!));
     // shortcut: after 20 redraws a question that still breaks the rule is kept; upgrade if one ever shows in tests.
     for (let n = 0; n < 20 && bad(out[i]!); n++) out[i] = redraw(i);
     seen.add(k(out[i])!);
