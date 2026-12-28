@@ -330,8 +330,13 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
         run(check);
       } else if (e.key === ' ' && replayOn && !isControl(e.target)) run(replay);
       else if (e.key.toLowerCase() === 't' && tonic) run(playTonic);
-      // "Press Enter to continue", wherever focus went (a feedback control that unmounted).
-      else if (e.key === 'Enter' && feedback && !isControl(e.target)) run(next);
+      // "Press Enter to continue", wherever focus went (a feedback control that unmounted, the answer that was clicked).
+      else if (e.key === 'Enter' && feedback && (!isControl(e.target) || (e.target as HTMLElement).closest('[aria-disabled="true"]')))
+        run(() => {
+          // The next question can reuse the clicked button: a second or held Enter there would answer it.
+          (document.activeElement as HTMLElement | null)?.blur();
+          next();
+        });
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);

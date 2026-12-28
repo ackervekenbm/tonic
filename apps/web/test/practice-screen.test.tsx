@@ -221,6 +221,20 @@ describe('practice screen', () => {
   };
   const coachRegion = () => document.querySelector('[aria-live="polite"]');
 
+  it('Enter continues while the clicked answer still has the focus', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/test/nk-higher-lower', 'seen');
+    await prompt();
+    const higher = screen.getByRole('button', { name: 'Higher' });
+    fireEvent.pointerDown(higher, { button: 0 });
+    higher.focus(); // what the browser does next, after the continue button took it
+    await settle();
+    fireEvent.keyDown(higher, { key: 'Enter' });
+    expect(await screen.findByText('Test · 2/20')).toBeInTheDocument();
+    expect(higher).not.toHaveFocus(); // or a second Enter would answer question 2 with it
+  });
+
   it('the first practice round is guided and 10 long, logged as a practice run', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open('/practice/home-1-vs-5', 'seen');
