@@ -285,6 +285,11 @@ describe('learn', () => {
     await open('/learn');
     expect(course()).toHaveAttribute('aria-expanded', 'true');
     cleanup();
+    // Also before progress has loaded, the next lesson's course included: the page keeps its height, so its scroll position.
+    await open('/learn', [], false);
+    expect(course()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Notes & keyboard/ })).toHaveAttribute('aria-expanded', 'true');
+    cleanup();
     user.id = 'u2';
     try {
       await open('/learn');
@@ -292,6 +297,16 @@ describe('learn', () => {
     } finally {
       user.id = 'u1';
     }
+  });
+
+  it('a course only peeked at still opens when its turn comes', async () => {
+    const course = () => screen.getByRole('button', { name: /^Finding home/ });
+    await open('/learn');
+    fireEvent.click(course());
+    fireEvent.click(course());
+    cleanup();
+    await open('/learn', testedOut); // Notes & keyboard is done
+    expect(course()).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('folds every course but the next lesson\'s, which is marked; a course opens and closes', async () => {

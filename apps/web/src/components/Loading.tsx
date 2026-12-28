@@ -11,9 +11,9 @@ export function Loading() {
     const timer = setTimeout(() => setSlow(true), 500);
     return () => clearTimeout(timer);
   }, []);
-  // m-auto: centred on the full-screen pages (a flex column), at the start of the line elsewhere.
+  // m-auto: centred on the full-screen pages (a flex column), at the start of the line elsewhere. min-h-6: the text moves nothing.
   return (
-    <p role="status" className="m-auto text-muted">
+    <p role="status" className="m-auto min-h-6 text-muted">
       {slow && <Trans>Loading…</Trans>}
     </p>
   );

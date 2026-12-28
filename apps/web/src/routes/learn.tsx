@@ -4,7 +4,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LessonRing, LessonStatusLine } from '../components/LessonStatus';
 import { useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
@@ -15,28 +15,25 @@ import { useTitle } from '../lib/title';
 
 const btn = 'inline-flex h-11 items-center rounded-full px-5 text-sm font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
 
-// Courses opened or closed by hand, per user, kept until reload: Back from a lesson finds Learn as it was left.
-const kept = new Map<string, Record<string, boolean>>();
-/** Test-only: forget them. */
+// How each user left Learn (courses opened or closed by hand, and the next lesson), kept until reload. Back from a lesson then
+// finds the same courses open from the first render, before progress has loaded, so the scroll position still fits.
+const kept = new Map<string, { toggled: Record<string, boolean | undefined>; next: string | null }>();
+/** Test-only: forget it. */
 export const _resetToggled = () => kept.clear();
 
 /** Courses fold (the one with the next lesson starts open); each lesson card is one link, to its page. */
-function Learn() {
+function Learn({ userId }: { userId: string }) {
   const { t } = useLingui();
   useTitle(t`Learn`);
   const { attempts, lessons: progress, loaded } = useProgress();
+  const left = kept.get(userId);
   const testedOut = useMemo(() => testedOutCourses(attempts), [attempts]);
   const nextId = nextLesson(content, progress).id;
   // None once every lesson is passed: nothing is up next, and no course opens by itself.
-  const next = loaded && !isPassed(progress.get(nextId)!) ? nextId : null;
-  const userId = useSession().data?.user.id ?? '';
-  // The rest follow the next lesson.
-  const [toggled, setToggled] = useState(() => kept.get(userId) ?? {});
-  const toggle = (id: string, open: boolean) => {
-    const now = { ...toggled, [id]: open };
-    kept.set(userId, now);
-    setToggled(now);
-  };
+  const next = loaded ? (isPassed(progress.get(nextId)!) ? null : nextId) : (left?.next ?? null);
+  // Courses opened or closed by hand; the rest follow the next lesson.
+  const [toggled, setToggled] = useState(left?.toggled ?? {});
+  useEffect(() => void kept.set(userId, { toggled, next }), [userId, toggled, next]);
   return (
     <section className="pt-6 lg:pt-0">
       <h1 className="text-4xl font-semibold tracking-tight">
@@ -46,7 +43,8 @@ function Learn() {
         const skipped = testedOut.has(course.id);
         const lessons = course.lessons.map((id) => content.lessons.find((l) => l.id === id)!).filter(Boolean);
         const done = lessons.filter((l) => isPassed(progress.get(l.id)!)).length;
-        const open = toggled[course.id] ?? (next !== null && course.lessons.includes(next));
+        const byDefault = next !== null && course.lessons.includes(next);
+        const open = toggled[course.id] ?? byDefault;
         // Worth offering while some lesson is still to do and the course has questions to ask.
         const canTestOut = loaded && !skipped && testOutTemplates(course.id).length > 0 && done < lessons.length;
         const panel = `course-${course.id}`;
@@ -57,7 +55,8 @@ function Learn() {
                 type="button"
                 aria-expanded={open}
                 aria-controls={panel}
-                onClick={() => toggle(course.id, !open)}
+                // Back to its default is no choice to remember: a course only peeked at still opens when its turn comes.
+                onClick={() => setToggled((s) => ({ ...s, [course.id]: open === byDefault ? !open : undefined }))}
                 className="flex min-h-11 w-full items-center gap-3 rounded-xl py-2 text-left focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <span className="flex-1 text-xl font-semibold tracking-tight">{course.title}</span>
@@ -125,4 +124,9 @@ function Learn() {
   );
 }
 
-export const Route = createLazyRoute('/_app/learn')({ component: Learn });
+function LearnPage() {
+  const userId = useSession().data?.user.id ?? '';
+  return <Learn key={userId} userId={userId} />;
+}
+
+export const Route = createLazyRoute('/_app/learn')({ component: LearnPage });
