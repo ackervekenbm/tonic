@@ -6,6 +6,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { v7 } from 'uuid';
+import { Loading } from '../components/Loading';
 import { split, stageTimbres, type PlanItem } from '../practice/plan';
 import { content } from '../practice/usePracticeSession';
 import { TEST_OUT_PASS, TEST_OUT_SIZE, testedOutCourses, testOutTemplates } from '../progress/testOut';
@@ -39,7 +40,7 @@ function TestOut() {
         </Link>
       </div>
     );
-  if (!loaded) return null;
+  if (!loaded) return <Loading />;
   const title = course.title;
   const firstLesson = course.lessons[0]!;
   if (run)

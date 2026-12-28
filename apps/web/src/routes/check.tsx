@@ -6,6 +6,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { createLazyRoute, Link, Navigate } from '@tanstack/react-router';
 import type { Lesson } from '@tonic/content';
 import { Fragment, useState } from 'react';
+import { Loading } from '../components/Loading';
 import { Spoken } from '../components/Spoken';
 import { COACH } from '../exercises/registry';
 import { useSession } from '../lib/auth';
@@ -33,7 +34,7 @@ function Check({ lessonId }: { lessonId: string }) {
   // Follows the log until the run's first answer (a pull may land after it opens), then holds: its own answers don't change what it is.
   const [lock, setLock] = useState<RunKind>();
   const [round, setRound] = useState(0);
-  if (!loaded) return null;
+  if (!loaded) return <Loading />;
   const p = lessons.get(lessonId)!;
   // Passed with nothing due: another test wouldn't count, so none runs.
   const kind = lock ?? p.due ?? (isPassed(p) ? p : 'test');

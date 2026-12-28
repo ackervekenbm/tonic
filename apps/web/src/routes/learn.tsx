@@ -6,6 +6,7 @@ import { createLazyRoute, Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { LessonRing, LessonStatusLine } from '../components/LessonStatus';
+import { useSession } from '../lib/auth';
 import { content } from '../practice/usePracticeSession';
 import { isPassed, nextLesson } from '../progress/lessonProgress';
 import { testedOutCourses, testOutTemplates } from '../progress/testOut';
@@ -13,6 +14,11 @@ import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
 
 const btn = 'inline-flex h-11 items-center rounded-full px-5 text-sm font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
+
+// Courses opened or closed by hand, per user, kept until reload: Back from a lesson finds Learn as it was left.
+const kept = new Map<string, Record<string, boolean>>();
+/** Test-only: forget them. */
+export const _resetToggled = () => kept.clear();
 
 /** Courses fold (the one with the next lesson starts open); each lesson card is one link, to its page. */
 function Learn() {
@@ -23,8 +29,14 @@ function Learn() {
   const nextId = nextLesson(content, progress).id;
   // None once every lesson is passed: nothing is up next, and no course opens by itself.
   const next = loaded && !isPassed(progress.get(nextId)!) ? nextId : null;
-  // Courses opened or closed by hand; the rest follow the next lesson.
-  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const userId = useSession().data?.user.id ?? '';
+  // The rest follow the next lesson.
+  const [toggled, setToggled] = useState(() => kept.get(userId) ?? {});
+  const toggle = (id: string, open: boolean) => {
+    const now = { ...toggled, [id]: open };
+    kept.set(userId, now);
+    setToggled(now);
+  };
   return (
     <section className="pt-6 lg:pt-0">
       <h1 className="text-4xl font-semibold tracking-tight">
@@ -45,7 +57,7 @@ function Learn() {
                 type="button"
                 aria-expanded={open}
                 aria-controls={panel}
-                onClick={() => setToggled((s) => ({ ...s, [course.id]: !open }))}
+                onClick={() => toggle(course.id, !open)}
                 className="flex min-h-11 w-full items-center gap-3 rounded-xl py-2 text-left focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <span className="flex-1 text-xl font-semibold tracking-tight">{course.title}</span>
