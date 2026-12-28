@@ -9,7 +9,8 @@ React + Vite, TanStack Router, Lingui, Tailwind tokens; an installable PWA. The 
   keeps each message's files but no line numbers (`lineNumbers: false` in `lingui.config.ts`), so it only changes when messages
   do.
 - Each route names the tab with `useTitle` (`src/lib/title.ts`): "<page> · Tonic", translated, the lesson's title on its page
-  and player, "Not found · Tonic" for a missing lesson, course or song.
+  and player, "Not found · Tonic" for a missing lesson, course or song, and for an address that matches no route
+  (`router.tsx`: "We couldn't find that page." with a link to Today, signed in or out).
 - `/dev/widgets` (dev server only, no sign-in; `src/routes/devwidgets.tsx`) shows every widget in each state.
 - The logo (a ringing tuning fork) is `scripts/icon.svg`. `node scripts/icons.mjs` renders it to `public/favicon.svg` (also the
   `Wordmark`'s mark), the PWA icons and `icons/apple-touch-icon.png`, and `scripts/banner.html` to the README's
@@ -77,6 +78,8 @@ learn (the pages) → practice → test → re-tests → mastered.
 - A passed test says "Next lesson open: <title>." and "Re-test from tomorrow.".
 - The ✕ is named "End practice", "End test", "End re-test" or "End review".
 - The tab bar is away while a run asks questions and back on its end screen (`EndNav`, also when nothing is due).
+- A run's result screen focuses its `h1` (`focusOnMount`), so it is read out. The tap that ends the run is cancelled
+  (no `mousedown`, no click after a touch): otherwise it takes that focus or presses what appears under the finger.
 
 ### Skip ahead (`/test-out/$courseId`)
 
@@ -119,11 +122,13 @@ practice only.
 - Every lesson per course, folded, with Learn's ring and status line; no skill rings.
 - `src/progress/history.ts`: weekly accuracy and the practice calendar (`components/PracticeCalendar.tsx`): from the week of the
   first answer, 4 to 12 weeks, fixed-size cells with month and Mon/Wed/Fri cues, each day's count its tooltip, one picture for
-  assistive tech described by "Practised on n days in the last w weeks.".
+  assistive tech described by "Practised on n days in the last w weeks.". Where it doesn't fit (320 px) it scrolls sideways,
+  newest week first, and is then a tab stop.
 - Sign out next to the email; Credits; Account, which stays here as it is about who is signed in: Change password (current and new,
   `authClient.changePassword` with `revokeOtherSessions`, rate limited to 5 a minute), and listing, adding and removing passkeys.
 - `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`). Both passkey parts show only when the browser has
-  `PublicKeyCredential`.
+  `PublicKeyCredential`. Changing the password, or adding or removing a passkey, says "Can't reach Tonic right now." when
+  the server can't be reached.
 
 **Settings** (`/profile/settings`, `routes/settings.tsx`) is a route of its own under Profile, so the avatar and Profile stay active
 there. It holds this device's settings: note names, appearance, style, anchor, tap calibration. They are kept in localStorage

@@ -160,7 +160,7 @@ function Chrome({ email, offline, waiting }: { email: string; offline: boolean; 
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent">
         {t`Skip to content`}
       </a>
-      <div className="contents lg:flex lg:min-h-dvh lg:flex-col lg:border-r lg:border-line">
+      <div className="contents lg:flex lg:min-h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-line">
         <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between bg-bg px-5 pt-[calc(var(--safe-top)+0.75rem)] pb-3 lg:static lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-4">
           <Link to="/" aria-label={t`Tonic, today`}>
             <Wordmark />
@@ -190,7 +190,7 @@ function Chrome({ email, offline, waiting }: { email: string; offline: boolean; 
           to="/profile"
           className="mx-4 mt-auto mb-4 hidden items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted transition-colors duration-[var(--dur-fast)] hover:text-fg data-[status=active]:bg-raised data-[status=active]:text-fg lg:flex"
         >
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-raised font-semibold text-fg uppercase ring-1 ring-line">
+          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-raised font-semibold text-fg uppercase ring-1 ring-line">
             {email[0]}
           </span>
           <span className="truncate">{email}</span>
