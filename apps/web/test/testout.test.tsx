@@ -146,7 +146,7 @@ describe('test out', () => {
 
   it('an unknown course links back to Learn', async () => {
     await open('/test-out/nope');
-    expect(screen.getByText("We couldn't find that course.")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "We couldn't find that course." })).toBeInTheDocument();
   });
 
   it('a mixed run asks "Did you hear a chord?" only when the first question with sound comes', async () => {

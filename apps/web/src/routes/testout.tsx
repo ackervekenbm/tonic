@@ -29,9 +29,9 @@ function TestOut() {
   if (!course || !templates.length)
     return (
       <div className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-        <p className="text-xl font-semibold">
+        <h1 className="text-xl font-semibold">
           <Trans>We couldn't find that course.</Trans>
-        </p>
+        </h1>
         <Link to="/learn" className={pill}>
           <Trans>Back to Learn</Trans>
         </Link>
