@@ -17,7 +17,8 @@ const fake = vi.hoisted(() => ({
   pianoAvailable: () => true,
 }));
 const records = vi.hoisted(() => [] as unknown[]);
-vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => 'ready' }));
+const sound = vi.hoisted(() => ({ state: 'ready' }));
+vi.mock('../src/lib/audio', () => ({ audio: fake, useAudioState: () => sound.state }));
 // `pull()` stands in for a sync pull landing: listeners re-read the log.
 const listeners = vi.hoisted(() => new Set<() => void>());
 const log = vi.hoisted(() => ({
@@ -100,6 +101,7 @@ const proceed = () => fireEvent.pointerDown(screen.getByText('Tap anywhere to co
 
 describe('practice screen', () => {
   afterEach(() => {
+    sound.state = 'ready';
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -317,6 +319,22 @@ describe('practice screen', () => {
       expect(fireEvent.touchEnd(target)).toBe(!last); // and no click
     }
     expect(await screen.findByRole('heading', { name: '10 of 10 right.' })).toHaveFocus();
+  });
+
+  // iOS resumes sound on the click after the touch, so that click must come through.
+  it('sound paused over the last feedback: the tap to resume is not cancelled', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen');
+    await answerHigher(9);
+    await prompt();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Higher' }), { button: 0 });
+    sound.state = 'interrupted';
+    await settle();
+    await pull([]);
+    const resume = screen.getByRole('button', { name: /Sound paused/ });
+    expect(fireEvent.pointerDown(resume, { button: 0 })).toBe(true); // true: default not prevented
+    expect(fireEvent.touchEnd(resume)).toBe(true);
   });
 
   it('the tab bar is away during a run and back at its end', async () => {
