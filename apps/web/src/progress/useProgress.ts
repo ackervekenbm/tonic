@@ -24,9 +24,9 @@ export interface Progress {
 
 /** The local day number, recomputed when the app returns to the foreground and at the next local midnight. */
 export function useToday(): number {
-  const [today, setToday] = useState(() => localDay(Date.now(), new Date().getTimezoneOffset()));
+  const [today, setToday] = useState(() => localDay(Date.now()));
   useEffect(() => {
-    const update = () => setToday(localDay(Date.now(), new Date().getTimezoneOffset()));
+    const update = () => setToday(localDay(Date.now()));
     const now = new Date();
     const timer = setTimeout(update, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 1000);
     document.addEventListener('visibilitychange', update);
@@ -70,8 +70,7 @@ export function useProgress(): Progress {
     };
   }, [log, pulled]);
   const progress = useMemo(() => {
-    const tz = new Date().getTimezoneOffset();
-    const runs = runsOf(base.attempts, tz, content);
+    const runs = runsOf(base.attempts, undefined, content);
     const seen = seenLessons(userId);
     const out = testedOutCourses(base.attempts, content);
     const lessons = new Map(content.lessons.map((l) => [l.id, lessonProgress(l, runs, base.attempts, seen, out, today, content)]));
