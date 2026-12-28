@@ -11,6 +11,9 @@ Unit tests are vitest projects in each package's `test/` folder; `e2e/` is Playw
 - `password.spec.ts`: an invite link sets a password once, then Change password. Global setup creates its user without
   `TONIC_PASSWORD` and hands the printed link on in `E2E_INVITE_LINK`. It has its own `X-Forwarded-For`, so its sign-ins
   don't use up the next spec's rate limit.
+- `narrow-screens.spec.ts` (its own user, with a very long name and email): long song titles and names widen neither
+  Today, the Song lab nor Profile; the practice calendar scrolls in its own box at 320 px. Compare `scrollWidth` with the
+  set viewport width, not `innerWidth`, which a mobile browser grows to fit.
 - `offline.spec.ts`: offline practice through the service worker.
 - `dictation-layout.spec.ts` (its own user): dictation feedback with a missed and an extra note fits 390×664 and 320×568
   with nothing scrolled. The page's `crypto.getRandomValues` for one Uint32 cycles through seeds whose dict-12-16 phrase

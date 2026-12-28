@@ -71,7 +71,7 @@ function Today() {
     !!skipCourse && testOutTemplates(skipCourse.id).length > 0 && content.courses.slice(courseAt + 1).some((c) => c.lessons.some((id) => practiced.has(id)));
   return (
     <section className="pt-6 lg:pt-0">
-      <p className="text-lg text-muted">{hello}</p>
+      <p className="text-lg wrap-anywhere text-muted">{hello}</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance lg:text-5xl">
         {welcome ? <Trans>Welcome to Tonic.</Trans> : <Trans>Ready when you are.</Trans>}
       </h1>

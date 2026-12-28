@@ -119,7 +119,8 @@ practice only.
 - Every lesson per course, folded, with Learn's ring and status line; no skill rings.
 - `src/progress/history.ts`: weekly accuracy and the practice calendar (`components/PracticeCalendar.tsx`): from the week of the
   first answer, 4 to 12 weeks, fixed-size cells with month and Mon/Wed/Fri cues, each day's count its tooltip, one picture for
-  assistive tech described by "Practised on n days in the last w weeks.".
+  assistive tech described by "Practised on n days in the last w weeks.". Where it doesn't fit (320 px) it scrolls sideways,
+  newest week first, and is then a tab stop.
 - Sign out next to the email; Credits; Account, which stays here as it is about who is signed in: Change password (current and new,
   `authClient.changePassword` with `revokeOtherSessions`, rate limited to 5 a minute), and listing, adding and removing passkeys.
 - `/login` offers "Sign in with a passkey" (`passkeyClient` in `src/lib/auth.ts`). Both passkey parts show only when the browser has

@@ -142,7 +142,7 @@ function Progress() {
           );
         })}
       </div>
-      <div>
+      <div className="min-w-0">
         <h3 id="practice-days" className="mb-3 font-medium">
           <Trans>Practice days</Trans>
         </h3>
@@ -369,7 +369,7 @@ function Profile() {
         <Trans>Profile</Trans>
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="text-muted">{data?.user.email}</p>
+        <p className="min-w-0 wrap-anywhere text-muted">{data?.user.email}</p>
         <button
           type="button"
           onClick={() => void signOut()}
