@@ -27,9 +27,9 @@ const shift = (es: NoteEvent[], by: number) => es.map((e) => ({ ...e, time: e.ti
 export const isSilent = (q: Question) => q.kind === 'note-name' || q.kind === 'key-signature';
 const promptOnly = (q: Question) => shift(q.prompt, -q.prompt[0]!.time);
 
-/** Same template, answer and notes: a silent kind (a marked key, a signature) by its answer alone. */
+/** Same template, answer, key and notes: a silent kind (a marked key, a signature) by its answer alone. Tap-beat has no prompt notes, so its key tells two apart. */
 export const sameQuestion = (a: Question, b: Question) =>
-  a.templateId === b.templateId && a.answer === b.answer && a.prompt.map((e) => e.midi).join() === b.prompt.map((e) => e.midi).join();
+  a.templateId === b.templateId && a.answer === b.answer && (a.key && keyId(a.key)) === (b.key && keyId(b.key)) && a.prompt.map((e) => e.midi).join() === b.prompt.map((e) => e.midi).join();
 
 // Round-robin across the plan's templates, each generated `count` times. Anchor questions get the learner's
 // anchor in their params, so the logged params say which anchor was asked and the question replays from its seed.
@@ -63,7 +63,7 @@ export function spreadKeys(qs: Question[], redraw: (i: number) => Question, min 
   const seen = new Set<string>();
   out.forEach((q, i) => {
     if (!k(q)) return;
-    const bad = (q: Question) => k(q) === k(out[i - 1]) || (seen.size < min && seen.has(k(q)!)) || (i > 0 && sameQuestion(out[i - 1]!, q));
+    const bad = (q: Question) => k(q) === k(out[i - 1]) || (seen.size < min && seen.has(k(q)!));
     // shortcut: after 20 redraws a question that still breaks the rule is kept; upgrade if one ever shows in tests.
     for (let n = 0; n < 20 && bad(out[i]!); n++) out[i] = redraw(i);
     seen.add(k(out[i])!);
