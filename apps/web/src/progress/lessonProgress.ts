@@ -34,7 +34,7 @@ export const testSize = (lesson: Lesson, content: Content = bundled): number =>
 export interface Run { id: string; lesson: string; course?: string; kind: RunKind; day: number; size: number; right: number; complete: boolean; passed: boolean }
 
 /** Runs grouped by `params.run` (and passed test-outs by `params.testOut`), in the order they ended; `day` is the last answer's local day. */
-export function runsOf(attempts: AttemptRecord[], tzOffsetMin: number, content: Content = bundled): Run[] {
+export function runsOf(attempts: AttemptRecord[], tzOffsetMin?: number, content: Content = bundled): Run[] {
   const groups = new Map<string, AttemptRecord[]>();
   for (const a of [...attempts].sort(byTimeThenId)) {
     const p = a.params ?? {};

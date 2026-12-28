@@ -110,8 +110,7 @@ function Progress() {
         <Trans>Your progress shows up here once you've practised.</Trans>
       </p>
     );
-  const tz = new Date().getTimezoneOffset();
-  const accuracy = weeklyAccuracy(attempts, tz);
+  const accuracy = weeklyAccuracy(attempts);
   const week = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
     <div className="grid gap-8">
@@ -147,7 +146,7 @@ function Progress() {
         <h3 id="practice-days" className="mb-3 font-medium">
           <Trans>Practice days</Trans>
         </h3>
-        <PracticeCalendar attempts={attempts} tzOffsetMin={tz} />
+        <PracticeCalendar attempts={attempts} />
       </div>
       {accuracy.length > 0 && (
       <div>
