@@ -34,6 +34,9 @@ test('long names and song titles fit a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome to Tonic.' })).toBeVisible();
   await fits(page, 'Today');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await fits(page, 'Today at 320');
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const headers = { origin: BASE_URL };
   for (const [i, title] of TITLES.entries()) {

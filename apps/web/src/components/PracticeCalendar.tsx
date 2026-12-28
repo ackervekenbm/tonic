@@ -49,7 +49,7 @@ export function PracticeCalendar({ attempts, tzOffsetMin }: { attempts: AttemptR
       <div
         ref={scroller}
         {...(scrolls && { tabIndex: 0, role: 'group', 'aria-labelledby': 'practice-days' })}
-        className="flex flex-row-reverse overflow-x-auto rounded-sm p-px focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex flex-row-reverse overflow-x-auto rounded-sm p-px pr-2 focus-visible:outline-2 focus-visible:outline-ring"
       >
         <div
           role="img"
@@ -65,6 +65,8 @@ export function PracticeCalendar({ attempts, tzOffsetMin }: { attempts: AttemptR
               </span>
             ) : null,
           )}
+          {/* Behind the weekday names, so scrolled days slide under one straight edge. */}
+          <span className="sticky -left-px -my-px bg-surface" style={{ gridRow: '2 / span 7', gridColumn: 1 }} />
           {/* Monday, Wednesday and Friday, as wall calendars cue the rows. */}
           {[0, 2, 4].map((i) => (
             <span key={`d${i}`} className="sticky left-0 bg-surface pr-1 leading-[1.125rem]" style={{ gridRow: i + 2, gridColumn: 1 }}>

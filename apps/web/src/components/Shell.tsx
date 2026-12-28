@@ -190,7 +190,7 @@ function Chrome({ email, offline, waiting }: { email: string; offline: boolean; 
           to="/profile"
           className="mx-4 mt-auto mb-4 hidden items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted transition-colors duration-[var(--dur-fast)] hover:text-fg data-[status=active]:bg-raised data-[status=active]:text-fg lg:flex"
         >
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-raised font-semibold text-fg uppercase ring-1 ring-line">
+          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-raised font-semibold text-fg uppercase ring-1 ring-line">
             {email[0]}
           </span>
           <span className="truncate">{email}</span>

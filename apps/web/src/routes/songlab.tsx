@@ -168,7 +168,7 @@ function SongLab() {
               <Link
                 to="/song-lab/$fingerprint"
                 params={{ fingerprint: song.fingerprint }}
-                className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg max-sm:flex-wrap max-sm:gap-y-1 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <span className="truncate font-medium">{song.title}</span>
                 <span className="shrink-0 text-sm text-muted tabular-nums">{formatTime(song.durationSec)}</span>
@@ -194,8 +194,8 @@ function SongLab() {
       {elsewhere.length > 0 && (
         <ul aria-label={t`Saved in your account`} className="grid grid-cols-1 gap-2">
           {elsewhere.map((song) => (
-            <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-3 pl-5">
-              <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
+            <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl border border-dashed max-sm:flex-wrap border-line p-3 pl-5">
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-1 max-sm:basis-40">
                 <p className="truncate font-medium">{song.title}</p>
                 <p className="text-sm text-muted">
                   {song.verifiedKey && (
@@ -210,7 +210,7 @@ function SongLab() {
                 type="button"
                 onClick={() => void forget(song)}
                 aria-label={t`Forget this song: ${song.title}`}
-                className="h-11 shrink-0 rounded-full px-4 text-sm text-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-ring">
+                className="h-11 shrink-0 rounded-full px-4 text-sm text-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-ring max-sm:-ml-4">
                 <Trans>Forget this song</Trans>
               </button>
             </li>
