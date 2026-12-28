@@ -45,7 +45,9 @@ export function createApp(deps: { db: Db; auth: AuthPort; logger: pino.Logger })
   for (const path of ['/api/attempts/*', '/api/songs/*'])
     app.use(path, async (c, next) => {
       const session = await auth.getSession(c.req.raw.headers);
-      if (!session) return c.json({ error: 'unauthorized' }, 401);
+      // A tab still open for another user (someone else signed in since) must not read or write under this session.
+      const asUser = c.req.header('x-tonic-user');
+      if (!session || (asUser !== undefined && asUser !== session.user.id)) return c.json({ error: 'unauthorized' }, 401);
       c.set('userId', session.user.id);
       await next();
     });

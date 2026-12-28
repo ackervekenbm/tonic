@@ -31,7 +31,7 @@ export async function pushSong(userId: string, fp: string, f: typeof fetch = fet
   const song = await getSong(userId, fp);
   if (!song || !isDirty(song)) return 'ok';
   const sent = song.updatedAt;
-  const res = await call(() => putSongRemote(f, fp, { title: song.title, verifiedKey: song.verifiedKey ?? null, updatedAt: sent }));
+  const res = await call(() => putSongRemote(f, userId, fp, { title: song.title, verifiedKey: song.verifiedKey ?? null, updatedAt: sent }));
   if (typeof res === 'string') return res;
   await mergeRemote(userId, SongMeta.parse(await res.json()), sent);
   return 'ok';
@@ -43,7 +43,7 @@ export async function syncSongs(userId: string, f: typeof fetch = fetch): Promis
     const status = await pushSong(userId, s.fingerprint, f);
     if (status === 'offline' || status === 'unauthorized') return status; // one rejected song doesn't hold up the rest
   }
-  const res = await call(() => getSongsRemote(f));
+  const res = await call(() => getSongsRemote(f, userId));
   if (typeof res === 'string') return res;
   const { songs } = SongListResponse.parse(await res.json());
   const elsewhere = [];
@@ -54,7 +54,7 @@ export async function syncSongs(userId: string, f: typeof fetch = fetch): Promis
 
 /** Removes a song's title and key from the server (devices with the file keep theirs); throws when the server can't be reached. */
 export async function removeFromAccount(userId: string, fp: string, f: typeof fetch = fetch): Promise<void> {
-  const res = await call(() => deleteSongRemote(f, fp));
+  const res = await call(() => deleteSongRemote(f, userId, fp));
   if (typeof res === 'string') throw new Error(`remove from account: ${res}`);
   await forgetRemote(userId, fp);
 }

@@ -36,6 +36,8 @@ Better Auth, email and password, **sign-up disabled**.
 
 ## Sync routes
 
+- The web app names the user its data belongs to in `x-tonic-user`; another user's session gets a 401, so a tab left open
+  refreshes its session instead of syncing. Requests without the header are taken as the session's user.
 - Attempts: `routes/attempts.ts`.
 - Songs: `routes/songs.ts`, table `songs`, per user and fingerprint only `title`, `verified_key` and `updated_at`.
   - `GET /api/songs`.

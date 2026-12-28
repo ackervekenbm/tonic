@@ -106,7 +106,7 @@ function SignedIn({ userId, email, log }: { userId: string; email: string; log: 
     forgetLastUser();
     void refetch().finally(() => navigate({ to: '/login', replace: true }));
   };
-  const { pulled, offline } = useSync({ log, onUnauthorized });
+  const { pulled, offline } = useSync({ log, userId, onUnauthorized });
   const rejected = useRef(onUnauthorized);
   rejected.current = onUnauthorized;
   useEffect(() => {
