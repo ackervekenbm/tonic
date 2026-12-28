@@ -230,4 +230,13 @@ describe('app shell', () => {
     expect(await b.all()).toEqual([]);
     b.close();
   });
+
+  it.each([['signed in', signedIn('lost')], ['signed out', signedOut]])('an unknown address, %s, says so and links to Today', async (_, session) => {
+    auth.set(session);
+    renderAt('/no-such-page', emptyPage);
+    expect(await screen.findByRole('heading', { level: 1, name: "We couldn't find that page." })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(document.title).toBe('Not found · Tonic');
+  });
 });
