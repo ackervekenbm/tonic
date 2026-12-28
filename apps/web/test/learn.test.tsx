@@ -715,7 +715,7 @@ describe('lesson', () => {
 
   it('unknown lesson links back to Learn', async () => {
     await open('/learn/nope');
-    expect(screen.getByText("We couldn't find that lesson.")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "We couldn't find that lesson." })).toBeInTheDocument();
   });
 });
 

@@ -123,7 +123,7 @@ function SongLab() {
   }
 
   return (
-    <section className="mx-auto grid max-w-2xl gap-6 pt-6 lg:pt-0">
+    <section className="mx-auto grid max-w-2xl grid-cols-1 gap-6 pt-6 lg:pt-0">
       <header className="grid gap-2">
         <h1 className="text-4xl font-semibold tracking-tight">
           <Trans>Song lab</Trans>
@@ -162,13 +162,13 @@ function SongLab() {
         </p>
       )}
       {songs.length > 0 && (
-        <ul ref={list} className="grid gap-2">
+        <ul ref={list} className="grid grid-cols-1 gap-2">
           {songs.map((song, i) => (
             <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl bg-surface p-3 pl-5 ring-1 ring-line">
               <Link
                 to="/song-lab/$fingerprint"
                 params={{ fingerprint: song.fingerprint }}
-                className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg max-sm:flex-wrap max-sm:gap-y-1 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <span className="truncate font-medium">{song.title}</span>
                 <span className="shrink-0 text-sm text-muted tabular-nums">{formatTime(song.durationSec)}</span>
@@ -192,19 +192,17 @@ function SongLab() {
         </ul>
       )}
       {elsewhere.length > 0 && (
-        <ul aria-label={t`Saved in your account`} className="grid gap-2">
+        <ul aria-label={t`Saved in your account`} className="grid grid-cols-1 gap-2">
           {elsewhere.map((song) => (
-            <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-3 pl-5">
-              <div className="grid min-w-0 flex-1 gap-1">
-                <p className="flex items-baseline gap-3">
-                  <span className="truncate font-medium">{song.title}</span>
+            <li key={song.fingerprint} className="flex items-center gap-3 rounded-2xl border border-dashed max-sm:flex-wrap border-line p-3 pl-5">
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-1 max-sm:basis-40">
+                <p className="truncate font-medium">{song.title}</p>
+                <p className="text-sm text-muted">
                   {song.verifiedKey && (
-                    <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs text-muted ring-1 ring-line">
+                    <span className="mr-2 inline-block rounded-full bg-raised px-2 py-0.5 text-xs ring-1 ring-line">
                       <Trans>Key verified</Trans>
                     </span>
                   )}
-                </p>
-                <p className="text-sm text-muted">
                   <Trans>Saved in your account: open the file here to use it</Trans>
                 </p>
               </div>
@@ -212,7 +210,7 @@ function SongLab() {
                 type="button"
                 onClick={() => void forget(song)}
                 aria-label={t`Forget this song: ${song.title}`}
-                className="h-11 shrink-0 rounded-full px-4 text-sm text-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-ring">
+                className="h-11 shrink-0 rounded-full px-4 text-sm text-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-ring max-sm:-ml-4">
                 <Trans>Forget this song</Trans>
               </button>
             </li>

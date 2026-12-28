@@ -176,7 +176,7 @@ describe('profile change password', () => {
     expect(screen.getByLabelText('New password')).toHaveAttribute('minlength', '12');
     await change('my old password', 'my new password!');
     expect(pk.changePassword).toHaveBeenCalledWith({ currentPassword: 'my old password', newPassword: 'my new password!', revokeOtherSessions: true });
-    expect(await screen.findByText('Password changed. Your other devices are signed out.')).toBeInTheDocument();
+    expect(await screen.findByText('Password changed. Your other devices are signed out.')).not.toHaveClass('text-danger');
     expect(screen.getByLabelText('Current password')).toHaveValue('');
   });
 
@@ -184,7 +184,7 @@ describe('profile change password', () => {
     pk.changePassword.mockResolvedValue({ data: null, error: { status: 400, code: 'INVALID_PASSWORD' } });
     await show([]);
     await change('not my password', 'my new password!');
-    expect(await screen.findByText('Your current password is incorrect.')).toBeInTheDocument();
+    expect(await screen.findByText('Your current password is incorrect.')).toHaveClass('text-danger');
     expect(screen.getByLabelText('New password')).toHaveValue('my new password!');
   });
 });
@@ -229,7 +229,7 @@ describe('profile passkeys', () => {
     pk.addPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', message: 'not allowed' } });
     await show([]);
     await add();
-    expect(await screen.findByText('Passkey not added.')).toBeInTheDocument();
+    expect(await screen.findByText('Passkey not added.')).not.toHaveClass('text-danger');
   });
 
   it('disables Add a passkey while the prompt is open', async () => {
@@ -240,6 +240,25 @@ describe('profile passkeys', () => {
     expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeDisabled();
     finish({ data: { id: 'p1' }, error: null });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeEnabled());
+  });
+
+  const offline = "Can't reach Tonic right now. Check your connection and try again.";
+
+  it('says so when adding a passkey cannot reach the server', async () => {
+    pk.addPasskey.mockRejectedValue(new TypeError('Failed to fetch'));
+    await show([]);
+    await add();
+    expect(await screen.findByText(offline)).toHaveClass('text-danger');
+    expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeEnabled();
+  });
+
+  it('says so when removing a passkey cannot reach the server', async () => {
+    vi.stubGlobal('confirm', () => true);
+    pk.listUserPasskeys.mockResolvedValue({ data: [{ id: 'p1', name: 'MacBook', createdAt: created }], error: null });
+    pk.deletePasskey.mockRejectedValue(new TypeError('Failed to fetch'));
+    await show([]);
+    await userEvent.click(await screen.findByRole('button', { name: /^Remove MacBook/ }));
+    expect(await screen.findByText(offline)).toHaveClass('text-danger');
   });
 
   it('says so when the passkey list cannot be loaded', async () => {
