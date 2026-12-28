@@ -5,6 +5,7 @@ import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { localDay, weekDays } from '@tonic/engine';
 import type { AttemptRecord } from '@tonic/shared';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { bucket, calendarWeeks } from '../progress/history';
 
 // Practised days carry a ring as well as a shade, so they never depend on a faint fill.
@@ -30,40 +31,59 @@ export function PracticeCalendar({ attempts, tzOffsetMin }: { attempts: AttemptR
   // A month's name over its first week, unless the next week starts another month (no overlapping names).
   const monthOf = (w: number) => new Date(grid[w]![0]!.day * DAY).getUTCMonth();
   const monthAt = (w: number) => (w === 0 || monthOf(w) !== monthOf(w - 1)) && (w + 1 >= weeks || monthOf(w + 1) === monthOf(w));
+  // Too wide for a narrow screen, it scrolls, and only then is a tab stop. Safari has no other way in from the keyboard.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useLayoutEffect(() => {
+    const el = scroller.current!;
+    const fit = () => setScrolls(el.scrollWidth > el.clientWidth);
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [weeks]);
   return (
     <div>
+      {/* Reversed, so it starts at the newest week; the margin keeps it on the left where it fits. */}
       <div
-        role="img"
-        aria-labelledby="practice-days"
-        aria-describedby="practice-days-summary"
-        className="inline-grid gap-1 text-xs text-muted"
-        style={{ gridTemplateColumns: `auto repeat(${weeks}, 1.125rem)`, gridTemplateRows: 'auto repeat(7, 1.125rem)' }}
+        ref={scroller}
+        {...(scrolls && { tabIndex: 0, role: 'group', 'aria-labelledby': 'practice-days' })}
+        className="flex flex-row-reverse overflow-x-auto rounded-sm p-px focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {grid.map((week, w) =>
-          monthAt(w) ? (
-            <span key={`m${w}`} className="whitespace-nowrap" style={{ gridRow: 1, gridColumn: w + 2 }}>
-              {month.format(week[0]!.day * DAY)}
+        <div
+          role="img"
+          aria-labelledby="practice-days"
+          aria-describedby="practice-days-summary"
+          className="mr-auto inline-grid shrink-0 gap-1 text-xs text-muted"
+          style={{ gridTemplateColumns: `auto repeat(${weeks}, 1.125rem)`, gridTemplateRows: 'auto repeat(7, 1.125rem)' }}
+        >
+          {grid.map((week, w) =>
+            monthAt(w) ? (
+              <span key={`m${w}`} className="whitespace-nowrap" style={{ gridRow: 1, gridColumn: w + 2 }}>
+                {month.format(week[0]!.day * DAY)}
+              </span>
+            ) : null,
+          )}
+          {/* Monday, Wednesday and Friday, as wall calendars cue the rows. */}
+          {[0, 2, 4].map((i) => (
+            <span key={`d${i}`} className="sticky left-0 bg-surface pr-1 leading-[1.125rem]" style={{ gridRow: i + 2, gridColumn: 1 }}>
+              {weekday.format(grid[0]![i]!.day * DAY)}
             </span>
-          ) : null,
-        )}
-        {/* Monday, Wednesday and Friday, as wall calendars cue the rows. */}
-        {[0, 2, 4].map((i) => (
-          <span key={`d${i}`} className="pr-1 leading-[1.125rem]" style={{ gridRow: i + 2, gridColumn: 1 }}>
-            {weekday.format(grid[0]![i]!.day * DAY)}
-          </span>
-        ))}
-        {grid.flatMap((week, w) =>
-          week.map((c, i) =>
-            c.future ? null : (
-              <span
-                key={c.day}
-                title={label(c.day, c.count)}
-                className={`rounded-sm ${shade[bucket(c.count)]}`}
-                style={{ gridRow: i + 2, gridColumn: w + 2 }}
-              />
+          ))}
+          {grid.flatMap((week, w) =>
+            week.map((c, i) =>
+              c.future ? null : (
+                <span
+                  key={c.day}
+                  title={label(c.day, c.count)}
+                  className={`rounded-sm ${shade[bucket(c.count)]}`}
+                  style={{ gridRow: i + 2, gridColumn: w + 2 }}
+                />
+              ),
             ),
-          ),
-        )}
+          )}
+        </div>
       </div>
       <p id="practice-days-summary" className="sr-only">
         {plural(days, { one: `Practised on # day in the last ${weeks} weeks.`, other: `Practised on # days in the last ${weeks} weeks.` })}

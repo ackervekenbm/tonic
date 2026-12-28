@@ -160,7 +160,7 @@ function Chrome({ email, offline, waiting }: { email: string; offline: boolean; 
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent">
         {t`Skip to content`}
       </a>
-      <div className="contents lg:flex lg:min-h-dvh lg:flex-col lg:border-r lg:border-line">
+      <div className="contents lg:flex lg:min-h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-line">
         <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between bg-bg px-5 pt-[calc(var(--safe-top)+0.75rem)] pb-3 lg:static lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-4">
           <Link to="/" aria-label={t`Tonic, today`}>
             <Wordmark />
