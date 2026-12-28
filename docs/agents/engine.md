@@ -33,6 +33,8 @@ chord-id, tonic-name, progression-id, modulation and tap-beat 2, mode-id 3, dict
 - `masteryOf`: the last 20 answers, 90% right. Ear skills also need `MASTERY_KEYS` = 4 keys and 2 timbres; `MasteryClass`
   `piano` skills (Notes & keyboard's higher or lower and steps, played on piano only) the keys alone.
 - `passed`, and `mastered` also on `MASTERY_DAYS` (3) local days. Self-grades weigh 0.5 in accuracy.
+- `localDay(ms)` takes the UTC offset that applied at that moment, so a clock change moves no past day. App code passes no
+  offset (tests may pass a fixed one). Days follow the device's current time zone, so travel can still move one.
 - It is not a lesson's progress (that is `lessonProgress.ts`, see [Web app](web.md)). Skills stay internal, for choosing
   questions and staging instruments, and for the later weak-spots view (#167).
 - Home or fifth (`home-1-vs-5`) is a skill of its own, `home.1-vs-5` (`HOME_OR_FIFTH`, degree-id's optional
@@ -62,7 +64,8 @@ chord-id, tonic-name, progression-id, modulation and tap-beat 2, mode-id 3, dict
 
 ## Audio (`audio/`)
 
-- Piano samples with a synth fallback, and an iOS-safe unlock.
+- Piano samples with a synth fallback, and an iOS-safe unlock. A failed load retries after 30, 60 and 120 s; after that the
+  next `unlock()` or note starts over. Only the first load is state `loading`. The web app gives each file 60 s.
 - `LEVEL` sets each timbre's peak so a cadence measures the same RMS (about −25 dBFS) on piano, synth, organ and pluck,
   within 2 dB in the render test.
 - `'click'`, `'kick'`, `'snare'` (bandpassed noise plus a 180 Hz body) and `'hat'` (high-passed noise) are percussion

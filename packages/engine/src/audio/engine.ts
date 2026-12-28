@@ -126,7 +126,8 @@ export function createAudioEngine(opts: {
   }
 
   // A failed load retries quietly (30 s, 60 s, 120 s): a synth-only visit could never reach mastery,
-  // which needs both timbres. Retries don't touch the state, so the sound gate stays open.
+  // which needs both timbres. Retries don't touch the state, so the sound gate stays open. Once they are used up,
+  // `loading` is cleared and the next unlock() or note starts over.
   function loadPiano(c: BaseAudioContext, attempt = 0): Promise<void> {
     return Promise.all(
       PIANO_MANIFEST.samples.map(
@@ -138,8 +139,18 @@ export function createAudioEngine(opts: {
       (err) => {
         console.error('piano samples failed to load; using synth', err);
         if (attempt < 3) setTimeout(() => void loadPiano(c, attempt + 1), 30_000 * 2 ** attempt);
+        else loading = null;
       },
     );
+  }
+
+  // Only the first load shows 'loading' and is waited for; a later round runs behind the synth.
+  function ensurePiano(c: BaseAudioContext): Promise<void> | undefined {
+    if (!loading) {
+      if (state === 'locked') setState('loading');
+      loading = loadPiano(c);
+    }
+    return state === 'loading' ? loading : undefined;
   }
 
   // Gain starts at 0 and moves only continuously, so no source starts or stops at a non-zero level. Every
@@ -297,12 +308,13 @@ export function createAudioEngine(opts: {
       const c = getCtx();
       const resumed = (c as AudioContext).resume?.() ?? Promise.resolve();
       return resumed
-        .then(() => (loading ??= (setState('loading'), loadPiano(c))))
+        .then(() => ensurePiano(c))
         // The context may have been suspended/interrupted meanwhile (e.g. during loading).
         .then(() => setState(c.state === 'running' ? 'ready' : 'interrupted'));
     },
     play(events, timbre) {
       const c = getCtx();
+      if (state !== 'locked') void ensurePiano(c);
       const t0 = c.currentTime + LEAD;
       const vs = events.map((e) => voice(c, e.midi, e.voice ?? e.timbre ?? timbre, t0 + e.time, e.duration, e.velocity));
       const endsAt = Math.max(t0, ...events.map((e) => t0 + e.time + e.duration)) + RELEASE;
@@ -310,6 +322,7 @@ export function createAudioEngine(opts: {
     },
     playNow(midi, timbre) {
       const c = getCtx();
+      if (state !== 'locked') void ensurePiano(c);
       voice(c, midi, timbre, c.currentTime, NOW_DURATION, 0.8);
     },
     stopAll: () => [...voices].forEach((v) => v.stop()),

@@ -56,15 +56,18 @@ describe('lesson runs', () => {
     for (const a of added) expect(a.params).toMatchObject({ run: id, runKind: 'test', lesson: 'nk-keyboard', runSize: 2 });
   });
 
-  it('a 20-question test of home-1-3-5 asks at least 4 keys, never the same key twice in a row', () => {
-    for (let s = 1; s <= 20; s++) {
-      // A seed source that keeps returning one key's seed would give a single key without the spread.
-      let n = s;
-      const qs = spreadKeys(buildQuestions(runPlan(findLesson('home-1-3-5')!, 'test', []), () => n, 69), () => buildQuestions([{ templateId: 'deg-1-3-5-major', count: 1 }], () => ++n * 7919, 69)[0]!);
-      const keys = qs.map((q) => keyId(q.key!));
-      expect(qs).toHaveLength(20);
-      expect(new Set(keys).size).toBeGreaterThanOrEqual(4);
-      keys.slice(1).forEach((k, i) => expect(k).not.toBe(keys[i]));
-    }
+  it('a test asks at least 4 keys, never the same key twice in a row (tap-beat too)', () => {
+    for (const id of ['home-1-3-5', 'rhythm-beat', 'rhythm-downbeat', 'rhythm-phrase-ends', 'chords-rhythm'])
+      for (let s = 1; s <= 20; s++) {
+        // A seed source that keeps returning one key's seed would give a single key without the spread.
+        let n = s;
+        const plan = runPlan(findLesson(id)!, 'test', []);
+        const drawn = buildQuestions(plan, () => n, 69);
+        const qs = spreadKeys(drawn, (i) => buildQuestions([{ templateId: drawn[i]!.templateId, count: 1 }], () => ++n * 7919, 69)[0]!);
+        const keys = qs.map((q) => keyId(q.key!));
+        expect(qs).toHaveLength(plan.reduce((sum, p) => sum + p.count, 0));
+        expect(new Set(keys).size).toBeGreaterThanOrEqual(4);
+        keys.slice(1).forEach((k, i) => expect(k, id).not.toBe(keys[i]));
+      }
   });
 });

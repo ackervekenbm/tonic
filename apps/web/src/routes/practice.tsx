@@ -525,9 +525,8 @@ export function useProgressAfter(lesson: Lesson): { progress: LessonProgress; to
     let live = true;
     void log.all().then((now) => {
       if (!live) return;
-      const tz = new Date().getTimezoneOffset();
-      const today = localDay(Date.now(), tz);
-      setAfter({ progress: lessonProgress(lesson, runsOf(now, tz, content), now, seenLessons(userId), testedOutCourses(now, content), today, content), today });
+      const today = localDay(Date.now());
+      setAfter({ progress: lessonProgress(lesson, runsOf(now, undefined, content), now, seenLessons(userId), testedOutCourses(now, content), today, content), today });
     }, (err: unknown) => console.error('progress unavailable', err));
     return () => void (live = false);
   }, [log, lesson, userId]);
