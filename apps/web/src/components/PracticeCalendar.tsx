@@ -16,12 +16,12 @@ const DAY = 86_400_000;
  * Weeks of days (columns are weeks, rows Monday to Sunday), from the week of the first answer (at least 4, at most 12),
  * with month and weekday cues. One picture with a one-line summary for assistive tech; each day's count is its tooltip.
  */
-export function PracticeCalendar({ attempts, tzOffsetMin }: { attempts: AttemptRecord[]; tzOffsetMin: number }) {
+export function PracticeCalendar({ attempts }: { attempts: AttemptRecord[] }) {
   const { i18n, t } = useLingui();
-  const today = localDay(Date.now(), tzOffsetMin);
-  const first = attempts.reduce((d, a) => Math.min(d, localDay(Date.parse(a.clientTs), tzOffsetMin)), today);
+  const today = localDay(Date.now());
+  const first = attempts.reduce((d, a) => Math.min(d, localDay(Date.parse(a.clientTs))), today);
   const weeks = Math.min(12, Math.max(4, (weekDays(today)[0]! - weekDays(first)[0]!) / 7 + 1));
-  const grid = calendarWeeks(attempts, today, tzOffsetMin, weeks);
+  const grid = calendarWeeks(attempts, today, undefined, weeks);
   const days = grid.flat().filter((c) => c.count > 0).length;
   const fmt = new Intl.DateTimeFormat(i18n.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const month = new Intl.DateTimeFormat(i18n.locale, { month: 'short', timeZone: 'UTC' });

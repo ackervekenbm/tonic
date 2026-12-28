@@ -57,8 +57,7 @@ function Today() {
     : { night: t`Up late?`, morning: t`Good morning.`, afternoon: t`Good afternoon.`, evening: t`Good evening.` }[part];
   const { checks, next } = todayList(content, lessons, seenLessons(userId));
   const nextLesson = next && findLesson(next.lesson);
-  const tz = new Date().getTimezoneOffset();
-  const days = useMemo(() => practiceDays(attempts, tz), [attempts, tz]);
+  const days = useMemo(() => practiceDays(attempts), [attempts]);
   const week = weekDays(today).map((d) => days.has(d));
   const done = week.filter(Boolean).length;
   // Until the first answer is logged: what Tonic teaches and how a lesson goes, and one way in. Nothing to count yet.
