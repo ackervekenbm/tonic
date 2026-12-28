@@ -30,7 +30,8 @@ const pull = (more: unknown[]) => act(async () => {
   records.push(...more);
   listeners.forEach((fn) => fn());
 });
-vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => true }));
+const sync = vi.hoisted(() => ({ pulled: true }));
+vi.mock('../src/components/Shell', () => ({ useAttemptLog: () => log, useFirstPull: () => sync.pulled }));
 vi.mock('../src/lib/auth', () => ({ useSession: () => ({ data: { user: { id: 'u1' } } }) }));
 
 import { I18nProvider } from '@lingui/react';
@@ -105,6 +106,19 @@ describe('practice screen', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it.each(['practice', 'test'])('a %s says it is loading while the first pull takes its time', async (page) => {
+    sync.pulled = false;
+    vi.useFakeTimers();
+    try {
+      await open(`/${page}/home-1-vs-5`);
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    } finally {
+      sync.pulled = true;
+      vi.useRealTimers();
+    }
   });
 
   it('unknown lesson shows a way back to Learn', async () => {

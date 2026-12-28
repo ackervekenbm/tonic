@@ -7,6 +7,7 @@ import { createLazyRoute, Link, type LinkProps } from '@tanstack/react-router';
 import { practiceDays, weekDays } from '@tonic/engine';
 import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
+import { Loading } from '../components/Loading';
 import { StyleSetting } from '../components/StyleSetting';
 import { useSession } from '../lib/auth';
 import { content, findLesson } from '../practice/usePracticeSession';
@@ -86,6 +87,11 @@ function Today() {
           <p>
             <Trans>Each lesson begins with a short explanation you can listen to, then practice rounds that don't count, then a test.</Trans>
           </p>
+        </div>
+      )}
+      {!loaded && (
+        <div className="mt-8">
+          <Loading />
         </div>
       )}
       {loaded && checks.length === 0 && !next && (

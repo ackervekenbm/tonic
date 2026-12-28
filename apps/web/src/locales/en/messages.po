@@ -1112,6 +1112,10 @@ msgstr "Listening"
 msgid "Loading sounds…"
 msgstr "Loading sounds…"
 
+#: src/components/Loading.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
 #: src/routes/song.tsx
 msgid "Loop"
 msgstr "Loop"
