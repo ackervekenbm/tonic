@@ -78,6 +78,8 @@ learn (the pages) → practice → test → re-tests → mastered.
 - A passed test says "Next lesson open: <title>." and "Re-test from tomorrow.".
 - The ✕ is named "End practice", "End test", "End re-test" or "End review".
 - The tab bar is away while a run asks questions and back on its end screen (`EndNav`, also when nothing is due).
+- A run's result screen focuses its `h1` (`focusOnMount`), so it is read out. The tap that ends the run is cancelled
+  (no `mousedown`, no click after a touch): otherwise it takes that focus or presses what appears under the finger.
 
 ### Skip ahead (`/test-out/$courseId`)
 

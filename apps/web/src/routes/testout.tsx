@@ -12,11 +12,9 @@ import { TEST_OUT_PASS, TEST_OUT_SIZE, testedOutCourses, testOutTemplates } from
 import { useProgress } from '../progress/useProgress';
 import { FullScreen, PracticeRun } from './practice';
 import { useTitle } from '../lib/title';
-import { pill } from '../lib/ui';
+import { focusOnMount, pill } from '../lib/ui';
 
 const shape = 'inline-flex h-11 items-center gap-2 rounded-full px-5 font-medium transition-transform duration-[var(--dur-fast)] active:scale-95';
-// React's autoFocus skips links; a stable ref callback focuses once, on mount.
-const focus = (el: HTMLElement | null) => el?.focus();
 
 /** Skip a course: 20 questions from its templates; 90% right marks every lesson done (derived from the attempts). */
 function TestOut() {
@@ -31,9 +29,9 @@ function TestOut() {
   if (!course || !templates.length)
     return (
       <div className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-        <p className="text-xl font-semibold">
+        <h1 className="text-xl font-semibold">
           <Trans>We couldn't find that course.</Trans>
-        </p>
+        </h1>
         <Link to="/learn" className={pill}>
           <Trans>Back to Learn</Trans>
         </Link>
@@ -58,16 +56,16 @@ function TestOut() {
             <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
               {right / total >= TEST_OUT_PASS ? (
                 <>
-                  <h1 className="text-xl font-semibold text-balance">
+                  <h1 ref={focusOnMount} tabIndex={-1} className="text-xl font-semibold text-balance outline-none">
                     <Trans>Passed: {title} is done</Trans>
                   </h1>
-                  <Link to="/learn" ref={focus} className={pill}>
+                  <Link to="/learn" className={pill}>
                     <Trans>Back to Learn</Trans>
                   </Link>
                 </>
               ) : (
                 <>
-                  <h1 className="text-xl font-semibold text-balance">
+                  <h1 ref={focusOnMount} tabIndex={-1} className="text-xl font-semibold text-balance outline-none">
                     <Trans>
                       {right} of {total}: not quite. The lessons are waiting.
                     </Trans>
@@ -95,7 +93,7 @@ function TestOut() {
                       </ul>
                     </div>
                   )}
-                  <Link to="/learn/$lessonId" params={{ lessonId: firstWrong }} ref={focus} className={pill}>
+                  <Link to="/learn/$lessonId" params={{ lessonId: firstWrong }} className={pill}>
                     {firstWrong === firstLesson ? <Trans>Go to the first lesson</Trans> : <Trans>Start with {wrong[0]!.lesson.title}</Trans>}
                   </Link>
                 </>
@@ -109,10 +107,10 @@ function TestOut() {
   if (testedOutCourses(attempts).has(courseId))
     return (
       <div className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-        <p className="text-xl font-semibold">
+        <h1 ref={focusOnMount} tabIndex={-1} className="text-xl font-semibold outline-none">
           <Trans>{title} is already done.</Trans>
-        </p>
-        <Link to="/learn" ref={focus} className={pill}>
+        </h1>
+        <Link to="/learn" className={pill}>
           <Trans>Back to Learn</Trans>
         </Link>
       </div>
