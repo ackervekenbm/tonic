@@ -62,7 +62,8 @@ chord-id, tonic-name, progression-id, modulation and tap-beat 2, mode-id 3, dict
 
 ## Audio (`audio/`)
 
-- Piano samples with a synth fallback, and an iOS-safe unlock.
+- Piano samples with a synth fallback, and an iOS-safe unlock. A failed load retries after 30, 60 and 120 s; after that the
+  next `unlock()` or note starts over. Only the first load is state `loading`. The web app gives each file 60 s.
 - `LEVEL` sets each timbre's peak so a cadence measures the same RMS (about −25 dBFS) on piano, synth, organ and pluck,
   within 2 dB in the render test.
 - `'click'`, `'kick'`, `'snare'` (bandpassed noise plus a 180 Hz body) and `'hat'` (high-passed noise) are percussion
