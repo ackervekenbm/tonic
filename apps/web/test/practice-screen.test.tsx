@@ -107,7 +107,7 @@ describe('practice screen', () => {
 
   it('unknown lesson shows a way back to Learn', async () => {
     await open('/practice/nope');
-    expect(await screen.findByText("We couldn't find that lesson.")).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: "We couldn't find that lesson." })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toBeInTheDocument();
     expect(document.title).toBe('Not found · Tonic');
   });
@@ -185,7 +185,7 @@ describe('practice screen', () => {
     await open('/practice/home-hum', 'new', [{ ...earlier, templateId: 'hum-1-3-5', params: { run: 'p0', runKind: 'practice', lesson: 'home-hum', runSize: 10 } }]);
     expect(screen.getByText('Practice · 1/10')).toBeInTheDocument();
     for (let i = 0; i < 10; i++) await humOne(i % 2 ? 'Missed' : 'Nailed it');
-    expect(await screen.findByRole('heading', { name: 'Lesson done.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lesson done.' })).toHaveFocus();
     const mine = (records as { templateId: string; correct: unknown; selfGrade: unknown; answer: string }[]).slice(1);
     expect(mine).toHaveLength(10);
     for (const [i, r] of mine.entries()) expect(r).toMatchObject({ correct: null, selfGrade: i % 2 ? 'missed' : 'nailed', answer: i % 2 ? 'missed' : 'nailed' });
@@ -251,7 +251,7 @@ describe('practice screen', () => {
     onlyHigher();
     await open('/practice/nk-higher-lower', 'seen');
     await answerHigher(10, [4]);
-    expect(await screen.findByRole('heading', { name: '9 of 10 right.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '9 of 10 right.' })).toHaveFocus();
     expect(screen.getByText('Ready for the test? 9 of your last 10 right.')).toBeInTheDocument();
     const take = screen.getByRole('link', { name: 'Take the test' });
     expect(take).toHaveAttribute('href', '/test/nk-higher-lower');
@@ -282,7 +282,7 @@ describe('practice screen', () => {
     expect(screen.getByText('Test · 1/20')).toBeInTheDocument();
     expect(coachRegion()).toBeNull();
     await answerHigher(20, [3, 11]);
-    expect(await screen.findByRole('heading', { name: 'Passed: 18 of 20.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Passed: 18 of 20.' })).toHaveFocus();
     expect(screen.getByRole('link', { name: 'Next lesson: Half steps and whole steps' })).toHaveAttribute('href', '/learn/nk-steps');
     expect(screen.getByText('Next lesson open: Half steps and whole steps. Re-test from tomorrow.')).toBeInTheDocument();
     expect(records.every((r) => (r as { params: { runKind: string } }).params.runKind === 'test')).toBe(true);
@@ -293,13 +293,30 @@ describe('practice screen', () => {
     onlyHigher();
     await open('/test/nk-higher-lower', 'seen');
     await answerHigher(20, [0, 5, 9]);
-    expect(await screen.findByRole('heading', { name: '17 of 20: it needs 18.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '17 of 20: it needs 18.' })).toHaveFocus();
     expect(screen.getByText(/^Missed most:/)).toHaveTextContent('Missed most: higher (3 times)');
     const practise = screen.getByRole('link', { name: 'Practise' });
     expect(practise).toHaveAttribute('href', '/practice/nk-higher-lower');
     expect(practise.className).toContain('bg-accent');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.getByText('Test · 1/20')).toBeInTheDocument();
+  });
+
+  // The last tap must not also focus or click something on the result screen that takes the player's place.
+  it('only the tap that ends a round is kept off the result screen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onlyHigher();
+    await open('/practice/nk-higher-lower', 'seen');
+    await answerHigher(8);
+    for (const last of [false, true]) {
+      await prompt();
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Higher' }), { button: 0 });
+      await settle();
+      const target = screen.getByText('Tap anywhere to continue');
+      expect(fireEvent.pointerDown(target, { button: 0 })).toBe(!last); // false: default prevented, so no mousedown
+      expect(fireEvent.touchEnd(target)).toBe(!last); // and no click
+    }
+    expect(await screen.findByRole('heading', { name: '10 of 10 right.' })).toHaveFocus();
   });
 
   it('the tab bar is away during a run and back at its end', async () => {

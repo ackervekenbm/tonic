@@ -112,7 +112,7 @@ describe('test out', () => {
     expect(AttemptRecord.safeParse(records[0]).success).toBe(true);
     expect(screen.getByRole('heading', { level: 1, name: 'Passed: Finding home is done' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveAttribute('href', '/learn');
-    expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     expect(testedOutCourses(records as AttemptRecord[])).toEqual(new Set(['finding-home']));
   });
 
@@ -121,7 +121,7 @@ describe('test out', () => {
     pin('5');
     await open('/test-out/finding-home');
     await runThrough();
-    expect(screen.getByText('0 of 20: not quite. The lessons are waiting.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '0 of 20: not quite. The lessons are waiting.' })).toHaveFocus();
     expect(screen.getByRole('link', { name: 'Go to the first lesson' })).toHaveAttribute('href', '/learn/home-1-vs-5');
     // Where it went wrong: each lesson with a miss, linked, with its count.
     expect(screen.getByRole('heading', { name: 'Where it went wrong' })).toBeInTheDocument();
@@ -140,8 +140,7 @@ describe('test out', () => {
     const passed = [...records];
     cleanup();
     await open('/test-out/finding-home', passed);
-    expect(screen.getByText('Finding home is already done.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Finding home is already done.' })).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 

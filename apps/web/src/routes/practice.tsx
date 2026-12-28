@@ -26,7 +26,7 @@ import { isLessonSeen, seenLessons } from '../progress/seen';
 import { testedOutCourses } from '../progress/testOut';
 import { useProgress } from '../progress/useProgress';
 import { useTitle } from '../lib/title';
-import { isControl, pill } from '../lib/ui';
+import { focusOnMount, isControl, pill } from '../lib/ui';
 
 export type Session = ReturnType<typeof usePracticeSession>;
 
@@ -88,9 +88,9 @@ export const EndNav = () => (
 export function NotFound() {
   return (
     <div className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-      <p className="text-xl font-semibold">
+      <h1 className="text-xl font-semibold">
         <Trans>We couldn't find that lesson.</Trans>
-      </p>
+      </h1>
       <Link to="/learn" className={pill}>
         <Trans>Back to Learn</Trans>
       </Link>
@@ -248,7 +248,16 @@ export function PracticeRun({
         </>
       ) : (
         // min-h-0 down to the player, so it fits the screen: the pad stays in view and only the prompt scrolls.
-        <div className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6">
+        <div
+          className="mt-3 flex min-h-0 flex-1 flex-col sm:mt-6"
+          // The tap that ends the run (bubbled up from the player) is over: it mustn't go on to move focus off the result's
+          // heading (mousedown), or to click whatever the result has under the finger (the click after a touch).
+          onPointerDown={(e) => {
+            if (s.phase !== 'feedback' || s.index + 1 < s.total) return;
+            e.preventDefault();
+            e.target.addEventListener('touchend', (t) => t.preventDefault(), { once: true });
+          }}
+        >
           {isSilent(s.question) ? (
             // Nothing plays until the answer, so no gate: the answer's tap unlocks sound for its feedback note.
             <div className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={unlockOnTap} onClickCapture={unlockOnTap}>
@@ -534,7 +543,7 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
   if (!testTemplates(lesson, content).length)
     return (
       <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 ref={focusOnMount} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
           <Trans>Lesson done.</Trans>
         </h1>
         {next && (
@@ -547,7 +556,7 @@ function PracticeEnd({ lesson, right, graded, onAgain }: { lesson: Lesson; right
     );
   if (!after) return null;
   const heading = (
-    <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
+    <h1 ref={focusOnMount} tabIndex={-1} className="text-2xl font-semibold tracking-tight tabular-nums outline-none">
       <Trans>
         {right} of {graded} right.
       </Trans>
