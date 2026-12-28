@@ -258,6 +258,7 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const { data: passkeys, isError, refresh } = useLoad(loadPasskeys);
   const date = new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const cancelled = t`Passkey not added.`;
   const offline = t`Can't reach Tonic right now. Check your connection and try again.`;
 
   async function add() {
@@ -275,7 +276,7 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
     const error: { code?: string; status: number } = res.error;
     if (error.code === 'SESSION_NOT_FRESH') return setStatus('stale');
     if (error.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') return setStatus(t`This device already has a passkey for your account.`);
-    setStatus(passkeyCancelled(error) ? t`Passkey not added.` : t`Couldn't add the passkey. Try again.`);
+    setStatus(passkeyCancelled(error) ? cancelled : t`Couldn't add the passkey. Try again.`);
   }
 
   async function remove(id: string) {
@@ -350,7 +351,7 @@ function Passkeys({ signOut }: { signOut: () => Promise<void> }) {
             </button>
           </p>
         ) : (
-          status
+          <span className={status === cancelled ? undefined : 'text-danger'}>{status}</span>
         )}
       </div>
     </div>

@@ -229,7 +229,7 @@ describe('profile passkeys', () => {
     pk.addPasskey.mockResolvedValue({ data: null, error: { status: 400, code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', message: 'not allowed' } });
     await show([]);
     await add();
-    expect(await screen.findByText('Passkey not added.')).toBeInTheDocument();
+    expect(await screen.findByText('Passkey not added.')).not.toHaveClass('text-danger');
   });
 
   it('disables Add a passkey while the prompt is open', async () => {
@@ -248,7 +248,7 @@ describe('profile passkeys', () => {
     pk.addPasskey.mockRejectedValue(new TypeError('Failed to fetch'));
     await show([]);
     await add();
-    expect(await screen.findByText(offline)).toBeInTheDocument();
+    expect(await screen.findByText(offline)).toHaveClass('text-danger');
     expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeEnabled();
   });
 
@@ -258,7 +258,7 @@ describe('profile passkeys', () => {
     pk.deletePasskey.mockRejectedValue(new TypeError('Failed to fetch'));
     await show([]);
     await userEvent.click(await screen.findByRole('button', { name: /^Remove MacBook/ }));
-    expect(await screen.findByText(offline)).toBeInTheDocument();
+    expect(await screen.findByText(offline)).toHaveClass('text-danger');
   });
 
   it('says so when the passkey list cannot be loaded', async () => {

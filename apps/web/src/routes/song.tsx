@@ -349,9 +349,9 @@ function NotOnDevice() {
   useTitle(t`Not found`);
   return (
     <section className="grid min-h-[50dvh] place-content-center justify-items-center gap-4 text-center">
-      <p className="text-xl font-semibold">
+      <h1 className="text-xl font-semibold">
         <Trans>This song isn't on this device.</Trans>
-      </p>
+      </h1>
       <Link to="/song-lab" className={pill}>
         <Trans>All songs</Trans>
       </Link>

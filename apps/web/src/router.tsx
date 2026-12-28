@@ -20,30 +20,23 @@ function RouteError({ reset }: ErrorComponentProps) {
   );
 }
 
+/** An address that matches no route renders outside the signed-in shell, so it brings its own landmark. */
 function NotFound() {
   const { t } = useLingui();
   useTitle(t`Not found`);
   return (
-    <section className="grid min-h-[50dvh] place-content-center justify-items-center gap-5 px-5 text-center">
+    <main className="grid min-h-dvh place-content-center justify-items-center gap-5 px-5 text-center">
       <h1 className="text-xl font-semibold">
         <Trans>We couldn't find that page.</Trans>
       </h1>
       <Link to="/" className={pill}>
         <Trans>Back to Today</Trans>
       </Link>
-    </section>
+    </main>
   );
 }
 
-// An address that matches no route renders outside the signed-in shell, so it brings its own landmark.
-const rootRoute = createRootRoute({
-  component: Outlet,
-  notFoundComponent: () => (
-    <main>
-      <NotFound />
-    </main>
-  ),
-});
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
 
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login' }).lazy(() =>
   import('./routes/login').then((m) => m.Route),
@@ -83,7 +76,7 @@ const routeTree = rootRoute.addChildren([
 ]);
 
 export const createAppRouter = () =>
-  createRouter({ routeTree, defaultErrorComponent: RouteError, defaultNotFoundComponent: NotFound, defaultPreload: 'intent' });
+  createRouter({ routeTree, defaultErrorComponent: RouteError, defaultPreload: 'intent' });
 
 declare module '@tanstack/react-router' {
   interface Register {
