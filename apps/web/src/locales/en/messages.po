@@ -439,6 +439,10 @@ msgstr "Axis: home first, and V goes to vi."
 msgid "Back to Learn"
 msgstr "Back to Learn"
 
+#: src/router.tsx
+msgid "Back to Today"
+msgstr "Back to Today"
+
 #: src/exercises/dictation/DictationAnswer.tsx
 #: src/songs/FindNotes.tsx
 msgid "Backspace"
@@ -1347,6 +1351,7 @@ msgstr "None of your taps landed near the beat"
 msgid "Not enough space on this device for this song."
 msgstr "Not enough space on this device for this song."
 
+#: src/router.tsx
 #: src/routes/check.tsx
 #: src/routes/lesson.tsx
 #: src/routes/practice.tsx
@@ -2292,6 +2297,10 @@ msgstr "We couldn't find that course."
 #: src/routes/practice.tsx
 msgid "We couldn't find that lesson."
 msgstr "We couldn't find that lesson."
+
+#: src/router.tsx
+msgid "We couldn't find that page."
+msgstr "We couldn't find that page."
 
 #. placeholder {0}: week.format(w.monday * 86_400_000)
 #: src/routes/profile.tsx

@@ -168,6 +168,7 @@ export function Keyboard({
         type="button"
         aria-label={!interactive ? (marked === m ? t`Marked key: ${where(m)}` : black ? t`Black key` : t`White key`) : marked === m ? t`${label} (marked)` : label}
         disabled={!interactive}
+        aria-disabled={(!onKey && !playOnPress) || undefined}
         aria-current={isLit || undefined}
         tabIndex={Math.min(Math.max(focus, from), to) === m ? 0 : -1}
         onFocus={() => setFocus(m)}

@@ -11,7 +11,7 @@ import { Spoken } from '../components/Spoken';
 import { COACH } from '../exercises/registry';
 import { useSession } from '../lib/auth';
 import { useTitle } from '../lib/title';
-import { pill } from '../lib/ui';
+import { focusOnMount, pill } from '../lib/ui';
 import { runPlan } from '../practice/plan';
 import { content, findLesson } from '../practice/usePracticeSession';
 import { isPassed, PASS, testTemplates, type LessonProgress, type RunKind } from '../progress/lessonProgress';
@@ -139,7 +139,7 @@ function CheckEnd({ lesson, kind, s, onAgain }: { lesson: Lesson; kind: RunKind;
     const days = nextDay !== null ? nextDay - after.today : 0;
     return (
       <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
+        <h1 ref={focusOnMount} tabIndex={-1} className="text-2xl font-semibold tracking-tight tabular-nums outline-none">
           <Trans>
             Passed: {right} of {total}.
           </Trans>
@@ -173,7 +173,7 @@ function CheckEnd({ lesson, kind, s, onAgain }: { lesson: Lesson; kind: RunKind;
   }
   return (
     <section className="grid flex-1 place-content-center justify-items-center gap-5 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight tabular-nums">
+      <h1 ref={focusOnMount} tabIndex={-1} className="text-2xl font-semibold tracking-tight tabular-nums outline-none">
         <Trans>
           {right} of {total}: it needs {need}.
         </Trans>
