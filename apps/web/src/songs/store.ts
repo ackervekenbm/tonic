@@ -58,7 +58,8 @@ const meta = (r: Row): SongMeta => {
   const { file, ...m } = fill(r);
   return (void file, m);
 };
-const now = () => new Date().toISOString();
+// A change is always later than the version it replaces, also when this device's clock runs behind the one that made it.
+const stampAfter = (r: Row) => new Date(Math.max(Date.now(), Date.parse(fill(r).updatedAt) + 1)).toISOString();
 const later = (a: string, b: string) => Date.parse(a) > Date.parse(b);
 export const isDirty = (s: SongMeta) => !s.syncedAt || later(s.updatedAt, s.syncedAt);
 
@@ -92,7 +93,7 @@ export const renameSong = (userId: string, fp: string, title: string) =>
   changed(withDb(userId, async (db) => {
     const tx = db.transaction(STORE, 'readwrite');
     const row = (await tx.store.get(fp)) as Row | undefined;
-    if (row) await tx.store.put({ ...row, title: title.trim().slice(0, TITLE_MAX), updatedAt: now() });
+    if (row) await tx.store.put({ ...row, title: title.trim().slice(0, TITLE_MAX), updatedAt: stampAfter(row) });
     await tx.done;
   }));
 
@@ -101,7 +102,7 @@ export const updateSong = (userId: string, fp: string, patch: Partial<Pick<SongM
   changed(withDb(userId, async (db) => {
     const tx = db.transaction(STORE, 'readwrite');
     const row = (await tx.store.get(fp)) as Row | undefined;
-    if (row) await tx.store.put({ ...row, ...patch, ...('verifiedKey' in patch && { updatedAt: now() }) });
+    if (row) await tx.store.put({ ...row, ...patch, ...('verifiedKey' in patch && { updatedAt: stampAfter(row) }) });
     await tx.done;
   }));
 

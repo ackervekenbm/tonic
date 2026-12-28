@@ -14,7 +14,10 @@ const device = () => `sync${++seq}`; // each "device" is its own IndexedDB; the 
 const add = (u: string, title = 'From the file', fp = FP) =>
   putSong(u, { fingerprint: fp, title, addedAt: 1, durationSec: 3, peaks: new Float32Array(2) }, blob());
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('songs sync', () => {
   it('sends only the title, the verified key and the change time, the fingerprint in the path (never the analysis or written notes)', async () => {
@@ -39,6 +42,26 @@ describe('songs sync', () => {
     await renameSong(u, FP, 'My title');
     await pushSong(u, FP);
     expect(server.rows.get(FP)!.title).toBe('My title');
+  });
+
+  it.each([
+    ['title', (u: string) => renameSong(u, FP, 'Laptop title'), { title: 'Laptop title' }],
+    ['verified key', (u: string) => updateSong(u, FP, { verifiedKey: 'A:minor' }), { verifiedKey: 'A:minor' }],
+  ])('a %s changed on a device whose clock runs behind still wins over the copy it replaces', async (_, change, want) => {
+    const server = fakeSongsServer();
+    const [phone, laptop] = [device(), device()];
+    await add(phone);
+    await add(laptop);
+    await renameSong(phone, FP, 'Phone title');
+    await pushSong(phone, FP);
+    await syncSongs(laptop);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - 3 * 60_000 });
+    await change(laptop);
+    await syncSongs(laptop);
+    expect(server.rows.get(FP)).toMatchObject(want);
+    expect(await getSong(laptop, FP)).toMatchObject(want);
+    await syncSongs(phone);
+    expect(await getSong(phone, FP)).toMatchObject(want);
   });
 
   it('offline, changes stay dirty and are pushed on the next sync', async () => {
