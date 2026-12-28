@@ -37,14 +37,14 @@ export function ProgressionAnswer({ q, phase, onAnswer, onPreview, onReplay, sel
     name: spokenName(p.params.set, id),
     label: (
       <span className="flex flex-col items-center gap-1">
-        {/* Smaller on a phone, so "I–V–vi–IV" fits a third of an iPhone SE. */}
-        <span className="text-base sm:text-xl">
+        {/* Smaller and tighter on a phone, so the longest, "I–♭VI–♭VII–I", fits a third of an iPhone SE. */}
+        <span className="text-sm max-sm:-mx-1.5 sm:text-xl">
           {PROGRESSIONS[p.params.set][id]!.map((r, i) => (
             <span key={i}>
               {i > 0 && '–'}
               {/* Every numeral padded the same on both sides, so the gaps around each dash match ("I–V", not "I –V"); a lit
                   "I" still gets a whole pill and nothing shifts. */}
-              <span className={`inline-block rounded-md px-0.5 ${lit === `${id}:${i}` ? 'bg-accent text-bg' : ''}`}>{romanLabel(r)}</span>
+              <span className={`inline-block rounded-md px-px sm:px-0.5 ${lit === `${id}:${i}` ? 'bg-accent text-bg' : ''}`}>{romanLabel(r)}</span>
             </span>
           ))}
         </span>

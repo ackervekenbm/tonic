@@ -36,12 +36,12 @@ const unlockOnTap = () => {
   if (audio.getState() !== 'ready') audio.unlock().catch((err: unknown) => console.error('audio unlock failed', err));
 };
 
-/** A key's name next to its control, for a mouse and keyboard only; drawn by CSS, so it stays out of the control's text. */
+/** A key's name next to its control, for a mouse and keyboard from `sm` up (no room at 320 px); drawn by CSS, so it stays out of the control's text. */
 const Kbd = ({ name, onAccent }: { name: string; onAccent?: boolean }) => (
   <span
     aria-hidden
     data-key={name}
-    className={`hidden rounded border px-1.5 text-xs font-medium after:content-[attr(data-key)] pointer-fine:inline ${onAccent ? 'border-current opacity-70' : 'border-line text-muted'}`}
+    className={`hidden rounded border px-1.5 text-xs font-medium after:content-[attr(data-key)] sm:pointer-fine:inline ${onAccent ? 'border-current opacity-70' : 'border-line text-muted'}`}
   />
 );
 
@@ -296,6 +296,20 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
     const id = requestAnimationFrame(() => setLive(true));
     return () => cancelAnimationFrame(id);
   }, []);
+  // Too tall for its space, the prompt area scrolls: then a tab stop, so the keyboard can scroll it.
+  const prompt = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  const measure = () => {
+    const el = prompt.current;
+    if (el) setScrolls(el.scrollHeight > el.clientHeight + 1);
+  };
+  useEffect(measure);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(prompt.current!);
+    return () => watch.disconnect();
+  }, []);
   const check = () => s.selected && s.answer(s.selected);
   const checkable = previews && s.phase === 'answering' && !!s.selected;
   // An anchor hum has nothing to replay until Reveal; only questions in a key have a home to play.
@@ -339,7 +353,9 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
   // The guided first question: how a question works, said once.
   const coach =
     guided
-      ? calibrating && s.phase === 'answering'
+      ? s.revealed && s.phase === 'answering'
+        ? t`Grade yourself honestly.`
+        : calibrating && s.phase === 'answering'
         ? t`First, tap along to 12 clicks so the app can time your taps on this device. Then Start the groove.`
         : s.phase === 'listening'
         ? coachLines.first(q, previews).listening
@@ -352,8 +368,8 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
     // Phone: a full-height column, the prompt above and the pad pinned at the bottom. From sm up the prompt has a fixed
     // height and the two stay together in the middle, so the pad never moves between phases; a short screen (a phone on
     // its side) keeps the phone's column.
-    <div className="group/player flex min-h-0 flex-1 flex-col sm:justify-center" onPointerDownCapture={() => setByPointer(true)} onPointerDown={() => feedback && next()}>
-      <div className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
+    <div className="group/player flex min-h-0 flex-1 flex-col sm:justify-center-safe" onPointerDownCapture={() => setByPointer(true)} onPointerDown={() => feedback && next()}>
+      <div ref={prompt} tabIndex={scrolls ? 0 : undefined} className="flex min-h-12 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-2 text-center sm:min-h-72 sm:flex-none sm:justify-end sm:gap-5 [@media(max-height:600px)]:min-h-12 [@media(max-height:600px)]:flex-1 [@media(max-height:600px)]:justify-center-safe [@media(max-height:600px)]:gap-2">
         {/* The right answer, never the pick: feedback leads with what it was. */}
         {feedback && (q.kind === 'degree-id' || (q.kind === 'hum' && q.key)) && (
           <div className="shrink-0 animate-pop motion-reduce:animate-none">
@@ -362,12 +378,12 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
         )}
         {/* Rendered empty first and filled a frame later: a live region added together with its text may not be announced. */}
         {coached && (
-          // Below the question on a phone, so when space is short the question stays in view and the how-to scrolls.
-          <p aria-live="polite" className="text-sm text-muted text-balance max-sm:order-last sm:text-base">
+          // Below the question on a phone or a low screen, so when space is short the question stays in view and the how-to scrolls.
+          <p aria-live="polite" className="text-sm text-muted text-balance max-sm:order-last sm:text-base [@media(max-height:600px)]:order-last">
             {live && coach && <Spoken text={coach} />}
           </p>
         )}
-        <p role="status" className="text-xl font-semibold tracking-tight text-balance sm:min-h-16 sm:text-2xl">
+        <p role="status" className="text-xl font-semibold tracking-tight text-balance sm:min-h-16 sm:text-2xl [@media(max-height:600px)]:min-h-auto">
           {s.phase === 'listening' && (
             <span className="font-medium text-muted">
               <Trans>Listen…</Trans>
@@ -429,7 +445,7 @@ function Player({ s, previews: guidedRound, unscored, coached, guided }: { s: Se
         </p>
       </div>
 
-      <div className="mt-2 mb-2 flex shrink-0 items-center justify-center gap-3 sm:mb-3">
+      <div className="mt-2 mb-3 flex shrink-0 items-center justify-center gap-3">
         {replayable && (
           <button type="button" className={pill} disabled={s.phase === 'listening'} {...tap(s.replay)}>
             <RotateCcw aria-hidden className="size-4" />

@@ -192,6 +192,30 @@ describe('practice screen', () => {
     expect(screen.getByRole('link', { name: 'Next lesson: The major scale and keys' })).toHaveAttribute('href', '/learn/home-major-scale');
   });
 
+  it("once a hum's target is revealed, the guide no longer says to tap Reveal", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-hum', 'seen');
+    await prompt();
+    expect(screen.getByText(/then tap Reveal to hear it/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal' }));
+    expect(screen.queryByText(/then tap Reveal/)).toBeNull();
+    expect(screen.getByText('Grade yourself honestly.')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('a prompt area too tall for its space is a tab stop, so keys can scroll it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open('/practice/home-1-vs-5', 'seen');
+    const area = () => screen.getByRole('status').parentElement!;
+    expect(area()).not.toHaveAttribute('tabindex');
+    const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400);
+    await prompt();
+    expect(area()).toHaveAttribute('tabindex', '0');
+    client.mockReturnValue(400);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Degree 1' }), { button: 0 });
+    expect(area()).not.toHaveAttribute('tabindex');
+  });
+
   it('a hum-only lesson has no test: its test route opens the lesson page', async () => {
     const router = await open('/test/home-hum', 'seen');
     expect(await screen.findByText('lesson page')).toBeInTheDocument();

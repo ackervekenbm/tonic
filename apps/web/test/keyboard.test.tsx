@@ -56,6 +56,44 @@ describe('Keyboard', () => {
     }
   });
 
+  it('a read-only piano that scrolls is a tab stop, so keys can scroll it; a playable one and one that fits are not', () => {
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const scrollW = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+    const scroller = () => screen.getByRole('group').parentElement!;
+    try {
+      const { unmount } = render(ui({ interactive: false }));
+      expect(scroller()).toHaveAttribute('tabindex', '0');
+      unmount();
+      const playable = render(ui());
+      expect(scroller()).not.toHaveAttribute('tabindex');
+      playable.unmount();
+      scrollW.mockReturnValue(100);
+      render(ui({ interactive: false }));
+      expect(scroller()).not.toHaveAttribute('tabindex');
+    } finally {
+      client.mockRestore();
+      scrollW.mockRestore();
+    }
+  });
+
+  it('a chevron jumps, without smooth scrolling, when motion is reduced', () => {
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const scrollW = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }));
+    try {
+      render(ui());
+      const scroller = screen.getByRole('group').parentElement!;
+      const scrollBy = vi.fn();
+      scroller.scrollBy = scrollBy;
+      fireEvent.click(scroller.parentElement!.querySelector('[data-edge="right"]')!);
+      expect(scrollBy).toHaveBeenCalledWith({ left: 60, behavior: 'auto' });
+    } finally {
+      client.mockRestore();
+      scrollW.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('updates the fade when the range changes', () => {
     let wide = 400;
     const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
