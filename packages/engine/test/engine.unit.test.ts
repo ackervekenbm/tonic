@@ -2,7 +2,7 @@
 // All rights reserved.
 
 import { describe, expect, it, vi } from 'vitest';
-import { createAudioEngine } from '../src/audio/engine';
+import { createAudioEngine, type AudioEngine } from '../src/audio/engine';
 
 // Minimal BaseAudioContext stand-in: records which source types were created.
 function fakeContext() {
@@ -154,6 +154,57 @@ describe('audio engine', () => {
     await vi.runAllTimersAsync();
     expect(engine.pianoAvailable()).toBe(true);
     expect(states).toEqual([]); // the gate never shows "loading" again
+    vi.mocked(console.error).mockRestore();
+    vi.useRealTimers();
+  });
+
+  it.each<[string, (e: AudioEngine) => unknown]>([
+    ['unlock()', (e) => e.unlock()],
+    ['play()', (e) => e.play([{ midi: 60, time: 0, duration: 0.5, velocity: 1 }], 'piano')],
+    ['playNow()', (e) => e.playNow(60, 'piano')],
+  ])('once the retries are used up, the next %s loads the piano again behind the synth', async (_, tap) => {
+    vi.useFakeTimers();
+    const { ctx } = fakeContext();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let fail = true;
+    const fetchBuffer = vi.fn(async () => (fail ? Promise.reject(new Error('offline')) : new ArrayBuffer(8)));
+    const engine = make(ctx, fetchBuffer);
+    await engine.unlock();
+    await vi.runAllTimersAsync();
+    expect(fetchBuffer).toHaveBeenCalledTimes(4 * 30);
+    expect(engine.pianoAvailable()).toBe(false);
+    fail = false;
+    const states: string[] = [];
+    engine.subscribe(() => states.push(engine.getState()));
+    await tap(engine);
+    await vi.runAllTimersAsync();
+    expect(engine.pianoAvailable()).toBe(true);
+    expect(states).toEqual([]);
+    vi.mocked(console.error).mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('a note before unlock() starts no load: only unlock() opens the sound gate', () => {
+    const { ctx } = fakeContext();
+    const fetchBuffer = vi.fn(async () => new ArrayBuffer(8));
+    const engine = make(ctx, fetchBuffer);
+    engine.playNow(60, 'piano');
+    engine.play([{ midi: 60, time: 0, duration: 0.5, velocity: 1 }], 'piano');
+    expect(engine.getState()).toBe('locked');
+    expect(fetchBuffer).not.toHaveBeenCalled();
+  });
+
+  it('unlock() does not wait for a later round of loading', async () => {
+    vi.useFakeTimers();
+    const { ctx } = fakeContext();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let hang = false;
+    const engine = make(ctx, () => (hang ? new Promise<ArrayBuffer>(() => {}) : Promise.reject(new Error('offline'))));
+    await engine.unlock();
+    await vi.runAllTimersAsync();
+    hang = true;
+    await engine.unlock();
+    expect(engine.getState()).toBe('ready');
     vi.mocked(console.error).mockRestore();
     vi.useRealTimers();
   });
