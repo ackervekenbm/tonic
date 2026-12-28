@@ -35,9 +35,11 @@ Keep that in mind when judging impact:
   Caddy may set, so the container publishes no host port.
 - **Secrets** (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`) come only from the
   environment, never from the repo, the database or logs.
-- **The database** (Postgres) holds accounts, sessions, practice attempts, and song titles and verified keys.
+- **The database** (Postgres) holds accounts, sessions, passkeys (public keys only), practice attempts and, per song, a
+  fingerprint of the file (SHA-256), its title and verified key.
   Every attempts and songs route is scoped to the signed-in user.
-- **Audio files** (Song lab) are decoded in the browser and never uploaded; only a song's title and verified key sync.
+- **Audio files** (Song lab) are decoded in the browser and never uploaded; only a song's fingerprint,
+  title and verified key sync.
 
 Reports about one user reading or writing another user's attempts or songs, about
 signing in without an account, or about secrets leaking are very welcome.
