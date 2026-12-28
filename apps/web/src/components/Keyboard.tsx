@@ -230,7 +230,12 @@ export function Keyboard({
       tabIndex={-1}
       data-edge={side}
       onMouseDown={(e) => e.preventDefault()}
-      onClick={() => scroller.current?.scrollBy({ left: (side === 'left' ? -0.6 : 0.6) * scroller.current.clientWidth, behavior: 'smooth' })}
+      onClick={() =>
+        scroller.current?.scrollBy({
+          left: (side === 'left' ? -0.6 : 0.6) * scroller.current.clientWidth,
+          behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        })
+      }
       className={`absolute top-[62%] z-10 grid size-6 place-items-center rounded-full bg-surface text-fg shadow-md ring-1 ring-line ${side === 'left' ? 'left-1' : 'right-1'}`}
     >
       {side === 'left' ? <ChevronLeft className="size-3.5" /> : <ChevronRight className="size-3.5" />}
@@ -245,11 +250,13 @@ export function Keyboard({
       <div
         ref={scroller}
         onScroll={edges}
+        // Read-only keys take no focus, so a piano that scrolls is a tab stop itself (a playable one scrolls by its keys).
+        tabIndex={!interactive && (fadeLeft || fadeRight) ? 0 : undefined}
         data-fade={[fadeLeft && 'left', fadeRight && 'right'].filter(Boolean).join(' ') || undefined}
         className="isolate w-full overflow-x-auto contain-inline-size"
       >
         {/* Each white key at least 2.5rem (min-w-10): one octave fits a phone; two (C3–B4) scroll there, from the marked key. */}
-        <div role="group" aria-label={label ?? t`Keyboard`} className="relative flex h-32 sm:h-40" style={{ minWidth: `${whites.length * 2.5}rem` }}>
+        <div role="group" aria-label={label ?? t`Keyboard`} className="relative flex h-32 sm:h-40 sm:[@media(max-height:600px)]:h-32" style={{ minWidth: `${whites.length * 2.5}rem` }}>
           {midis.map((m) => key(m, BLACK.has(m % 12)))}
         </div>
       </div>

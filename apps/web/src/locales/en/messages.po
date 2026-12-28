@@ -893,6 +893,10 @@ msgstr "Good morning."
 msgid "Got it"
 msgstr "Got it"
 
+#: src/routes/practice.tsx
+msgid "Grade yourself honestly."
+msgstr "Grade yourself honestly."
+
 #: src/exercises/progression-id/ProgressionAnswer.tsx
 msgid "Half"
 msgstr "Half"
