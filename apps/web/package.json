@@ -12,16 +12,16 @@
     "extract": "lingui extract --clean"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.31",
+    "@better-auth/passkey": "1.7.32",
     "@lingui/core": "6.13.0",
     "@lingui/react": "6.13.0",
-    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-router": "1.172.1",
     "@tonic/content": "workspace:*",
     "@tonic/engine": "workspace:*",
     "@tonic/shared": "workspace:*",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "idb": "8.0.4",
-    "lucide-react": "1.95.0",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "uuid": "14.0.3"
@@ -45,7 +45,7 @@
     "jsdom": "31.3.0",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vite-plugin-pwa": "2.0.0"
   }
 }
